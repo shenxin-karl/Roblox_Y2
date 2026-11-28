@@ -3,7 +3,7 @@ import type { CurveValue, InspectorSelection } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
 import type { Game } from "./Game";
-import { QueueSwordReplacementAction, ReplaceSwordAction, SetForgeTargetAction, UnlockSlotAction } from "./Actions";
+import { QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetForgeTargetAction, UnlockSlotAction } from "./Actions";
 import { calculateSlotUnlockPrice, calculateSwordQualityIncome, calculateSwordUpgradePlan } from "./Formulas";
 
 export class SlotInspector extends BaseInspector<ProjectConfig, State> {
@@ -109,10 +109,11 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       replace.Disabled = !recommended || replaceBlocker !== null;
       const queueIndex = state.pendingReplacements.findIndex((request) => request.slotId === slot.id);
       replace.Text = queueIndex >= 0 ? "已加入置换队列 (R)" : "一键置换升级 (R)";
-      const executionBlocker = this.getActionBlocker(new ReplaceSwordAction(slot.id));
+      const forgeSlotId = state.pendingReplacements[0]?.slotId ?? slot.id;
+      const executionBlocker = this.getActionBlocker(new ReplaceQueuedSwordAction(forgeSlotId));
       hint.Text = queueIndex >= 0
-        ? `目标 +${state.pendingReplacements[queueIndex].targetOffset} · 排队 #${queueIndex + 1}\n${executionBlocker?.reason ?? "等待锻造"}`
-        : `目标 +${state.forgeTargetOffset} · ${recommended ? executionBlocker?.reason ?? "可置换" : "仅推荐置换槽位可置换"}`;
+        ? `目标 +${state.pendingReplacements[queueIndex].targetOffset} · 排队 #${queueIndex + 1}\n${executionBlocker?.reason ?? "出炉后比较队列"}`
+        : `目标 +${state.forgeTargetOffset} · ${recommended ? executionBlocker?.reason ?? "可加入置换队列" : "仅推荐置换槽位可置换"}`;
       const blocker = this.getActionBlocker(new UnlockSlotAction(slot.id));
       unlock.Disabled = blocker !== null;
       unlock.Text = slot.unlocked ? "已解锁" : "解锁 (W)";

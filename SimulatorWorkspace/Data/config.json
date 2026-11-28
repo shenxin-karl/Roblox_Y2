@@ -9,7 +9,7 @@
         "kind": "number",
         "control": "number",
         "min": 0,
-        "max": 36,
+        "max": 30,
         "step": 1
       }
     }
@@ -21,18 +21,18 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 36
+      "max": 30
     },
     "formula": {
       "kind": "Power",
       "base": 0,
       "multiplier": {
         "kind": "constant",
-        "value": 100
+        "value": 1000
       },
       "power": {
         "kind": "constant",
-        "value": 1
+        "value": 3
       },
       "rounding": "floor"
     },
@@ -45,7 +45,7 @@
         "yLabel": "解锁价格",
         "sampleRange": {
           "min": 1,
-          "max": 36,
+          "max": 30,
           "step": 1
         }
       }
@@ -190,7 +190,7 @@
   },
   "oreCollectInterval": {
     "kind": "number",
-    "value": 30,
+    "value": 15,
     "editor": {
       "displayName": "打造取矿冷却（秒）",
       "folder": "手动打造",
@@ -351,7 +351,7 @@
           "base": 0,
           "multiplier": {
             "kind": "constant",
-            "value": 100
+            "value": 1000
           },
           "power": {
             "kind": "constant",
@@ -397,7 +397,7 @@
           "base": 0,
           "multiplier": {
             "kind": "constant",
-            "value": 100
+            "value": 1000
           },
           "power": {
             "kind": "constant",
@@ -443,7 +443,7 @@
           "base": 0,
           "multiplier": {
             "kind": "constant",
-            "value": 100
+            "value": 1000
           },
           "power": {
             "kind": "constant",

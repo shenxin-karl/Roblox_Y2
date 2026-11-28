@@ -2,6 +2,8 @@ import { State as BaseState, numberToText } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import { calculateBaseIncome, type PlayerUpgradeKind } from "./Formulas";
 
+export const SLOT_COUNT = 30;
+
 export type SlotState = { id: number; unlocked: boolean; swordId: number | null };
 export type MiningOreState = { id: number; mutationId: number };
 type ReplacementRequest = { slotId: number; targetOffset: number };
@@ -52,7 +54,7 @@ export class State extends BaseState<StateValues> {
   diamonds: number;
   paidMultiplierTier: number;
   lastDiamondRewardDay = 1; // 第一天发放新手钻石，第二天起发放每日钻石。
-  autoBuyPaidMultiplier = false;
+  autoBuyPaidMultiplier = true;
   autoUnlockSlots = false;
 
   constructor(
@@ -63,7 +65,7 @@ export class State extends BaseState<StateValues> {
     super();
     this.diamonds = initialDiamonds;
     this.paidMultiplierTier = initialPaidMultiplierTier;
-    this.slots = Array.from({ length: 36 }, (_, index) => ({
+    this.slots = Array.from({ length: SLOT_COUNT }, (_, index) => ({
       id: index + 1,
       unlocked: index < initialUnlockedSlotCount,
       swordId: null,
@@ -148,16 +150,18 @@ export class State extends BaseState<StateValues> {
     this.lastDiamondRewardDay = values.lastDiamondRewardDay;
     this.autoBuyPaidMultiplier = values.autoBuyPaidMultiplier;
     this.autoUnlockSlots = values.autoUnlockSlots;
-    this.slots = values.slots.map((slot) => ({ ...slot }));
+    this.slots = values.slots.filter((slot) => slot.id <= SLOT_COUNT).map((slot) => ({ ...slot }));
     this.miningOres = values.miningOres.map((ore) => ({ ...ore }));
     this.miningRefreshElapsedSeconds = values.miningRefreshElapsedSeconds;
     this.oreCollectElapsedSeconds = values.oreCollectElapsedSeconds;
     this.swords = values.swords.map((sword) => ({ ...sword }));
     this.currentSwordId = values.currentSwordId;
     this.lastForgeResult = values.lastForgeResult ? { ...values.lastForgeResult } : null;
-    this.pendingReplacements = "pendingReplacements" in values
-      ? values.pendingReplacements.map((request) => ({ ...request }))
+    const pendingReplacements = "pendingReplacements" in values
+      ? values.pendingReplacements
       : values.pendingReplacementSlotIds.map((slotId) => ({ slotId, targetOffset: values.forgeTargetOffset }));
+    this.pendingReplacements = pendingReplacements.filter((request) => request.slotId <= SLOT_COUNT)
+      .map((request) => ({ ...request }));
     this.playerUpgradeLevels = { ...values.playerUpgradeLevels };
     this.forgeTargetOffset = values.forgeTargetOffset;
   }

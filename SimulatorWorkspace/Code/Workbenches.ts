@@ -1,6 +1,7 @@
 import { WorkbenchSet, numberToText, sampleCurveGroupColumn, type CurveValue } from "@game-simulator/framework";
 import { calculatePlayerUpgradePrice, calculateSlotUnlockPrice } from "./Formulas";
 import type { ProjectConfig } from "./Main";
+import { SLOT_COUNT } from "./State";
 
 export class ProjectWorkbenches extends WorkbenchSet {
   static WorkbenchNames = {
@@ -21,7 +22,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
       variable: "level",
       rowLabel: "当前等级 / 槽位编号",
       minRow: Math.min(slotInput.min ?? 1, ...upgradeInputs.map(({ min }) => min ?? 1)),
-      maxRow: Math.max(slotInput.max ?? 36, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 32))),
+      maxRow: Math.max(slotInput.max ?? SLOT_COUNT, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 32))),
       step: 1,
       editors: [...upgrades, { id: "slotUnlock", label: "槽位解锁", configKey: "slotUnlockCurve" }],
       columns: [
@@ -58,7 +59,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
           sample: (slotId: number) => {
             const config = this.config as ProjectConfig;
             const curve = config.slotUnlockCurve as CurveValue;
-            const { min = 1, max = 36 } = curve.input;
+            const { min = 1, max = SLOT_COUNT } = curve.input;
             if (slotId < min || slotId > max) {
               return "";
             }

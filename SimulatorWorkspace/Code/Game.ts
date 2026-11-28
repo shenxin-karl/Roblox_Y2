@@ -1,6 +1,6 @@
 import { Game as BaseGame, numberToText, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
 import type { DailyScheduleContext } from "@game-simulator/framework";
-import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, RefreshMiningOresAction, ReplaceSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
+import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, RefreshMiningOresAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
 import { calculateBaseIncome, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
@@ -8,8 +8,7 @@ import type { State } from "./State";
 export class Game extends BaseGame<ProjectConfig, State> {
   readonly UIRoot = new UIPanel();
   private readonly slotLabels: { id: UILabel; mutation: UILabel; button: UIButton; stats: UILabel; income: UILabel; queue: UILabel }[] = [];
-  private readonly oreSummaryLabel: UILabel;
-  private readonly paidSummaryLabel: UILabel;
+  private readonly summaryLabel: UILabel;
   private readonly buyPaidMultiplierButton: UIButton;
   private readonly autoBuyPaidMultiplierButton: UIButton;
   private readonly replaceRecommendedButton: UIButton;
@@ -19,26 +18,43 @@ export class Game extends BaseGame<ProjectConfig, State> {
 
   constructor() {
     super();
+    const slotColumns = 6;
+    const slotSize = 84;
+    const slotGap = 14;
+    const slotStride = slotSize + slotGap;
+    const slotGridWidth = slotColumns * slotStride - slotGap;
+    const slotGridY = 12;
+    const controlsX = 12 + slotGridWidth + 16;
+    const controlsWidth = 312;
     this.UIRoot.Name = "GameRoot";
-    this.UIRoot.Width = 972;
-    this.UIRoot.Height = 528;
+    this.UIRoot.Width = controlsX + controlsWidth + 12;
+    this.UIRoot.Height = slotGridY + Math.ceil(this.state.slots.length / slotColumns) * slotStride - slotGap + 12;
     this.UIRoot.BackgroundColor = "transparent";
     this.UIRoot.BorderColor = "transparent";
 
-    this.oreSummaryLabel = new UILabel(this.UIRoot, {
-      Name: "OreSummary", X: 12, Y: 34, Width: 948, Height: 18,
-      FontSize: 12, HorizontalAlign: "Left",
+    this.summaryLabel = new UILabel(this.UIRoot, {
+      Name: "GameSummary", X: controlsX + 10, Y: 30, Width: controlsWidth - 10, Height: 96,
+      FontSize: 14, HorizontalAlign: "Left", VerticalAlign: "Top",
     });
-    this.oreSummaryLabel.RichText = true;
+    this.summaryLabel.RichText = true;
 
+    const upgradeControls = new UIPanel(this.UIRoot, {
+      Name: "UpgradeControls", X: controlsX, Y: this.summaryLabel.Y + this.summaryLabel.Height + 6,
+      Width: controlsWidth, Height: 126,
+      BackgroundColor: "#eff4f9", BorderColor: "#d6e0ec",
+    });
+    new UILabel(upgradeControls, {
+      Name: "Title", X: 10, Y: 8, Width: 292, Height: 18, Text: "升级与付费",
+      FontSize: 12, HorizontalAlign: "Left", TextColor: "#526782",
+    });
     const upgrades = [
       { kind: "income", title: "收益倍率" },
       { kind: "forging", title: "武器锻造" },
       { kind: "smelting", title: "熔炼幸运" },
     ] as const;
     upgrades.forEach(({ kind, title }, index) => {
-      const button = new UIButton(this.UIRoot, {
-        Name: `PlayerUpgrade_${kind}`, X: 12 + index * 212, Y: 60, Width: 204, Height: 30, FontSize: 11, TextWrap: false,
+      const button = new UIButton(upgradeControls, {
+        Name: `PlayerUpgrade_${kind}`, X: 10 + index * 100, Y: 32, Width: 92, Height: 36, FontSize: 10,
       });
       button.OnClick = ({ editor }) => {
         const action = new UpgradePlayerAction(kind);
@@ -58,10 +74,10 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.state.slots.forEach((slot, index) => {
       const button = new UIButton(this.UIRoot, {
         Name: `Slot${slot.id}`,
-        X: 12 + (index % 9) * 108,
-        Y: 108 + Math.floor(index / 9) * 96,
-        Width: 84,
-        Height: 84,
+        X: 12 + (index % slotColumns) * slotStride,
+        Y: slotGridY + Math.floor(index / slotColumns) * slotStride,
+        Width: slotSize,
+        Height: slotSize,
         Text: "未解锁",
         FontSize: 12,
         ButtonColor: "#e1ecfb",
@@ -90,30 +106,27 @@ export class Game extends BaseGame<ProjectConfig, State> {
       });
       const mutation = new UILabel(button, {
         Name: "Mutation", X: 36, Y: 4, Width: 42, Height: 16,
-        FontSize: 10, HorizontalAlign: "Right", VerticalAlign: "Top",
+        FontSize: 10, HorizontalAlign: "Right", VerticalAlign: "Top", TextColor: "#b42318",
       });
       const income = new UILabel(button, {
         Name: "Income", X: 4, Y: 22, Width: 76, Height: 26, FontSize: 13,
-        TextWrap: false, TextColor: "#174635",
+        TextWrap: false, TextColor: "#8b5e00",
       });
       income.RichText = true;
       const stats = new UILabel(button, {
-        Name: "Stats", X: 4, Y: 54, Width: 76, Height: 17, FontSize: 10,
+        Name: "Stats", X: 4, Y: 68, Width: 76, Height: 12, FontSize: 10,
         TextWrap: false, TextColor: "#52645c",
       });
+      stats.RichText = true;
       const queue = new UILabel(button, {
-        Name: "Queue", X: 4, Y: 72, Width: 76, Height: 10, FontSize: 9,
+        Name: "Queue", X: 4, Y: 68, Width: 76, Height: 12, FontSize: 9,
         Text: "", TextColor: "#795611",
       });
       this.slotLabels.push({ id, mutation, button, stats, income, queue });
     });
 
-    this.paidSummaryLabel = new UILabel(this.UIRoot, {
-      Name: "PaidMultiplierSummary", X: 12, Y: 8, Width: 948, Height: 24,
-      FontSize: 12, HorizontalAlign: "Left",
-    });
-    this.buyPaidMultiplierButton = new UIButton(this.UIRoot, {
-      Name: "BuyPaidMultiplier", X: 648, Y: 60, Width: 240, Height: 30, FontSize: 11, TextWrap: false,
+    this.buyPaidMultiplierButton = new UIButton(upgradeControls, {
+      Name: "BuyPaidMultiplier", X: 10, Y: 76, Width: 192, Height: 36, FontSize: 11, TextWrap: false,
     });
     this.buyPaidMultiplierButton.OnClick = () => {
       const action = new BuyPaidMultiplierAction();
@@ -122,16 +135,24 @@ export class Game extends BaseGame<ProjectConfig, State> {
       }
       this.UpdateUI();
     };
-    this.autoBuyPaidMultiplierButton = new UIButton(this.UIRoot, {
-      Name: "AutoBuyPaidMultiplier", X: 896, Y: 60, Width: 64, Height: 30, FontSize: 10, TextWrap: false,
+    this.autoBuyPaidMultiplierButton = new UIButton(upgradeControls, {
+      Name: "AutoBuyPaidMultiplier", X: 210, Y: 76, Width: 92, Height: 36, FontSize: 11, TextWrap: false,
     });
     this.autoBuyPaidMultiplierButton.OnClick = () => {
       this.consumeAction(new SetAutoBuyPaidMultiplierAction(!this.state.autoBuyPaidMultiplier));
       this.tryAutoBuyPaidMultiplier();
       this.UpdateUI();
     };
-    this.replaceRecommendedButton = new UIButton(this.UIRoot, {
-      Name: "ReplaceRecommended", X: 12, Y: 488, Width: 132, Height: 30,
+    const slotControls = new UIPanel(this.UIRoot, {
+      Name: "SlotControls", X: controlsX, Y: upgradeControls.Y + upgradeControls.Height + 12, Width: controlsWidth, Height: 82,
+      BackgroundColor: "#eff4f9", BorderColor: "#d6e0ec",
+    });
+    new UILabel(slotControls, {
+      Name: "Title", X: 10, Y: 8, Width: 292, Height: 18, Text: "槽位操作",
+      FontSize: 12, HorizontalAlign: "Left", TextColor: "#526782",
+    });
+    this.replaceRecommendedButton = new UIButton(slotControls, {
+      Name: "ReplaceRecommended", X: 10, Y: 32, Width: 142, Height: 36,
       FontSize: 12, Text: "一键置换", ButtonColor: "#fff0b3",
       TextColor: "#795611", BorderColor: "#d9b64c",
     });
@@ -145,8 +166,8 @@ export class Game extends BaseGame<ProjectConfig, State> {
       this.executeNextReplacement();
       this.UpdateUI();
     };
-    this.autoUnlockSlotsButton = new UIButton(this.UIRoot, {
-      Name: "AutoUnlockSlots", X: 156, Y: 488, Width: 156, Height: 30,
+    this.autoUnlockSlotsButton = new UIButton(slotControls, {
+      Name: "AutoUnlockSlots", X: 160, Y: 32, Width: 142, Height: 36,
       FontSize: 12, TextWrap: false,
     });
     this.autoUnlockSlotsButton.OnClick = () => {
@@ -268,14 +289,16 @@ export class Game extends BaseGame<ProjectConfig, State> {
     if (!request) {
       return;
     }
-    const { slotId } = request;
-    const action = new ReplaceSwordAction(slotId);
+    const action = new ReplaceQueuedSwordAction(request.slotId);
     if (!this.getActionBlocker(action) &&
-        this.consumeAction(action, [`尝试锻造并置换队首槽位 ${slotId}`]) &&
-        this.state.lastForgeResult?.slotId === slotId) {
-      const upgrade = new UpgradeSwordMaxAction(slotId, {}, 5);
+        this.consumeAction(action, [`按队首槽位 ${request.slotId} 的目标打造，出炉后比较队列`])) {
+      const placedSlotId = this.state.lastForgeResult?.slotId;
+      if (placedSlotId == null) {
+        return;
+      }
+      const upgrade = new UpgradeSwordMaxAction(placedSlotId, {}, 5);
       if (!this.getActionBlocker(upgrade)) {
-        this.consumeAction(upgrade, [`自动补升槽位 ${slotId} 的新武器，最高 5 级`]);
+        this.consumeAction(upgrade, [`自动补升槽位 ${placedSlotId} 的新武器，最高 5 级`]);
       }
     }
   }
@@ -286,7 +309,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     const income = calculateBaseIncome(this.config, this.state.slots, this.state.swords, this.state.playerUpgradeLevels.income, tier);
     const purchasedTiers = Array.from({ length: tier - curves.input.min! + 1 }, (_, index) =>
       `×${calculatePaidMultiplier(this.config, curves.input.min! + index)}`);
-    this.paidSummaryLabel.Text = `收益 ${numberToText(income)}/s ｜ 付费倍率 ${purchasedTiers.join(" ")} ｜ 钻石 ${this.state.diamonds}`;
+    const paidSummary = `收益 ${numberToText(income)}/s ｜ 钻石 ${this.state.diamonds}<br>付费倍率 ${purchasedTiers.join(" ")}`;
     const next = getNextPaidMultiplier(this.config, tier);
     const buyBlocker = this.getActionBlocker(new BuyPaidMultiplierAction());
     this.buyPaidMultiplierButton.Disabled = buyBlocker !== null;
@@ -296,7 +319,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.buyPaidMultiplierButton.Text = next
       ? `付费 ×${next.multiplier} · ${next.price} 钻${buyBlocker ? "（不足）" : ""}`
       : "付费倍率已满档";
-    this.autoBuyPaidMultiplierButton.Text = `自动${this.state.autoBuyPaidMultiplier ? "开" : "关"}`;
+    this.autoBuyPaidMultiplierButton.Text = `自动购买：${this.state.autoBuyPaidMultiplier ? "开" : "关"}`;
     this.autoBuyPaidMultiplierButton.ButtonColor = this.state.autoBuyPaidMultiplier ? "#bbdfd4" : "#e9eef5";
     this.autoBuyPaidMultiplierButton.TextColor = this.state.autoBuyPaidMultiplier ? "#24564d" : "#526782";
     this.autoBuyPaidMultiplierButton.BorderColor = this.state.autoBuyPaidMultiplier ? "#8bbfaf" : "#c6d1e1";
@@ -314,8 +337,12 @@ export class Game extends BaseGame<ProjectConfig, State> {
       oreCounts.set(ore.mutationId, (oreCounts.get(ore.mutationId) ?? 0) + 1);
     }
     const oreSummary = [...oreCounts].sort(([a], [b]) => a - b)
-      .map(([id, count]) => `<span color="${mutationColors[id - 1]}">${mutationNames[id - 1]}\u00a0${id}\u00a0×${count}</span>`).join(" · ");
-    this.oreSummaryLabel.Text = oreSummary ? `<b>矿石 ${this.state.miningOres.length}</b>｜${oreSummary}` : "矿石：暂无";
+      .map(([id, count]) => {
+        const name = [...mutationNames[id - 1]].join("\u2060");
+        return `<span color="${mutationColors[id - 1]}">${name}\u00a0${id}\u00a0×${count}</span>`;
+      }).join(" · ");
+    const miningSummary = oreSummary ? `<b>矿石 ${this.state.miningOres.length}</b>｜${oreSummary}` : "矿石：暂无";
+    this.summaryLabel.Text = `${paidSummary}<br>${miningSummary}`;
     this.playerUpgradeButtons.forEach(({ kind, title, button }) => {
       const level = this.state.playerUpgradeLevels[kind];
       const blocker = this.getActionBlocker(new UpgradePlayerAction(kind));
@@ -329,11 +356,11 @@ export class Game extends BaseGame<ProjectConfig, State> {
       button.TextColor = palette.text;
       button.BorderColor = palette.border;
       if (blocker && blocker.kind !== "moneyNotEnough") {
-        button.Text = `${title} L${level} · ${blocker.kind === "playerUpgradeOrder" ? "待前项升级" : blocker.reason}`;
+        button.Text = `${title} L${level}\n${blocker.kind === "playerUpgradeOrder" ? "待前项升级" : blocker.reason}`;
         return;
       }
       const curves = getPlayerUpgradeCurves(this.config, kind);
-      button.Text = `${title} L${level} · ${numberToText(calculatePlayerUpgradePrice(curves, level))}金币${blocker ? "（不足）" : ""}`;
+      button.Text = `${title} L${level}\n${numberToText(calculatePlayerUpgradePrice(curves, level))}${blocker ? "金·不足" : "金币"}`;
     });
     this.slotLabels.forEach((labels, index) => {
       const slot = this.state.slots[index];
@@ -343,7 +370,6 @@ export class Game extends BaseGame<ProjectConfig, State> {
       const hasSword = slot.unlocked && sword !== undefined;
       labels.mutation.Visible = hasSword;
       labels.mutation.Text = hasSword ? `${mutationNames[sword.mutationId - 1]} ${sword.mutationId}` : "";
-      labels.mutation.TextColor = hasSword ? mutationColors[sword.mutationId - 1] : "#64748b";
       if (slot.unlocked) {
         labels.button.Text = sword ? "" : "空槽位";
       } else {
@@ -355,10 +381,11 @@ export class Game extends BaseGame<ProjectConfig, State> {
       if (hasSword) {
         const slotIncome = calculateBaseIncome(this.config, [slot], this.state.swords, this.state.playerUpgradeLevels.income, tier);
         labels.income.Text = `<b>${numberToText(slotIncome)}</b><span font-size="10">/s</span>`;
-        labels.stats.Text = `品质 ${sword.quality} · Lv.${sword.level}`;
+        labels.stats.Text = `<span color="#6d28a8">品质 ${sword.quality}</span> · <span color="#17633a">Lv.${sword.level}</span>`;
       }
       const queued = slot.unlocked && this.state.pendingReplacements.some((request) => request.slotId === slot.id);
       labels.queue.Visible = queued || recommendReplacement;
+      labels.queue.Y = hasSword ? 50 : labels.stats.Y;
       labels.queue.Text = queued ? "排队中" : recommendReplacement ? "推荐置换" : "";
       labels.button.ButtonColor = recommendReplacement ? "#fff0b3" : slot.unlocked ? (sword ? "#edf7ef" : "#e0f2e5") : "#e1ecfb";
       labels.button.TextColor = recommendReplacement ? "#795611" : slot.unlocked ? "#285e3c" : "#36577f";

@@ -96,10 +96,11 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
   constructor(
     options: Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> = {},
     slotId?: number,
+    type = slotId === undefined ? "forgeSword" : "replaceSword",
   ) {
     super({
       ...options,
-      type: slotId !== undefined ? "replaceSword" : "forgeSword",
+      type,
       payload: slotId !== undefined ? { slotId } : undefined,
     });
   }
@@ -146,6 +147,19 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       return { kind: "invalidSmeltingWeights", reason: "熔炼权重须为非负有限数，且总权重大于零" };
     }
     return null;
+  }
+
+  protected getPlacementSlot(sword: SwordState): SlotState | undefined {
+    const slot = this.state.slots.find((item) => item.id === this.payload?.slotId);
+    if (!slot) {
+      return undefined;
+    }
+    const equipped = this.state.swords.find((item) => item.id === slot.swordId);
+    if (!equipped || calculateSwordBaseIncome(this.config, sword.quality, sword.mutationId)
+        > calculateSwordBaseIncome(this.config, equipped.quality, equipped.mutationId)) {
+      return slot;
+    }
+    return undefined;
   }
 
   Apply(): boolean {
@@ -198,20 +212,17 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
         quality,
         level: 1,
       };
-      this.state.swords.push(sword);
-      swordId = sword.id;
-      if (this.payload?.slotId !== undefined) {
-        const target = this.state.slots.find((item) => item.id === this.payload!.slotId)!;
-        const equipped = this.state.swords.find((item) => item.id === target.swordId);
-        if (!equipped || calculateSwordBaseIncome(this.config, sword.quality, sword.mutationId)
-            > calculateSwordBaseIncome(this.config, equipped.quality, equipped.mutationId)) {
-          target.swordId = sword.id;
-          slotId = target.id;
-          if (equipped) {
-            this.state.swords = this.state.swords.filter((item) => item.id !== equipped.id);
-          }
+      const target = this.getPlacementSlot(sword);
+      if (target) {
+        const replacedSwordId = target.swordId;
+        target.swordId = sword.id;
+        slotId = target.id;
+        if (replacedSwordId !== null) {
+          this.state.swords = this.state.swords.filter((item) => item.id !== replacedSwordId);
         }
       }
+      this.state.swords.push(sword);
+      swordId = sword.id;
     }
     this.state.currentSwordId = swordId;
     this.state.lastForgeResult = {
@@ -226,22 +237,53 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
 BaseAction.register("forgeSword", (value) => new ForgeSwordAction(value));
 
 export class ReplaceSwordAction extends ForgeSwordAction {
-  constructor(slotId: number, options: Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> = {}) {
-    super(options, slotId);
+  constructor(slotId: number, options: Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> = {}, type = "replaceSword") {
+    super(options, slotId, type);
   }
 
   Apply(): boolean {
     if (!super.Apply()) {
       return false;
     }
-    if (this.state.lastForgeResult?.slotId === this.payload!.slotId) {
-      this.state.pendingReplacements = this.state.pendingReplacements.filter((request) => request.slotId !== this.payload!.slotId);
+    const placedSlotId = this.state.lastForgeResult?.slotId;
+    if (placedSlotId != null) {
+      this.state.pendingReplacements = this.state.pendingReplacements.filter((request) => request.slotId !== placedSlotId);
     }
     return true;
   }
 }
 
 BaseAction.register("replaceSword", (value) => new ReplaceSwordAction(value.payload?.slotId as number, value));
+
+export class ReplaceQueuedSwordAction extends ReplaceSwordAction {
+  constructor(forgeSlotId: number, options: Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> = {}) {
+    super(forgeSlotId, options, "replaceQueuedSword");
+  }
+
+  protected getPlacementSlot(sword: SwordState): SlotState | undefined {
+    let weakestSlot: SlotState | undefined;
+    let weakestIncome = Infinity;
+    for (const request of this.state.pendingReplacements) {
+      const slot = this.state.slots.find((item) => item.id === request.slotId);
+      if (!slot?.unlocked) {
+        continue;
+      }
+      const equipped = this.state.swords.find((item) => item.id === slot.swordId);
+      if (!equipped) {
+        return slot;
+      }
+      const income = calculateSwordBaseIncome(this.config, equipped.quality, equipped.mutationId);
+      if (income < weakestIncome) {
+        weakestSlot = slot;
+        weakestIncome = income;
+      }
+    }
+    return weakestSlot && calculateSwordBaseIncome(this.config, sword.quality, sword.mutationId) > weakestIncome
+      ? weakestSlot : undefined;
+  }
+}
+
+BaseAction.register("replaceQueuedSword", (value) => new ReplaceQueuedSwordAction(value.payload?.slotId as number, value));
 
 type SetForgeTargetPayload = { offset: number };
 
