@@ -1,4 +1,4 @@
-import { State as BaseState } from "@game-simulator/framework";
+import { State as BaseState, numberToText } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import { calculateBaseIncome, type PlayerUpgradeKind } from "./Formulas";
 
@@ -71,7 +71,7 @@ export class State extends BaseState<StateValues> {
   }
 
   getSummary(): string {
-    return `金钱：${this.money.toFixed(2)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，矿石：${this.miningOres.length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，新请求目标：+${this.forgeTargetOffset}，玩家升级：${this.playerUpgradeLevels.smelting}/${this.playerUpgradeLevels.forging}/${this.playerUpgradeLevels.income}`;
+    return `金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，矿石：${this.miningOres.length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，新请求目标：+${this.forgeTargetOffset}，玩家升级：${this.playerUpgradeLevels.smelting}/${this.playerUpgradeLevels.forging}/${this.playerUpgradeLevels.income}`;
   }
 
   getFieldDisplayNames(): Record<string, string> {

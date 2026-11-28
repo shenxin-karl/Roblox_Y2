@@ -1,4 +1,4 @@
-import { Inspector as BaseInspector, UIButton, UILabel } from "@game-simulator/framework";
+import { Inspector as BaseInspector, numberToText, UIButton, UILabel } from "@game-simulator/framework";
 import type { CurveValue, InspectorSelection } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
@@ -121,15 +121,15 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       upgrade.Disabled = upgradeBlocker !== null;
       upgrade.Text = sword ? "一键升级 (W)" : queueIndex >= 0 ? "排队中 (W)" : "获取并升级 (W)";
       if (slot.unlocked) {
-        details.Text = `槽位 ${slot.id}\n${sword ? `品质 ${sword.quality}，Lv.${sword.level}` : "空槽位"}\n金钱：${state.money.toFixed(2)}`;
+        details.Text = `槽位 ${slot.id}\n${sword ? `品质 ${sword.quality}，Lv.${sword.level}` : "空槽位"}\n金钱：${numberToText(state.money)}`;
         if (sword && !upgradeBlocker) {
           const qualityIncome = calculateSwordQualityIncome(this.config, sword.quality);
           const plan = calculateSwordUpgradePlan(this.config.swordUpgradeCurves, sword.level, state.money, qualityIncome);
-          details.Text += `\n可升 ${plan.levels} 级 · ${plan.cost} 金币`;
+          details.Text += `\n可升 ${plan.levels} 级 · ${numberToText(plan.cost)} 金币`;
         }
       } else {
         const price = calculateSlotUnlockPrice(this.config.slotUnlockCurve as CurveValue, slot.id);
-        details.Text = `槽位 ${slot.id}\n解锁价格：${price}\n金钱：${state.money.toFixed(2)}`;
+        details.Text = `槽位 ${slot.id}\n解锁价格：${numberToText(price)}\n金钱：${numberToText(state.money)}`;
       }
     };
     unlock.OnClick = () => {

@@ -1,15 +1,9 @@
-import { Game as BaseGame, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
+import { Game as BaseGame, numberToText, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
 import type { DailyScheduleContext } from "@game-simulator/framework";
 import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, RefreshMiningOresAction, ReplaceSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
 import { calculateBaseIncome, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
-
-const slotIncomeFormat = new Intl.NumberFormat("zh-CN", {
-  notation: "compact",
-  maximumSignificantDigits: 4,
-  useGrouping: true,
-});
 
 export class Game extends BaseGame<ProjectConfig, State> {
   readonly UIRoot = new UIPanel();
@@ -51,7 +45,9 @@ export class Game extends BaseGame<ProjectConfig, State> {
         if (!this.getActionBlocker(action) && this.consumeAction(action, [`玩家升级：${title}`])) {
           const { income, forging, smelting } = this.state.playerUpgradeLevels;
           if (income === forging && income === smelting) {
-            editor.addRewindPoint(`玩家升级 L${income}`);
+            const key = "玩家升级";
+            editor.addRewindPoint(key);
+            editor.addRewindPointMessage(key, `三项升级均达到 L${income}`);
           }
         }
         this.UpdateUI();
@@ -97,7 +93,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
         FontSize: 10, HorizontalAlign: "Right", VerticalAlign: "Top",
       });
       const income = new UILabel(button, {
-        Name: "Income", X: 4, Y: 22, Width: 76, Height: 26, FontSize: 15,
+        Name: "Income", X: 4, Y: 22, Width: 76, Height: 26, FontSize: 13,
         TextWrap: false, TextColor: "#174635",
       });
       income.RichText = true;
@@ -290,7 +286,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     const income = calculateBaseIncome(this.config, this.state.slots, this.state.swords, this.state.playerUpgradeLevels.income, tier);
     const purchasedTiers = Array.from({ length: tier - curves.input.min! + 1 }, (_, index) =>
       `×${calculatePaidMultiplier(this.config, curves.input.min! + index)}`);
-    this.paidSummaryLabel.Text = `收益 ${income.toFixed(2)}/s ｜ 付费倍率 ${purchasedTiers.join(" ")} ｜ 钻石 ${this.state.diamonds}`;
+    this.paidSummaryLabel.Text = `收益 ${numberToText(income)}/s ｜ 付费倍率 ${purchasedTiers.join(" ")} ｜ 钻石 ${this.state.diamonds}`;
     const next = getNextPaidMultiplier(this.config, tier);
     const buyBlocker = this.getActionBlocker(new BuyPaidMultiplierAction());
     this.buyPaidMultiplierButton.Disabled = buyBlocker !== null;
@@ -318,7 +314,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
       oreCounts.set(ore.mutationId, (oreCounts.get(ore.mutationId) ?? 0) + 1);
     }
     const oreSummary = [...oreCounts].sort(([a], [b]) => a - b)
-      .map(([id, count]) => `<span color="${mutationColors[id - 1]}">${mutationNames[id - 1]} ×${count}</span>`).join(" · ");
+      .map(([id, count]) => `<span color="${mutationColors[id - 1]}">${mutationNames[id - 1]}\u00a0${id}\u00a0×${count}</span>`).join(" · ");
     this.oreSummaryLabel.Text = oreSummary ? `<b>矿石 ${this.state.miningOres.length}</b>｜${oreSummary}` : "矿石：暂无";
     this.playerUpgradeButtons.forEach(({ kind, title, button }) => {
       const level = this.state.playerUpgradeLevels[kind];
@@ -337,7 +333,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
         return;
       }
       const curves = getPlayerUpgradeCurves(this.config, kind);
-      button.Text = `${title} L${level} · ${calculatePlayerUpgradePrice(curves, level)}金币${blocker ? "（不足）" : ""}`;
+      button.Text = `${title} L${level} · ${numberToText(calculatePlayerUpgradePrice(curves, level))}金币${blocker ? "（不足）" : ""}`;
     });
     this.slotLabels.forEach((labels, index) => {
       const slot = this.state.slots[index];
@@ -346,16 +342,19 @@ export class Game extends BaseGame<ProjectConfig, State> {
       labels.id.Text = `${slot.id}`;
       const hasSword = slot.unlocked && sword !== undefined;
       labels.mutation.Visible = hasSword;
-      labels.mutation.Text = hasSword ? mutationNames[sword.mutationId - 1] : "";
+      labels.mutation.Text = hasSword ? `${mutationNames[sword.mutationId - 1]} ${sword.mutationId}` : "";
       labels.mutation.TextColor = hasSword ? mutationColors[sword.mutationId - 1] : "#64748b";
-      labels.button.Text = slot.unlocked ? (sword ? "" : "空槽位") : "未解锁";
+      if (slot.unlocked) {
+        labels.button.Text = sword ? "" : "空槽位";
+      } else {
+        const blocker = this.getActionBlocker(new UnlockSlotAction(slot.id));
+        labels.button.Text = blocker ? "未解锁" : "可解锁";
+      }
       labels.stats.Visible = hasSword;
       labels.income.Visible = hasSword;
       if (hasSword) {
         const slotIncome = calculateBaseIncome(this.config, [slot], this.state.swords, this.state.playerUpgradeLevels.income, tier);
-        const formattedIncome = slotIncomeFormat.format(slotIncome);
-        const incomeText = formattedIncome.length > 8 ? slotIncome.toExponential(1) : formattedIncome;
-        labels.income.Text = `<b>${incomeText}</b><span font-size="10">/s</span>`;
+        labels.income.Text = `<b>${numberToText(slotIncome)}</b><span font-size="10">/s</span>`;
         labels.stats.Text = `品质 ${sword.quality} · Lv.${sword.level}`;
       }
       const queued = slot.unlocked && this.state.pendingReplacements.some((request) => request.slotId === slot.id);

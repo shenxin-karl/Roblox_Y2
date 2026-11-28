@@ -1,4 +1,4 @@
-import { WorkbenchSet, sampleCurveGroupColumn, type CurveValue } from "@game-simulator/framework";
+import { WorkbenchSet, numberToText, sampleCurveGroupColumn, type CurveValue } from "@game-simulator/framework";
 import { calculatePlayerUpgradePrice, calculateSlotUnlockPrice } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 
@@ -28,6 +28,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
         ...upgrades.map(({ id, label, configKey }) => ({
           id: `${id}Cost`,
           label: `${label}升级费（金币）`,
+          format: "text" as const,
           configTarget: { configKey, columnKey: "upgradeCost" },
           sample: (level: number) => {
             const curves = (this.config as ProjectConfig)[configKey];
@@ -35,7 +36,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
             if (level < min || level > max) {
               return "";
             }
-            return level < max ? calculatePlayerUpgradePrice(curves, level) : "满级";
+            return level < max ? numberToText(calculatePlayerUpgradePrice(curves, level)) : "满级";
           },
         })),
         {
@@ -52,6 +53,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
         {
           id: "slotUnlockCost",
           label: "槽位解锁费（金币）",
+          format: "text" as const,
           configTarget: { configKey: "slotUnlockCurve" },
           sample: (slotId: number) => {
             const config = this.config as ProjectConfig;
@@ -60,7 +62,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
             if (slotId < min || slotId > max) {
               return "";
             }
-            return slotId - 1 < config.initialUnlockedSlotCount ? "初始解锁" : calculateSlotUnlockPrice(curve, slotId);
+            return slotId - 1 < config.initialUnlockedSlotCount ? "初始解锁" : numberToText(calculateSlotUnlockPrice(curve, slotId));
           },
         },
       ],
