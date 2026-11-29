@@ -98,7 +98,7 @@ function CCurrencyShopPreview:Ctor(owner)
             },
         },
     }
-    self.State = { tab = "Diamond", open = true, pending = {} }
+    self.State = { tab = "Diamond", open = true }
 end
 
 -- 父类完成节点绑定后显示商店。

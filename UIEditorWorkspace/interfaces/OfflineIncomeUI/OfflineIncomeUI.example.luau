@@ -13,7 +13,6 @@ function COfflineIncomePreview:Ctor(owner)
         actualSeconds = 11742,
         earnedSeconds = 7200,
         diamonds = 28,
-        pending = false,
         failed = false,
     }
 end
@@ -33,7 +32,7 @@ function COfflineIncomePreview:OnUIAction(action, payload)
         self:Hide()
         return
     end
-    if action ~= "Claim" or self.State.pending or self.State.amount <= 0 then
+    if action ~= "Claim" or self.State.amount <= 0 then
         return
     end
     if payload.boosted then

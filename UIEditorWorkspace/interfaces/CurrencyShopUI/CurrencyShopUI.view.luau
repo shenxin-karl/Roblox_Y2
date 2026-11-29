@@ -18,8 +18,6 @@
 【State：Render 的完整输入】
   tab: "Diamond" | "Robux"，必填，无默认值；当前显示商品分组。
   open: boolean，必填，无默认值；当前实现直接赋给 ScreenGui.Enabled。
-  pending: {[productId: string]: boolean}，可选；键对应 Product.id。
-    表省略或键缺失视为无请求，true 仅禁用该商品购买，不禁用页签或关闭。
   不读取余额、购买结果或 error；无售罄状态，不按余额禁用购买。
   没有独立加载态；异步可先提供 products={}，空分组仅显示空列表。
 
@@ -54,11 +52,9 @@
   Product.titleText / descriptionText: string? 已翻译组合文案，优先于对应原文字段。
   Product.unavailable / soldOut: boolean?，分别显示不可用/售罄并禁用。
   Product.allowSoldOutAction: boolean?，true 售罄仍允许点击解释原因。
-  State.busy:boolean? 全局禁用购买；pending[id] 显示等待。
   Render / CreateCard / EmitUIAction 继承，不重复展示或绑定事件。
-  业务通过 productId 查询真实价格与平台购买标识，校验余额/支付/发放。
-  请求前 pending[id]=true 并刷新；成功或失败均清除该键再刷新，
-  提示由接入层另行展示。本页不自动扣款，也不把平台购买弹窗视为发放成功。
+  服务端通过 productId 查询权威价格、校验余额与发放资格，并保证同一笔支付只发放一次。
+  接入收到权威状态后刷新，结果提示由接入层展示。平台购买弹窗仅表示发起购买。
 
 【列表、显隐与资源边界】
   Templates 中货币/样式原型按稳定 ID 克隆为两列；切换页签清理非当前页，
@@ -78,7 +74,6 @@ local TranslationTexts = Text.Define("CurrencyShopUI", {
     DiamondShop = "DIAMOND SHOP",
     RobuxShop = "ROBUX SHOP",
     Price = "{price}",
-    Waiting = "Waiting...",
     Unavailable = "Unavailable",
     SoldOut = "Sold out",
 })
@@ -207,16 +202,13 @@ function CCurrencyShopView:Render(state)
             card.price.Text = Text.Tr(TranslationTexts.Price, {
                 price = self:FormatNumber(product.price),
             })
-            local pending = state.pending and state.pending[product.id]
-            if pending then
-                card.price.Text = Text.Tr(TranslationTexts.Waiting)
-            elseif product.unavailable then
+            if product.unavailable then
                 card.price.Text = Text.Tr(TranslationTexts.Unavailable)
             elseif product.soldOut then
                 card.price.Text = Text.Tr(TranslationTexts.SoldOut)
             end
             card.price.TextSize = (product.unavailable or product.soldOut) and 16.25 or 19.5
-            self:SetButtonEnabled(card.button, not state.busy and not pending and not product.unavailable
+            self:SetButtonEnabled(card.button, not product.unavailable
                 and (not product.soldOut or product.allowSoldOutAction == true))
         end
     end

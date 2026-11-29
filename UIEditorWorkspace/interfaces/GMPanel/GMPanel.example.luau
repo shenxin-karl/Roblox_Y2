@@ -7,7 +7,6 @@ function Preview:Ctor(owner)
     Preview.Super.Ctor(self, owner)
     self.Config = {}
     self.State = {
-        pending = false,
         freeUpgrades = false,
         guaranteedForge = false,
     }

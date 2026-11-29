@@ -52,13 +52,13 @@ function CWelfarePreview:Ctor(owner)
         friendCap = 100,
     }
     self.State = { onlineMinutes = 12, signInDay = 1, entries = {} }
-    self.State.diamonds = { amount = 250, status = "Claimable", pending = false }
+    self.State.diamonds = { amount = 250, status = "Claimable" }
     self.FailNextClaim = false
     for _, group in ipairs(self.Config.groups) do
         local entries = {}
         self.State.entries[group.kind] = entries
         for _, config in ipairs(group.items) do
-            local entry = { status = "Locked", pending = false, current = config.previewValue or 0 }
+            local entry = { status = "Locked", current = config.previewValue or 0 }
             if group.kind == "online" and self.State.onlineMinutes >= config.minutes then
                 entry.status = "Claimable"
             elseif group.kind == "signin" and config.day == self.State.signInDay then
@@ -109,25 +109,22 @@ function CWelfarePreview:GetRewardDisplay(reward)
     return assert(group and group[reward.id], "Missing simulated reward: " .. tostring(reward.id))
 end
 
--- 只模拟领取；拒绝重复和待处理请求，失败后允许重试。
+-- 模拟领取结果，已领取的奖励不会再次发放。
 -- @param action string View 发出的动作
 -- @param payload table kind 与 rewardId
 function CWelfarePreview:OnUIAction(action, payload)
     if action == "ClaimDiamonds" then
         assert(payload.rewardId == self.Config.diamonds.rewardId, "Unknown diamond reward")
         local state = self.State.diamonds
-        if state.status ~= "Claimable" or state.pending then
+        if state.status ~= "Claimable" then
             return
         end
-        state.pending = true
-        state.error = nil
-        self:RefreshUI()
-        state.pending = false
         if self.FailNextClaim then
             self.FailNextClaim = false
             state.error = "Simulated request failure"
         else
             state.status = "Claimed"
+            state.error = nil
         end
         self:RefreshUI()
         return
@@ -136,17 +133,15 @@ function CWelfarePreview:OnUIAction(action, payload)
     local entries = self.State.entries[payload.kind]
     local entry = entries and entries[payload.rewardId]
     assert(entry, "Unknown reward ID: " .. tostring(payload.rewardId))
-    if entry.status ~= "Claimable" or entry.pending then
+    if entry.status ~= "Claimable" then
         return
     end
-    entry.pending, entry.error = true, nil
-    self:RefreshUI()
-    entry.pending = false
     if self.FailNextClaim then
         self.FailNextClaim = false
         entry.error = "Simulated request failure"
     else
         entry.status = "Claimed"
+        entry.error = nil
     end
     self:RefreshUI()
 end

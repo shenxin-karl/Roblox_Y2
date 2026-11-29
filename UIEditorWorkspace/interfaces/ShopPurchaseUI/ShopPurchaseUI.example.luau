@@ -15,7 +15,6 @@ function CShopPurchasePreview:Ctor(owner)
     }
     self.State = {
         status = "Ready",
-        pending = false,
     }
 end
 
@@ -36,7 +35,7 @@ function CShopPurchasePreview:OnUIAction(action, payload)
     end
     assert(action == "Buy", "Unsupported purchase action")
     assert(payload.itemId == self.Config.itemId, "Unknown purchase item")
-    if self.State.status ~= "Ready" or self.State.pending then
+    if self.State.status ~= "Ready" then
         return
     end
     self.State.status = "Purchased"
