@@ -34,6 +34,8 @@ function Component:OnReady()
     self._rootNode = FXLoader:PlayerGui("Main.HUD")
     self._topNav = FXLoader:Here(self._rootNode, "TopNav")
     self._topNavDefaultPosition = self._topNav.Position
+    self._sideNav = FXLoader:Here(self._rootNode, "SideNav")
+    self._sideNavDefaultPosition = self._sideNav.Position
     if FX.IsDeveloper(self:GetPlayerNode().UserId) then
         self:CreateGMButton()
     end
@@ -151,10 +153,20 @@ function Component:BindMoneyMultiplierButton()
         return
     end
     local button = FXLoader:Here(self._rootNode, "MoneyMultiplier")
+    self._multiplierButton = button
     self._multiplierScale = FXLoader:Here(button, "ResponsiveScale")
-    local titleLabel = FXLoader:Here(button, "Background.Title")
+    local background = FXLoader:Here(button, "Background")
+    local titleLabel = FXLoader:Here(background, "Title")
     local priceLabel = FXLoader:Here(button, "PriceRow.Price")
     local diamondIcon = FXLoader:Here(button, "PriceRow.Diamond")
+
+    -- 用模板尺寸求两个按钮面上边缘的高度差，刷新时乘同一个缩放倍率。
+    local upperButton = FXLoader:Here(self._sideNav, "Shop")
+    local upperButtonTop = upperButton.Position.Y.Offset - upperButton.Size.Y.Offset * upperButton.AnchorPoint.Y
+        - self._sideNav.Size.Y.Offset * self._sideNav.AnchorPoint.Y
+    local multiplierTop = background.Position.Y.Offset - background.Size.Y.Offset * background.AnchorPoint.Y
+        - button.Size.Y.Offset * button.AnchorPoint.Y
+    self._multiplierAlignmentOffset = upperButtonTop - multiplierTop
     self:TrackConnection(button.Activated:Connect(function()
         self:GetOwner():RequireComponent("CMoneyMultiplierUICompClass"):OpenPurchase()
     end))
@@ -205,7 +217,8 @@ function Component:CreateGMButton()
     self._gmButton = button
 end
 
---- 各组使用相同倍率；顶部菜单保持水平居中，与原生顶栏重叠时下移。
+--- 两侧入口按设备安全区定位，避免运行时原生顶栏挤低按钮，倍率按钮对齐左侧第一排的上边缘。
+--- 顶部菜单保持水平居中，与原生顶栏重叠时下移。
 function Component:RefreshLayout()
     local size = self._rootNode.AbsoluteSize
     if size.X <= 0 or size.Y <= 0 then
@@ -217,8 +230,21 @@ function Component:RefreshLayout()
     end
     FXLoader:Here(self._rootNode, "Wallet").Position = UDim2.new(0, 16 * scale, 1, -24 * scale)
     self._itemDescriptionScale.Scale = scale
+
+    local defaultSidePosition = self._sideNavDefaultPosition
+    local deviceArea = GuiService:GetInsetArea(Enum.ScreenInsets.DeviceSafeInsets)
+    local deviceScale = math.min(deviceArea.Width / 1280, deviceArea.Height / 720, 1.25)
+    local anchorOffset = self._sideNav.Size.Y.Offset * self._sideNav.AnchorPoint.Y
+    -- 先投影模板上边缘，再用实际缩放还原锚点位置，避免改变按钮尺寸。
+    local sideNavOffsetY = deviceArea.Min.Y + (deviceArea.Height - size.Y) * defaultSidePosition.Y.Scale
+        + (defaultSidePosition.Y.Offset - anchorOffset) * deviceScale + anchorOffset * scale
+    local sideNavPosition = UDim2.new(defaultSidePosition.X, UDim.new(defaultSidePosition.Y.Scale, math.round(sideNavOffsetY)))
+    self._sideNav.Position = sideNavPosition
     if self._multiplierScale then
         self._multiplierScale.Scale = scale
+        local position = self._multiplierButton.Position
+        local offsetY = sideNavPosition.Y.Offset + math.round(self._multiplierAlignmentOffset * scale)
+        self._multiplierButton.Position = UDim2.new(position.X.Scale, position.X.Offset, sideNavPosition.Y.Scale, offsetY)
     end
 
     -- Main.HUD 从 CoreUISafeInsets 原点开始；GetInsetArea 在同一坐标系内返回顶栏区域。
