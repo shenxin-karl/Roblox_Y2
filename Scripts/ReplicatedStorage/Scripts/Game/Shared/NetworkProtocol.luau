@@ -31,7 +31,7 @@ return {
         "C2S_BuyMoneyMultiplier",
         -- RPC(purchase: boolean)：true 购买并领取，false 仅领取；返回结果和成功时入账金币。
         "C2S_CollectAllIncome",
-        -- RPC(kind: string, rewardId: string)：服务端校验福利资格，返回是否领取成功。
+        -- RPC(kind: string, rewardId: string)：返回是否本次领取成功，重复领取另返回 AlreadyClaimed。
         "C2S_ClaimWelfare",
         -- RPC(weaponId: string)：按武器品质领取一次图鉴金币，返回是否发放成功。
         "C2S_ClaimWeaponCollection",
@@ -48,7 +48,8 @@ return {
         -- 商店展示与取消的统计回执；支付和交付仍以服务端实际结果为准。
         "C2S_CommerceAnalytics",
     },
-    -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean)，真实等级沿用玩家字段同步。
+    -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
+    -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。
     -- S2C_OfflineIncomeResult(requestId: number, success: boolean, insufficientDiamonds: boolean)。
     -- S2C_TutorialMilestone(step: string)：服务端首次确认的里程碑，只用于客户端提示。
     ServerMsgID = {"S2C_ForgeSwordResult", "S2C_UpgradeWorkshopResult", "S2C_RawSwordOffer",

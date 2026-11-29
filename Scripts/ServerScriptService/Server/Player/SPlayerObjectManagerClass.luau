@@ -104,7 +104,7 @@ function Manager:RegEconomyMsg()
     end)
 end
 
---- 工坊升级只路由到认证请求者；每次有效 ID 请求均回执，释放客户端防重状态。
+--- 工坊升级只路由到认证请求者，回执携带原档位和拒绝原因。
 function Manager:RegUpgradeWorkshopMsg()
     --- 不接受客户端传入价格或新等级，未登录和已离服请求由组件拒绝。
     --- @param userId number 引擎认证的请求者 ID。
@@ -113,11 +113,15 @@ function Manager:RegUpgradeWorkshopMsg()
     FX.Network:RegClientMsgCallback("C2S_UpgradeWorkshop", function(userId, upgradeId, expectedLevel)
         local player = self:GetPlayerObject(userId)
         local workshop = player and player:GetComponent("SUpgradeWorkshopComp")
-        if type(upgradeId) ~= "string" or (upgradeId ~= "smelt" and upgradeId ~= "forge" and upgradeId ~= "income") then
+        if type(upgradeId) ~= "string" or (upgradeId ~= "smelt" and upgradeId ~= "forge" and upgradeId ~= "income")
+            or type(expectedLevel) ~= "number" or expectedLevel % 1 ~= 0 then
             return
         end
-        local success = workshop ~= nil and workshop:Upgrade(upgradeId, expectedLevel)
-        FX.Network:SendMsgToClient(userId, "S2C_UpgradeWorkshopResult", upgradeId, success)
+        local success, reason = false, nil
+        if workshop then
+            success, reason = workshop:Upgrade(upgradeId, expectedLevel)
+        end
+        FX.Network:SendMsgToClient(userId, "S2C_UpgradeWorkshopResult", upgradeId, success, expectedLevel, reason)
     end)
 end
 

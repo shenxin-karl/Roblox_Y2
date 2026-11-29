@@ -43,8 +43,7 @@ require(script.Parent.CUIView)
   diamonds: table，必填。
     amount: number，必填；服务端确认的本日��领钻石数，单位钻石。
     status: Status，必填；不由 amount 推导，0 不自动禁用 Claimable。
-    pending: boolean，可选，省略 false；禁用领取。
-    error: string，可选，省略 nil；仅 Claimable 且非 pending 时显示，
+    error: string，可选，省略 nil；仅 Claimable 时显示，
       按钮为 Retry；Locked/Claimed 使用各自提示。
   onlineMinutes: number，必填；在线分钟数，允许小数分钟。
   signInDay: number，必填；当前签到天序号，单位天。
@@ -53,11 +52,10 @@ require(script.Parent.CUIView)
     不是 reward.id；所有配置分组及其条目必须有状态，不自动当作 Locked。
     Entry.status: Status，必填。
     Entry.current: number，task 必填；当前进度，与 Item.target 同单位。
-    Entry.pending: boolean，可选，省略 false；禁用本条领取。
-    Entry.error: string，可选，省略 nil；Claimable 且非 pending 时按钮�� Retry，
+    Entry.error: string，可选，省略 nil；Claimable 时按钮�� Retry，
       但列表条目不显示错误原文。
     Entry.label: string，可选，省略 nil；仅 Locked 时作为自定义按钮原文。
-      不传时 task 显示 In Progress、online 显示剩余 mm:ss、
+      不传时 task 显示 Locked、online 显示剩余 mm:ss、
       signin 按 day-signInDay 显示 Tomorrow / In N days / Locked。
   error/label 的空字符串在 Luau 中仍有效；要恢复默认行为应设 nil。
   空组须同时提供 items={} 与 entries[kind]={}；即使页面未打开也须有完整数据。
@@ -113,15 +111,13 @@ require(script.Parent.CUIView)
     Render 内调用，无父实现调用要求，不修改业务数值。
   GetRewardDisplay 可返回 image:string?，View 替换对应奖励图片节点，省略沿用设计占位。
   Config.allowUnavailableAction:boolean?，true 灰色未达标或已领取按钮仍允许点击解释原因。
-  State.busy:boolean? 全局请求锁，不能只用私有任务变量防重。
   diamonds/Entry.errorText:string? 最终译文，优先于error原文。
   Config.diamonds.passes:{Pass}?，两项分别替代原Premium/Friends说明卡；提供时旧加成字段不再必填。
     Pass.name:string 原文；amount:number 每日钻石；remaining:number 剩余领取天数；claimedToday:boolean 今日已领。
   Render / RenderButton / RenderDiamonds 继承，不能在接入层重复展示。
   父类默认 GetUIConfig/GetUIState 已可读取上述数据。
-  请求前将对应 Entry / diamonds 的 pending=true、error=nil 并刷新；
-  成功后 pending=false、status="Claimed"；数值采用��威结果。
-  失败 pending=false、保留最新真实数值及可重试状态，设置 error，再刷新。
+  点击时按业务 ID 发送请求。成功时展示服务端同步的领取状态与数值。
+  收到失败结果时保留真实数值及资格，更新 error 并刷新。
   真实业务重新校验日期、资格及领取幂等，并执行发放/持久化。
   钻石状态跨打开/重建须保持当天真实结果；跨天由业务更新完整状态。
 
@@ -129,7 +125,7 @@ require(script.Parent.CUIView)
   每次 Show 默认打开每日钻石。
   签到仅在 Show 时检查：非空组的全部配置项均 Claimed 才隐藏该页签；
   空组不算完成，不能只检查 signInDay 或最后一天状态。
-  页签红点只读完整状态：存在配置项 Claimable 且非 pending 才显示；
+  页签红点只读完整状态：存在配置项 Claimable 才显示；
   浏览不清红点，状态变化后 RefreshUI 更新。
   Templates 始终隐藏；分组首次访问时克隆，以 kind/Item.id 复用和清理。
   非当前分组不执行 SyncItems，配置增删在下次访问该分组时同步。
@@ -164,14 +160,12 @@ local TranslationTexts = Text.Define("WelfareHub", {
     Day = "Day {day:int}",
     TaskProgress = "{current:int} / {target:int}",
     Locked = "Locked",
-    Claiming = "Claiming...",
     CheckedIn = "Checked In",
     Claimed = "Claimed",
     Retry = "Retry",
     CheckIn = "Check In",
     Claim = "Claim",
     ClaimAll = "Claim All ({count:int})",
-    InProgress = "In Progress",
     Tomorrow = "Tomorrow",
     DaysUntil = "In {days:int} days",
     Countdown = "{minutes}:{seconds}",
@@ -180,7 +174,6 @@ local TranslationTexts = Text.Define("WelfareHub", {
     DiamondPerFriend = "+{amount} per friend",
     DiamondCap = "Up to +{amount} Diamonds",
     NoDiamonds = "No diamonds available today",
-    ConfirmingReward = "Confirming your reward...",
     DiamondsClaimed = "Today's diamonds claimed · Come back tomorrow",
     ReadyToClaim = "Ready to claim",
     DailyLogin = "Daily Login · Day {day:int}",
@@ -323,9 +316,7 @@ function RewardRow:Update(config, state)
         end
     end
     local label = Text.Tr(TranslationTexts.Locked)
-    if state.pending then
-        label = Text.Tr(TranslationTexts.Claiming)
-    elseif state.status == "Claimed" then
+    if state.status == "Claimed" then
         if self.Kind == "signin" then
             label = Text.Tr(TranslationTexts.CheckedIn)
         else
@@ -342,14 +333,12 @@ function RewardRow:Update(config, state)
             label = ""
         elseif state.label then
             label = Text.TrSource(state.label)
-        elseif self.Kind == "task" then
-            label = Text.Tr(TranslationTexts.InProgress)
         end
     else
         error("Unknown reward status: " .. tostring(state.status))
     end
-    self.View:RenderButton(self.Button, label, state.status == "Claimable" and not state.pending,
-        self.View:GetUIConfig().allowUnavailableAction == true and not state.pending and not self.View:GetUIState().busy)
+    self.View:RenderButton(self.Button, label, state.status == "Claimable",
+        self.View:GetUIConfig().allowUnavailableAction == true)
     if self.Kind == "online" or self.Kind == "signin" then
         Loader:Here(root, "StatusTxt").Text = label
     end
@@ -362,7 +351,7 @@ function RewardRow:Update(config, state)
     end
     if self.Kind == "online" or self.Kind == "signin" then
         local claimed = state.status == "Claimed"
-        local claimable = state.status == "Claimable" and not state.pending
+        local claimable = state.status == "Claimable"
         Loader:Here(root, "ClaimedTxt").Visible = claimed
         local isGrand = config.featured == true
         if self.Kind == "online" then
@@ -590,16 +579,13 @@ end
 
 -- 当前在线/签到页统一领取所有可领条目；每个条目仍发送原有 Claim 契约。
 function CWelfareView:ClaimActiveRewards()
-    if self:GetUIState().busy then
-        return
-    end
     local state = self:GetUIState()
     for _, group in ipairs(self:GetUIConfig().groups) do
         if group.kind == self.ActiveTab then
             local entries = assert(state.entries[group.kind], "Missing group state: " .. group.kind)
             for _, config in ipairs(group.items) do
                 local entry = assert(entries[config.id], "Missing reward state: " .. group.kind .. "/" .. config.id)
-                if entry.status == "Claimable" and not entry.pending then
+                if entry.status == "Claimable" then
                     self:EmitUIAction("Claim", { kind = group.kind, rewardId = config.id })
                 end
             end
@@ -613,13 +599,10 @@ function CWelfareView:RenderPageAction(group, states)
     local page = Loader:Here(self.Root, "PopupPanelImg." .. group.page)
     local button = Loader:Here(page, "PageClaimBtn")
     local claimableCount = 0
-    local pending = false
     local allClaimed = #group.items > 0
     for _, config in ipairs(group.items) do
         local entry = assert(states[config.id], "Missing reward state: " .. group.kind .. "/" .. config.id)
-        if entry.pending then
-            pending = true
-        elseif entry.status == "Claimable" then
+        if entry.status == "Claimable" then
             claimableCount = claimableCount + 1
         end
         if entry.status ~= "Claimed" then
@@ -627,9 +610,7 @@ function CWelfareView:RenderPageAction(group, states)
         end
     end
     local label = Text.Tr(TranslationTexts.Locked)
-    if pending then
-        label = Text.Tr(TranslationTexts.Claiming)
-    elseif claimableCount > 0 then
+    if claimableCount > 0 then
         if group.kind == "signin" then
             label = Text.Tr(TranslationTexts.CheckIn)
         else
@@ -640,7 +621,7 @@ function CWelfareView:RenderPageAction(group, states)
     elseif allClaimed then
         label = Text.Tr(group.kind == "signin" and TranslationTexts.CheckedIn or TranslationTexts.Claimed)
     end
-    self:RenderButton(button, label, claimableCount > 0 and not pending)
+    self:RenderButton(button, label, claimableCount > 0)
 end
 
 -- 大奖布局保存在独立设计原型，只更新配置指定的颜色与标记。
@@ -658,7 +639,7 @@ end
 -- @param enabled boolean 视觉上是否具备资格。
 -- @param allowAction boolean? 允许点击解释原因，不改变灰色视觉。
 function CWelfareView:RenderButton(button, label, enabled, allowAction)
-    self:SetButtonEnabled(button, (enabled or allowAction == true) and not self:GetUIState().busy)
+    self:SetButtonEnabled(button, enabled or allowAction == true)
     button.BackgroundColor3 = enabled and Color3.fromRGB(103, 237, 20) or Color3.fromRGB(99, 128, 121)
     local buttonTxt = Loader:Here(button, "ButtonTxt")
 
@@ -669,7 +650,7 @@ function CWelfareView:RenderButton(button, label, enabled, allowAction)
 end
 
 -- 每日钻石使用服务端完整状态；说明卡不参与奖励结算。
--- @param state table amount、status 及可选 pending/error
+-- @param state table amount、status 及可选 error
 function CWelfareView:RenderDiamonds(state)
     local config = self:GetUIConfig().diamonds
     local page = Loader:Here(self.Root, "PopupPanelImg.DiamondsBox")
@@ -708,10 +689,7 @@ function CWelfareView:RenderDiamonds(state)
     end
     local label = Text.Tr(TranslationTexts.Locked)
     local hint = Text.Tr(TranslationTexts.NoDiamonds)
-    if state.pending then
-        label = Text.Tr(TranslationTexts.Claiming)
-        hint = Text.Tr(TranslationTexts.ConfirmingReward)
-    elseif state.status == "Claimed" then
+    if state.status == "Claimed" then
         label = Text.Tr(TranslationTexts.Claimed)
         hint = Text.Tr(TranslationTexts.DiamondsClaimed)
     elseif state.status == "Claimable" then
@@ -725,10 +703,10 @@ function CWelfareView:RenderDiamonds(state)
         error("Unknown diamond status: " .. tostring(state.status))
     end
     statusTxt.Text = hint
-    self:RenderButton(Loader:Here(page, "ClaimBtn"), label, state.status == "Claimable" and not state.pending,
-        self:GetUIConfig().allowUnavailableAction == true and not state.pending)
+    self:RenderButton(Loader:Here(page, "ClaimBtn"), label, state.status == "Claimable",
+        self:GetUIConfig().allowUnavailableAction == true)
     local tab = Loader:Here(self.Root, "TabsBox.DiamondsTabBtn")
-    Loader:Here(tab, "RedDotImg").Visible = state.status == "Claimable" and not state.pending
+    Loader:Here(tab, "RedDotImg").Visible = state.status == "Claimable"
     self:RenderButton(tab, nil, true)
     if self.ActiveTab ~= "diamonds" then
         tab.BackgroundColor3 = Color3.fromRGB(99, 128, 121)
@@ -748,7 +726,7 @@ function CWelfareView:Render(state)
         local entries = assert(state.entries[group.kind], "Missing group state: " .. group.kind)
         for _, config in ipairs(group.items) do
             local entry = assert(entries[config.id], "Missing reward state: " .. group.kind .. "/" .. config.id)
-            if entry.status == "Claimable" and not entry.pending then
+            if entry.status == "Claimable" then
                 hasClaimable = true
                 break
             end

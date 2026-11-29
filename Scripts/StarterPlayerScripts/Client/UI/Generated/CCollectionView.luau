@@ -25,7 +25,7 @@ State.entries 为按武器 ID 索引的字典，必填，每个配置项均须�
   以下 FormatNumber 可接入游戏的大数字格式，默认直接转为字符串。
 必须覆写 OnUIAction(action: string, payload: table)。
   Close -> {}，接入层调用 Hide。
-  Claim -> { weaponId: string }。接入层防重并请求服务器。
+  Claim -> { weaponId: string }。客户端接入发送领取请求。
   服务器校验武器收集与领取记录，原子地保存领取记录并发放现金。
   收到服务器结果后刷新状态。View 只展示状态、发送动作与清理克隆。
 ]]

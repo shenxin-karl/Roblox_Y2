@@ -28,11 +28,13 @@ local TranslationTexts = Text.Define("Y2CurrencyShop", {
 })
 local CardStyles = {[101] = "Cyan", [102] = "Orange", [103] = "Gold", [111] = "Green", [112] = "Purple"}
 
---- 绑定导出界面与权威档位；平台完成事件仅恢复购买按钮。
+--- 绑定导出界面与权威档位，单独记录原生购买弹窗的生命周期。
 function Component:OnReady()
     Component.Super.OnReady(self)
     self.Config = {products = {}}
     self.State = {tab = "Robux", open = false}
+    self._collectAllRequestId = 0
+    self._collectAllReceivedThrough = 0
     self:Hide()
     self:WatchDataChanged(Fields.PaidMultiplierTier, function()
         self:UpdateProducts()
@@ -49,7 +51,7 @@ function Component:OnReady()
                 FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Canceled", productId, "CurrencyShop")
                 self._seenProducts[productId] = nil
             end
-            self:ClearPurchase()
+            self._promptProductId = nil
         end
     end))
     self._seenProducts = {}
@@ -129,6 +131,16 @@ function Component:UpdateProducts()
     self:RefreshUI()
 end
 
+--- 切换页签后，之前发起的 Robux 预检不能再打开购买窗口。
+--- @param tab string View 定义的 Diamond 或 Robux。
+function Component:_SelectTab(tab)
+    if self.State.tab ~= tab then
+        self._robuxPreflight = nil
+    end
+    self.State.tab = tab
+    self.List.CanvasPosition = Vector2.zero
+end
+
 --- 按业务目标定位页签；缺钻统一打开包含钻石礼包的 Robux 页。
 --- @param tab string View 定义的 Diamond 或 Robux。
 --- @return boolean 界面是否就绪并已接受打开请求。
@@ -136,25 +148,17 @@ function Component:OpenTab(tab)
     if not self.State then
         return false
     end
-    self.State.tab = tab
+    self:_SelectTab(tab)
     self.State.open = true
-    self.List.CanvasPosition = Vector2.zero
     self:Show()
     return true
 end
 
---- 记录关闭状态，后续数据同步不会重新打开窗口。
+--- 记录关闭状态并使旧预检失效，数据同步不会重新打开窗口。
 function Component:OnHide()
     self.State.open = false
+    self._robuxPreflight = nil
     self._seenProducts = {}
-end
-
---- 恢复购买按钮和卡片，发货仍由服务端处理。
-function Component:ClearPurchase()
-    self._promptProductId = nil
-    self.State.busy = false
-    self.State.pending = nil
-    self:RefreshUI()
 end
 
 --- 复用项目统一价格格式。
@@ -164,9 +168,9 @@ function Component:FormatNumber(amount)
     return Utility.NumberToText(amount)
 end
 
---- 仅未解锁时打开付费确认；已拥有特权直接免费领取。
+--- 未解锁时打开付费确认；免费领取时保留到账提示，避免被重叠请求的空结果覆盖。
 function Component:OpenCollectAll()
-    if not self.State or self.State.busy then
+    if not self.State then
         return
     end
     local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
@@ -180,7 +184,7 @@ function Component:OpenCollectAll()
             icon = CollectAllIcon,
         }, function()
             local result, amount = FX.Network:InvokeServer("C2S_CollectAllIncome", true)
-            if result == "Purchased" and amount > 0 then
+            if self:GetOwner() and result == "Purchased" and amount > 0 then
                 commonUI:ShowLocalizedTips(TranslationTexts.CollectAllReceived, {value = Utility.NumberToText(amount)})
             end
             return result
@@ -188,38 +192,40 @@ function Component:OpenCollectAll()
         return
     end
 
-    self.State.busy = true
-    self.State.pending = {[CollectAllId] = true}
-    self:RefreshUI()
-    self._purchaseTask = task.defer(function()
-        local ok, result, amount = pcall(FX.Network.InvokeServer, FX.Network, "C2S_CollectAllIncome", false)
-        self._purchaseTask = nil
-        self:ClearPurchase()
-        if ok and result == "Claimed" then
-            commonUI:ShowLocalizedTips(TranslationTexts.CollectAllReceived, {value = Utility.NumberToText(amount)})
-        elseif ok and result == "Empty" then
+    self._collectAllRequestId += 1
+    local requestId = self._collectAllRequestId
+    local ok, result, amount = pcall(FX.Network.InvokeServer, FX.Network, "C2S_CollectAllIncome", false)
+    if not self:GetOwner() then
+        return
+    end
+    if ok and result == "Claimed" then
+        self._collectAllReceivedThrough = self._collectAllRequestId
+        commonUI:ShowLocalizedTips(TranslationTexts.CollectAllReceived, {value = Utility.NumberToText(amount)})
+    elseif ok and result == "Empty" then
+        if requestId > self._collectAllReceivedThrough then
             commonUI:ShowLocalizedTips(TranslationTexts.CollectAllEmpty)
-        else
-            commonUI:ShowLocalizedTips(TranslationTexts.CollectAllFailed)
         end
-    end)
+    else
+        commonUI:ShowLocalizedTips(TranslationTexts.CollectAllFailed)
+    end
 end
 
---- 转发界面动作；Robux 预检和平台弹窗复用通用 UI。
+--- 转发界面动作，只有当前页签上最近一次预检可发起原生弹窗。
 --- @param action string SelectTab、Close 或 Purchase。
 --- @param payload table View 提供的页签或商品业务 ID。
 function Component:OnUIAction(action, payload)
     if action == "Close" then
+        self._robuxPreflight = nil
+        self._seenProducts = {}
         self:Hide()
         return
     end
     if action == "SelectTab" then
-        self.State.tab = payload.tab
-        self.List.CanvasPosition = Vector2.zero
+        self:_SelectTab(payload.tab)
         self:RefreshUI()
         return
     end
-    if action ~= "Purchase" or self.State.busy then
+    if action ~= "Purchase" then
         return
     end
     local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
@@ -238,32 +244,32 @@ function Component:OnUIAction(action, payload)
             end
             return
         end
-        self.State.busy = true
-        self.State.pending = {[product.id] = true}
-        self._promptProductId = product.productId
-        self:RefreshUI()
-        FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Seen", product.productId, "CurrencyShop")
-        FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Request", product.productId, "CurrencyShop")
-        self._purchaseTask = task.defer(function()
-            local ok, prompted = pcall(commonUI.ShowDeveloperBuyUI, commonUI, product.productId)
-            self._purchaseTask = nil
-            if not ok or not prompted then
-                FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "PromptFailed", product.productId, "CurrencyShop")
-                self._seenProducts[product.productId] = nil
-                self:ClearPurchase()
-                commonUI:ShowLocalizedTips(self.BaseViewTranslationTexts.Unavailable)
+        if self._promptProductId then
+            return
+        end
+        local productId = product.productId
+        local preflight = {}
+        self._robuxPreflight = preflight
+        FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Seen", productId, "CurrencyShop")
+        local ok, allowed = pcall(FX.Network.InvokeServer, FX.Network, "C2S_BuyCheck", productId)
+        if not self:GetOwner() or self._robuxPreflight ~= preflight or not self.State.open or self.State.tab ~= "Robux"
+            or self._promptProductId then
+            return
+        end
+        self._robuxPreflight = nil
+        if ok and allowed then
+            self._promptProductId = productId
+            FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Request", productId, "CurrencyShop")
+            if pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, self:GetPlayerNode(), productId) then
+                return
             end
-        end)
+            self._promptProductId = nil
+            FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "PromptFailed", productId, "CurrencyShop")
+        end
+        self._seenProducts[productId] = nil
+        commonUI:ShowLocalizedTips(self.BaseViewTranslationTexts.Unavailable)
         return
     end
-end
-
---- 取消组件自己的预检任务，父类释放按钮订阅。
-function Component:Dtor()
-    if self._purchaseTask then
-        task.cancel(self._purchaseTask)
-    end
-    Component.Super.Dtor(self)
 end
 
 return Component

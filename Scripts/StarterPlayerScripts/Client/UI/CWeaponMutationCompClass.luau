@@ -18,7 +18,7 @@ function Comp:Ctor(owner)
     Comp.Super.Ctor(self, owner)
     self.Config, self.State = {}, {weapons = {}, stones = {}}
     self._inventorySlots = {}
-    self._windowSession = 0
+    self._selectionVersion = 0
 end
 
 --- 由导出的 View 绑定节点，进入游戏时先隐藏。
@@ -42,7 +42,7 @@ end
 --- @param slots table 以真实格号为键的本人背包快照。
 function Comp:OnInventoryChanged(slots)
     self._inventorySlots = slots
-    if self._opened and not self.State.pending then
+    if self._opened then
         self:RefreshMaterials()
     end
 end
@@ -131,15 +131,15 @@ function Comp:Open()
     self:Show()
 end
 
---- 关闭时清理本次展示；保留请求锁，直到服务端回执到达。
+--- 关闭时清理选材，旧回执不写入重新打开的窗口。
 function Comp:OnHide()
     self._opened = false
-    self._windowSession += 1
+    self._selectionVersion += 1
     self.State.weapon, self.State.stone, self.State.result, self.State.error = nil, nil, nil, nil
     self.State.preview = nil
 end
 
---- 选材只改变界面；实际扣石和变异由服务端一次提交。
+--- 选材可随时调整；只在选材未变更时展示服务端确认的结果。
 --- @param action string 生成 View 转发的动作名。
 --- @param payload table 当前操作的物品标识。
 function Comp:OnUIAction(action, payload)
@@ -149,6 +149,7 @@ function Comp:OnUIAction(action, payload)
         local list = if kind == "weapon" then state.weapons else state.stones
         for index, item in ipairs(list) do
             if item.id == payload.itemId then
+                self._selectionVersion += 1
                 state[kind] = if payload.clear then nil else item
                 state.error = nil
                 self:RefreshPreview()
@@ -157,29 +158,26 @@ function Comp:OnUIAction(action, payload)
             end
         end
     elseif action == "Done" then
+        self._selectionVersion += 1
         state.weapon, state.stone, state.result, state.error = nil, nil, nil, nil
         self:RefreshMaterials()
     elseif action == "Mutate" then
         local weapon, stone = state.weapon, state.stone
-        if state.pending or not weapon or not stone or weapon.id ~= payload.weaponId or stone.id ~= payload.stoneId then
+        if not weapon or not stone or weapon.id ~= payload.weaponId or stone.id ~= payload.stoneId then
             return
         end
-        local windowSession = self._windowSession
-        state.pending, state.error = true, nil
-        self:RefreshUI()
+        local selectionVersion = self._selectionVersion
+        if state.error then
+            state.error = nil
+            self:RefreshUI()
+        end
         local ok, result, reason = pcall(FX.Network.InvokeServer, FX.Network, "C2S_MutateWeapon",
             weapon.grid, stone.grid, weapon.tool, stone.tool)
-        if not self.State then
-            return
-        end
-        state.pending = false
-        if windowSession ~= self._windowSession then
-            if self._opened then
-                self:RefreshMaterials()
-            end
+        if not self.State or selectionVersion ~= self._selectionVersion or state.result then
             return
         end
         if ok and result then
+            state.error = nil
             local display = _G.GameConfig.WeaponData[result.quality]
             local beforeMutationIcon, afterMutation
             for grade, mutation in pairs(_G.GameConfig.MiningRockData) do

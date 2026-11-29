@@ -21,22 +21,26 @@ function Comp:OnPlayerLogout()
     self._active = false
 end
 
---- 服务端核对旧等级并原子兑换，重复请求不会连续扣费。
+--- 服务端先核对旧等级，再限流和原子兑换，便于识别已处理的档位。
 --- @param upgradeId any 客户端提交的升级 ID。
 --- @param expectedLevel any 客户端看到的旧等级。
 --- @return boolean 是否完成本次扣费升级。
+--- @return string? Stale 表示等级已变更，RateLimited 表示请求过于频繁。
 function Comp:Upgrade(upgradeId, expectedLevel)
     if not self._active or type(upgradeId) ~= "string" or not Rules.BasePrices[upgradeId]
         or type(expectedLevel) ~= "number" or expectedLevel < 0
-        or expectedLevel >= Rules.GetMaxLevel(upgradeId) or expectedLevel % 1 ~= 0
-        or os.clock() - self._lastRequest < 0.2 then
+        or expectedLevel >= Rules.GetMaxLevel(upgradeId) or expectedLevel % 1 ~= 0 then
         return false
     end
-    self._lastRequest = os.clock()
     local levels = self:GetTableView(Fields.UpgradeWorkshop)
     if levels[upgradeId] ~= expectedLevel then
-        return false
+        return false, "Stale"
     end
+    local now = os.clock()
+    if now - self._lastRequest < 0.2 then
+        return false, "RateLimited"
+    end
+    self._lastRequest = now
     -- 先结算升级前累计的在线收益，避免新倍率追溯放大旧收益。
     if upgradeId == "income" then
         self:RequireComponent("SSlotSwordComp"):Accrue()

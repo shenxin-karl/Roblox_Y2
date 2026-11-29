@@ -22,8 +22,7 @@ State（完整快照）：
     afterMutationId（可选稳定变异 ID，用于成品主题；未知 ID 使用默认配色）、
     beforeIncomePerSecond / afterIncomePerSecond（可选的已格式化收益数值字符串，不含货币符号或单位）。
     未提供的对比项显示破折号。
-    pending：请求处理中，锁定物品和提交。
-    error：请求失败时展示的完整提示原文，pending 优先。
+    error：请求失败时展示的完整提示原文。
 
 展示规则：默认在背包并排显示武器和变异石；点击右侧槽位后，背包只显示该类别。
     再点当前槽位会恢复双栏，保留已选材料。
@@ -40,8 +39,8 @@ State（完整快照）：
     2. OnReady() 先调父实现，再调用 BindUIData()。有订阅时覆写 BindUIData，
        提供首次数据、注册订阅并调用 RefreshUI()。
     3. 必须覆写 OnUIAction(action: string, payload: table) -> nil。
-       ChooseItem 只更新选材；Mutate 才发起实际请求，先设 pending 防重。
-       成功用权威结果填 result，失败清 pending、保留材料并填 error。
+       ChooseItem 更新本地选材，Mutate 发送当前武器和变异石 ID。
+       服务端校验材料与变异资格，保证同一笔操作只消耗一次材料。成功同步 result，失败可返回 error。
     4. 仅调用 Show/Hide/RefreshUI；继承 GetUIConfig/GetUIState。
        需要释放额外资源时覆写 Dtor()，先清理业务资源再调父。
        不覆写 Render、按钮状态或重复连接设计按钮。
@@ -175,7 +174,7 @@ function CWeaponMutationView:OnReady()
     for kind, slot in pairs(self._slots) do
         self:TrackConnection(slot.Activated:Connect(function()
             local state = self:GetUIState()
-            if not state.pending and not state.result then
+            if not state.result then
                 self:SetActiveSlot(if self._activeSlot == kind then nil else kind)
                 self:RefreshUI()
             end
@@ -183,9 +182,6 @@ function CWeaponMutationView:OnReady()
     end
     self:TrackConnection(self._confirm.Activated:Connect(function()
         local state = self:GetUIState()
-        if state.pending then
-            return
-        end
         if state.result then
             self:SetActiveSlot(nil)
             self:EmitUIAction("Done", {})
@@ -314,7 +310,7 @@ function CWeaponMutationView:BindInventoryDrag(card, kind, id)
         end
         self:ClearInventoryDrag()
         local state = self:GetUIState()
-        if not card.didDrag or state.pending or state.result then
+        if not card.didDrag or state.result then
             return
         end
         local playerGui = self:GetRootNode().Parent
@@ -329,10 +325,9 @@ end
 
 --- 根据右侧槽的焦点显示两类库存，或让当前类别占满左侧。
 --- @param state table 当前展示状态。
---- @param locked boolean 是否禁止选择和拖拽。
 --- @param showOutcome boolean 是否正在展示成品。
-function CWeaponMutationView:RenderInventory(state, locked, showOutcome)
-    if locked then
+function CWeaponMutationView:RenderInventory(state, showOutcome)
+    if showOutcome then
         self:ClearInventoryDrag()
     end
     local activeSlot = self._activeSlot
@@ -344,7 +339,7 @@ function CWeaponMutationView:RenderInventory(state, locked, showOutcome)
         column.list.Visible = visible
         column.empty.Visible = false
         if visible then
-            self:RenderInventoryColumn(kind, column, state, locked, activeSlot ~= nil)
+            self:RenderInventoryColumn(kind, column, state, activeSlot ~= nil)
         end
     end
     if showOutcome then
@@ -356,9 +351,8 @@ end
 --- @param kind string 当前类别。
 --- @param column table 当前类别的标题、列表和条目缓存。
 --- @param state table 当前展示状态。
---- @param locked boolean 是否禁止选择和拖拽。
 --- @param focused boolean 当前类别是否占满库存区。
-function CWeaponMutationView:RenderInventoryColumn(kind, column, state, locked, focused)
+function CWeaponMutationView:RenderInventoryColumn(kind, column, state, focused)
     local left = self._inventory.weapon
     local list, grid, cards = column.list, column.grid, column.cards
     local width = if focused then 370 else column.splitWidth
@@ -396,7 +390,7 @@ function CWeaponMutationView:RenderInventoryColumn(kind, column, state, locked, 
             button.Activated:Connect(function(input)
                 local current = self:GetUIState()
                 if (game and card.didDrag and IsPointerPress(input))
-                    or current.pending or current.result then
+                    or current.result then
                     return
                 end
                 local currentItem = current[kind]
@@ -417,10 +411,6 @@ function CWeaponMutationView:RenderInventoryColumn(kind, column, state, locked, 
         RenderMutationBadge(Loader:Here(button, "MutationBadgeImg"), item)
         Loader:Here(button, "QuantityTxt").Text = item.count and item.count > 1 and ("×" .. tostring(item.count)) or ""
         SetSelected(button, selected ~= nil and selected.id == id, IdleStroke)
-        self:SetButtonEnabled(button, not locked)
-        if card.detector then
-            card.detector.Enabled = not locked
-        end
     end
     for id, card in pairs(cards) do
         if not keep[id] then
@@ -512,13 +502,12 @@ end
 --- 按最新完整快照更新选材和结果展示。
 --- @param state table 当前展示状态。
 function CWeaponMutationView:Render(state)
-    local showOutcome = state.result ~= nil and not state.pending
-    local locked = state.pending == true or showOutcome
+    local showOutcome = state.result ~= nil
     local ready = state.weapon ~= nil and state.stone ~= nil
-    self:RenderInventory(state, locked, showOutcome)
+    self:RenderInventory(state, showOutcome)
     for kind, slot in pairs(self._slots) do
         slot.Visible = not showOutcome
-        self:SetButtonEnabled(slot, not locked)
+        self:SetButtonEnabled(slot, not showOutcome)
         local item = state[kind]
         RenderItem(Loader:Here(slot, "ItemNameTxt"), Loader:Here(slot, "IconWellImg.ItemIconImg"),
             Loader:Here(slot, "IconWellImg.PlaceholderTxt"), item)
@@ -550,7 +539,7 @@ function CWeaponMutationView:Render(state)
     end
 
     local sameMutation = state.preview and state.preview.sameMutation
-    local canConfirm = not state.pending and (showOutcome or (ready and not sameMutation))
+    local canConfirm = showOutcome or (ready and not sameMutation)
     self:SetButtonEnabled(self._confirm, canConfirm)
     self._confirm.BackgroundColor3 = canConfirm and ConfirmColor or DisabledColor
     self._confirm.ImageTransparency = canConfirm and 0 or 0.55
@@ -558,7 +547,7 @@ function CWeaponMutationView:Render(state)
     Loader:Here(self._confirm, "ButtonTxt").Visible = not showOutcome
     Loader:Here(self._confirm, "DoneTxt").Visible = showOutcome
     self._status.Text = ""
-    if not state.pending and not showOutcome then
+    if not showOutcome then
         if state.error then
             self._status.Text = Text.TrSource(state.error)
         elseif sameMutation then

@@ -59,7 +59,7 @@ function Component:FormatNumber(amount)
     return Utility.NumberToText(amount)
 end
 
---- 接收生成 View 的关闭和领取动作；领取期间只发出一次请求。
+--- 直接请求领取，回执和档案同步都可确认该品质已领取。
 --- @param action string 关闭或领取动作。
 --- @param payload table 领取动作附带武器品质 ID。
 function Component:OnUIAction(action, payload)
@@ -67,7 +67,7 @@ function Component:OnUIAction(action, payload)
         self:Hide()
         return
     end
-    if action ~= "Claim" or self._claimTask then
+    if action ~= "Claim" then
         return
     end
     local weaponId = payload.weaponId
@@ -77,27 +77,17 @@ function Component:OnUIAction(action, payload)
         return
     end
 
-    self._claimTask = task.defer(function()
-        local ok, claimed = pcall(function()
-            return FX.Network:InvokeServer("C2S_ClaimWeaponCollection", weaponId)
-        end)
-        self._claimTask = nil
-        if ok and claimed then
-            self.State.entries[weaponId].status = "Claimed"
-            self:RefreshUI()
-        else
-            self:UpdateCollection()
-            commonUI:ShowLocalizedTips(TranslationTexts.ClaimFailed)
-        end
-    end)
-end
-
---- 停止待处理的领取请求，父类释放卡片和订阅。
-function Component:Dtor()
-    if self._claimTask then
-        task.cancel(self._claimTask)
+    local ok, claimed = pcall(FX.Network.InvokeServer, FX.Network, "C2S_ClaimWeaponCollection", weaponId)
+    if not self:GetOwner() then
+        return
     end
-    Component.Super.Dtor(self)
+    local entry = self.State.entries[weaponId]
+    if ok and claimed then
+        entry.status = "Claimed"
+        self:RefreshUI()
+    elseif entry.status == "Claimable" then
+        commonUI:ShowLocalizedTips(TranslationTexts.ClaimFailed)
+    end
 end
 
 return Component

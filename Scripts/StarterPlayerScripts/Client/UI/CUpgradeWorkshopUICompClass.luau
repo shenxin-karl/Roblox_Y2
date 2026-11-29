@@ -13,12 +13,11 @@ local TranslationTexts = FX.Text.Define("UpgradeWorkshopFeedback", {
 })
 local Component = FX.Class("CUpgradeWorkshopUICompClass", "CUpgradeWorkshopView")
 
---- 请求防重只保留在当前 UI 会话，等级与余额来自同步存档。
+--- 初始化升级条目，等级与余额来自同步存档。
 --- @param owner table 所属客户端玩家对象。
 function Component:Ctor(owner)
     Component.Super.Ctor(self, owner)
     self.State = { entries = {} }
-    self._pending = {}
 end
 
 --- 绑定导出按钮并刷新一次，界面保持关闭，等待侧栏入口打开。
@@ -28,15 +27,16 @@ function Component:OnReady()
     self:Hide()
 end
 
---- 订阅等级和金币，用服务端回执显示结果并解除请求中状态。
+--- 订阅权威等级和金币，跳过重复档位和限流回执的通用失败提示。
 function Component:BindUIData()
-    FX.Network:RegServerMsgCallback("S2C_UpgradeWorkshopResult", function(upgradeId, success)
-        if not self._pending[upgradeId] then
+    FX.Network:RegServerMsgCallback("S2C_UpgradeWorkshopResult", function(upgradeId, success, expectedLevel, reason)
+        if not Rules.BasePrices[upgradeId] then
             return
         end
-        -- 成败均释放防重；显示数据始终读取服务端同步快照，不预测扣费或加级。
-        self._pending[upgradeId] = nil
-        self:UpdateState()
+        if not success and (reason == "Stale" or reason == "RateLimited"
+            or (expectedLevel ~= nil and self:GetTable(Fields.UpgradeWorkshop)[upgradeId] > expectedLevel)) then
+            return
+        end
         local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
         commonUI:ShowLocalizedTips(success and TranslationTexts.Success or TranslationTexts.Failed)
     end)
@@ -71,7 +71,6 @@ function Component:UpdateState()
             price = price,
             canUpgrade = not maxed and money >= price,
             maxed = maxed,
-            pending = self._pending[upgradeId] == true,
         }
     end
     self.State = {entries = entries}
@@ -91,7 +90,7 @@ end
 function Component:OnUIAction(action, payload)
     local upgradeId = payload.upgradeId
     local entry = self.State.entries[upgradeId]
-    if action ~= "Upgrade" or not entry or entry.pending then
+    if action ~= "Upgrade" or not entry then
         return
     end
     if entry.maxed then
@@ -102,8 +101,6 @@ function Component:OnUIAction(action, payload)
         self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.InsufficientCash)
         return
     end
-    self._pending[upgradeId] = true
-    self:UpdateState()
     FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.level - 1)
 end
 

@@ -108,10 +108,11 @@ function Component:OnPlayerLogout()
     end
 end
 
---- 客户端只提交稳定奖励 ID；资格、金额与发放均由服务端决定。
+--- 服务端按稳定奖励 ID 判断领取资格，并单独标记已结算的重复领取。
 --- @param kind any diamonds、signin、online 或 task。
 --- @param id any 配置内的奖励 ID。
 --- @return boolean 本次是否实际领取。
+--- @return string? 已领取时返回 AlreadyClaimed。
 function Component:Claim(kind, id)
     if not self._lastUpdate or type(id) ~= "string" then
         return false
@@ -124,7 +125,7 @@ function Component:Claim(kind, id)
     if kind == "diamonds" and id == "daily_diamonds" then
         local amount = Rules.GetDailyAmount(data)
         if amount <= 0 then
-            return false
+            return false, data.DailyClaimDay == data.Day and "AlreadyClaimed" or nil
         end
         reward = {Type = "Money", Currency = "Diamonds", Count = amount}
         data.DailyClaimDay = data.Day
@@ -137,7 +138,7 @@ function Component:Claim(kind, id)
     elseif kind == "online" or kind == "signin" or kind == "task" then
         local claims = kind == "online" and data.OnlineClaims or (kind == "signin" and data.SignInClaims or tasks.Claims)
         if claims[id] and (kind ~= "task" or tasks.Day == data.Day) then
-            return false
+            return false, "AlreadyClaimed"
         end
         for index, group in ipairs(Rules.Groups) do
             if group.kind ~= kind then

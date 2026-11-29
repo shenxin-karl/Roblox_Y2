@@ -14,7 +14,7 @@ local function Register(name, handler)
     end
 end
 
---- 服务端管理器创建后注册钻石购买、福利领取和矿区导航。
+--- 注册钻石购买、福利领取和矿区导航，保留福利组件返回的领取结果及原因。
 function Service.Init()
     Register("C2S_CollectAllIncome", function(userId, purchase)
         local player = FS.PlayerManager:GetPlayerObject(userId)
@@ -38,7 +38,10 @@ function Service.Init()
     Register("C2S_ClaimWelfare", function(userId, kind, rewardId)
         local player = FS.PlayerManager:GetPlayerObject(userId)
         local component = player and player:GetComponent("SWelfareComp")
-        return component ~= nil and component:Claim(kind, rewardId) or false
+        if component then
+            return component:Claim(kind, rewardId)
+        end
+        return false
     end)
     Register("C2S_TeleportToMine", function(userId)
         local player = FS.PlayerManager:GetPlayerObject(userId)

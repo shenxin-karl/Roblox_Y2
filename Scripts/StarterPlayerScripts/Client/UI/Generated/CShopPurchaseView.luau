@@ -14,12 +14,11 @@ require(script.Parent.CUIView)
 
 【State：Render 的完整输入】
   status: "Ready" | "Purchased"，必填，无默认值；待购买 / 已购买。
-  pending: boolean，可选，省略 false；true 显示 Buying... 并禁用购买。
-  error: string，可选，省略 nil；Ready 且非 pending 时，只作为失败标记
+  error: string，可选，省略 nil；Ready 时，只作为失败标记
     将按钮改为 Retry，错误原文不会显示。"" 在 Luau 中也会触发 Retry，
     清除失败请用 nil，不用空字符串。
-  按钮文字优先级：pending > Purchased > Ready 下的 error > 价格 · Buy。
-  只有 Ready 且非 pending 可购买；没有独立加载态、数量字段或商品列表。
+  按钮文字优先级：Purchased > Ready 时的 error > 价格 · Buy。
+  只有 Ready 且商品可用时可购买；没有独立加载态、数量字段或商品列表。
 
 【最小完整数据（接入 Ctor 调用父构造之后）】
   self.Config = {
@@ -45,10 +44,9 @@ require(script.Parent.CUIView)
   Close -> {}；由接入层 self:Hide()。
   FormatNumber(value:number)->string 可选覆写，默认 tostring，用于价格。
   Config.nameText / descriptionText:string? 已翻译组合文案，优先于对应原文。
-  Config.unavailable:boolean? 与 State.busy:boolean? 禁用购买；继承 Render / EmitUIAction。
-  请求前 pending=true、error=nil 并刷新；服务端验证商品、余额、价格并发放。
-  成功后 status="Purchased"、pending=false、error=nil；
-  失败后 status="Ready"、pending=false、error=失败标记；均需 RefreshUI。
+  Config.unavailable:boolean? 商品不可用时禁用购买，继承 Render / EmitUIAction。
+  点击发送购买请求，服务端验证商品、余额、价格并保证同一笔购买只结算一次。
+  成功同步 status="Purchased"、error=nil，失败保留实际状态并设置 error。收到数据后 RefreshUI。
   Close 不自动取消未完成请求；跨商品的过期响应由接入层按 itemId 隔离。
 
 【显示与资源边界】
@@ -66,7 +64,6 @@ local CShopPurchaseView = FX.Class("CShopPurchaseView", "CUIView")
 
 local TranslationTexts = Text.Define("ShopPurchaseUI", {
     Buy = "{price} · Buy",
-    Buying = "Buying...",
     Purchased = "Purchased",
     Retry = "Retry",
 })
@@ -95,7 +92,7 @@ function CShopPurchaseView:OnReady()
     -- 购买动作只发送 ID，价格与资格由游戏接入层校验。
     self:TrackConnection(self.BuyBtn.Activated:Connect(function()
         local state = self:GetUIState()
-        if state.status == "Ready" and not state.pending and not state.busy and not self:GetUIConfig().unavailable then
+        if state.status == "Ready" and not self:GetUIConfig().unavailable then
             self:EmitUIAction("Buy", { itemId = self:GetUIConfig().itemId })
         end
     end))
@@ -129,9 +126,7 @@ function CShopPurchaseView:Render(state)
     self.ButtonTxt.Text = Text.Tr(TranslationTexts.Buy, {
         price = self:FormatNumber(config.price),
     })
-    if state.pending then
-        self.ButtonTxt.Text = Text.Tr(TranslationTexts.Buying)
-    elseif state.status == "Purchased" then
+    if state.status == "Purchased" then
         self.ButtonTxt.Text = Text.Tr(TranslationTexts.Purchased)
     elseif state.status == "Ready" then
         if state.error then
@@ -140,7 +135,7 @@ function CShopPurchaseView:Render(state)
     else
         error("Unknown purchase status: " .. tostring(state.status))
     end
-    self:SetButtonEnabled(self.BuyBtn, state.status == "Ready" and not state.pending and not state.busy and not config.unavailable)
+    self:SetButtonEnabled(self.BuyBtn, state.status == "Ready" and not config.unavailable)
 end
 
 -- 游戏接入必须实现购买和关闭动作。

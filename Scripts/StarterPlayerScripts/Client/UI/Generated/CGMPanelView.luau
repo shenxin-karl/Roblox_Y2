@@ -6,7 +6,6 @@ require(script.Parent.CUIView)
 【Config / State】
 Config = {}；本页不读取配置。
 State 是完整快照，以下必填布尔值由接入方提供：
-    pending：请求中时禁止所有命令，仍可关闭。
     freeUpgrades：服务端确认的免升级费用状态。
     guaranteedForge：服务端确认的锻造必成功状态。
 
@@ -22,14 +21,13 @@ GiveLevelOneSword、PrepareUpgrade、BreakSword、RefreshAllOres：{}。
 OnReady() 调用父方法和 BindUIData()，保持关闭；主界面按钮调用 Show()。
 必须覆写 OnUIAction(action: string, payload: table)，无返回值。
 可覆写 OnInvalidInput(action: string) 显示输入提示；默认仅记日志。
-接入先置 pending 再发送请求，结束后更新权威开关状态和 pending 并 RefreshUI()。
+接入发送命令，服务端校验执行权限、参数及操作资格，客户端收到权威开关状态后 RefreshUI()。
 继承 Show、Hide、Render 和节点事件，不重复绑定或覆写展示。
 请求任务由接入方清理，节点事件由父类清理。
 
 【首次数据示例】
 self.Config = {}
 self.State = {
-    pending = false,
     freeUpgrades = false,
     guaranteedForge = false,
 }
@@ -70,11 +68,9 @@ end
 function View:OnReady()
     local root = FXLoader:PlayerGui("GMPanelUI")
     local panel = FXLoader:Here(root, "PopupPanelImg")
-    self._buttons = {}
     self._forms = {}
     for index, action in ipairs(Actions) do
         local button = FXLoader:Here(panel, action .. "Btn")
-        self._buttons[action] = button
         if FormFields[action] then
             self._forms[action] = {
                 id = FXLoader:Here(panel, action .. "IdInput"),
@@ -95,12 +91,9 @@ function View:OnReady()
     end))
 end
 
---- 根据完整状态更新开关文案和按钮的点击许可。
+--- 根据权威状态更新开关文案。
 --- @param state table 契约中声明的状态。
 function View:Render(state)
-    for action, button in pairs(self._buttons) do
-        self:SetButtonEnabled(button, not state.pending)
-    end
     self._freeText.Text = state.freeUpgrades and "开启" or "关闭"
     self._forgeText.Text = state.guaranteedForge and "开启" or "关闭"
 end
@@ -109,9 +102,6 @@ end
 --- @param action string 命令名。
 function View:ExecuteCommand(action)
     local state = self:GetUIState()
-    if state.pending then
-        return
-    end
     local form = self._forms[action]
     if form then
         local field = FormFields[action]

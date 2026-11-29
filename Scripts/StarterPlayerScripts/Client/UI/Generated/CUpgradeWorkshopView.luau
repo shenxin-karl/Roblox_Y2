@@ -5,7 +5,7 @@ require(script.Parent.CUIView)
 
 职责边界：
   展示层绑定三种固定升级、更新文字与按钮状态、发送 Upgrade 动作。
-  游戏接入提供权威状态、资源余额判断、请求防重、扣款与升级结果。
+  客户端接入订阅权威状态并发送请求，服务端负责资源校验和升级结算。
   不覆�� Render，不重复绑定按钮，不在子类修改展示层管理的属性。
 
 Config：无；��行稳定业务 ID 固定为 smelt、forge、income。
@@ -19,7 +19,6 @@ State（完整快照，不合并增量）：
       price: number，非满级必填，无默认值，钞票消耗数量。
       canUpgrade: boolean，必填，无默认值，游戏业务给出的资格。
       maxed: boolean，可选，省略为 false；满级后隐藏箭头、下级数值和价格。
-      pending: boolean，可选，省略为 false；请求进行中时禁止点击。
 
 初始化与刷新：
   GetUIState() 继承读取 self.State；RefreshUI() 调用 Render(GetUIState())。
@@ -29,18 +28,18 @@ State（完整快照，不合并增量）：
   不依赖业务状态查询图片，也不把占位图当作业务标识。
 
 展示与交互规则：
-  优先级：缺失数据 > pending > maxed > canUpgrade。
-  无数据及请求中禁止点击；余额不足和满级保留灰绿外观，可点击查看提示。
-  未满级且请求未进行时，按钮只显示价格；可升级时亮绿，余额不足时灰绿。
+  展示按缺失数据、满级、未满级区分。
+  无数据时禁止点击；余额不足和满级保留灰绿外观，可点击查看提示。
+  未满级时按钮只显示价格；可升级时亮绿，余额不足时灰绿。
   canUpgrade=false 在本页面表示钞票不足；其他资格限制须先扩展此契约。
   关闭按钮直接调用 Hide；不取消已发送请求，再次 Show 时刷新最新状态。
 
 动作：
   Upgrade，payload.upgradeId: string，必填；只取 smelt / forge / income。
-  游戏接入校验 ID、资格及重复请求；余额不足或满级时仅显示对应提示。
-  符合资格时先 pending=true 并刷新，再请求服务端。
+  余额不足或满级时可提示原因。服务端校验 ID、升级资格和资源。
+  符合资格时发送请求，服务端一致地扣款并更新等级。
   成功使用权威结果更新等级、效果、价格、资格及满级状态；失败保留权威旧值。
-  成功或失败都清 pending、重新计算所有行资格并刷新；结果提示由项目通知系统负责。
+  收到权威状态后重新计算各行资格并刷新，结果提示由项目通知系统负责。
 
 接口实现清单：
   必须实现：OnUIAction(action: string, payload: table) -> 无返回值。
@@ -63,8 +62,8 @@ State（完整快照，不合并增量）：
      require 并只挂载游戏子类，项目服务与协议使用已有实现。
   2. 父构造后准备真实数据��赖与完整 State；未就绪提供空 entries，不显示加载提示。
   3. OnReady 先父绑定，再 BindUIData 读取状态、托管一次订阅，最后 Show。
-  4. 数据订阅写入完整快照并 RefreshUI；覆盖快照时保留尚未结束的 pending。
-  5. Upgrade 请求前防重并刷新 pending，服务端校验资源与升级；结果按上节处理。
+  4. 数据订阅写入完整快照并 RefreshUI。
+  5. 发送 Upgrade 请求，由服务端校验并结算，结果按上节处理。
   6. Hide 关闭后保留订阅，Show 由继承行为刷新，不重新绑定按钮。
   7. 销毁时取消请求或忽略过期回调，释放未托管资源并调用父 Dtor。
 
@@ -89,7 +88,6 @@ local CUpgradeWorkshopView = FX.Class("CUpgradeWorkshopView", "CUIView")
 
 local TranslationTexts = Text.Define("UpgradeWorkshop", {
     Maxed = "Max level",
-    Pending = "Upgrading...",
 })
 CUpgradeWorkshopView.BaseViewTranslationTexts = TranslationTexts
 
@@ -116,11 +114,11 @@ function CUpgradeWorkshopView:OnReady()
             next = FXLoader:Here(row, "NextValueTxt"),
             arrow = FXLoader:Here(row, "ArrowBox"),
         }
-        -- 已就绪且无请求的行可以点击；具体资格和提示由业务接入处理。
+        -- 已就绪的行可以点击；具体资格和提示由业务接入处理。
         self:TrackConnection(button.Activated:Connect(function()
             local state = self:GetUIState()
             local entry = state.entries and state.entries[upgradeId]
-            if entry and not entry.pending then
+            if entry then
                 self:EmitUIAction("Upgrade", { upgradeId = upgradeId })
             end
         end))
@@ -149,13 +147,9 @@ end
 function CUpgradeWorkshopView:Render(state)
     for upgradeId, row in pairs(self._rows) do
         local entry = state.entries and state.entries[upgradeId]
-        local enabled = entry ~= nil and entry.canUpgrade and not entry.maxed and not entry.pending
+        local enabled = entry ~= nil and entry.canUpgrade and not entry.maxed
         local statusText = ""
-        if not entry then
-            statusText = ""
-        elseif entry.pending then
-            statusText = Text.Tr(TranslationTexts.Pending)
-        elseif entry.maxed then
+        if entry and entry.maxed then
             statusText = Text.Tr(TranslationTexts.Maxed)
         end
         row.current.Text = ""
@@ -171,7 +165,7 @@ function CUpgradeWorkshopView:Render(state)
                 row.next.Text = entry.nextValue
             end
         end
-        local showPrice = entry ~= nil and not entry.maxed and not entry.pending
+        local showPrice = entry ~= nil and not entry.maxed
         if showPrice then
             row.buttonText.Text = "$" .. self:FormatAmount(entry.price)
         end
@@ -184,7 +178,7 @@ function CUpgradeWorkshopView:Render(state)
             row.button.BackgroundColor3 = Color3.fromHex("#67ED14")
             row.edge.BackgroundColor3 = Color3.fromHex("#225A07")
         end
-        self:SetButtonEnabled(row.button, entry ~= nil and not entry.pending)
+        self:SetButtonEnabled(row.button, entry ~= nil)
     end
 end
 

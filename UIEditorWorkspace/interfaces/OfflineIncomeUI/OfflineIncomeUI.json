@@ -88,7 +88,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 330,
+                      "offset": 285,
                       "scale": 0
                     },
                     "y": {
@@ -121,14 +121,14 @@
                       "scale": 0
                     },
                     "y": {
-                      "offset": 82,
+                      "offset": 54,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 330,
+                      "offset": 285,
                       "scale": 0
                     },
                     "y": {
@@ -182,18 +182,18 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 330,
+                      "offset": 285,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 86,
+                      "offset": 58,
                       "scale": 0
                     }
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
-                  "TextSize": 28,
+                  "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Center",
@@ -221,11 +221,11 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 40,
+                  "offset": 30,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 382,
+                  "offset": 310,
                   "scale": 0
                 }
               },
@@ -233,11 +233,11 @@
               "ScaleType": "Tile",
               "Size": {
                 "x": {
-                  "offset": 330,
+                  "offset": 285,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 86,
+                  "offset": 58,
                   "scale": 0
                 }
               },
@@ -273,22 +273,22 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 40,
+                  "offset": 30,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 22,
+                  "offset": 12,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 700,
+                  "offset": 590,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 44,
+                  "offset": 36,
                   "scale": 0
                 }
               },
@@ -335,11 +335,11 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 300,
+                  "offset": 222,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 104,
+                  "offset": 61,
                   "scale": 0
                 }
               },
@@ -384,22 +384,22 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 40,
+                  "offset": 30,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 351,
+                  "offset": 282,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 700,
+                  "offset": 590,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 24,
+                  "offset": 22,
                   "scale": 0
                 }
               },
@@ -433,22 +433,22 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 40,
+                  "offset": 30,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 326,
+                  "offset": 258,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 700,
+                  "offset": 590,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 28,
+                  "offset": 25,
                   "scale": 0
                 }
               },
@@ -485,11 +485,11 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 148,
+                  "offset": 100,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 88,
+                  "offset": 57,
                   "scale": 0
                 }
               },
@@ -497,11 +497,11 @@
               "ScaleType": "Fit",
               "Size": {
                 "x": {
-                  "offset": 146,
+                  "offset": 114,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 136,
+                  "offset": 109,
                   "scale": 0
                 }
               },
@@ -573,7 +573,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 330,
+                      "offset": 285,
                       "scale": 0
                     },
                     "y": {
@@ -606,14 +606,14 @@
                       "scale": 0
                     },
                     "y": {
-                      "offset": 82,
+                      "offset": 54,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 330,
+                      "offset": 285,
                       "scale": 0
                     },
                     "y": {
@@ -656,7 +656,7 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 66,
+                      "offset": 56,
                       "scale": 0
                     },
                     "y": {
@@ -667,18 +667,18 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 252,
+                      "offset": 217,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 86,
+                      "offset": 58,
                       "scale": 0
                     }
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
-                  "TextSize": 28,
+                  "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Center",
@@ -708,11 +708,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 26,
+                      "offset": 18,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 26,
+                      "offset": 12,
                       "scale": 0
                     }
                   },
@@ -761,11 +761,11 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 410,
+                  "offset": 335,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 382,
+                  "offset": 310,
                   "scale": 0
                 }
               },
@@ -773,11 +773,11 @@
               "ScaleType": "Tile",
               "Size": {
                 "x": {
-                  "offset": 330,
+                  "offset": 285,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 86,
+                  "offset": 58,
                   "scale": 0
                 }
               },
@@ -825,22 +825,22 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 40,
+                  "offset": 30,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 83,
+                  "offset": 55,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 700,
+                  "offset": 590,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 145,
+                  "offset": 113,
                   "scale": 0
                 }
               },
@@ -892,18 +892,18 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 8,
+                      "offset": 6,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 8,
+                      "offset": 4,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 324,
+                      "offset": 274,
                       "scale": 0
                     },
                     "y": {
@@ -941,29 +941,29 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 8,
+                      "offset": 6,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 32,
+                      "offset": 26,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 324,
+                      "offset": 274,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 40,
+                      "offset": 37,
                       "scale": 0
                     }
                   },
                   "Text": "",
                   "TextColor3": "#8addff",
                   "TextScaled": false,
-                  "TextSize": 32,
+                  "TextSize": 27,
                   "TextTransparency": 0,
                   "TextWrapped": false,
                   "TextXAlignment": "Center",
@@ -988,22 +988,22 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 40,
+                  "offset": 30,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 240,
+                  "offset": 180,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 340,
+                  "offset": 286,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 79,
+                  "offset": 69,
                   "scale": 0
                 }
               },
@@ -1055,18 +1055,18 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 8,
+                      "offset": 6,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 8,
+                      "offset": 4,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 324,
+                      "offset": 274,
                       "scale": 0
                     },
                     "y": {
@@ -1104,29 +1104,29 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 8,
+                      "offset": 6,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 32,
+                      "offset": 26,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 324,
+                      "offset": 274,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 40,
+                      "offset": 37,
                       "scale": 0
                     }
                   },
                   "Text": "",
                   "TextColor3": "#b1f572",
                   "TextScaled": false,
-                  "TextSize": 32,
+                  "TextSize": 27,
                   "TextTransparency": 0,
                   "TextWrapped": false,
                   "TextXAlignment": "Center",
@@ -1151,22 +1151,22 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 400,
+                  "offset": 334,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 240,
+                  "offset": 180,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 340,
+                  "offset": 286,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 79,
+                  "offset": 69,
                   "scale": 0
                 }
               },
@@ -1190,22 +1190,22 @@
           "LayoutOrder": 0,
           "Position": {
             "x": {
-              "offset": 250,
+              "offset": 315,
               "scale": 0
             },
             "y": {
-              "offset": 180,
+              "offset": 205,
               "scale": 0
             }
           },
           "Rotation": 0,
           "Size": {
             "x": {
-              "offset": 780,
+              "offset": 650,
               "scale": 0
             },
             "y": {
-              "offset": 487,
+              "offset": 380,
               "scale": 0
             }
           },
@@ -1273,7 +1273,7 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 780,
+                      "offset": 650,
                       "scale": 0
                     },
                     "y": {
@@ -1323,7 +1323,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 780,
+                      "offset": 650,
                       "scale": 0
                     },
                     "y": {
@@ -1403,7 +1403,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 780,
+                      "offset": 650,
                       "scale": 0
                     },
                     "y": {
@@ -1442,7 +1442,7 @@
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 780,
+                  "offset": 650,
                   "scale": 0
                 },
                 "y": {
@@ -1496,7 +1496,7 @@
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 620,
+                  "offset": 490,
                   "scale": 0
                 },
                 "y": {
@@ -1620,7 +1620,7 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 718,
+                  "offset": 588,
                   "scale": 0
                 },
                 "y": {
@@ -1659,18 +1659,18 @@
           "LayoutOrder": 0,
           "Position": {
             "x": {
-              "offset": 250,
+              "offset": 315,
               "scale": 0
             },
             "y": {
-              "offset": 110,
+              "offset": 135,
               "scale": 0
             }
           },
           "Rotation": 0,
           "Size": {
             "x": {
-              "offset": 780,
+              "offset": 650,
               "scale": 0
             },
             "y": {

@@ -55,13 +55,12 @@ function Component:UpdateWelfare()
                 or (kind == "task" and current >= item.target)
             groupEntries[item.id] = {
                 status = claims[item.id] and "Claimed" or (ready and "Claimable" or "Locked"),
-                pending = self._claimKind == group.kind and self._claimId == item.id,
                 current = current,
             }
         end
     end
-    self.State = {diamonds = {amount = amount, status = diamondStatus, pending = self._claimKind == "diamonds"},
-        onlineMinutes = onlineMinutes, signInDay = data.SignInDay, entries = entries, busy = self._claiming == true}
+    self.State = {diamonds = {amount = amount, status = diamondStatus},
+        onlineMinutes = onlineMinutes, signInDay = data.SignInDay, entries = entries}
     self:RefreshUI()
 end
 
@@ -85,11 +84,11 @@ function Component:FormatNumber(amount)
     return Utility.NumberToText(amount)
 end
 
---- 生成页一次发出多条 Claim 时保留全部条目，依序请求各奖励。
+--- 独立提交每条领取，服务端确认重复领取时等待已有档案同步。
 --- @param action string Claim 或 ClaimDiamonds。
 --- @param payload table View 提供的奖励 ID 与可选分类。
 function Component:OnUIAction(action, payload)
-    if self._claiming or (action ~= "Claim" and action ~= "ClaimDiamonds") then
+    if action ~= "Claim" and action ~= "ClaimDiamonds" then
         return
     end
     local kind = action == "ClaimDiamonds" and "diamonds" or payload.kind
@@ -98,40 +97,19 @@ function Component:OnUIAction(action, payload)
     if entry.status ~= "Claimable" then
         return
     end
-    if self._claimQueue then
-        table.insert(self._claimQueue, {kind = kind, id = id})
-        return
-    end
-    local queue = {{kind = kind, id = id}}
-    self._claimQueue = queue
-    self._claimTask = task.defer(function()
-        self._claiming = true
-        local failed = false
-        for index, claim in ipairs(queue) do
-            self._claimKind, self._claimId = claim.kind, claim.id
-            self:UpdateWelfare()
-            local ok, claimed = pcall(function()
-                return FX.Network:InvokeServer("C2S_ClaimWelfare", claim.kind, claim.id)
-            end)
-            failed = failed or not ok or not claimed
+    task.defer(function()
+        if not self:GetOwner() then
+            return
         end
-        self._claimTask = nil
-        self._claimQueue = nil
-        self._claiming = false
-        self._claimKind, self._claimId = nil, nil
-        self:UpdateWelfare()
-        if failed then
-            self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.ClaimFailed)
+        local ok, claimed, reason = pcall(FX.Network.InvokeServer, FX.Network, "C2S_ClaimWelfare", kind, id)
+        local owner = self:GetOwner()
+        if owner and (not ok or (not claimed and reason ~= "AlreadyClaimed")) then
+            local current = kind == "diamonds" and self.State.diamonds or self.State.entries[kind][id]
+            if current.status == "Claimable" then
+                owner:RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.ClaimFailed)
+            end
         end
     end)
-end
-
---- 关闭玩家对象时取消未完成请求，父类释放模板与订阅。
-function Component:Dtor()
-    if self._claimTask then
-        task.cancel(self._claimTask)
-    end
-    Component.Super.Dtor(self)
 end
 
 return Component

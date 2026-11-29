@@ -31,9 +31,6 @@ function Component:OpenPurchase(entry)
         commonUI:ShowLocalizedTips(TranslationTexts.Unavailable)
         return
     end
-    if self.State and self.State.pending then
-        return
-    end
     local tier = self:GetNumber(Fields.PaidMultiplierTier)
     local price = Rules.GetNextPrice(tier)
     if not price then
@@ -59,15 +56,12 @@ function Component:OpenPurchase(entry)
     end
 end
 
---- 同一时间显示一笔报价，等待服务端时保留已确认目标。
+--- 每次打开都替换报价快照，旧回执只对提交时的快照有效。
 --- @param config table 购买 View 所需的商品信息和钻石价格。
 --- @param submit function 仅在确认后调用，返回业务结果字符串。
 --- @param refreshQuote function? 报价失效时重新打开当前商品。
 --- @return boolean 是否已打开确认页。
 function Component:OpenDiamondPurchase(config, submit, refreshQuote)
-    if self.State and self.State.pending then
-        return false
-    end
     self.Config = config
     self._submit = submit
     self._refreshQuote = refreshQuote
@@ -83,6 +77,7 @@ function Component:CloseDiamondPurchase(itemId)
         return
     end
     self._submit = nil
+    self._refreshQuote = nil
     self:Hide()
 end
 
@@ -93,7 +88,7 @@ function Component:FormatNumber(amount)
     return Utility.NumberToText(amount)
 end
 
---- 确认后才提交固定商品；服务器回执不足时打开充值页。
+--- 提交当前报价；只有仍在展示同一报价时才处理回执。
 --- @param action string Buy 或 Close。
 --- @param payload table View 提供的商品 ID。
 function Component:OnUIAction(action, payload)
@@ -101,52 +96,42 @@ function Component:OnUIAction(action, payload)
         self:CloseDiamondPurchase()
         return
     end
-    if action ~= "Buy" or not self._submit or self.State.pending or self.State.status ~= "Ready"
+    if action ~= "Buy" or not self._submit or self.State.status ~= "Ready"
         or payload.itemId ~= self.Config.itemId then
         return
     end
     local submit = self._submit
-    self.State.pending = true
-    self.State.error = nil
-    self:RefreshUI()
-    self._purchaseTask = task.defer(function()
-        local ok, result = pcall(submit)
-        self._purchaseTask = nil
-        self.State.pending = false
-        if ok and result == "InsufficientDiamonds" then
-            self._submit = nil
-            self:Hide()
-            DiamondPurchase.Open()
-        elseif ok and (result == "Purchased" or result == "AlreadyOwned") then
-            self.State.status = "Purchased"
-            self:RefreshUI()
-        elseif ok and result == "Submitted" then
-            self._submit = nil
-            self.State.busy = true
-            self:RefreshUI()
-            self:Hide()
-        elseif ok and (result == "Stale" or result == "Maxed") then
-            local refreshQuote = self._submit and self._refreshQuote
-            self._submit = nil
-            self:Hide()
-            if refreshQuote then
-                refreshQuote()
-            else
-                self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.OfferChanged)
-            end
-        else
-            self.State.error = "PurchaseFailed"
-            self:RefreshUI()
-        end
-    end)
-end
-
---- 玩家对象销毁时取消未完成的客户端等待。
-function Component:Dtor()
-    if self._purchaseTask then
-        task.cancel(self._purchaseTask)
+    local state = self.State
+    if state.error then
+        state.error = nil
+        self:RefreshUI()
     end
-    Component.Super.Dtor(self)
+    local ok, result = pcall(submit)
+    local owner = self:GetOwner()
+    if not owner or self._submit ~= submit or self.State ~= state or state.status ~= "Ready" then
+        return
+    end
+    if ok and result == "InsufficientDiamonds" then
+        self:CloseDiamondPurchase()
+        DiamondPurchase.Open()
+    elseif ok and (result == "Purchased" or result == "AlreadyOwned") then
+        state.status = "Purchased"
+        state.error = nil
+        self:RefreshUI()
+    elseif ok and result == "Submitted" then
+        self:CloseDiamondPurchase()
+    elseif ok and (result == "Stale" or result == "Maxed") then
+        local refreshQuote = self._refreshQuote
+        self:CloseDiamondPurchase()
+        if refreshQuote then
+            refreshQuote()
+        else
+            owner:RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.OfferChanged)
+        end
+    else
+        state.error = "PurchaseFailed"
+        self:RefreshUI()
+    end
 end
 
 return Component

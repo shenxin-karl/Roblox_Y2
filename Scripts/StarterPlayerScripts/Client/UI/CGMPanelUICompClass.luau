@@ -27,16 +27,23 @@ function Component:Ctor(owner)
     Component.Super.Ctor(self, owner)
     self.Config = {}
     self.State = {
-        pending = false,
         freeUpgrades = false,
         guaranteedForge = false,
     }
 end
 
---- 首次保持关闭。
+--- 开关跟随服务端同步的玩家属性，首次保持关闭。
 function Component:OnReady()
     Component.Super.OnReady(self)
-    self:BindUIData()
+    local player = self:GetPlayerNode()
+    local function syncSwitches()
+        self.State.freeUpgrades = player:GetAttribute("GMFreeUpgrades") == true
+        self.State.guaranteedForge = player:GetAttribute("GMGuaranteedForge") == true
+        self:RefreshUI()
+    end
+    self:TrackConnection(player:GetAttributeChangedSignal("GMFreeUpgrades"):Connect(syncSwitches))
+    self:TrackConnection(player:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(syncSwitches))
+    syncSwitches()
     self:Hide()
 end
 
@@ -46,44 +53,20 @@ function Component:OnInvalidInput(action)
     self:GetPlayerObject():RequireComponent("FCCommonUIComp"):ShowTips("请输入有效编号，数量须为正整数。")
 end
 
---- 等待服务器确认开关状态，失败时恢复操作并展示反馈。
+--- 独立发送命令，回执只展示该次操作的反馈。
 --- @param action string View 发出的稳定命令名。
 --- @param payload table View 读取的表单或开关参数。
 function Component:OnUIAction(action, payload)
-    if self.State.pending then
+    local ok, result = pcall(FX.Network.InvokeServer, FX.Network, "C2S_GMCommand", action, payload)
+    local owner = self:GetOwner()
+    if not owner then
         return
     end
-    self.State.pending = true
-    self:RefreshUI()
-    self._requestTask = task.defer(function()
-        local ok, result = pcall(function()
-            return FX.Network:InvokeServer("C2S_GMCommand", action, payload)
-        end)
-        self._requestTask = nil
-        self.State.pending = false
-        local message = "指令未完成，请重试。"
-        if ok and type(result) == "table" then
-            if type(result.key) == "table" then
-                message = CommandMessages[result.key.Key] or message
-            end
-            if result.success and action == "SetFreeUpgrades" then
-                self.State.freeUpgrades = result.enabled == true
-            elseif result.success and action == "SetGuaranteedForge" then
-                self.State.guaranteedForge = result.enabled == true
-            end
-        end
-        self:RefreshUI()
-        self:GetPlayerObject():RequireComponent("FCCommonUIComp"):ShowTips(message)
-    end)
-end
-
---- 停止当前请求等待，随后由父类清理按钮绑定和显示资源。
-function Component:Dtor()
-    if self._requestTask then
-        task.cancel(self._requestTask)
-        self._requestTask = nil
+    local message = "指令未完成，请重试。"
+    if ok and type(result) == "table" and type(result.key) == "table" then
+        message = CommandMessages[result.key.Key] or message
     end
-    Component.Super.Dtor(self)
+    owner:RequireComponent("FCCommonUIComp"):ShowTips(message)
 end
 
 return Component
