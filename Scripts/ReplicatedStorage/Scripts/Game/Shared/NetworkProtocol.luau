@@ -33,6 +33,8 @@ return {
         "C2S_CollectAllIncome",
         -- RPC(kind: string, rewardId: string)：服务端校验福利资格，返回是否领取成功。
         "C2S_ClaimWelfare",
+        -- RPC(weaponId: string)：按武器品质领取一次图鉴金币，返回是否发放成功。
+        "C2S_ClaimWeaponCollection",
         -- 无客户端参数；矿区落点由服务端决定。
         "C2S_TeleportToMine",
         -- 仅操作本人背包；Tool 用于确认客户端看到的格子内容仍有效。

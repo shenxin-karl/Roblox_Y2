@@ -17,6 +17,15 @@ function Manager:Ctor()
     self:RegUpgradeWorkshopMsg()
     self:RegEconomyMsg()
     self:RegInventoryMsg()
+    --- 只向已认证玩家的图鉴组件转发领取请求。
+    --- @param userId number 引擎认证的玩家 ID。
+    --- @param weaponId any 客户端提交的武器品质 ID。
+    --- @return boolean 是否领取成功。
+    FX.Network:RegClientMsgCallback("C2S_ClaimWeaponCollection", function(userId, weaponId)
+        local player = self:GetPlayerObject(userId)
+        local collection = player and player:GetComponent("SWeaponCollectionComp")
+        return collection ~= nil and collection:Claim(weaponId)
+    end)
     FX.Network:RegClientMsgCallback("C2S_TutorialHint", function(userId, action, step)
         local player = self:GetPlayerObject(userId)
         if player then

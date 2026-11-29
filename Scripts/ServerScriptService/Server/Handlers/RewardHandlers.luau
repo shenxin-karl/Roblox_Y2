@@ -16,7 +16,32 @@ local function TutorialProgress(rewardComponent, tables)
     return progress
 end
 
+--- 仅在首次获得该品质时加入奖励计划，保留已有领取状态。
+--- @param rewardComponent table 框架奖励组件。
+--- @param quality number 本次发放的成品品质。
+--- @param tables table 本次奖励计划的待提交字段。
+local function RecordWeaponCollection(rewardComponent, quality, tables)
+    local weaponId = tostring(quality)
+    local collection = tables.WeaponCollection or rewardComponent:GetTable(Fields.WeaponCollection)
+    if collection[weaponId] == nil then
+        collection[weaponId] = false
+        tables.WeaponCollection = collection
+    end
+end
+
 return {
+    --- 在成品武器成功发放时提交图鉴进度。
+    --- @param rewardComponent table 框架奖励组件。
+    --- @param entry table 服务端发放的武器品质。
+    --- @param tables table 本次奖励计划的待提交字段。
+    --- @return boolean 是否可以提交图鉴进度。
+    UnlockWeaponCollection = function(rewardComponent, entry, tables)
+        if not GameConfig.WeaponData[entry.Quality] then
+            return false
+        end
+        RecordWeaponCollection(rewardComponent, entry.Quality, tables)
+        return true
+    end,
     --- 将工坊等级与金币消耗放入同一次兑换，预检失败不修改档案。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 服务端校验过的升级 ID 和旧等级。
@@ -33,7 +58,7 @@ return {
         tables.UpgradeWorkshop = levels
         return true
     end,
-    --- 初始剑只赠一次，不覆盖第一槽已有物品，标记与物品一起持久化。
+    --- 初始剑只赠一次，不覆盖第一槽已有物品，赠送标记和图鉴进度随物品持久化。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 初始剑奖励条目，不接受客户端参数。
     --- @param tables table 本次交易待提交的字段快照。
@@ -46,6 +71,7 @@ return {
         if not data.SlotData["1"] then
             data.SlotData["1"] = {ItemId = SwordRules.ItemId, Quality = 1, Level = 1, StoredMoney = 0,
                 MutationId = "Normal", blankLuckLevel = 1}
+            RecordWeaponCollection(rewardComponent, 1, tables)
         end
         data.InitialSwordGranted = true
         tables.BaseData = data

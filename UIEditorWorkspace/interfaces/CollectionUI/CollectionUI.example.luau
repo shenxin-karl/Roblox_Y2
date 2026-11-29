@@ -1,78 +1,67 @@
 local FX = _G.FX
-local FXLoader = FX.Loader
 local CCollectionPreview = FX.Class("CCollectionPreview", "CCollectionView")
 
--- 示例每激活一项增加 2% 力量，前三项已激活；不修改真实玩家数据。
--- @param owner table 编辑器组件宿主
+-- 使用本项目武器素材和示例现金金额展示收集与领取状态。
+-- @param owner table 编辑器组件宿主。
 function CCollectionPreview:Ctor(owner)
     CCollectionPreview.Super.Ctor(self, owner)
     self.Config = {
-        strengthPerEntryPercent = 2,
         items = {
-            { id = "wood_sword", name = "Wood Sword" },
-            { id = "iron_sword", name = "Iron Sword" },
-            { id = "crystal", name = "Crystal" },
-            { id = "flame", name = "Flame Blade" },
-            { id = "ice", name = "Ice Staff" },
-            { id = "star", name = "Star Gem" },
-            { id = "ruby", name = "Ruby" },
-            { id = "emerald", name = "Emerald" },
-            { id = "sapphire", name = "Sapphire" },
-            { id = "gold", name = "Gold Ring" },
-            { id = "silver", name = "Silver Ring" },
-            { id = "shield", name = "Shield" },
-            { id = "hammer", name = "Hammer" },
-            { id = "axe", name = "Axe" },
-            { id = "bow", name = "Bow" },
-            { id = "spear", name = "Spear" },
-            { id = "helmet", name = "Helmet" },
-            { id = "boots", name = "Boots" },
-            { id = "amulet", name = "Amulet" },
-            { id = "crown", name = "Crown" },
+            { id = "3", name = "Novice Iron Sword", icon = "rbxassetid://72237625079956", cashReward = 100 },
+            { id = "5", name = "Militia Longsword", icon = "rbxassetid://114045323972770", cashReward = 250 },
+            { id = "8", name = "Refined Steel Sword", icon = "rbxassetid://116034100288426", cashReward = 500 },
+            { id = "9", name = "Hunters Curved Blade", cashReward = 750 },
+            { id = "10", name = "Rangers Sword", cashReward = 900 },
+            { id = "11", name = "Kingdom Standard Sword", cashReward = 1200 },
+            { id = "12", name = "Clockwork Sword", cashReward = 1500 },
+            { id = "13", name = "Knights Oath Sword", cashReward = 1800 },
+            { id = "14", name = "Silvermoon Rapier", cashReward = 2200 },
+            { id = "1", name = "Wooden Practice Sword", cashReward = 50 },
+            { id = "2", name = "Stone Shortsword", cashReward = 75 },
+            { id = "4", name = "Patched Blunt Sword", cashReward = 150 },
         },
     }
-    self.State = {
-        open = true,
-        totalStrengthPercent = 6,
-        entries = {
-            wood_sword = { active = true },
-            iron_sword = { active = true },
-            crystal = { active = true },
-            flame = { active = false },
-            ice = { active = false },
-            star = { active = false },
-            ruby = { active = false },
-            emerald = { active = false },
-            sapphire = { active = false },
-            gold = { active = false },
-            silver = { active = false },
-            shield = { active = false },
-            hammer = { active = false },
-            axe = { active = false },
-            bow = { active = false },
-            spear = { active = false },
-            helmet = { active = false },
-            boots = { active = false },
-            amulet = { active = false },
-            crown = { active = false },
-        },
-    }
+    self.State = { entries = {} }
+    for _, item in ipairs(self.Config.items) do
+        self.State.entries[item.id] = { status = "Locked" }
+    end
+    self.State.entries["3"].status = "Claimed"
+    self.State.entries["5"].status = "Claimable"
+    self.State.entries["8"].status = "Claimable"
+    self._cashBalance = 0
 end
 
--- 绑定完成后加载数据并显示图鉴。
+-- 父类绑定节点后，加载示例数据并显示窗口。
 function CCollectionPreview:OnReady()
     CCollectionPreview.Super.OnReady(self)
     self:BindUIData()
     self:Show()
 end
 
--- 模拟只响应关闭，不再提供领取或发奖行为。
--- @param action string Close
--- @param payload table 空表
+-- 模拟一次性到账并刷新卡片。
+-- @param action string Close 或 Claim。
+-- @param payload table Claim 携带 weaponId。
 function CCollectionPreview:OnUIAction(action, payload)
-    assert(action == "Close", "Unsupported collection action: " .. tostring(action))
-    self.State.open = false
-    self:RefreshUI()
+    if action == "Close" then
+        self:Hide()
+        return
+    end
+
+    assert(action == "Claim", "Unsupported collection action: " .. tostring(action))
+    local entry = self.State.entries[payload.weaponId]
+    if not entry or entry.status ~= "Claimable" then
+        return
+    end
+
+    for _, item in ipairs(self.Config.items) do
+        if item.id == payload.weaponId then
+            self._cashBalance += item.cashReward
+            entry.status = "Claimed"
+            print("Claimed", item.id, item.cashReward, "Cash balance", self._cashBalance)
+            self:RefreshUI()
+            return
+        end
+    end
 end
 
 return CCollectionPreview

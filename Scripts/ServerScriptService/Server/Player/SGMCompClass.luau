@@ -100,9 +100,13 @@ function Component:GrantItem(action, payload)
     if not itemId then
         return {success = false, key = TranslationTexts.InvalidGrant}
     end
-    local success = self:RequireComponent("FSRewardComp"):AddRewards({
+    local rewards = {
         {Type = "Item", ItemId = itemId, Count = count, ExtraData = extraData},
-    })
+    }
+    if itemId == SwordRules.ItemId then
+        table.insert(rewards, {Type = "UnlockWeaponCollection", Quality = extraData.Quality})
+    end
+    local success = self:RequireComponent("FSRewardComp"):AddRewards(rewards)
     return {success = success, key = success and TranslationTexts.Success or TranslationTexts.GrantFailed}
 end
 
