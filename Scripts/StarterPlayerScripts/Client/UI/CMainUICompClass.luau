@@ -119,14 +119,13 @@ function Component:BindEarningsHUD()
     RefreshFriendBoost()
 end
 
---- 复用原生 HUD 的左上商店、右上导航和侧栏福利入口。
+--- 绑定 Studio 主界面的矿场传送、侧栏货币商店与福利入口。
 function Component:BindCommerceNavigation()
-    local left = FXLoader:Here(self._topNav, "Center")
-    local right = FXLoader:Here(self._topNav, "Shop")
-    self:TrackConnection(left.Activated:Connect(DiamondPurchase.Open))
+    local shop = FXLoader:Here(self._rootNode, "SideNav.CurrencyShop")
+    self:TrackConnection(shop.Activated:Connect(DiamondPurchase.Open))
 
-    FXLoader:Here(right, "NavigationIcon").Visible = true
-    self:TrackConnection(right.Activated:Connect(function()
+    local mine = FXLoader:Here(self._topNav, "Mine")
+    self:TrackConnection(mine.Activated:Connect(function()
         FX.Network:SendMsgToServer("C2S_TeleportToMine")
     end))
 
@@ -206,7 +205,7 @@ function Component:CreateGMButton()
     self._gmButton = button
 end
 
---- 各组使用相同倍率；顶部菜单优先放进原生顶栏空位，放不下就下移。
+--- 各组使用相同倍率；顶部菜单保持水平居中，与原生顶栏重叠时下移。
 function Component:RefreshLayout()
     local size = self._rootNode.AbsoluteSize
     if size.X <= 0 or size.Y <= 0 then
@@ -232,9 +231,10 @@ function Component:RefreshLayout()
     local topbarPadding = 12
     local leftEdge = math.max(0, topbarArea.Min.X) + topbarPadding
     local rightEdge = math.min(size.X, topbarArea.Max.X) - topbarPadding
-    local width = self._topNav.Size.X.Offset * scale
+    local centerX = size.X / 2
+    local halfWidth = self._topNav.Size.X.Offset * scale / 2
     local height = self._topNav.Size.Y.Offset * scale
-    if width > rightEdge - leftEdge or height > topbarArea.Height then
+    if centerX - halfWidth < leftEdge or centerX + halfWidth > rightEdge or height > topbarArea.Height then
         local position = self._topNavDefaultPosition
         local designY = size.Y * position.Y.Scale + position.Y.Offset
         local topY = math.max(designY, topbarArea.Max.Y + topbarPadding)
@@ -242,10 +242,6 @@ function Component:RefreshLayout()
         return
     end
 
-    local halfWidth = width / 2
-    local minCenterX = leftEdge + halfWidth
-    local maxCenterX = rightEdge - halfWidth
-    local centerX = math.clamp(size.X / 2, minCenterX, maxCenterX)
     local topY = topbarArea.Min.Y + (topbarArea.Height - height) / 2
     self._topNav.Position = UDim2.fromOffset(centerX, topY)
 end
