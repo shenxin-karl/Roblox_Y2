@@ -445,7 +445,7 @@ function Manager:ChooseOre(mining, humanoid, catchId, keep)
     mining:GetPlayerObject():ShowLocalizedTips(TranslationTexts.CarryHome)
 end
 
---- 玩家进自家基地才交付；搬运结束时恢复移速，死亡、离服或换角色时归还轮盘。
+--- 玩家进自家基地才交付并装备矿石；死亡、离服或换角色时归还轮盘。
 --- @param now number 当前服务器时间。
 function Manager:UpdateCarried(now)
     for mining, carry in pairs(self._carried) do
@@ -456,6 +456,7 @@ function Manager:UpdateCarried(now)
         local character = humanoid.Parent
         local root = humanoid.RootPart
         local deliver = false
+        local deliveredOreId
         if mining:IsMiningActive() and character and root and humanoid.Health > 0
             and mining:GetPlayerNode().Character == character then
             if now < (carry.NextCheck or 0) then
@@ -491,8 +492,7 @@ function Manager:UpdateCarried(now)
                 end
                 continue
             end
-            player:RequireComponent("SAnalyticsComp"):Record("OrePicked", 3, "Carry")
-            player:ShowLocalizedTips(TranslationTexts.OreDeposited)
+            deliveredOreId = ore.OreItemId
         end
         self._carried[mining] = nil
         if humanoid.WalkSpeed == carry.CarryWalkSpeed then
@@ -507,7 +507,12 @@ function Manager:UpdateCarried(now)
         if character then
             character:SetAttribute(Settings.CarryAttribute, nil)
         end
-        if not deliver then
+        if deliveredOreId then
+            local player = mining:GetPlayerObject()
+            player:RequireComponent("FSInventoryComp"):EquipReceivedItem(deliveredOreId, humanoid)
+            player:RequireComponent("SAnalyticsComp"):Record("OrePicked", 3, "Carry")
+            player:ShowLocalizedTips(TranslationTexts.OreDeposited)
+        else
             self:ReturnRock(carry.Rock)
         end
     end
@@ -712,7 +717,7 @@ function Manager:Refresh()
     end)
 end
 
---- 本人到自家炉台时，用背包里一块矿石换剑胚，优先选手持矿石。
+--- 本人到自家炉台时优先用手持矿石换剑胚，交易成功后装备本次产出的剑胚。
 --- @param player table 当前服务端玩家对象。
 --- @param humanoid Humanoid 已校验存活的当前角色。
 function Manager:Smelt(player, humanoid)
@@ -755,6 +760,7 @@ function Manager:Smelt(player, humanoid)
         player:ShowLocalizedTips(canFit and TranslationTexts.Failed or TranslationTexts.BackpackFull)
         return
     end
+    inventory:EquipReceivedItem(Config.SwordBlankItemId, humanoid, "BlankId", blankId)
     player:RequireComponent("SBaseComp"):PlaySmeltEffect()
     player:RequireComponent("SWelfareComp"):AdvanceTask("smelt")
     player:RequireComponent("SAnalyticsComp"):Record("BlankSmelted", 4, blankId)

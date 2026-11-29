@@ -36,7 +36,7 @@ function Comp:GetCompName()
     return "SSlotSwordComp"
 end
 
---- 首次赠剑由奖励框架提交；角色重生不走赠送入口。
+--- 登录时结算离线收益并按存档同步现有槽位。
 function Comp:OnPlayerLogin()
     self._friendBonus = self:ReadFriendBonus()
     self._active = true
@@ -59,7 +59,6 @@ function Comp:OnPlayerLogin()
     end
     offline.Timestamp = now
     self:SetTable(Fields.OfflineIncome, offline)
-    self:RequireComponent("FSRewardComp"):AddRewards({{Type = "StarterSlotSword"}})
     self:WatchDataChanged(Fields.BaseId, function()
         self:RefreshSlots()
     end)
@@ -285,7 +284,7 @@ function Comp:IsNear(part, horizontalMargin)
         and math.abs(offset.Y) <= 5
 end
 
---- 钱包入账与累计额清零在同一奖励计划中预检提交，失败保留原累计额。
+--- 踩槽位绿键时提交单槽收益，只有这个入口能完成首次领取引导。
 --- @param slotId number 当前检查的收益槽位。
 function Comp:Collect(slotId)
     local sword = self:GetSword(slotId)
@@ -294,7 +293,7 @@ function Comp:Collect(slotId)
         return
     end
     local success = self:RequireComponent("FSRewardComp"):AddRewards({
-        {Type = "SlotSwordCollect", SlotId = slotId, Amount = sword.StoredMoney},
+        {Type = "SlotSwordCollect", SlotId = slotId, Amount = sword.StoredMoney, Individual = true},
         {Type = "Money", Currency = "Money", Count = sword.StoredMoney},
     })
     if success then

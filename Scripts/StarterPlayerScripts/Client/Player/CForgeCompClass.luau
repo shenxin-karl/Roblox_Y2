@@ -52,6 +52,22 @@ function Comp:GetCompName()
     return "CForgeComp"
 end
 
+--- 引导沿用近景界面中的锤击、出炉和离开按钮。
+--- @return GuiButton? 当前步骤的操作按钮。
+--- @return string? 当前步骤说明的文案键。
+function Comp:GetTutorialFocus()
+    if not self._effects then
+        return nil
+    end
+    local data = self:GetTable(Fields.ForgeData)
+    if not data.Active then
+        return self._view.LeaveButton, "ForgeLeave"
+    elseif not data.Finished and data.HammerCount == 0 then
+        return self._view.StrikeButton, "ForgeStrike"
+    end
+    return self._view.GreatStrikeButton, "ForgeFinish"
+end
+
 --- 数据就绪后绑定锻造界面、连锤输入和服务端结算。
 function Comp:OnReady()
     -- 连锤间隔短于网格的首次下载时间，在进台前请求剑胚和本级锻炉能展示的品质。

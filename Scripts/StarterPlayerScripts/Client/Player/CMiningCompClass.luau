@@ -1,6 +1,7 @@
 -- 公共矿场：显示矿石与倒计时，入座后用第一人称操作钩爪。
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local CLAW_KEYS = "MiningClawKeys"
 local FX, FC = _G.FX, _G.FC
@@ -18,6 +19,7 @@ local TranslationTexts = Text.Define("MiningInteraction", {
     Keep = "Keep",
     Discard = "Discard",
     Leave = "Leave Seat",
+    Confirm = "OK",
 })
 local Comp = FX.Class("CMiningCompClass", "FCUICompClass")
 
@@ -102,25 +104,30 @@ function Comp:CreateMiningControls()
     self._handleClawKey = function(_, state, input)
         local key = input.KeyCode
         local view = self._miningView
+        local dpad = key == Enum.KeyCode.DPadLeft or key == Enum.KeyCode.DPadRight
         if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
             self._heldArrows[key] = nil
             refreshSteer()
         end
-        if not view or UserInputService:GetFocusedTextBox() then
+        if not view or (dpad and not view.TutorialStage) or UserInputService:GetFocusedTextBox() then
             return Enum.ContextActionResult.Pass
         end
         if state == Enum.UserInputState.Begin and not view.Claw:GetAttribute("PendingCatch") then
             if key == Enum.KeyCode.Space then
                 self:FireMiningClaw()
             else
-                self._heldArrows[key] = if key == Enum.KeyCode.A then -1 else 1
-                refreshSteer()
+                local direction = if key == Enum.KeyCode.A or key == Enum.KeyCode.DPadLeft then -1 else 1
+                if self:CanSteerMining(direction) then
+                    self._heldArrows[key] = direction
+                    refreshSteer()
+                end
             end
         end
         return Enum.ContextActionResult.Sink
     end
     self:TrackConnection(UserInputService.TextBoxFocused:Connect(function()
         self._heldArrows[Enum.KeyCode.A], self._heldArrows[Enum.KeyCode.D] = nil, nil
+        self._heldArrows[Enum.KeyCode.DPadLeft], self._heldArrows[Enum.KeyCode.DPadRight] = nil, nil
         refreshSteer()
     end))
     for direction = -1, 1, 2 do
@@ -128,7 +135,7 @@ function Comp:CreateMiningControls()
         local button = makeButton(if left then "Left" else "Right", if left then "◀" else "▶",
             UDim2.new(0.22, direction * 34, 0.74, 0), 58, Color3.fromRGB(57, 93, 110))
         self:TrackConnection(button.InputBegan:Connect(function(input)
-            if panel.Visible and (input.UserInputType == Enum.UserInputType.Touch
+            if panel.Visible and self:CanSteerMining(direction) and (input.UserInputType == Enum.UserInputType.Touch
                 or input.UserInputType == Enum.UserInputType.MouseButton1) then
                 self._heldArrows[input] = direction
                 refreshSteer()
@@ -153,11 +160,19 @@ function Comp:CreateMiningControls()
     end))
     local leaveButton = makeButton("Leave", Text.Tr(TranslationTexts.Leave),
         UDim2.new(0.5, 0, 0.74, -62), 160, Color3.fromRGB(57, 93, 110))
+    local confirmButton = makeButton("Confirm", Text.Tr(TranslationTexts.Confirm),
+        UDim2.new(0.5, 0, 0.74, -124), 112, Color3.fromRGB(42, 139, 64))
+    confirmButton.Visible = false
+    self:TrackConnection(confirmButton.Activated:Connect(function()
+        local view = self._miningView
+        if view and view.TutorialStage == "Confirm" then
+            view.TutorialStage = "Aim"
+        end
+    end))
     self:TrackConnection(leaveButton.Activated:Connect(function()
         local view = self._miningView
-        local character = view and self:GetPlayerCharacter()
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if humanoid and humanoid.Health > 0 and humanoid.SeatPart == view.Seat then
+        local humanoid = view and view.Humanoid
+        if humanoid and not view.TutorialStage and humanoid.Health > 0 and humanoid.SeatPart == view.Seat then
             -- 空格仍用于发射；按钮通过原生跳跃离座，不传送角色。
             humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
         end
@@ -171,7 +186,7 @@ function Comp:CreateMiningControls()
         self:TrackConnection(button.Activated:Connect(function()
             local view = self._miningView
             local catchId = view and view.Claw:GetAttribute("PendingCatch")
-            if catchId then
+            if catchId and (keep or not view.TutorialStage) then
                 self._clawSound:PlayMiningClawSound(name)
                 FX.Network:SendMsgToServer("C2S_ChooseMiningOre", catchId, keep)
             end
@@ -190,6 +205,13 @@ function Comp:RestoreMiningCamera()
     self._clawSound:StopMiningClawReel()
     ContextActionService:UnbindAction(CLAW_KEYS)
     self._controls.Visible = false
+    if view.JumpEnabled ~= nil then
+        view.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, view.JumpEnabled)
+    end
+    local selected = GuiService.SelectedObject
+    if selected and selected:IsDescendantOf(self._controls) then
+        GuiService.SelectedObject = nil
+    end
     table.clear(self._heldArrows)
     view.Rig:Destroy()
     view.Guide:Destroy()
@@ -204,6 +226,18 @@ function Comp:RestoreMiningCamera()
     end
 end
 
+--- 左右教学只接受当前方向，确认后开放原有瞄准操作。
+--- @param direction number 左为 -1，右为 1。
+--- @return boolean 当前是否接受此方向。
+function Comp:CanSteerMining(direction)
+    local view = self._miningView
+    if not view or view.Claw:GetAttribute("PendingCatch") then
+        return false
+    end
+    local stage = view.TutorialStage
+    return not stage or stage == "Aim" or stage == (if direction == -1 then "Left" else "Right")
+end
+
 --- 座椅的左右键只转动钩头；轻点微调，长按连续调向。
 --- @param direction number 当前方向；左 -1，松开 0，右 1。
 function Comp:SetMiningSteer(direction)
@@ -213,6 +247,11 @@ function Comp:SetMiningSteer(direction)
     end
     view.Steer = direction
     view.Angle = math.clamp(view.Angle + direction * math.rad(1.5), -view.Limit, view.Limit)
+    if view.TutorialStage == "Left" and direction == -1 then
+        view.TutorialStage = "Right"
+    elseif view.TutorialStage == "Right" and direction == 1 then
+        view.TutorialStage = "Confirm"
+    end
 end
 
 --- 由座位朝向和摇杆角计算出爪直线，与矿带远侧相交的位置就是空爪折返点。
@@ -231,7 +270,8 @@ end
 function Comp:FireMiningClaw()
     local view = self._miningView
     local now = os.clock()
-    if not view or not view.Claw or view.Claw:GetAttribute("ShotStarted")
+    if not view or (view.TutorialStage and view.TutorialStage ~= "Aim")
+        or view.Claw:GetAttribute("ShotStarted") or view.Claw:GetAttribute("PendingCatch")
         or now - self._lastClawRequest < Settings.RequestCooldown then
         return
     end
@@ -280,6 +320,70 @@ function Comp:UpdateMiningClawSound(view, started, pending)
     if returnAt and now >= returnAt then
         sound:UpdateMiningClawReel(now, returnAt)
     end
+end
+
+--- 从实际抓取状态切换教学。服务端上报待选择的矿石后才解锁保留。
+--- @param view table 当前操作台镜头状态。
+--- @param pending boolean 钩爪是否在等待选择矿石。
+--- @param started number? 当前抓取的服务端开始时间。
+function Comp:UpdateMiningTutorial(view, pending, started)
+    local humanoid = view.Humanoid
+    local active = self._tutorialGuide:IsFirstMiningStep() and not humanoid.Parent:GetAttribute(Settings.CarryAttribute)
+    if active then
+        if not view.TutorialStage then
+            view.JumpEnabled = humanoid:GetStateEnabled(Enum.HumanoidStateType.Jumping)
+            humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+            view.TutorialStage = "Left"
+        end
+        if pending then
+            view.TutorialStage = "Keep"
+        elseif view.TutorialStage == "Keep" then
+            view.TutorialStage = "Aim"
+        end
+        if view.TutorialStage == "Aim" and started then
+            view.TutorialShot = started
+        end
+    elseif view.TutorialStage then
+        humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, view.JumpEnabled)
+        view.JumpEnabled, view.TutorialStage, view.TutorialShot = nil, nil, nil
+    end
+
+    local stage = view.TutorialStage
+    if view.ControlsStage ~= stage or view.ControlsPending ~= pending or view.ControlsFiring ~= (started ~= nil) then
+        view.ControlsStage, view.ControlsPending, view.ControlsFiring = stage, pending, started ~= nil
+        local controls = self._controls
+        controls.Keep.Visible = pending
+        controls.Discard.Visible = pending
+        controls.Discard.Interactable, controls.Leave.Interactable = not stage, not stage
+        controls.Confirm.Visible = stage == "Confirm"
+        controls.Left.Visible, controls.Right.Visible, controls.Fire.Visible = not pending, not pending, not pending
+        controls.Left.Interactable = self:CanSteerMining(-1)
+        controls.Right.Interactable = self:CanSteerMining(1)
+        controls.Fire.Interactable = not stage or (stage == "Aim" and not started)
+    end
+
+    local focus = stage and self._controls[if stage == "Aim" then "Fire" else stage]
+    if focus and focus.Visible and focus.Interactable and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+        and GuiService.SelectedObject ~= focus then
+        GuiService.SelectedObject = focus
+    end
+end
+
+--- 引导界面使用真实操作按钮的位置，抓空时保留瞄准步骤。
+--- @return string? 当前提示文案键。
+--- @return GuiButton? 当前需高亮的真实按钮。
+function Comp:GetMiningTutorialFocus()
+    local view = self._miningView
+    local stage = view and view.TutorialStage
+    if stage == "Aim" then
+        if view.Claw:GetAttribute("ShotStarted") then
+            return "MiningReeling"
+        end
+        return if view.TutorialShot then "MiningRetry" else "MiningAim", self._fireButton
+    elseif stage then
+        return "Mining" .. stage, self._controls[stage]
+    end
+    return nil
 end
 
 --- 从本人座椅的眼高固定看向矿盘；镜头不跟手指或鼠标转动。
@@ -331,7 +435,7 @@ function Comp:UpdateMiningCamera(deltaTime)
         tip.Parent = guide
         guide.Parent = camera
         view = {
-            Seat = seat, Camera = camera, CameraType = camera.CameraType, CFrame = camera.CFrame,
+            Seat = seat, Humanoid = humanoid, Camera = camera, CameraType = camera.CameraType, CFrame = camera.CFrame,
             Focus = camera.Focus, FieldOfView = camera.FieldOfView, MouseBehavior = UserInputService.MouseBehavior,
             Home = home, Center = center, Radius = radius, Forward = forward, Right = forward:Cross(Vector3.yAxis),
             BeltLimit = math.asin(math.min(1, radius / (center - home).Magnitude)) - math.rad(1),
@@ -347,7 +451,8 @@ function Comp:UpdateMiningCamera(deltaTime)
         UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         self._controls.Visible = true
         ContextActionService:BindActionAtPriority(CLAW_KEYS, self._handleClawKey, false,
-            Enum.ContextActionPriority.High.Value, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.Space)
+            Enum.ContextActionPriority.High.Value, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.Space,
+            Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
     end
     if view.Claw.Parent ~= seat then
         self:RestoreMiningCamera()
@@ -358,11 +463,10 @@ function Comp:UpdateMiningCamera(deltaTime)
     self:UpdateMiningClawSound(view, started, pending)
     if view.Pending ~= pending then
         view.Pending = pending
-        self._controls.Keep.Visible, self._controls.Discard.Visible = pending, pending
-        self._controls.Left.Visible, self._controls.Right.Visible, self._fireButton.Visible = not pending, not pending, not pending
         table.clear(self._heldArrows)
         view.Steer = 0
     end
+    self:UpdateMiningTutorial(view, pending, started)
     local viewport = camera.ViewportSize
     if viewport.X < 2 or viewport.Y < 2 then
         return
@@ -390,6 +494,7 @@ end
 --- 初始化抓取输入、矿石表现和同服刷新提示。
 function Comp:OnReady()
     self._clawSound = self:RequireComponent("CSoundComp")
+    self._tutorialGuide = self:RequireComponent("CTutorialGuideComp")
     self._effects = MiningEffects.New(self)
     self._countdown = FX.Loader:PlayerGui("Main.HUD.Wallet.RefreshStat.Countdown")
     self:CreateRefreshNotice()
@@ -406,6 +511,7 @@ function Comp:OnReady()
         self._controls.Keep.Text = Text.Tr(TranslationTexts.Keep)
         self._controls.Discard.Text = Text.Tr(TranslationTexts.Discard)
         self._controls.Leave.Text = Text.Tr(TranslationTexts.Leave)
+        self._controls.Confirm.Text = Text.Tr(TranslationTexts.Confirm)
         self:Refresh()
     end))
     local elapsed = 0

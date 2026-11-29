@@ -203,6 +203,37 @@ function Comp:GetEquippedGrid()
     return nil
 end
 
+--- 入包成功后装备原生 Tool；有产出标识时跳过背包里的同类旧道具。
+--- @param itemId number 刚发放的道具 ID。
+--- @param humanoid Humanoid 当前接收道具的角色。
+--- @param identityKey string? 非堆叠道具在额外数据中的产出标识字段。
+--- @param identityValue string? 本次产出的唯一标识。
+function Comp:EquipReceivedItem(itemId, humanoid, identityKey, identityValue)
+    local player = self:GetPlayerNode()
+    local backpack = player:FindFirstChildOfClass("Backpack")
+    if not self._active or not backpack or humanoid.Parent ~= player.Character or humanoid.Health <= 0 then
+        return
+    end
+    self:SyncTools()
+    local items = identityKey and self:GetTableView(Fields.Inventory)
+    for grid = 1, self:GetTotalCapacity() do
+        local tool = self._tools[grid]
+        if tool and tool:GetAttribute("FrameworkItemId") == itemId then
+            if items then
+                local item = items[tostring(grid)]
+                local extra = item and item.extraData
+                if not identityValue or not extra or extra[identityKey] ~= identityValue then
+                    continue
+                end
+            end
+            if tool.Parent == backpack then
+                humanoid:EquipTool(tool)
+            end
+            return
+        end
+    end
+end
+
 --- 仅使用服务器当前装备的收益卡；提交后按金币余额变化提示实际到账数。
 --- @param tool any 客户端点击时手持的 Tool 实例。
 function Comp:ActivateIncomeCard(tool)

@@ -63,7 +63,7 @@ return {
         Type = "table", Key = "BaseData",
         DefVal = {
             UnlockedSlotCount = _G.GameConfig.CommonConfig.BaseInitialSlots,
-            UnlockedSlots = initialUnlockedSlots, SlotData = {}, InitialSwordGranted = false,
+            UnlockedSlots = initialUnlockedSlots, SlotData = {},
         },
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },

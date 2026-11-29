@@ -1,5 +1,6 @@
--- 项目引导只读取服务端目标，显示一条任务及当前位置对应的箭头。
+-- 项目引导读取服务端目标，显示任务、路线和首次抓矿的操作提示。
 local CollectionService = game:GetService("CollectionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 local FX = _G.FX
 local Loader = FX.Loader
@@ -15,19 +16,29 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Mine = "Take an open claw seat around the central quarry.",
     NeedOre = "You need {oreNeeded:int} ore. Take an open claw seat around the central quarry.",
     CastClaw = "Use the arrows to aim, then press the launch button to grab ore.",
+    MiningSit = "Hold the Sit button to take a seat.",
+    MiningLeft = "Press or hold the left arrow to turn the claw left.",
+    MiningRight = "The claw turned left! Now press or hold the right arrow.",
+    MiningConfirm = "The claw turned right! Select OK to continue.",
+    MiningAim = "Aim at a rock with the arrows, then press Fire.",
+    MiningReeling = "Wait for the claw to return.",
+    MiningRetry = "The claw came back empty. Adjust your aim and press Fire again.",
+    MiningKeep = "You caught some ore! Select Keep to take it and leave the seat.",
     Carry = "Carry the ore out of the quarry and back to your base.",
     Smelt = "Use your furnace to make a sword blank ({ore:int}/{oreNeeded:int} ore).",
     Forge = "Equip your sword blank and put it on your workbench.",
+    ForgeStrike = "Press Strike to hammer the sword blank.",
+    ForgeFinish = "Press Finish Sword to collect your weapon when you are ready.",
+    ForgeLeave = "Leave the forge to continue.",
     Pending = "Make room in your backpack, then collect the finished weapon at your workbench.",
     Place = "Equip your homemade weapon and place it in your base to earn cash.",
     Replace = "Remove the weapon in this slot, then place your homemade weapon here.",
     NoSlot = "Free up a starter slot for a homemade weapon.",
-    Waiting = "Your homemade weapons earn ${rate}/s. Wait for cash to build up, then collect it.",
-    Collect = "Collect your weapon income at your base's green pad. Your homemade weapons earn ${rate}/s.",
     Upgrade = "Upgrade a homemade weapon one level for ${price}.",
     UpgradeShort = "Upgrade for ${price}. You need ${short} more; ${pending} is waiting to be collected at your base.",
     Luck = "Open Upgrades and upgrade furnace luck for ${price}.",
-    LuckCollect = "Collect cash at your base. You need ${short} more to upgrade furnace luck.",
+    Collect = "Step onto the green button below your weapon to collect its earnings.",
+    LuckCollect = "Step onto a weapon's green button to collect cash. You need ${short} more to upgrade furnace luck.",
     Unlock = "Unlock this weapon slot for ${price}.",
     UnlockShort = "Unlock this slot for ${price}. You need ${short} more.",
     Second = "Make another weapon and check the new blank's luck. {action}",
@@ -96,13 +107,6 @@ function Guide:OnReady()
             FX.Network:SendMsgToServer("C2S_TutorialHint", target.type == "Hidden" and "Show" or "Hide", target.step)
         end
     end))
-    local outline = Instance.new("Frame")
-    outline.BackgroundTransparency = 1
-    outline.Parent = gui
-    local stroke = Instance.new("UIStroke")
-    stroke.Color, stroke.Thickness = Yellow, 3
-    stroke.Parent = outline
-    self._outline = outline
     local highlight = Instance.new("Highlight")
     highlight.FillTransparency = 0.82
     highlight.OutlineColor = Yellow
@@ -120,6 +124,7 @@ function Guide:OnReady()
     self._noticeArea = noticeArea
     self._notice, self._noticeEffect = TextPrompt.CreateReminder(noticeArea)
     self._pendingMilestones = {}
+    self:CreateActionFocus(playerGui)
     FX.Network:RegServerMsgCallback("S2C_TutorialMilestone", self.ShowMilestone, self)
     self:TrackConnection(_G.FC.Localization.Changed:Connect(function()
         if self._notice.Visible then
@@ -146,6 +151,226 @@ function Guide:OnReady()
         end
     end))
     self:Refresh()
+end
+
+--- 创建遮罩和提示箭头，保留原生座椅提示和操作按钮的输入。
+--- @param playerGui PlayerGui 本地玩家的界面容器。
+function Guide:CreateActionFocus(playerGui)
+    local screen = Instance.new("ScreenGui")
+    screen.Name = "TutorialActionFocus"
+    screen.DisplayOrder = 100
+    screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screen.ScreenInsets = Enum.ScreenInsets.None
+    screen.SafeAreaCompatibility = Enum.SafeAreaCompatibility.None
+    screen.ResetOnSpawn = false
+    screen.Enabled = false
+    screen.Parent = playerGui
+    self._actionFocusGui = screen
+    local canvas = Instance.new("Frame")
+    canvas.Name = "MaskCanvas"
+    canvas.Size = UDim2.fromScale(1, 1)
+    canvas.BackgroundTransparency = 1
+    canvas.BorderSizePixel = 0
+    canvas.Active = false
+    canvas.Interactable = false
+    canvas.Parent = screen
+    self._actionCanvas = canvas
+    local mask = Instance.new("Frame")
+    mask.Name = "Spotlight"
+    mask.Size = UDim2.fromScale(1, 1)
+    mask.BackgroundTransparency = 1
+    mask.Parent = canvas
+    self._actionMask = mask
+    self._actionShades = {}
+    for index, name in ipairs({"Top", "Bottom", "Left", "Right"}) do
+        local shade = Instance.new("Frame")
+        shade.Name = name
+        shade.BackgroundColor3 = Color3.new(0, 0, 0)
+        shade.BackgroundTransparency = 0.38
+        shade.BorderSizePixel = 0
+        shade.Active = false
+        shade.Parent = mask
+        self._actionShades[index] = shade
+    end
+    local outline = Instance.new("Frame")
+    outline.Name = "FocusOutline"
+    outline.BackgroundTransparency = 1
+    outline.Active = false
+    outline.ZIndex = 2
+    outline.Parent = mask
+    local stroke = Instance.new("UIStroke")
+    stroke.Color, stroke.Thickness = Yellow, 3
+    stroke.Parent = outline
+    self._actionOutline = outline
+    local arrow = Instance.new("TextLabel")
+    arrow.Name = "ActionArrow"
+    arrow.AnchorPoint = Vector2.new(0.5, 0.5)
+    arrow.Size = UDim2.fromOffset(32, 32)
+    arrow.BackgroundTransparency = 1
+    arrow.AutoLocalize = false
+    arrow.Font = Enum.Font.GothamBold
+    arrow.Text = "↓"
+    arrow.TextSize = 32
+    arrow.TextColor3 = Yellow
+    arrow.TextStrokeTransparency = 0
+    arrow.Parent = canvas
+    self._actionArrow = arrow
+
+    local shownPrompts = {}
+    self._shownPrompts = shownPrompts
+    self:TrackConnection(ProximityPromptService.PromptShown:Connect(function(prompt)
+        shownPrompts[prompt] = true
+    end))
+    self:TrackConnection(ProximityPromptService.PromptHidden:Connect(function(prompt)
+        shownPrompts[prompt] = nil
+    end))
+    self:TrackConnection(RunService.RenderStepped:Connect(function()
+        self:UpdateActionFocus()
+    end))
+end
+
+--- 根据同步目标识别首次抓矿，引导完成后的补矿沿用自由操作。
+--- @return boolean 当前是否处于首次抓矿目标。
+function Guide:IsFirstMiningStep()
+    local target = self._guideTarget
+    return target ~= nil and target.step == 1 and target.type == "Mine"
+end
+
+--- 首把剑的制作、摆放、领取和升级直到首次解锁槽位都使用遮罩，后续轮次只显示箭头。
+--- @param target table 服务端同步的当前引导目标。
+--- @return boolean 是否需要压暗目标四周。
+function Guide:UsesActionMask(target)
+    return target.firstUnlock == true or (target.step ~= nil and target.step < 8)
+end
+
+--- 四片遮罩共用高亮区域的像素边界，画布外缘按比例贴合视口。
+--- @param position Vector2 相对遮罩画布的左上角。
+--- @param size Vector2 目标的屏幕尺寸。
+function Guide:ShowActionFocus(position, size)
+    local viewport = self._actionCanvas.AbsoluteSize
+    local padding = Vector2.one * math.clamp(math.min(viewport.X, viewport.Y) * 0.012, 5, 12)
+    local low = (position - padding):Max(Vector2.zero):Min(viewport)
+    local high = (position + size + padding):Max(low):Min(viewport)
+    local left, top = math.round(low.X), math.round(low.Y)
+    local right, bottom = math.round(high.X), math.round(high.Y)
+    local shades = self._actionShades
+    shades[1].Position = UDim2.fromOffset(0, 0)
+    shades[1].Size = UDim2.new(1, 0, 0, top)
+    shades[2].Position = UDim2.fromOffset(0, bottom)
+    shades[2].Size = UDim2.new(1, 0, 1, -bottom)
+    shades[3].Position = UDim2.fromOffset(0, top)
+    shades[3].Size = UDim2.fromOffset(left, bottom - top)
+    shades[4].Position = UDim2.fromOffset(right, top)
+    shades[4].Size = UDim2.new(1, -right, 0, bottom - top)
+    self._actionOutline.Position = UDim2.fromOffset(left, top)
+    self._actionOutline.Size = UDim2.fromOffset(right - left, bottom - top)
+end
+
+--- 用向下箭头标记操作点；靠近屏幕上缘时改从按钮下方向上指。
+--- @param position Vector2 目标左上角在提示层内的位置。
+--- @param size Vector2 目标在提示层中的尺寸。
+function Guide:ShowActionArrow(position, size)
+    local viewport = self._actionCanvas.AbsoluteSize
+    local below = position.Y < 32
+    local x = math.clamp(position.X + size.X / 2, 16, math.max(16, viewport.X - 16))
+    local y = math.clamp(if below then position.Y + size.Y + 18 else position.Y - 18, 16, math.max(16, viewport.Y - 16))
+    self._actionArrow.Position = UDim2.fromOffset(x, y)
+    self._actionArrow.Rotation = if below then 180 else 0
+end
+
+--- 投影引擎当前显示的工位、槽位或空座椅的原生提示。
+--- @param root BasePart 存活角色的根部。
+--- @param target Instance? 已选定的交互锚点；为空时查找最近的空座椅。
+--- @return Vector2? 原生提示在视口中的中心。
+function Guide:FindPromptFocus(root, target)
+    local camera = workspace.CurrentCamera
+    if not camera then
+        return nil
+    end
+    local closest, position = math.huge, nil
+    for prompt in pairs(self._shownPrompts) do
+        local anchor = prompt.Parent
+        local seat = not target and anchor and anchor:IsA("Attachment") and anchor.Parent
+        if anchor and prompt.Enabled and (anchor == target
+            or (seat and prompt.Name == "SitPrompt" and seat:GetAttribute(Mining.SeatVacantAttribute))) then
+            local worldPosition = if anchor:IsA("Attachment") then anchor.WorldPosition else anchor:GetPivot().Position
+            local distance = (root.Position - worldPosition).Magnitude
+            if distance < closest and distance <= prompt.MaxActivationDistance then
+                local point, onScreen = camera:WorldToViewportPoint(worldPosition)
+                if onScreen then
+                    closest = distance
+                    position = Vector2.new(point.X, point.Y) + prompt.UIOffset
+                end
+            end
+        end
+    end
+    return position
+end
+
+--- 按帧跟随当前步骤的实际交互目标，移动、重生和切换步骤时不保留旧亮区。
+function Guide:UpdateActionFocus()
+    self._miningFocusText = nil
+    local target = self._guideTarget
+    local character = self:GetPlayerCharacter()
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = humanoid and humanoid.Health > 0 and humanoid.RootPart
+    if not root or not target then
+        self._actionFocusGui.Enabled = false
+        return
+    end
+
+    local center
+    local button = self._focusGuideTarget == target and self._focusButton
+    local kind = target.type
+    local useMask = self:UsesActionMask(target)
+    if not button and (kind == "Mine" or kind == "NeedOre") and not character:GetAttribute(Mining.CarryAttribute) then
+        local seat = humanoid.SeatPart
+        if not seat then
+            center = self:FindPromptFocus(root)
+            if center then
+                self._miningFocusText = "MiningSit"
+            end
+        elseif self:IsFirstMiningStep() and seat:GetAttribute(Mining.SeatAttribute) then
+            local mining = self:GetComponent("CMiningComp")
+            self._miningFocusText, button = mining:GetMiningTutorialFocus()
+        end
+    elseif not button and self._focusGuideTarget == target then
+        local anchor = self._focusWorldTarget
+        if anchor and anchor:IsDescendantOf(workspace) then
+            if not useMask or kind == "Upgrade" or kind == "Collect" or kind == "LuckCollect" then
+                local camera = workspace.CurrentCamera
+                local position = anchor:GetPivot().Position
+                if camera and (root.Position - position).Magnitude <= self._focusWorldDistance then
+                    local point, onScreen = camera:WorldToViewportPoint(position)
+                    if onScreen then
+                        center = Vector2.new(point.X, point.Y)
+                    end
+                end
+            else
+                center = self:FindPromptFocus(root, anchor)
+            end
+        end
+    end
+    local position, size
+    if button and button.Visible and button.AbsoluteSize.X > 0 then
+        position = button.AbsolutePosition - self._actionCanvas.AbsolutePosition
+        size = button.AbsoluteSize
+    elseif center then
+        size = if useMask then Vector2.new(218, 116) else Vector2.zero
+        position = center - size / 2
+    end
+    if not position then
+        self._actionFocusGui.Enabled = false
+        return
+    end
+    self._actionMask.Visible = useMask
+    self._actionArrow.Visible = not useMask
+    if useMask then
+        self:ShowActionFocus(position, size)
+    else
+        self:ShowActionArrow(position, size)
+    end
+    self._actionFocusGui.Enabled = true
 end
 
 --- 依次显示服务端首次确认的进展，避免后到的里程碑盖过当前提示。
@@ -182,14 +407,14 @@ function Guide:OnExitGuide(target)
     end
 end
 
---- 按归属寻找槽位展示、领取点或原生交互提示。
+--- 按归属和编号寻找具体槽位的展示或原生交互提示。
 --- @param tag string 现有业务使用的实例标记。
---- @param slot number? 目标槽位，未给出时查找领取区。
+--- @param slot number 目标槽位。
 --- @return Instance? 当前已复制的目标。
 function Guide:FindOwned(tag, slot)
     for index, node in ipairs(CollectionService:GetTagged(tag)) do
         if node:IsDescendantOf(workspace) and node:GetAttribute("OwnerUserId") == self:GetPlayerId()
-            and ((slot and node:GetAttribute("SlotId") == slot) or (not slot and node:GetAttribute("CollectAll"))) then
+            and node:GetAttribute("SlotId") == slot then
             return node
         end
     end
@@ -232,9 +457,10 @@ function Guide:FindWorldTarget(target, root, seatedAtMine)
         local part = kind == "Smelt" and Forge.PersonalFurnacePart or Forge.PersonalForgePart
         return workshop and Loader:Find(workshop, part), Forge.PersonalInteractDistance
     elseif kind == "Collect" or kind == "LuckCollect" then
-        local display = self:FindOwned("SlotSwordDisplay")
-        local plate = Loader:FindFromWorkspace("BlockMeshs.bases.base" .. baseId .. ".BaseLower.CollectAllPlate")
-        return display and Loader:Find(display, "CollectArea") or plate, 5, plate
+        local display = self:FindOwned("SlotSwordDisplay", slot)
+        local anchor = display and Loader:Find(display, "CollectArea")
+        local visual = anchor and Loader:Find(anchor, "AnimationTarget")
+        return anchor, 5, visual and visual.Value
     elseif kind == "Upgrade" then
         local display = self:FindOwned("SlotSwordDisplay", slot)
         return display and Loader:Find(display, "UpgradeSign"), 7
@@ -271,17 +497,17 @@ end
 function Guide:Format(target, seatedAtMine)
     local kind, step = target.type, target.step
     local key = kind
-    if seatedAtMine and (kind == "Mine" or kind == "NeedOre") then
+    if (kind == "Mine" or kind == "NeedOre") and self._miningFocusText then
+        key = self._miningFocusText
+    elseif seatedAtMine and (kind == "Mine" or kind == "NeedOre") then
         key = "CastClaw"
-    elseif kind == "Collect" and target.waiting then
-        key = "Waiting"
     elseif (kind == "Upgrade" or kind == "Unlock") and target.short and target.short > 0 then
         key = kind .. "Short"
     end
     local format = Utility.NumberToText
     local action = Text.Tr(TranslationTexts[key], {
         price = format(target.price or 0), short = format(target.short or 0), pending = format(target.pending or 0),
-        ore = Tutorial.RequiredOre, oreNeeded = Tutorial.RequiredOre, rate = format(target.rate or 0),
+        ore = Tutorial.RequiredOre, oreNeeded = Tutorial.RequiredOre,
     })
     if step == 9 then
         if kind == "Place" then
@@ -297,7 +523,7 @@ function Guide:Format(target, seatedAtMine)
     return action
 end
 
---- 刷新步骤说明与箭头；正在锻造时隐藏说明，六槽完成只显示短暂扫光。
+--- 刷新步骤说明、真实操作目标与路线；六槽完成只显示短暂扫光。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
@@ -305,10 +531,10 @@ function Guide:Refresh()
     local root = humanoid and humanoid.Health > 0 and humanoid.RootPart
     local visible = target and target.type ~= "None" and target.type ~= "Complete" and root ~= nil and root ~= false
     local hidden = visible and target.type == "Hidden"
-    self._instruction.Visible = visible and not hidden and not (target.type == "Forge" and target.inForge) or false
+    self._instruction.Visible = visible and not hidden or false
     self._toggle.Visible = visible and target.step >= 9 and target.step <= 12 or false
-    self._outline.Visible = false
     self._highlight.Adornee = nil
+    self._focusGuideTarget, self._focusButton, self._focusWorldTarget = target, nil, nil
     if self._toggle.Visible then
         self._toggle.Text = Text.Tr(hidden and TranslationTexts.Show or TranslationTexts.Hide)
     end
@@ -318,26 +544,42 @@ function Guide:Refresh()
     end
     local seat = humanoid.SeatPart
     local seatedAtMine = seat ~= nil and seat:GetAttribute(Mining.SeatAttribute) == true
-    self._instruction.Text = self:Format(target, seatedAtMine)
     if target.type ~= "Complete" and self._shownStep ~= target.step then
         self._shownStep = target.step
         FX.Network:SendMsgToServer("C2S_TutorialHint", "Shown", target.step)
     end
+    if self:GetNumber(Fields.ForgeStation) > 0 then
+        local forge = self:RequireComponent("CForgeComp")
+        local button, key = forge:GetTutorialFocus()
+        self._focusButton = button
+        self._instruction.Visible = key ~= nil
+        if key then
+            self._instruction.Text = Text.Tr(TranslationTexts[key])
+        end
+        self:HideGuideArrow()
+        return
+    end
+    if self:IsFirstMiningStep() and character:GetAttribute(Mining.CarryAttribute) then
+        target = {type = "Carry", step = target.step}
+    end
+    self._instruction.Text = self:Format(target, seatedAtMine)
     local button = target.type == "Luck" and self:FindLuckButton()
     if button and button:IsA("GuiObject") and button.Visible then
-        local position, size = button.AbsolutePosition, button.AbsoluteSize
-        self._outline.Position = UDim2.fromOffset(position.X, position.Y)
-        self._outline.Size = UDim2.fromOffset(size.X, size.Y)
-        self._outline.Visible = true
+        self._focusButton = button
     end
     local worldTarget, distance, visibleModel = self:FindWorldTarget(target, root, seatedAtMine)
     if worldTarget and worldTarget:IsA("PVInstance") then
+        if target.type ~= "Carry" then
+            self._focusWorldTarget, self._focusWorldDistance = worldTarget, distance
+        end
         local position = worldTarget:GetPivot().Position
         if (position - root.Position).Magnitude > distance then
             self:ShowGuideArrowToPosition(position)
             return
         end
-        self._highlight.Adornee = visibleModel or worldTarget
+        if self:UsesActionMask(target) then
+            self._highlight.Adornee = visibleModel or worldTarget
+        end
     end
     self:HideGuideArrow()
 end
@@ -466,6 +708,9 @@ function Guide:Dtor()
     end
     if self._instructionGui then
         self._instructionGui:Destroy()
+    end
+    if self._actionFocusGui then
+        self._actionFocusGui:Destroy()
     end
     Guide.Super.Dtor(self)
 end

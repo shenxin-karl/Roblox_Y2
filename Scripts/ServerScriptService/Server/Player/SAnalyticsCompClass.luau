@@ -383,7 +383,8 @@ function Comp:SelectTarget(progress, base, count)
     if hit["18"] then
         return {type = self._justCompleted and not progress.Hidden and "Complete" or "None", step = 13}
     end
-    local step = (not hit["3"] or not hit["4"]) and 1 or not hit["6"] and 3 or not hit["7"] and 4 or not hit["8"] and 5
+    local step = (not hit["3"] or not hit["4"]) and 1 or not hit["6"] and 3 or not hit["7"] and 4
+        or not hit["8"] and not hit["11"] and 5
         or not hit["9"] and 6 or not hit["10"] and 7 or not hit["11"] and 8 or not progress.SecondPlaced and 9
         or not hit["13"] and 10 or count < Tutorial.InitialSlots and 11 or 12
     if step >= 9 and progress.Hidden then
@@ -407,10 +408,10 @@ function Comp:SelectTarget(progress, base, count)
     local character = player and player.Character
     local target = {step = step, count = count, goal = Tutorial.InitialSlots + 1}
     local slot, replace, upgrade
-    local readyMoney, totalMoney, rate, hasSelfMade = 0, 0, 0, false
+    local firstWeaponSlot, selfMadeSlot, incomeSlot
+    local highestIncome = 0
+    local totalMoney = 0
     local balance = self:GetNumber(Fields.Money)
-    local multiplier = Workshop.GetMultiplier(self:GetTableView(Fields.UpgradeWorkshop).income)
-        * Paid.GetMultiplier(self:GetNumber(Fields.PaidMultiplierTier))
     for key, unlocked in base.UnlockedSlots do
         local id, sword = tonumber(key), base.SlotData[key]
         if unlocked and (id <= Tutorial.InitialSlots or id == progress.FirstSlot) then
@@ -422,13 +423,19 @@ function Comp:SelectTarget(progress, base, count)
                 replace = id
             end
         end
-        if sword then
+        if unlocked and sword then
             totalMoney += sword.StoredMoney
+            if not incomeSlot or sword.StoredMoney > highestIncome or (sword.StoredMoney == highestIncome and id < incomeSlot) then
+                highestIncome, incomeSlot = sword.StoredMoney, id
+            end
         end
-        if Tutorial.IsSelfMade(sword, self:GetPlayerId()) then
-            hasSelfMade = true
-            readyMoney += sword.StoredMoney
-            rate += Sword.GetIncome(sword) * multiplier
+        if unlocked and Tutorial.IsSelfMade(sword, self:GetPlayerId()) then
+            if sword.ForgeRoundId == progress.FirstRound then
+                firstWeaponSlot = id
+            end
+            if not selfMadeSlot or id < selfMadeSlot then
+                selfMadeSlot = id
+            end
             local preferred = step == 6 and sword.ForgeRoundId == progress.FirstRound
             local oldSword = upgrade and base.SlotData[tostring(upgrade)]
             if Sword.GetUpgradePrice(sword.Level + 1) < math.huge
@@ -443,10 +450,9 @@ function Comp:SelectTarget(progress, base, count)
         target.short = math.max(0, price - balance)
         target.pending = totalMoney
     end
-    if step == 5 and hasSelfMade then
-        target.type = "Collect"
-        target.waiting = readyMoney <= 0
-        target.rate = rate
+    local collectSlot = firstWeaponSlot or selfMadeSlot
+    if step == 5 and collectSlot then
+        target.type, target.slot = "Collect", collectSlot
     elseif (step == 6 or step == 10) and upgrade then
         target.type, target.slot = "Upgrade", upgrade
         SetPrice(Sword.GetUpgradePrice(base.SlotData[tostring(upgrade)].Level))
@@ -455,8 +461,8 @@ function Comp:SelectTarget(progress, base, count)
         if level < Workshop.GetMaxLevel("smelt") then
             target.type = "Luck"
             SetPrice(Workshop.GetPrice("smelt", level))
-            if target.short > 0 then
-                target.type = "LuckCollect"
+            if target.short > 0 and incomeSlot then
+                target.type, target.slot = "LuckCollect", incomeSlot
             end
         end
     elseif step == 8 then
@@ -469,6 +475,7 @@ function Comp:SelectTarget(progress, base, count)
             end
         end
         target.type = "Unlock"
+        target.firstUnlock = progress.FirstSlot == nil
         if target.slot then
             SetPrice(_G.GameConfig.BaseSlotData[target.slot].UnlockPrice)
         end
@@ -545,8 +552,8 @@ function Comp:OnUpdate(now)
     local previous = self._target
     if previous and target.type == previous.type and target.step == previous.step and target.slot == previous.slot
         and target.count == previous.count and target.price == previous.price and target.short == previous.short
-        and target.waiting == previous.waiting and target.pending == previous.pending and target.inForge == previous.inForge
-        and target.rate == previous.rate then
+        and target.pending == previous.pending and target.inForge == previous.inForge
+        and target.firstUnlock == previous.firstUnlock then
         return
     end
     self._target = target

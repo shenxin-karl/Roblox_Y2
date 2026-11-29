@@ -169,7 +169,7 @@ function Comp:BreakCurrentSword()
     return true
 end
 
---- 剑胚放上台后可随时出炉；成品和图鉴一起提交，发放失败时保留原结果。
+--- 剑胚放上台后可随时出炉；成品和图鉴提交后装备成品，发放失败时保留原结果。
 --- @param showResult boolean? 主动点击时显示结果，自动出炉仍沿用锻造表现。
 --- @return boolean 是否成功领取一把成品。
 function Comp:FinishSword(showResult)
@@ -201,6 +201,12 @@ function Comp:FinishSword(showResult)
         data.Outcome = data.Outcome == "Broken" and "Broken" or "Finished"
         return self:SetTable(Fields.ForgeData, data)
     end)
+    if success then
+        local character, humanoid = self:GetLivingCharacter()
+        if character then
+            self:RequireComponent("FSInventoryComp"):EquipReceivedItem(Rules.ItemId, humanoid, "ForgeRoundId", data.RoundId)
+        end
+    end
     if showResult then
         player:ShowLocalizedTips(success and TranslationTexts.Success or TranslationTexts.Failed)
     end

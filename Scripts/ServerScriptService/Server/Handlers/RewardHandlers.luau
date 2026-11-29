@@ -58,26 +58,7 @@ return {
         tables.UpgradeWorkshop = levels
         return true
     end,
-    --- 初始剑只赠一次，不覆盖第一槽已有物品，赠送标记和图鉴进度随物品持久化。
-    --- @param rewardComponent table 框架奖励组件。
-    --- @param entry table 初始剑奖励条目，不接受客户端参数。
-    --- @param tables table 本次交易待提交的字段快照。
-    --- @return boolean 是否可以提交首次赠送。
-    StarterSlotSword = function(rewardComponent, entry, tables)
-        local data = tables.BaseData or rewardComponent:GetTable(Fields.BaseData)
-        if data.InitialSwordGranted then
-            return false
-        end
-        if not data.SlotData["1"] then
-            data.SlotData["1"] = {ItemId = SwordRules.ItemId, Quality = 1, Level = 1, StoredMoney = 0,
-                MutationId = "Normal", blankLuckLevel = 1}
-            RecordWeaponCollection(rewardComponent, 1, tables)
-        end
-        data.InitialSwordGranted = true
-        tables.BaseData = data
-        return true
-    end,
-    --- 同一批领钱奖励只有与当前累计额完全一致时才可清零。
+    --- 收益与当前累计额一致才清零；首次领取进度只接受单槽绿键结算。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 服务端读取的 Amount 快照。
     --- @param tables table 本次交易待提交的字段快照。
@@ -89,7 +70,7 @@ return {
             or sword.StoredMoney ~= entry.Amount then
             return false
         end
-        if Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId()) then
+        if entry.Individual and Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId()) then
             local progress = TutorialProgress(rewardComponent, tables)
             if not progress.Reached["8"] then
                 progress.Reached["8"] = os.time()
