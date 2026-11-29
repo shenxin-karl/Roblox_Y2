@@ -307,8 +307,11 @@ export class Game extends BaseGame<ProjectConfig, State> {
     const tier = this.state.paidMultiplierTier;
     const curves = this.config.paidMultiplierCurves;
     const income = calculateBaseIncome(this.config, this.state.slots, this.state.swords, this.state.playerUpgradeLevels.income, tier);
-    const purchasedTiers = Array.from({ length: tier - curves.input.min! + 1 }, (_, index) =>
-      `×${calculatePaidMultiplier(this.config, curves.input.min! + index)}`);
+    const purchasedTiers = Array.from({ length: tier - curves.input.min! + 1 }, (_, index) => {
+      const displayTier = curves.input.min! + index;
+      const label = `×${calculatePaidMultiplier(this.config, displayTier)}`;
+      return displayTier === tier ? `<span color="#28834b">${label}</span>` : label;
+    });
     const paidSummary = `收益 ${numberToText(income)}/s ｜ 钻石 ${this.state.diamonds}<br>付费倍率 ${purchasedTiers.join(" ")}`;
     const next = getNextPaidMultiplier(this.config, tier);
     const buyBlocker = this.getActionBlocker(new BuyPaidMultiplierAction());
