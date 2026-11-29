@@ -1,11 +1,15 @@
 -- GM 面板接入：展示沿用导出 View，所有玩法结果由服务端裁定。
 local FX = _G.FX
 local FXLoader = FX.Loader
+local TranslationTexts = FX.Text.Define("GMPanel", {
+    ConfirmReset = "Reset your own save data? Your currency, inventory, and gameplay progress will be reset. This cannot be undone.",
+})
 -- GM 面板固定显示中文；服务端仍返回原有文案键，供其他入口继续使用。
 local CommandMessages = {
     ["GM.Forbidden"] = "只有开发者可以使用这些功能。",
     ["GM.Unknown"] = "操作失败，请重试。",
     ["GM.Busy"] = "上一条指令还在处理，请稍后重试。",
+    ["GM.SaveFailed"] = "存档尚未确认保存，请稍后重试。",
     ["GM.Success"] = "操作成功。",
     ["GM.InvalidGrant"] = "请检查物品编号和数量。",
     ["GM.GrantFailed"] = "发放失败，请检查背包空间。",
@@ -29,6 +33,7 @@ function Component:Ctor(owner)
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
+        resetPending = false,
     }
 end
 
@@ -53,18 +58,50 @@ function Component:OnInvalidInput(action)
     self:GetPlayerObject():RequireComponent("FCCommonUIComp"):ShowTips("请输入有效编号，数量须为正整数。")
 end
 
---- 独立发送命令，回执只展示该次操作的反馈。
+--- 重置存档先经通用弹窗确认，其余面板命令直接提交。
 --- @param action string View 发出的稳定命令名。
 --- @param payload table View 读取的表单或开关参数。
 function Component:OnUIAction(action, payload)
+    if action ~= "ResetData" then
+        self:SendCommand(action, payload)
+        return
+    end
+    if self.State.resetPending then
+        return
+    end
+    self:GetOwner():RequireComponent("FCCommonUIComp"):ShowConfirm({
+        DescKey = TranslationTexts.ConfirmReset,
+        ConfirmCB = function()
+            if not self:GetOwner() or self.State.resetPending then
+                return
+            end
+            self.State.resetPending = true
+            self:RefreshUI()
+            self:SendCommand(action, payload)
+            if self:GetOwner() then
+                self.State.resetPending = false
+                self:RefreshUI()
+            end
+        end,
+    })
+end
+
+--- 发送已提交的命令，并以服务端回执展示操作结果。
+--- @param action string 已确认的面板命令名。
+--- @param payload table View 提供的命令参数。
+function Component:SendCommand(action, payload)
     local ok, result = pcall(FX.Network.InvokeServer, FX.Network, "C2S_GMCommand", action, payload)
     local owner = self:GetOwner()
     if not owner then
         return
     end
     local message = "指令未完成，请重试。"
-    if ok and type(result) == "table" and type(result.key) == "table" then
-        message = CommandMessages[result.key.Key] or message
+    if ok and type(result) == "table" then
+        if action == "ResetData" and result.success == true then
+            message = "数据已重置并保存。"
+        elseif type(result.key) == "table" then
+            message = CommandMessages[result.key.Key] or message
+        end
     end
     owner:RequireComponent("FCCommonUIComp"):ShowTips(message)
 end

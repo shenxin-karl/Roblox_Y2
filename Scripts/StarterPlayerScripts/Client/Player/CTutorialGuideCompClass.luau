@@ -388,6 +388,19 @@ function Guide:ShowMilestone(step)
     end
 end
 
+--- 引导重开时清理上一轮的提示队列和步骤回执，再交给框架切换目标。
+--- @param guideData table 服务端同步的引导数据。
+function Guide:OnGuideDataChanged(guideData)
+    local revision = guideData and guideData.revision
+    if revision ~= self._guideRevision then
+        self._guideRevision = revision
+        self._shownStep = nil
+        self._notice.Visible = false
+        table.clear(self._pendingMilestones)
+    end
+    Guide.Super.OnGuideDataChanged(self, guideData)
+end
+
 --- 接到目标后更新表现；玩家隐藏引导时同时清掉扫光提示。
 --- @param target table 服务器目标。
 function Guide:OnEnterGuide(target)

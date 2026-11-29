@@ -6,12 +6,14 @@ Config = {}；本页不读取配置。
 State 是完整快照，以下必填布尔值由接入方提供：
     freeUpgrades：服务端确认的免升级费用状态。
     guaranteedForge：服务端确认的锻造必成功状态。
+    resetPending：重置请求是否正在提交。
 
 【动作】
 SetFreeUpgrades、SetGuaranteedForge：{ enabled: boolean }。
 GiveBlank、GiveOre：{ id: number, quantity: number }，留空数量按 1。
 GiveSword：{}，固定发放 1 个普通剑胚；保留原命令名。
-GiveLevelOneSword、PrepareUpgrade、BreakSword、RefreshAllOres：{}。
+GiveLevelOneSword、PrepareUpgrade、BreakSword、RefreshAllOres、ResetData：{}。
+ResetData 由业务接入二次确认后发送。
 所有输入数字为正整数；服务端仍须核对 ID、范围和权限。
 
 【接入】
@@ -28,6 +30,7 @@ self.Config = {}
 self.State = {
     freeUpgrades = false,
     guaranteedForge = false,
+    resetPending = false,
 }
 ]]
 local FX = _G.FX
@@ -45,6 +48,7 @@ local Actions = {
     "PrepareUpgrade",
     "BreakSword",
     "RefreshAllOres",
+    "ResetData",
 }
 local FormFields = {
     GiveBlank = "quantity",
@@ -80,6 +84,7 @@ function View:OnReady()
             self:ExecuteCommand(action)
         end))
     end
+    self._resetButton = FXLoader:Here(panel, "ResetDataBtn")
     self._freeText = FXLoader:Here(panel, "SetFreeUpgradesBtn.ButtonTxt")
     self._forgeText = FXLoader:Here(panel, "SetGuaranteedForgeBtn.ButtonTxt")
     local close = FXLoader:Here(root, "TitleBox.CloseSurfaceImg")
@@ -89,9 +94,10 @@ function View:OnReady()
     end))
 end
 
---- 根据权威状态更新开关文案。
+--- 根据权威状态更新开关文案及重置按钮可用状态。
 --- @param state table 契约中声明的状态。
 function View:Render(state)
+    self:SetButtonEnabled(self._resetButton, not state.resetPending)
     self._freeText.Text = state.freeUpgrades and "开启" or "关闭"
     self._forgeText.Text = state.guaranteedForge and "开启" or "关闭"
 end

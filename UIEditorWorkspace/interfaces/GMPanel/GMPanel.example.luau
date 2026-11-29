@@ -9,6 +9,7 @@ function Preview:Ctor(owner)
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
+        resetPending = false,
     }
 end
 

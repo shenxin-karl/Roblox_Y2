@@ -50,13 +50,14 @@ function Comp:StartSession()
         progress.Reached["10"] = os.time()
         self:SetTable(Fields.TutorialProgress, progress)
     end
+    self._tutorialSession = progress.FirstSession
     --- 只从已提交的进度差异读取槽位事件和首次达成的里程碑。
     --- @param current table 新进度。
     --- @param previous table 原进度。
     self:WatchDataChanged(Fields.TutorialProgress, function(current, previous)
-        if previous then
+        if previous and current.FirstSession == previous.FirstSession then
             task.defer(function()
-                if self._session then
+                if self._session and current.FirstSession == self._tutorialSession then
                     if not current.Hidden then
                         for index, step in ipairs(MilestoneNotices) do
                             if current.Reached[step] and not previous.Reached[step] then
@@ -72,6 +73,22 @@ function Comp:StartSession()
             end)
         end
     end)
+end
+
+--- GM 清档后在当前玩家会话重新开始引导，避免重复计入首登漏斗。
+function Comp:RestartTutorial()
+    self._target, self._shownStep, self._justCompleted, self._noSlot = nil, nil, nil, nil
+    self._attempted, self._offlineStep, self._offlineVariant = nil, nil, nil
+    self._guideRevision = (self._guideRevision or 0) + 1
+    local now = os.time()
+    local progress = table.clone(Fields.TutorialProgress.DefVal)
+    progress.FirstAt = now
+    progress.FirstSession = HttpService:GenerateGUID(false)
+    progress.IsNew = false
+    progress.Reached = {["1"] = now}
+    self._tutorialSession = progress.FirstSession
+    self:SetTable(Fields.TutorialProgress, progress)
+    self:OnUpdate(now)
 end
 
 --- 原始事件携带本次会话与版本；数值默认是发生时间。
@@ -176,7 +193,7 @@ end
 --- @param current table 新进度。
 --- @param previous table 原进度。
 function Comp:ObserveSlotResults(current, previous)
-    if current.Placements ~= previous.Placements then
+    if current.LastPlacement and (current.Placements or 0) > (previous.Placements or 0) then
         local result = current.LastPlacement
         self:Event(result.AfterTutorial and "PostTutorialWeaponPlaced" or "WeaponPlaced", result.At,
             result.Round .. "/" .. result.Slot)
@@ -189,7 +206,7 @@ function Comp:ObserveSlotResults(current, previous)
         self:Event("FirstHomemadeCollection", current.Reached["8"],
             result.Round .. "/" .. result.Slot .. "/" .. result.Amount)
     end
-    if current.WeaponUpgrades ~= previous.WeaponUpgrades then
+    if current.LastUpgrade and (current.WeaponUpgrades or 0) > (previous.WeaponUpgrades or 0) then
         local result = current.LastUpgrade
         self:Event("WeaponUpgrade", result.At, (result.Round or "LegacyOrStarter") .. "/" .. result.From .. "/" .. result.To)
         if previous.Reached["18"] then
@@ -209,7 +226,7 @@ function Comp:ObserveSlotResults(current, previous)
             })
         end
     end
-    if current.Unlocks ~= previous.Unlocks then
+    if current.LastUnlock and (current.Unlocks or 0) > (previous.Unlocks or 0) then
         self:Event("SlotUnlocked", current.LastUnlock.At, tostring(current.LastUnlock.Slot))
     end
 end
@@ -557,7 +574,7 @@ function Comp:OnUpdate(now)
         return
     end
     self._target = target
-    self:SetTable(Fields.Guide, {target = target})
+    self:SetTable(Fields.Guide, {target = target, revision = self._guideRevision})
     if target.type == "NoSlot" and not self._noSlot then
         self._noSlot = true
         self:Event("NoStarterSlot")

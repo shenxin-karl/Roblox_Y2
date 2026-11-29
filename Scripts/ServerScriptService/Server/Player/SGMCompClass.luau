@@ -151,21 +151,31 @@ function Component:RequestGameplay(action, payload)
     return {success = false, key = TranslationTexts.Unknown}
 end
 
---- 恢复玩法字段，保留当前基地、赠送交付进度与支付去重记录。
+--- 恢复玩法字段和空槽起点，保留当前基地、赠送交付进度、已购周卡和支付去重记录。
 function Component:ResetData()
     local player = self:GetPlayerObject()
+    self:RequireComponent("SForgeComp"):Release()
     for fieldName, field in pairs(Fields) do
-        if field == Fields.BaseId or field == Fields.SwordGiftTransfer then
+        if field == Fields.BaseId or field == Fields.ForgeStation or field == Fields.SwordGiftTransfer
+            or field == Fields.Guide or field == Fields.TutorialProgress then
             continue
         end
         if field.Type == "number" then
             player:SetNumber(field, field.DefVal)
         elseif field.Type == "boolean" then
             player:SetFlag(field, field.DefVal)
+        elseif field == Fields.WelfareData then
+            local welfare = table.clone(field.DefVal)
+            local passes = player:GetTable(field).Passes
+            if type(passes) == "table" then
+                welfare.Passes = passes
+            end
+            player:SetTable(field, welfare)
         elseif field.Type == "table" then
             player:SetTable(field, nil)
         end
     end
+    self:RequireComponent("SAnalyticsComp"):RestartTutorial()
 end
 
 --- 权限按所属玩家校验，玩法命令只作用于已加载的本人会话。
