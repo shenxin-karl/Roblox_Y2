@@ -23,18 +23,26 @@ export class InitializeMiningOresAction extends BaseAction<Record<string, never>
 
 BaseAction.register("initializeMiningOres", (value) => new InitializeMiningOresAction(value));
 
-export class RefreshMiningOresAction extends BaseAction<Record<string, never>, State, ProjectConfig> {
-  constructor(options: Omit<BaseActionOptions<Record<string, never>>, "type" | "payload"> = {}) {
-    super({ ...options, type: "refreshMiningOres" });
+type RefreshMiningOresPayload = { resetCollectCooldown?: boolean };
+
+export class RefreshMiningOresAction extends BaseAction<RefreshMiningOresPayload, State, ProjectConfig> {
+  constructor(
+    { resetCollectCooldown, ...options }: Omit<BaseActionOptions<RefreshMiningOresPayload>, "type" | "payload"> & RefreshMiningOresPayload = {},
+  ) {
+    super({ ...options, type: "refreshMiningOres", payload: resetCollectCooldown ? { resetCollectCooldown } : undefined });
   }
 
   Apply(): boolean {
     this.state.refreshMiningOres();
+    if (this.payload?.resetCollectCooldown) {
+      this.state.oreCollectElapsedSeconds = this.config.oreCollectInterval;
+    }
     return true;
   }
 }
 
-BaseAction.register("refreshMiningOres", (value) => new RefreshMiningOresAction(value));
+BaseAction.register("refreshMiningOres", (value) =>
+  new RefreshMiningOresAction({ ...value, resetCollectCooldown: value.payload?.resetCollectCooldown === true }));
 
 export class UnlockSlotAction extends BaseAction<UnlockSlotPayload, State, ProjectConfig> {
   constructor(slotId: number, options: Omit<BaseActionOptions<UnlockSlotPayload>, "type" | "payload"> = {}) {
@@ -69,7 +77,8 @@ export class UnlockSlotAction extends BaseAction<UnlockSlotPayload, State, Proje
 
 BaseAction.register("unlockSlot", (value) => new UnlockSlotAction(value.payload?.slotId as number, value));
 
-type ForgeSwordPayload = { slotId?: number };
+type ForgeSwordPayload = { slotId?: number; finishOnLogout?: boolean };
+type ForgeSwordOptions = Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> & Pick<ForgeSwordPayload, "finishOnLogout">;
 
 function getBestForgeOre(ores: readonly MiningOreState[]): MiningOreState | undefined {
   return ores.reduce<MiningOreState | undefined>((best, ore) =>
@@ -94,14 +103,15 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
 
 export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, ProjectConfig> {
   constructor(
-    options: Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> = {},
+    { finishOnLogout, ...options }: ForgeSwordOptions = {},
     slotId?: number,
     type = slotId === undefined ? "forgeSword" : "replaceSword",
   ) {
+    const payload = finishOnLogout ? { slotId, finishOnLogout } : { slotId };
     super({
       ...options,
       type,
-      payload: slotId !== undefined ? { slotId } : undefined,
+      payload: slotId === undefined ? undefined : payload,
     });
   }
 
@@ -128,7 +138,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
         return { kind: "invalidForgeTarget", reason: "置换目标须为 +1～+4" };
       }
     }
-    if (this.state.oreCollectElapsedSeconds < this.config.oreCollectInterval) {
+    if (!this.payload?.finishOnLogout && this.state.oreCollectElapsedSeconds < this.config.oreCollectInterval) {
       return { kind: "collectCooldown", reason: "尚未到取矿时间" };
     }
     const ore = getBestForgeOre(this.state.miningOres);
@@ -237,7 +247,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
 BaseAction.register("forgeSword", (value) => new ForgeSwordAction(value));
 
 export class ReplaceSwordAction extends ForgeSwordAction {
-  constructor(slotId: number, options: Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> = {}, type = "replaceSword") {
+  constructor(slotId: number, options: ForgeSwordOptions = {}, type = "replaceSword") {
     super(options, slotId, type);
   }
 
@@ -256,7 +266,7 @@ export class ReplaceSwordAction extends ForgeSwordAction {
 BaseAction.register("replaceSword", (value) => new ReplaceSwordAction(value.payload?.slotId as number, value));
 
 export class ReplaceQueuedSwordAction extends ReplaceSwordAction {
-  constructor(forgeSlotId: number, options: Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> = {}) {
+  constructor(forgeSlotId: number, options: ForgeSwordOptions = {}) {
     super(forgeSlotId, options, "replaceQueuedSword");
   }
 
@@ -283,7 +293,9 @@ export class ReplaceQueuedSwordAction extends ReplaceSwordAction {
   }
 }
 
-BaseAction.register("replaceQueuedSword", (value) => new ReplaceQueuedSwordAction(value.payload?.slotId as number, value));
+BaseAction.register("replaceQueuedSword", (value) => new ReplaceQueuedSwordAction(value.payload?.slotId as number, {
+  ...value, finishOnLogout: value.payload?.finishOnLogout === true,
+}));
 
 type SetForgeTargetPayload = { offset: number };
 
