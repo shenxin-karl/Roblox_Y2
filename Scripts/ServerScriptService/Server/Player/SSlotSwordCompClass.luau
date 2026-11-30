@@ -1,5 +1,6 @@
 -- 基地武器：放置、卸下、在线积累和升级由服务端裁定，持久化沿用 BaseData。
 local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
 local FX, FS = _G.FX, _G.FS
 local FXLoader = FX.Loader
 local Fields = _G.PlayerDataConfig
@@ -28,6 +29,7 @@ function Comp:Ctor(owner)
     self._lastUpgrade = -math.huge
     self._lastTransfer = -math.huge
     self._displays, self._prompts = {}, {}
+    self._contactElapsed = 0
 end
 
 --- 返回玩家组件协作名称。
@@ -72,6 +74,9 @@ function Comp:OnPlayerLogin()
         self:Publish()
     end)
     self:SnapshotIncome()
+    self:TrackConnection(RunService.Heartbeat:Connect(function(deltaTime)
+        self:UpdateCollectContact(deltaTime)
+    end))
 end
 
 --- 为现有牌子和绿区创建透明展示锚点，不修改地图编辑器管理的实例。
@@ -97,7 +102,8 @@ end
 --- @param slotId number 已解锁且放有成品剑的槽位编号。
 --- @param slot table 管理器持有的场景槽位。
 --- @param base table 本次会话的基地。
-function Comp:CreateDisplay(slotId, slot, base)
+--- @param floorPart BasePart 当前槽位所在楼层的地板。
+function Comp:CreateDisplay(slotId, slot, base, floorPart)
     local standard = FXLoader:Here(slot.Model, "StandardDisplay")
     local top = FXLoader:Here(standard, "DisplayTop")
     local display = Instance.new("Model")
@@ -111,11 +117,15 @@ function Comp:CreateDisplay(slotId, slot, base)
     sword.Anchored, sword.CanCollide, sword.CanTouch, sword.CanQuery = true, false, false, false
     WeaponVisual.SetCFrame(sword, top.CFrame * CFrame.new(0, top.Size.Y / 2 + sword.Size.Y / 2 + 0.1, 0))
     sword.Parent = display
-    local sign = self:CreateAnchor(FXLoader:Here(standard, "InformationSign.WritingFace"), "UpgradeSign", display)
+    local signPanel, collectPanel = self:CreateSlotPanels(display, top, floorPart)
+    local sign = self:CreateAnchor(signPanel, "UpgradeSign", display)
     -- SurfaceGui 按钮依赖可查询面；略微前移，避免原牌子挡住点击射线。
     sign.CanQuery = true
     sign.CFrame *= CFrame.new(0, 0, -0.03)
-    local collect = self:CreateAnchor(FXLoader:Here(standard, "GreenButton"), "CollectArea", display)
+    local collect = self:CreateAnchor(collectPanel, "CollectArea", display)
+    -- 有武器时由 SurfaceGui 绘制完整圆角外观，实体只保留点击和踩踏所需的几何。
+    signPanel.Transparency, collectPanel.Transparency = 1, 1
+    signPanel.CanQuery = false
     self._displays[slotId] = {Model = display, Sign = sign, Collect = collect, LastIncome = os.clock()}
     display.Parent = base.Runtime
     self:Publish()
@@ -133,6 +143,39 @@ function Comp:GetSword(slotId)
     return nil
 end
 
+--- 以所在楼层地板顶面定位交互板，展台变矮时也不会把板子埋进地板。
+--- @param parent Model 本组件创建的武器展示容器，取走武器时一并回收板子。
+--- @param top BasePart 原展台顶面，仅用来计算朝向和位置。
+--- @param floorPart BasePart 本槽位所在楼层的地板，不能使用底层地板替代上层。
+--- @return Part 升级牌显示面。
+--- @return Part 领取板碰撞面。
+function Comp:CreateSlotPanels(parent, top, floorPart)
+    local floorY = floorPart.Position.Y + floorPart.Size.Y / 2
+    local sign = Instance.new("Part")
+    sign.Name = "UpgradePanel"
+    sign.Size = Vector3.new(5.1, 1.7, 0.12)
+    local signPosition = top.CFrame:PointToWorldSpace(Vector3.new(0, 0, -top.Size.Z / 2 - 0.85))
+    sign.CFrame = CFrame.new(signPosition.X, floorY + 1.16, signPosition.Z)
+        * top.CFrame.Rotation * CFrame.Angles(math.rad(40), 0, 0)
+    sign.Anchored, sign.CanCollide, sign.CanTouch, sign.CanQuery = true, false, false, true
+    sign.Material = Enum.Material.SmoothPlastic
+    sign.Color = Color3.fromRGB(255, 185, 40)
+    sign.CastShadow = false
+    sign.Parent = parent
+    local collect = Instance.new("Part")
+    collect.Name = "CollectPanel"
+    collect.Size = Vector3.new(sign.Size.X, 0.2, 2.35)
+    local collectPosition = top.CFrame:PointToWorldSpace(Vector3.new(0, 0, -top.Size.Z / 2 - 2.8))
+    collect.CFrame = CFrame.new(collectPosition.X, floorY + collect.Size.Y / 2 + 0.04, collectPosition.Z)
+        * top.CFrame.Rotation
+    collect.Anchored, collect.CanCollide, collect.CanTouch, collect.CanQuery = true, true, false, true
+    collect.Material = Enum.Material.SmoothPlastic
+    collect.Color = Color3.fromRGB(35, 245, 85)
+    collect.CastShadow = false
+    collect.Parent = parent
+    return sign, collect
+end
+
 --- 为解锁槽位创建放置或卸下交互，实际触发仍核对引擎提供的玩家身份。
 --- @param slotId number 场景槽位编号。
 --- @param slot table 已解锁的场景槽位。
@@ -143,7 +186,8 @@ function Comp:CreatePrompt(slotId, slot, base)
     anchor.Name = "WeaponPoint" .. slotId
     anchor.Anchored, anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = true, false, false, false
     anchor.Size, anchor.Transparency = Vector3.one, 1
-    anchor.CFrame = FXLoader:Here(standard, "DisplayTop").CFrame
+    local top = FXLoader:Here(standard, "DisplayTop")
+    anchor.CFrame = top.CFrame
     anchor.Parent = base.Runtime
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = "SlotWeapon"
@@ -200,7 +244,7 @@ function Comp:RefreshSlots()
                     self:CreatePrompt(slotId, slot, base)
                 end
                 if self:GetSword(slotId) and not self._displays[slotId] then
-                    self:CreateDisplay(slotId, slot, base)
+                    self:CreateDisplay(slotId, slot, base, floor.Part)
                 end
             end
         end
@@ -318,8 +362,11 @@ function Comp:BuildCollectAllRewards()
     return rewards, total
 end
 
---- 本人走到基地前的绿块即可免费领取所有楼层的累计收益。
+--- 永久解锁后，本人踩入基地绿块才能免费领取所有楼层的累计收益。
 function Comp:CollectAll()
+    if not self:GetFlag(Fields.CollectAllIncomeUnlocked) then
+        return
+    end
     local base = self:RequireComponent("SBaseComp"):GetBase()
     if not base or not self:IsNear(base.CollectAll, 0) then
         return
@@ -462,16 +509,62 @@ function Comp:SnapshotIncome()
     end
 end
 
---- 复用框架每秒更新，积累后自动领取；不用客户端领钱协议或独立保存循环。
+--- 服务端检查实际脚下碰撞面，每次踩入领取一次，离开后才能再次领取。
+--- @param deltaTime number 距离上一帧的秒数，接触检查每十分之一秒执行一次。
+function Comp:UpdateCollectContact(deltaTime)
+    if not self._active then
+        return
+    end
+    self._contactElapsed += deltaTime
+    if self._contactElapsed < 0.1 then
+        return
+    end
+    self._contactElapsed = 0
+    local character = self:GetPlayerNode().Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = humanoid and humanoid.RootPart
+    local contact
+    if root and humanoid.Health > 0 and not humanoid.Sit and humanoid.FloorMaterial ~= Enum.Material.Air then
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {character}
+        params.RespectCanCollide = true
+        local length = humanoid.HipHeight + root.Size.Y / 2 + 1
+        if humanoid.RigType == Enum.HumanoidRigType.R6 then
+            length += 2
+        end
+        local hit = workspace:Raycast(root.Position, Vector3.new(0, -length, 0), params)
+        contact = hit and hit.Instance
+    end
+    if self._collectCharacter == character and self._collectContact == contact then
+        return
+    end
+    self._collectCharacter, self._collectContact = character, contact
+    if not contact then
+        return
+    end
+    local base = self:RequireComponent("SBaseComp"):GetBase()
+    if base and contact == base.CollectAll then
+        self:Accrue()
+        self:CollectAll()
+        return
+    end
+    for slotId, view in pairs(self._displays) do
+        local target = view.Collect:FindFirstChild("AnimationTarget")
+        if target and target.Value == contact then
+            self:Accrue()
+            self:Collect(slotId)
+            return
+        end
+    end
+end
+
+--- 复用框架每秒更新积累收益和离线快照，领取由踩入检测单独触发。
 --- @param serverTime number 框架秒更新时戳，在线间隔使用单调时钟计算。
 function Comp:OnUpdate(serverTime)
     if self._active then
         self:Accrue()
         self:RefreshSlots()
-        self:CollectAll()
-        for slotId in pairs(self._displays) do
-            self:Collect(slotId)
-        end
         self:SnapshotIncome()
     end
 end
@@ -484,6 +577,7 @@ function Comp:OnPlayerLogout()
     self:Accrue()
     self:SnapshotIncome()
     self._active = false
+    self._collectContact, self._collectCharacter = nil, nil
     if self._collectAllDisplay then
         self._collectAllDisplay:Destroy()
         self._collectAllDisplay = nil

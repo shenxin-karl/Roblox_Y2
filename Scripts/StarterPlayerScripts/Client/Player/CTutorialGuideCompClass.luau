@@ -91,6 +91,8 @@ function Guide:OnReady()
     gui.Parent = playerGui
     self._gui = gui
     local toggle = Instance.new("TextButton")
+    toggle.Name = "TutorialToggle"
+    toggle.Visible = false
     toggle.AutoLocalize = false
     toggle.AnchorPoint = Vector2.new(0.5, 0)
     toggle.Position = UDim2.new(0.5, 0, 0, 115)
@@ -546,6 +548,23 @@ function Guide:Refresh()
     local hidden = visible and target.type == "Hidden"
     self._instruction.Visible = visible and not hidden or false
     self._toggle.Visible = visible and target.step >= 9 and target.step <= 12 or false
+    local forge = self:GetNumber(Fields.ForgeStation) > 0 and self:RequireComponent("CForgeComp")
+    local board = self._toggle.Visible and forge and forge:GetTutorialToggleParent()
+    local toggleParent = board or self._gui
+    if self._toggle.Parent ~= toggleParent then
+        if board then
+            self._toggle.AnchorPoint = Vector2.new(1, 1)
+            self._toggle.Position = UDim2.fromScale(0.945, 0.989)
+            self._toggle.Size = UDim2.fromOffset(186, 30)
+            self._toggle.TextSize = 22
+        else
+            self._toggle.AnchorPoint = Vector2.new(0.5, 0)
+            self._toggle.Position = UDim2.new(0.5, 0, 0, 115)
+            self._toggle.Size = UDim2.fromOffset(100, 27)
+            self._toggle.TextSize = 13
+        end
+        self._toggle.Parent = toggleParent
+    end
     self._highlight.Adornee = nil
     self._focusGuideTarget, self._focusButton, self._focusWorldTarget = target, nil, nil
     if self._toggle.Visible then
@@ -561,8 +580,7 @@ function Guide:Refresh()
         self._shownStep = target.step
         FX.Network:SendMsgToServer("C2S_TutorialHint", "Shown", target.step)
     end
-    if self:GetNumber(Fields.ForgeStation) > 0 then
-        local forge = self:RequireComponent("CForgeComp")
+    if forge then
         local button, key = forge:GetTutorialFocus()
         self._focusButton = button
         self._instruction.Visible = key ~= nil
@@ -715,6 +733,9 @@ function Guide:Dtor()
         FX.Network:UnRegServerMsgCallback("S2C_TutorialMilestone")
         self._noticeEffect:Destroy()
         self._noticeArea:Destroy()
+    end
+    if self._toggle then
+        self._toggle:Destroy()
     end
     if self._gui then
         self._gui:Destroy()

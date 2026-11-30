@@ -132,43 +132,45 @@ function Comp:GetConveyorContact()
     return hit, humanoid
 end
 
---- 设置本地承载面的输送速度，保留碰撞和角色原生行走控制。
+--- 沿玩家行走方向设置本地推力，零向量表示停步，不改变角色原生行走控制。
 --- @param deck BasePart 本地玩家踩住的承载面。
---- @param multiplier number 相对正常输送速度的倍率。
-function Comp:SetDeckSpeed(deck, multiplier)
-    local direction = (deck:GetAttribute("PathEnd") - deck:GetAttribute("PathStart")).Unit
-    deck.AssemblyLinearVelocity = direction * self._baseSpeed * multiplier
+--- @param direction Vector3 水平行走单位方向，或停步时的零向量。
+function Comp:SetDeckSpeed(deck, direction)
+    deck.AssemblyLinearVelocity = direction * self._baseSpeed * 2
 end
 
---- 顺向行走时加速，逆向行走时暂停脚下推力，停步和横穿时沿用正常输送。
+--- 仅在主动行走时沿行走方向加速，顺逆时针一致，停步或离开时清除推力。
 function Comp:RefreshMovementSpeed()
     local hit, humanoid = self:GetConveyorContact()
     local deck = hit and hit.Instance
     if self._activeDeck and self._activeDeck ~= deck then
-        self:SetDeckSpeed(self._activeDeck, 1)
+        self:SetDeckSpeed(self._activeDeck, Vector3.zero)
     end
     self._activeDeck = deck
     if deck then
-        local path = deck:GetAttribute("PathEnd") - deck:GetAttribute("PathStart")
-        local along = humanoid.WalkSpeed > 0 and humanoid.MoveDirection:Dot(path.Unit) or 0
-        local multiplier = along < -0.01 and 0 or (along > 0.01 and 2 or 1)
-        self:SetDeckSpeed(deck, multiplier)
+        local move = humanoid.MoveDirection
+        local direction = Vector3.new(move.X, 0, move.Z)
+        if humanoid.WalkSpeed <= 0 or direction.Magnitude <= 0.01 then
+            direction = Vector3.zero
+        else
+            direction = direction.Unit
+        end
+        self:SetDeckSpeed(deck, direction)
     end
 end
 
---- 仅在脚下命中传送带时显示箭头，优先使用角色实际水平移动方向。
+--- 主动行走时显示加速方向，转向立即跟随输入，停步时隐藏箭头。
 function Comp:RefreshArrow()
     local hit, humanoid = self:GetConveyorContact()
     if not hit then
         self._arrow.Parent = nil
         return
     end
-    local velocity = humanoid.RootPart.AssemblyLinearVelocity
-    local direction = Vector3.new(velocity.X, 0, velocity.Z)
-    if direction.Magnitude < 1 then
-        local path = hit.Instance:GetAttribute("PathEnd") - hit.Instance:GetAttribute("PathStart")
-        local move = humanoid.MoveDirection
-        direction = move:Dot(path.Unit) < -0.01 and move or Vector3.new(path.X, 0, path.Z)
+    local move = humanoid.MoveDirection
+    local direction = Vector3.new(move.X, 0, move.Z)
+    if humanoid.WalkSpeed <= 0 or direction.Magnitude <= 0.01 then
+        self._arrow.Parent = nil
+        return
     end
     direction = direction.Unit
     local position = hit.Position + direction * 3 + Vector3.new(0, 0.12, 0)
@@ -179,11 +181,11 @@ function Comp:RefreshArrow()
     self._arrow.Parent = self._decorations
 end
 
---- 恢复本地承载面速度，并释放横条、箭头及逐帧监听。
+--- 清除本地承载面推力，并释放横条、箭头及逐帧监听。
 function Comp:Dtor()
     Comp.Super.Dtor(self)
     if self._activeDeck then
-        self:SetDeckSpeed(self._activeDeck, 1)
+        self:SetDeckSpeed(self._activeDeck, Vector3.zero)
     end
     self._arrow:Destroy()
     self._stripeFolder:Destroy()

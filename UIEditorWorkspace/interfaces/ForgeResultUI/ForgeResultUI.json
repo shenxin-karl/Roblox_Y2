@@ -1,0 +1,3287 @@
+{
+  "canvas": {
+    "height": 720,
+    "width": 1280
+  },
+  "format": "roblox-ui",
+  "id": "bf406a97-1b44-4a28-93be-665ecd8373f4",
+  "name": "ForgeResultUI",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [],
+            "className": "UICorner",
+            "id": "4277fc36-b2a1-4888-a820-0206d4f9e8eb",
+            "name": "UICorner",
+            "properties": {
+              "CornerRadius": {
+                "offset": 7,
+                "scale": 0
+              }
+            }
+          },
+          {
+            "children": [],
+            "className": "UIStroke",
+            "id": "696005ab-ae8d-4f92-85e7-c44cbfe9bd04",
+            "name": "UIStroke",
+            "properties": {
+              "Color": "#000000",
+              "Enabled": true,
+              "Thickness": 2,
+              "Transparency": 0
+            }
+          },
+          {
+            "children": [
+              {
+                "children": [],
+                "className": "ImageLabel",
+                "id": "a2f5205f-fd55-4888-963b-804f729d746a",
+                "imageAssetId": "3b5d71fca4564099b0a6ef268432af7e",
+                "name": "GoldRaysImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Image": "rbxassetid://80126044997694",
+                  "ImageColor3": "#ffffff",
+                  "ImageTransparency": 0.24,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 6,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 119,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "ScaleType": "Fit",
+                  "Size": {
+                    "x": {
+                      "offset": 510,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 290,
+                      "scale": 0
+                    }
+                  },
+                  "TileSize": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 1
+                    },
+                    "y": {
+                      "offset": 0,
+                      "scale": 1
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 4
+                }
+              },
+              {
+                "children": [],
+                "className": "ImageLabel",
+                "id": "25188af8-3715-4cfd-80cf-66aefc87144b",
+                "imageAssetId": "6957243ccad44e4e8ee50d0672d47e1b",
+                "name": "PedestalImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Image": "rbxassetid://109450689492203",
+                  "ImageColor3": "#ffffff",
+                  "ImageTransparency": 0,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 45,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 310,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "ScaleType": "Fit",
+                  "Size": {
+                    "x": {
+                      "offset": 432,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 216,
+                      "scale": 0
+                    }
+                  },
+                  "TileSize": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 1
+                    },
+                    "y": {
+                      "offset": 0,
+                      "scale": 1
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 5
+                }
+              },
+              {
+                "children": [],
+                "className": "ImageLabel",
+                "id": "90d21fb0-0ac0-4ed1-b64a-e3f0ed02c576",
+                "name": "WeaponImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Image": "",
+                  "ImageColor3": "#ffffff",
+                  "ImageTransparency": 0,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 157,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 177,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "ScaleType": "Fit",
+                  "Size": {
+                    "x": {
+                      "offset": 213,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 213,
+                      "scale": 0
+                    }
+                  },
+                  "TileSize": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 1
+                    },
+                    "y": {
+                      "offset": 0,
+                      "scale": 1
+                    }
+                  },
+                  "Visible": false,
+                  "ZIndex": 6
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "9a792fcd-fce1-41cb-9cfd-eea53d49208c",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 4,
+                            "scale": 0
+                          }
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "6242abdd-39e2-4a14-ad4c-b57fc68ef0e5",
+                    "name": "GripImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#8F502E",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 7,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 105,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": -36,
+                      "Size": {
+                        "x": {
+                          "offset": 73,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 20,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 6
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "88d0a1ac-0cd4-4d2d-af5b-efb416b87260",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 4,
+                            "scale": 0
+                          }
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "11d2c0b6-6936-410d-a946-3acda87086da",
+                    "name": "PommelImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#B36E43",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 11,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 118,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": -36,
+                      "Size": {
+                        "x": {
+                          "offset": 22,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 23,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "6a272ead-e3cf-4668-ab57-0483a5b5b39e",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 6,
+                            "scale": 0
+                          }
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "c9ecfacf-38f3-4970-97e9-c4af2ac0f240",
+                    "name": "BladeImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#E5CB9D",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 48,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 45,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": -36,
+                      "Size": {
+                        "x": {
+                          "offset": 153,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 33,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 6
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "4734978b-980e-46fe-877a-62d826008c17",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 4,
+                            "scale": 0
+                          }
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "65d09bef-ace2-4e1a-8583-f3dd894b7aa9",
+                    "name": "BladeHighlightImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#F7E5C5",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 47,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 47,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": -36,
+                      "Size": {
+                        "x": {
+                          "offset": 145,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 10,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "05ab9964-3b36-421e-a14c-dc69adac28a4",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 4,
+                            "scale": 0
+                          }
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "a4d0a816-df0a-4e09-84dc-eca96d0152e3",
+                    "name": "GuardImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#A05C34",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 55,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 71,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": -36,
+                      "Size": {
+                        "x": {
+                          "offset": 17,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 60,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 8
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "bd19d4ae-4c77-4010-9895-9c063b53e590",
+                "name": "PracticeSwordBox",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#FFFFFF",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 167,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 206,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 192,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 143,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 6
+                }
+              },
+              {
+                "children": [],
+                "className": "ImageLabel",
+                "id": "b8b98940-c5d0-42d4-b16f-6ab4eda71ab0",
+                "imageAssetId": "99c5fdfc1c9d4c808235a1c40291f52e",
+                "name": "TitleRibbonImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Image": "rbxassetid://117460098111683",
+                  "ImageColor3": "#ffffff",
+                  "ImageTransparency": 0,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 27,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": -7,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "ScaleType": "Fit",
+                  "Size": {
+                    "x": {
+                      "offset": 468,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 156,
+                      "scale": 0
+                    }
+                  },
+                  "TileSize": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 1
+                    },
+                    "y": {
+                      "offset": 0,
+                      "scale": 1
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 8
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "459d73ad-9d60-47af-9cbe-ef271f731df1",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#19130E",
+                      "Enabled": true,
+                      "Thickness": 1.5,
+                      "Transparency": 0
+                    }
+                  }
+                ],
+                "className": "TextLabel",
+                "id": "38e7d188-5ac1-428a-8b55-dc3a70bd5a03",
+                "name": "TitleTxt",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Font": "GothamBold",
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 55,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 53,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 412,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 48,
+                      "scale": 0
+                    }
+                  },
+                  "Text": "Forging Complete!",
+                  "TextColor3": "#FFF0BE",
+                  "TextScaled": false,
+                  "TextSize": 32,
+                  "TextTransparency": 0,
+                  "TextWrapped": false,
+                  "TextXAlignment": "Center",
+                  "TextYAlignment": "Center",
+                  "Visible": true,
+                  "ZIndex": 9
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "386d1f9e-5b5e-4708-9b85-c4dbd90dac2e",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#19130E",
+                      "Enabled": true,
+                      "Thickness": 1.5,
+                      "Transparency": 0
+                    }
+                  }
+                ],
+                "className": "TextLabel",
+                "id": "34f620a0-97d4-4b4c-9652-d2aea5e724eb",
+                "name": "WeaponNameTxt",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": false,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Font": "GothamBold",
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 27,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 122,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 468,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 32,
+                      "scale": 0
+                    }
+                  },
+                  "Text": "",
+                  "TextColor3": "#FFFFFF",
+                  "TextScaled": false,
+                  "TextSize": 25,
+                  "TextTransparency": 0,
+                  "TextWrapped": false,
+                  "TextXAlignment": "Center",
+                  "TextYAlignment": "Center",
+                  "Visible": true,
+                  "ZIndex": 9
+                }
+              },
+              {
+                "children": [],
+                "className": "TextLabel",
+                "id": "f4f53180-08bb-4beb-9742-08935cb1d9b6",
+                "name": "QualityTxt",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": false,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Font": "Gotham",
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 44,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 154,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 434,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 25,
+                      "scale": 0
+                    }
+                  },
+                  "Text": "",
+                  "TextColor3": "#F3DDB2",
+                  "TextScaled": false,
+                  "TextSize": 19,
+                  "TextTransparency": 0,
+                  "TextWrapped": false,
+                  "TextXAlignment": "Center",
+                  "TextYAlignment": "Center",
+                  "Visible": true,
+                  "ZIndex": 9
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "f1e84870-3ebe-4cd3-8453-148d7387bc57",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 8,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "87407a06-4aee-442c-ae76-6a54b47e5ada",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#DBAA58",
+                      "Enabled": true,
+                      "Thickness": 2,
+                      "Transparency": 0
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "TextLabel",
+                    "id": "d3245d88-41d8-43f7-949d-42116a5c90f5",
+                    "name": "IncomeLabelTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "Gotham",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 2,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 5,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 196,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 22,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "Current Income",
+                      "TextColor3": "#F8E2B5",
+                      "TextScaled": false,
+                      "TextSize": 16,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "f8140ce9-39b1-45f2-bed2-ddeb53a5fd9a",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#19130E",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "c36a298e-3dd6-4141-b422-d295622948e7",
+                    "name": "IncomeValueTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 2,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 25,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 196,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 34,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#FFDC77",
+                      "TextScaled": false,
+                      "TextSize": 31,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "3166ee23-d97c-4eac-aa15-bcbd69679200",
+                "name": "IncomeCardImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#302419",
+                  "BackgroundTransparency": 0,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 161,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 410,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 200,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 65,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 8
+                }
+              }
+            ],
+            "className": "Frame",
+            "id": "3beca9b4-0581-4ad8-9a90-05e0ed8568bd",
+            "name": "ShowcaseBox",
+            "properties": {
+              "AnchorPoint": {
+                "x": 0,
+                "y": 0
+              },
+              "AutoLocalize": true,
+              "BackgroundColor3": "#FFFFFF",
+              "BackgroundTransparency": 1,
+              "ClipsDescendants": false,
+              "LayoutOrder": 0,
+              "Position": {
+                "x": {
+                  "offset": 28,
+                  "scale": 0
+                },
+                "y": {
+                  "offset": 0,
+                  "scale": 0
+                }
+              },
+              "Rotation": 0,
+              "Size": {
+                "x": {
+                  "offset": 534,
+                  "scale": 0
+                },
+                "y": {
+                  "offset": 502,
+                  "scale": 0
+                }
+              },
+              "Visible": true,
+              "ZIndex": 3
+            }
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "4c64953d-87cf-4350-8c8f-a76f1182f473",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 10,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "f87fef44-4ae5-499b-95d8-48bda736b6ae",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#777071",
+                      "Enabled": true,
+                      "Thickness": 2,
+                      "Transparency": 0
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "26ebb3f7-5eb2-4271-b4fc-2b55525f221a",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#19130E",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "fc362102-2f5e-4f99-b462-dfd06afd44f3",
+                    "name": "PreviewTitleTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 10,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 9,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 268,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 26,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "Upgrade Preview",
+                      "TextColor3": "#FFE0A5",
+                      "TextScaled": false,
+                      "TextSize": 19,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "edb200f6-6290-4df3-8f7c-fd11b0857459",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#19130E",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "76da2a09-8771-424f-bfac-d48b64869ca1",
+                    "name": "CurrentLevelTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 16,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 58,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 102,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 28,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#F8F2E7",
+                      "TextScaled": false,
+                      "TextSize": 24,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "04ef1a59-ef21-44b0-9c91-b564e2918e31",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#151216",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "f20dc1fe-a647-4dd6-8d95-3315d2201703",
+                    "name": "CurrentRateTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 16,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 85,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 102,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 27,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#F8F2E7",
+                      "TextScaled": false,
+                      "TextSize": 20,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "7d0c3d18-4c81-480d-b26e-32893ec324dd",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#19130E",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "4fa7e0de-3e2e-4749-94f9-98f64efb24d0",
+                    "name": "ArrowTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 123,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 62,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 42,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 46,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "❯❯",
+                      "TextColor3": "#FFDF77",
+                      "TextScaled": false,
+                      "TextSize": 24,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "6884977f-5b4b-4e92-a457-3f2f78a7051b",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#19130E",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "d2900429-be7d-4ac4-8ad7-9caf1fef6085",
+                    "name": "NextLevelTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 170,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 58,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 102,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 28,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#96F078",
+                      "TextScaled": false,
+                      "TextSize": 24,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "cdc5005d-fe95-4845-aea3-5a9efa76715e",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#151216",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "6b16f271-a829-4faa-b2e6-2c8b74fd2c4f",
+                    "name": "NextRateTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 170,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 85,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 102,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 27,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#96F078",
+                      "TextScaled": false,
+                      "TextSize": 20,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "Frame",
+                    "id": "7e7520c2-2c1b-460c-a7d2-380bcf169bd4",
+                    "name": "HeaderDividerImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#564D4C",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 15,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 42,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 258,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 2,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "61dd94e4-185a-4a15-a77a-a9ac72c4a82d",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 10,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "2da986ff-ed42-4f42-86bc-5ff4f343d4ae",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#777071",
+                          "Enabled": true,
+                          "Thickness": 2,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "86584578-bd30-44f0-bfa7-588a3f763685",
+                    "name": "CurrentLevelPlateImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#353038",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 15,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 56,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 104,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 60,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "eb2a3bb3-ee39-4e0b-8fb5-00d534b05aaa",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 10,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "423a0e18-1f71-42cd-9e04-c57497b79cd9",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#7ADC4B",
+                          "Enabled": true,
+                          "Thickness": 2,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "0f83ec2a-dd62-463b-b6c0-7e179ed2e92d",
+                    "name": "NextLevelPlateImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#2C3F24",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 169,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 56,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 104,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 60,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "0e8492d8-49d1-4557-93be-c53a39202e91",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 5,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIGradient",
+                        "id": "3293d969-2e21-4a05-b71f-24af605efad1",
+                        "name": "UIGradient",
+                        "properties": {
+                          "ColorEnd": "#334725",
+                          "ColorStart": "#242026",
+                          "Enabled": true,
+                          "Rotation": 0,
+                          "TransparencyEnd": 0,
+                          "TransparencyStart": 0
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "TextLabel",
+                        "id": "a4d4f2e4-de62-419e-afb8-1ced82130aa8",
+                        "name": "IncreaseArrowTxt",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": false,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 1,
+                          "ClipsDescendants": false,
+                          "Font": "GothamBold",
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 19,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 0,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 25,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 29,
+                              "scale": 0
+                            }
+                          },
+                          "Text": "⬆",
+                          "TextColor3": "#97F45D",
+                          "TextScaled": false,
+                          "TextSize": 21,
+                          "TextTransparency": 0,
+                          "TextWrapped": true,
+                          "TextXAlignment": "Center",
+                          "TextYAlignment": "Center",
+                          "Visible": true,
+                          "ZIndex": 9
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UIStroke",
+                            "id": "e5173640-3d08-45c6-94a4-b1195409adc7",
+                            "name": "UIStroke",
+                            "properties": {
+                              "Color": "#19130E",
+                              "Enabled": true,
+                              "Thickness": 1.5,
+                              "Transparency": 0
+                            }
+                          }
+                        ],
+                        "className": "TextLabel",
+                        "id": "c17d4128-39c0-43c9-ac07-e597baafe6bc",
+                        "name": "IncreaseLabelTxt",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 1,
+                          "ClipsDescendants": false,
+                          "Font": "GothamBold",
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 46,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 0,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 118,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 29,
+                              "scale": 0
+                            }
+                          },
+                          "Text": "Income Boost",
+                          "TextColor3": "#A2F568",
+                          "TextScaled": false,
+                          "TextSize": 17,
+                          "TextTransparency": 0,
+                          "TextWrapped": false,
+                          "TextXAlignment": "Left",
+                          "TextYAlignment": "Center",
+                          "Visible": true,
+                          "ZIndex": 9
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UIStroke",
+                            "id": "dbf6ad2b-321d-47da-a521-f85bbd39c402",
+                            "name": "UIStroke",
+                            "properties": {
+                              "Color": "#19130E",
+                              "Enabled": true,
+                              "Thickness": 1.5,
+                              "Transparency": 0
+                            }
+                          }
+                        ],
+                        "className": "TextLabel",
+                        "id": "d208ee21-6772-4b71-903d-d0e62e769c20",
+                        "name": "IncreaseTxt",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": false,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 1,
+                          "ClipsDescendants": false,
+                          "Font": "GothamBold",
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 172,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 0,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 78,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 29,
+                              "scale": 0
+                            }
+                          },
+                          "Text": "",
+                          "TextColor3": "#A2F568",
+                          "TextScaled": false,
+                          "TextSize": 21,
+                          "TextTransparency": 0,
+                          "TextWrapped": false,
+                          "TextXAlignment": "Left",
+                          "TextYAlignment": "Center",
+                          "Visible": true,
+                          "ZIndex": 9
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "0141ee1e-60a3-4f29-a62c-133103e1bebb",
+                    "name": "IncreaseBandImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#FFFFFF",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 15,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 130,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 258,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 29,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "94d86378-5aa1-482f-9d93-7f87683cca8e",
+                "name": "UpgradeCardImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#242026",
+                  "BackgroundTransparency": 0,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 0,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 288,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 174,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 6
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "cfcda208-5391-499b-ba5f-8d3ed5c18f1c",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 8,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "053e9fa0-8515-487b-8d31-9a48d8c9533f",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#100D0A",
+                      "Enabled": true,
+                      "Thickness": 3,
+                      "Transparency": 0
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "Frame",
+                    "id": "4c1d4fed-01b4-494e-9199-9db7c397a651",
+                    "name": "TopHighlightImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#FFFFFF",
+                      "BackgroundTransparency": 0.58,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 7,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 2,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 274,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 2,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 8
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "Frame",
+                    "id": "91f6db3e-9f81-4258-88a3-c197a67a95c7",
+                    "name": "BottomEdgeImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#72440B",
+                      "BackgroundTransparency": 0.2,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 7,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 52,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 274,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 4,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 8
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "ImageLabel",
+                    "id": "b4b11afc-5813-4410-9bab-b32f1f2c8e3c",
+                    "imageAssetId": "55bc162c758145bf86394fa5c15ac415",
+                    "name": "GemImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Image": "rbxassetid://123110249883616",
+                      "ImageColor3": "#ffffff",
+                      "ImageTransparency": 0,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 36,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 10,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "ScaleType": "Fit",
+                      "Size": {
+                        "x": {
+                          "offset": 38,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 38,
+                          "scale": 0
+                        }
+                      },
+                      "TileSize": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 1
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 1
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "fdd63d6e-40e8-4052-8fc9-389b725b0646",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#19130E",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "6a4b75ae-31a8-49cc-a2be-d2d9dcc1d45b",
+                    "name": "CostTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 72,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 10,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 42,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 38,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#FFFFFF",
+                      "TextScaled": false,
+                      "TextSize": 23,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "9308567f-81f5-41b9-a840-b1198fcccff8",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#19130E",
+                          "Enabled": true,
+                          "Thickness": 1.5,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "5df60a9c-08d8-406c-9b08-dcf9295068ea",
+                    "name": "ButtonTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 113,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 10,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 166,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 38,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "Resume Forging",
+                      "TextColor3": "#FFFFFF",
+                      "TextScaled": false,
+                      "TextSize": 21,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Left",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  }
+                ],
+                "className": "ImageButton",
+                "id": "e9e8febc-178d-40d2-a420-793b4bfb8698",
+                "imageAssetId": "builtin:roblox:stud",
+                "name": "ResumeBtn",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#C38C24",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Image": "rbxassetid://82793028306773",
+                  "ImageColor3": "#ffffff",
+                  "ImageTransparency": 0.87,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 195,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "ScaleType": "Tile",
+                  "Size": {
+                    "x": {
+                      "offset": 288,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 58,
+                      "scale": 0
+                    }
+                  },
+                  "TileSize": {
+                    "x": {
+                      "offset": 27,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 27,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 7
+                }
+              },
+              {
+                "children": [],
+                "className": "TextLabel",
+                "id": "a3742dfe-4341-4dea-805a-21ba8cd0882b",
+                "name": "ResumeHintTxt",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Font": "Gotham",
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 259,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 288,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 29,
+                      "scale": 0
+                    }
+                  },
+                  "Text": "Try for a higher level.",
+                  "TextColor3": "#D6D1C9",
+                  "TextScaled": false,
+                  "TextSize": 16,
+                  "TextTransparency": 0,
+                  "TextWrapped": false,
+                  "TextXAlignment": "Center",
+                  "TextYAlignment": "Center",
+                  "Visible": true,
+                  "ZIndex": 7
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "7902e30f-8ac8-4091-9def-57618eee6d18",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 8,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIGradient",
+                    "id": "1a7e9c6f-6a62-40b4-8322-8b0f8d40ed15",
+                    "name": "UIGradient",
+                    "properties": {
+                      "ColorEnd": "#B87919",
+                      "ColorStart": "#E8B94E",
+                      "Enabled": true,
+                      "Rotation": 90,
+                      "TransparencyEnd": 0,
+                      "TransparencyStart": 0
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "0489b0fb-5b22-42dd-ac87-ff61d5386e68",
+                "name": "ResumeSurfaceImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#FFFFFF",
+                  "BackgroundTransparency": 0,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 195,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 288,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 58,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 6
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "ccf5c384-4a5c-440f-afd6-cf169f8084b1",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 8,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIGradient",
+                        "id": "74df7e28-4334-40a1-852c-0e95307493cc",
+                        "name": "UIGradient",
+                        "properties": {
+                          "ColorEnd": "#353841",
+                          "ColorStart": "#565964",
+                          "Enabled": true,
+                          "Rotation": 90,
+                          "TransparencyEnd": 0,
+                          "TransparencyStart": 0
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "07737187-e179-4515-8d50-af4d52828669",
+                    "name": "CollectSurfaceImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#FFFFFF",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 288,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 58,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 6
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "e20778f0-94dc-4c0c-a32f-f8c2cb20c682",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 8,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIGradient",
+                        "id": "cf1fa442-8185-4bf2-9862-728687c780df",
+                        "name": "UIGradient",
+                        "properties": {
+                          "ColorEnd": "#B87919",
+                          "ColorStart": "#E8B94E",
+                          "Enabled": true,
+                          "Rotation": 90,
+                          "TransparencyEnd": 0,
+                          "TransparencyStart": 0
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "6b68541e-1b41-4c5b-8862-683f34653001",
+                    "name": "CollectGoldSurfaceImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#FFFFFF",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 288,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 58,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": false,
+                      "ZIndex": 6
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "d5143ac1-d20c-4694-9f99-f8e5799c375d",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 8,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "e8a09e3f-f272-4e01-8dc3-f2ef8058eccb",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#100D0A",
+                          "Enabled": true,
+                          "Thickness": 3,
+                          "Transparency": 0
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "Frame",
+                        "id": "4427199c-814a-41d0-8de6-53a4e5b2a124",
+                        "name": "TopHighlightImg",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#FFFFFF",
+                          "BackgroundTransparency": 0.58,
+                          "ClipsDescendants": false,
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 7,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 2,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 274,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 2,
+                              "scale": 0
+                            }
+                          },
+                          "Visible": true,
+                          "ZIndex": 8
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "Frame",
+                        "id": "79c35373-ed59-4492-a14b-8ce84b0d7067",
+                        "name": "BottomEdgeImg",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#262932",
+                          "BackgroundTransparency": 0.2,
+                          "ClipsDescendants": false,
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 7,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 52,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 274,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 4,
+                              "scale": 0
+                            }
+                          },
+                          "Visible": true,
+                          "ZIndex": 8
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UIStroke",
+                            "id": "1b4029d0-3f9c-4a9f-8e2d-de9aa435d586",
+                            "name": "UIStroke",
+                            "properties": {
+                              "Color": "#19130E",
+                              "Enabled": true,
+                              "Thickness": 1.5,
+                              "Transparency": 0
+                            }
+                          }
+                        ],
+                        "className": "TextLabel",
+                        "id": "52435ff4-1125-422d-bee6-3dd317275477",
+                        "name": "ButtonTxt",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 1,
+                          "ClipsDescendants": false,
+                          "Font": "GothamBold",
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 8,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 6,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 272,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 46,
+                              "scale": 0
+                            }
+                          },
+                          "Text": "Collect Weapon",
+                          "TextColor3": "#FFFFFF",
+                          "TextScaled": false,
+                          "TextSize": 24,
+                          "TextTransparency": 0,
+                          "TextWrapped": false,
+                          "TextXAlignment": "Center",
+                          "TextYAlignment": "Center",
+                          "Visible": true,
+                          "ZIndex": 9
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "Frame",
+                        "id": "bb313f3a-3bab-4b2e-b24f-482f1731384f",
+                        "name": "GoldBottomEdgeImg",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#72440B",
+                          "BackgroundTransparency": 0.2,
+                          "ClipsDescendants": false,
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 7,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 52,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 274,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 4,
+                              "scale": 0
+                            }
+                          },
+                          "Visible": false,
+                          "ZIndex": 8
+                        }
+                      }
+                    ],
+                    "className": "ImageButton",
+                    "id": "1606c5c8-41b1-42ef-a598-0d87f7305431",
+                    "imageAssetId": "builtin:roblox:stud",
+                    "name": "CollectBtn",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#434750",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Image": "rbxassetid://82793028306773",
+                      "ImageColor3": "#ffffff",
+                      "ImageTransparency": 0.87,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "ScaleType": "Tile",
+                      "Size": {
+                        "x": {
+                          "offset": 288,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 58,
+                          "scale": 0
+                        }
+                      },
+                      "TileSize": {
+                        "x": {
+                          "offset": 27,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 27,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "b37eca83-c828-49cb-aa1a-c40f8f63d9d9",
+                "name": "CollectBox",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 300,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 288,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 58,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 6
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "326dc257-a8ec-4ec6-ad4d-7a9e71df26a8",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 10,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "c0f690f8-8722-41df-99bf-fb152fc5cea7",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#AE833A",
+                      "Enabled": true,
+                      "Thickness": 1.5,
+                      "Transparency": 0
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "Frame",
+                    "id": "1015ec3b-1629-4a27-8de3-a38d8d617148",
+                    "name": "HeaderDividerImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#625130",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 24,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 49,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 240,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 1,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "TextLabel",
+                    "id": "731a8305-e8e1-4d5c-b9b8-ae4ca6aa8895",
+                    "name": "FinalIncomeTitleTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 12,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 10,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 264,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 30,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "Final Income",
+                      "TextColor3": "#FFE0A5",
+                      "TextScaled": false,
+                      "TextSize": 22,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "TextLabel",
+                    "id": "e53bf97a-20b1-4dd8-b21f-7ed61c945cb6",
+                    "name": "IncomeCaptionTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "Gotham",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 14,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 64,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 260,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 24,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "Weapon income per second",
+                      "TextColor3": "#D8CBB6",
+                      "TextScaled": false,
+                      "TextSize": 16,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "TextLabel",
+                    "id": "8ff958f7-5615-48ae-8f16-145b7286050d",
+                    "name": "FinalIncomeValueTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 12,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 88,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 264,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 62,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#FFDC77",
+                      "TextScaled": false,
+                      "TextSize": 48,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "765500ae-2943-44ac-8c3e-c62c1b4da131",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 6,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "TextLabel",
+                        "id": "32c548bc-72fc-4ddf-a39f-84f73c1e21d7",
+                        "name": "BaseIncomeMultiplierTxt",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": false,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 1,
+                          "ClipsDescendants": false,
+                          "Font": "GothamBold",
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 4,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 0,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 206,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 34,
+                              "scale": 0
+                            }
+                          },
+                          "Text": "",
+                          "TextColor3": "#B3F27B",
+                          "TextScaled": false,
+                          "TextSize": 18,
+                          "TextTransparency": 0,
+                          "TextWrapped": true,
+                          "TextXAlignment": "Center",
+                          "TextYAlignment": "Center",
+                          "Visible": true,
+                          "ZIndex": 9
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "67e0f168-ce64-44ed-a977-42278d598922",
+                    "name": "BaseIncomeBandImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#3C4825",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 37,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 153,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 214,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 34,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 7
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "d1a46584-96c2-45ec-b502-88929571d975",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 0,
+                            "scale": 0.5
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "TextLabel",
+                        "id": "b62adb59-797e-4768-a3dd-c0f024ba377e",
+                        "name": "LimitCheckTxt",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": false,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 1,
+                          "ClipsDescendants": false,
+                          "Font": "GothamBold",
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 0,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 0,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 23,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 23,
+                              "scale": 0
+                            }
+                          },
+                          "Text": "✓",
+                          "TextColor3": "#FFF7E2",
+                          "TextScaled": false,
+                          "TextSize": 17,
+                          "TextTransparency": 0,
+                          "TextWrapped": true,
+                          "TextXAlignment": "Center",
+                          "TextYAlignment": "Center",
+                          "Visible": true,
+                          "ZIndex": 9
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "edaa95cb-1326-4a38-b983-6e8420d9848a",
+                    "name": "LimitCheckImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#C69A3C",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 36,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 210,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 23,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 23,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 8
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "TextLabel",
+                    "id": "2ac90439-545f-42aa-9f2e-0463ef0355b3",
+                    "name": "LimitStatusTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "Gotham",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 67,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 206,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 200,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 31,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "Furnace limit reached",
+                      "TextColor3": "#F3D48B",
+                      "TextScaled": false,
+                      "TextSize": 16,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Left",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "774eb79b-c205-4bbe-bcd3-99343fff058c",
+                "name": "FinalIncomeCardImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#262217",
+                  "BackgroundTransparency": 0,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 0,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 288,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 254,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": false,
+                  "ZIndex": 6
+                }
+              }
+            ],
+            "className": "Frame",
+            "id": "3ae4b297-ce85-4067-a41b-d617997f45ec",
+            "name": "ActionsBox",
+            "properties": {
+              "AnchorPoint": {
+                "x": 0,
+                "y": 0
+              },
+              "AutoLocalize": true,
+              "BackgroundColor3": "#FFFFFF",
+              "BackgroundTransparency": 1,
+              "ClipsDescendants": false,
+              "LayoutOrder": 0,
+              "Position": {
+                "x": {
+                  "offset": 550,
+                  "scale": 0
+                },
+                "y": {
+                  "offset": 111,
+                  "scale": 0
+                }
+              },
+              "Rotation": 0,
+              "Size": {
+                "x": {
+                  "offset": 288,
+                  "scale": 0
+                },
+                "y": {
+                  "offset": 369,
+                  "scale": 0
+                }
+              },
+              "Visible": true,
+              "ZIndex": 6
+            }
+          }
+        ],
+        "className": "Frame",
+        "id": "b3c2f785-c0da-4253-9505-d98ece8c73bf",
+        "name": "PopupPanelImg",
+        "properties": {
+          "AnchorPoint": {
+            "x": 0,
+            "y": 0
+          },
+          "AutoLocalize": true,
+          "BackgroundColor3": "#101014",
+          "BackgroundTransparency": 0.05,
+          "ClipsDescendants": false,
+          "LayoutOrder": 0,
+          "Position": {
+            "x": {
+              "offset": 208,
+              "scale": 0
+            },
+            "y": {
+              "offset": 109,
+              "scale": 0
+            }
+          },
+          "Rotation": 0,
+          "Size": {
+            "x": {
+              "offset": 864,
+              "scale": 0
+            },
+            "y": {
+              "offset": 502,
+              "scale": 0
+            }
+          },
+          "Visible": true,
+          "ZIndex": 2
+        }
+      }
+    ],
+    "className": "ScreenGui",
+    "id": "9db123c3-4aa7-4c7b-b405-5cd142f7323b",
+    "name": "ForgeResultUI",
+    "properties": {
+      "AutoLocalize": true,
+      "DisplayOrder": 120,
+      "Enabled": true
+    }
+  },
+  "version": 4
+}

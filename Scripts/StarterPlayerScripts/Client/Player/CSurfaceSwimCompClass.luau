@@ -1,4 +1,5 @@
 -- 水面游泳：沿用原生游泳控制，只限制角色下潜。
+-- Script Sync 测试：这行注释仅用于验证同步。
 local RunService = game:GetService("RunService")
 local FX = _G.FX
 local Comp = FX.Class("CSurfaceSwimCompClass", "FCPlayerCompClass")

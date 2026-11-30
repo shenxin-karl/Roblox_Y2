@@ -68,6 +68,12 @@ function Comp:GetTutorialFocus()
     return self._view.GreatStrikeButton, "ForgeFinish"
 end
 
+--- 引导开关在台位开启时贴在木牌上。
+--- @return Frame? 正在显示的木牌面板。
+function Comp:GetTutorialToggleParent()
+    return self._view and self._view:GetTutorialToggleParent()
+end
+
 --- 数据就绪后绑定锻造界面、连锤输入和服务端结算。
 function Comp:OnReady()
     -- 连锤间隔短于网格的首次下载时间，在进台前请求剑胚和本级锻炉能展示的品质。
@@ -203,6 +209,7 @@ function Comp:ApplyForgeData(data, previous)
     if previous and previous.Active and previous.RoundId == data.RoundId and not data.Active
         and (data.Outcome == "Finished" or data.Outcome == "Broken") then
         self:RequireComponent("CSoundComp"):PlayForgeContact("Lift")
+        self:RequireComponent("CForgeResultComp"):Open(data)
     end
 end
 
@@ -358,6 +365,15 @@ function Comp:HandlePreviewInput(actionName, inputState, inputObject)
     end
     if inputState == Enum.UserInputState.Begin then
         local key = inputObject.KeyCode
+        local resultView = self:RequireComponent("CForgeResultComp")
+        if resultView:IsOpen() then
+            if key == Enum.KeyCode.G or key == Enum.KeyCode.ButtonR2 then
+                resultView:Hide()
+            elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonB then
+                self:RequestLeave()
+            end
+            return Enum.ContextActionResult.Sink
+        end
         if key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonR2 then
             self:Strike(false)
         elseif key == Enum.KeyCode.G then
@@ -371,7 +387,8 @@ end
 
 --- 台上有剑即可主动出炉；提交时取消已缓冲的下一锤。
 function Comp:FinishSword()
-    if self._effects and not self._pendingStrike and not self._effects:IsBusy() then
+    if self._effects and not self._pendingStrike and not self._effects:IsBusy()
+        and not self:RequireComponent("CForgeResultComp"):IsOpen() then
         local data = self:GetTable(Fields.ForgeData)
         if data.Active then
             self._queuedStrikeRound = nil
@@ -406,7 +423,7 @@ end
 --- 台上有剑才挥锤；忙碌时只为当前未结束的剑缓冲一次输入。
 --- @param powerful boolean 沿用动画接口，实际锻造固定使用普通敲击。
 function Comp:Strike(powerful)
-    if not self._effects then
+    if not self._effects or self:RequireComponent("CForgeResultComp"):IsOpen() then
         return
     end
     local data = self:GetTable(Fields.ForgeData)
@@ -528,6 +545,9 @@ function Comp:CloseView()
         return
     end
     ContextActionService:UnbindAction(self._actionName)
+    if not self._destroyed then
+        self:RequireComponent("CForgeResultComp"):Hide()
+    end
     self._effects:Destroy()
     self._pendingStrike = nil
     self._queuedStrikeRound = nil

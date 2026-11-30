@@ -5,16 +5,24 @@ local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
-local UIRoot = FXLoader:RequireShared("Scripts.Framework.Client.FCUIRoot")
 local ModelAnimation = FXLoader:Require(script.Parent.Parent, "CModelAnimation")
 local MoneyRain = FXLoader:Require(script.Parent.Parent, "UI.CMoneyRain")
+local CollectAllGoods = _G.GoodsConfig.GemGoodsData[201]
+local UpgradeClickSound = "rbxassetid://113397864512278" -- UI Click 1：用户选定的升级点击音。
+local UpgradeColors = ColorSequence.new(Color3.fromRGB(255, 244, 135), Color3.fromRGB(255, 144, 24))
+local PressedColors = ColorSequence.new(Color3.fromRGB(214, 170, 61), Color3.fromRGB(204, 92, 12))
+local CollectColors = ColorSequence.new(Color3.fromRGB(146, 255, 210), Color3.fromRGB(1, 242, 83))
+local Ink = Color3.fromRGB(18, 10, 27)
 local TranslationTexts = Text.Define("SlotSword", {
     Income = "Sword\n${value} per second",
-    Upgrade = "${value}\nUpgrade {level:int} → {nextLevel:int}",
+    Upgrade = "Level {level:int} > Level {nextLevel:int}",
     Collected = "${value}",
     Place = "Place Equipped Sword",
     Remove = "Retrieve Sword",
     Slot = "Sword Slot {slot:int}",
+    CollectAll = "Collect All Earnings",
+    BuyCollectAll = "Buy for {value} Diamonds",
+    CollectAllUnlocked = "Permanently Unlocked",
 })
 local Comp = FX.Class("CSlotSwordCompClass", "FCPlayerCompClass")
 
@@ -33,7 +41,15 @@ function Comp:OnReady()
     self._buttonRayParams.RespectCanCollide = true
     self._uiRoot = Instance.new("Folder")
     self._uiRoot.Name = "SlotSwordUI"
-    self._uiRoot.Parent = UIRoot.Get()
+    -- 世界界面独立挂在 PlayerGui 下，避免嵌套在共享 ScreenGui 中参与屏幕界面的输入排序。
+    self._uiRoot.Parent = self:GetPlayerNode():WaitForChild("PlayerGui")
+    self:WatchDataChanged(_G.PlayerDataConfig.CollectAllIncomeUnlocked, function()
+        for display in pairs(self._views) do
+            if display:GetAttribute("CollectAll") then
+                self:Render(display)
+            end
+        end
+    end)
     self:TrackConnection(CollectionService:GetInstanceAddedSignal("SlotSwordDisplay"):Connect(function(display)
         self:TrackDisplay(display)
     end))
@@ -144,7 +160,7 @@ function Comp:GetButtonContact()
     return hit and hit.Instance
 end
 
---- 每帧更新按钮踩压和附近武器的漂浮；到账跳动叠加在漂浮高度上，不打断循环。
+--- 每帧处理升级长按、踩压和武器漂浮；未购买的一键领取踩住半秒后只弹一次确认。
 --- @param deltaTime number 距离上一渲染帧的秒数。
 function Comp:UpdateAnimations(deltaTime)
     local hit = self:GetButtonContact()
@@ -152,6 +168,34 @@ function Comp:UpdateAnimations(deltaTime)
     local camera = workspace.CurrentCamera
     local playerId = self:GetPlayerId()
     for display, view in pairs(self._views) do
+        if view.CollectArea and display:GetAttribute("CollectAll") then
+            local target = view.CollectArea:FindFirstChild("AnimationTarget")
+            local standing = hit ~= nil and target ~= nil and target.Value == hit
+                and display:GetAttribute("OwnerUserId") == playerId
+                and not self:GetFlag(_G.PlayerDataConfig.CollectAllIncomeUnlocked)
+            if standing then
+                view.CollectEnteredAt = view.CollectEnteredAt or now
+                if not view.PurchasePrompted and now - view.CollectEnteredAt >= 0.5 then
+                    view.PurchasePrompted = true
+                    self:GetOwner():RequireComponent("CCurrencyShopUICompClass"):OpenCollectAll()
+                end
+            else
+                view.CollectEnteredAt = nil
+                view.PurchasePrompted = nil
+            end
+        end
+        if view.NextUpgradeAt and now >= view.NextUpgradeAt then
+            if view.Sign.Enabled and view.Upgrade.Interactable
+                and view.Upgrade.GuiState == Enum.GuiState.Press
+                and display:GetAttribute("OwnerUserId") == playerId then
+                view.RepeatedUpgrade = true
+                view.NextUpgradeAt = now + 0.5
+                self:RequireComponent("CSoundComp"):PlayEffectSound(UpgradeClickSound, 0.4)
+                FX.Network:SendMsgToServer("C2S_UpgradeSlotSword", display:GetAttribute("SlotId"))
+            else
+                view.NextUpgradeAt = nil
+            end
+        end
         if view.CollectArea and (view.AnimationTarget or (hit and display:GetAttribute("OwnerUserId") == playerId)) then
             local target = view.CollectArea:FindFirstChild("AnimationTarget")
             local button = target and target.Value
@@ -224,7 +268,139 @@ function Comp:CreateSurface(part, face, interactive)
     return surface, label
 end
 
---- 总领取金额悬浮于按钮上方；槽位收益朝向升级牌，只有本人能点击升级牌子。
+--- 给本组件的世界界面添加圆角渐变底板，不修改地图源模型。
+--- @param label TextLabel|TextButton 已创建的金额或升级节点。
+--- @param colors ColorSequence 牌面从上到下的配色。
+--- @param size UDim2? 底板尺寸，省略时与文本节点相同。
+--- @return UIGradient 渐变，用于按下时切换配色。
+function Comp:CreatePlate(label, colors, size)
+    local plate = Instance.new("Frame")
+    plate.Name = "Plate"
+    plate.AnchorPoint, plate.Position = label.AnchorPoint, label.Position
+    plate.Size, plate.Rotation = size or label.Size, label.Rotation
+    plate.BackgroundColor3 = Color3.new(1, 1, 1)
+    plate.BorderSizePixel = 0
+    plate.Parent = label.Parent
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0.12, 0)
+    corner.Parent = plate
+    local border = Instance.new("UIStroke")
+    border.Color = Color3.fromRGB(49, 23, 79)
+    border.Thickness = 8
+    border.Parent = plate
+    local gradient = Instance.new("UIGradient")
+    gradient.Rotation = 90
+    gradient.Color = colors
+    gradient.Parent = plate
+    label.ZIndex = 2
+    return gradient
+end
+
+--- 创建带粗黑描边的价格、等级或箭头，文字由调用处提供翻译结果。
+--- @param parent Instance 本组件拥有的按钮。
+--- @param name string 文本节点名称。
+--- @param position UDim2 相对按钮的位置。
+--- @param size UDim2 相对按钮的尺寸。
+--- @param color Color3 文本颜色。
+--- @return TextLabel 文本节点。
+function Comp:CreateSignText(parent, name, position, size, color)
+    local label = Instance.new("TextLabel")
+    label.Name = name
+    label.AutoLocalize = false
+    label.BackgroundTransparency = 1
+    label.Position, label.Size = position, size
+    label.Font = Enum.Font.GothamBlack
+    label.TextScaled = true
+    label.TextColor3 = color
+    label.Text = ""
+    label.ZIndex = 3
+    local outline = Instance.new("UIStroke")
+    outline.Color = Ink
+    outline.Thickness = name == "Price" and 6 or 5
+    outline.LineJoinMode = Enum.LineJoinMode.Round
+    outline.Parent = label
+    label.Parent = parent
+    return label
+end
+
+--- 用带宽杆的实心箭头标示升级，保持图标大小不受本地字体字形影响。
+--- @param parent TextButton 升级按钮。
+function Comp:CreateUpgradeArrow(parent)
+    local icon = Instance.new("Frame")
+    icon.Name = "UpgradeArrow"
+    icon.BackgroundTransparency = 1
+    icon.AnchorPoint = Vector2.new(0.5, 0.5)
+    icon.Position = UDim2.fromScale(0.145, 0.5)
+    icon.Size = UDim2.fromOffset(96, 134)
+    icon.ZIndex = 3
+    icon.Parent = parent
+
+    for layer = 1, 2 do
+        local isFill = layer == 2
+        local radius = isFill and 36 or 48
+        local color = isFill and Color3.fromRGB(255, 241, 44) or Ink
+        local shaft = Instance.new("Frame")
+        shaft.AnchorPoint = Vector2.new(0.5, 0)
+        shaft.Position = UDim2.new(0.5, 0, 0, 38)
+        shaft.Size = UDim2.fromOffset(isFill and 36 or 50, isFill and 88 or 95)
+        shaft.BackgroundColor3 = color
+        shaft.BorderSizePixel = 0
+        shaft.ZIndex = 3 + layer
+        shaft.Parent = icon
+
+        -- 只保留旋转方块的上半部，形成实心箭头尖。
+        local head = Instance.new("Frame")
+        head.AnchorPoint = Vector2.new(0.5, 0)
+        head.Position = UDim2.new(0.5, 0, 0, isFill and 7 or 0)
+        head.Size = UDim2.fromOffset(radius * 2, radius)
+        head.BackgroundTransparency = 1
+        head.ClipsDescendants = true
+        head.ZIndex = shaft.ZIndex
+        head.Parent = icon
+        local diamond = Instance.new("Frame")
+        diamond.AnchorPoint = Vector2.new(0.5, 0.5)
+        diamond.Position = UDim2.fromScale(0.5, 1)
+        diamond.Size = UDim2.fromOffset(radius * math.sqrt(2), radius * math.sqrt(2))
+        diamond.Rotation = 45
+        diamond.BackgroundColor3 = color
+        diamond.BorderSizePixel = 0
+        diamond.ZIndex = head.ZIndex
+        diamond.Parent = head
+    end
+end
+
+--- 用透明底板悬浮展示永久解锁报价，购买仅由踩住领取区触发。
+--- @param billboard BillboardGui 本组件拥有的悬浮界面。
+--- @param view table 当前容器的界面及连接记录。
+function Comp:BuildCollectAllHUD(billboard, view)
+    billboard.Size = UDim2.fromScale(7, 3)
+    billboard.Active = false
+    billboard.AlwaysOnTop = false
+    billboard.LightInfluence = 0
+    local panel = Instance.new("Frame")
+    panel.Name = "Offer"
+    panel.Size = UDim2.fromScale(1, 0.72)
+    panel.BackgroundTransparency = 1
+    panel.BorderSizePixel = 0
+    panel.Parent = billboard
+    view.CollectTitle = self:CreateSignText(panel, "Title", UDim2.fromScale(0.04, 0.07),
+        UDim2.fromScale(0.92, 0.32), Color3.new(1, 1, 1))
+    local icon = Instance.new("ImageLabel")
+    icon.Name = "Diamond"
+    icon.BackgroundTransparency = 1
+    icon.Position = UDim2.fromScale(0.06, 0.46)
+    icon.Size = UDim2.fromScale(0.16, 0.4)
+    icon.Image = "rbxassetid://123110249883616"
+    icon.ScaleType = Enum.ScaleType.Fit
+    icon.Parent = panel
+    view.CollectPrice = self:CreateSignText(panel, "Price", UDim2.fromScale(0.24, 0.47),
+        UDim2.fromScale(0.71, 0.36), Color3.fromRGB(97, 234, 255))
+    view.Amount.Position = UDim2.fromScale(0, 0.77)
+    view.Amount.Size = UDim2.fromScale(1, 0.23)
+    view.DiamondIcon = icon
+end
+
+--- 总领取报价和金额以不可点击的三维 HUD 悬浮于按钮上方；槽位升级牌仅本人可点击。
 --- @param display Model 服务端槽位剑容器。
 function Comp:BuildView(display)
     local view = self._views[display]
@@ -253,6 +429,7 @@ function Comp:BuildView(display)
             billboard.Parent = self._uiRoot
             view.Collect, view.Amount = billboard, label
             view.CollectArea = collect
+            self:BuildCollectAllHUD(billboard, view)
             self:Render(display)
         end
         return
@@ -262,6 +439,35 @@ function Comp:BuildView(display)
     end
     view.Sign, view.Upgrade = self:CreateSurface(sign, Enum.NormalId.Front, true)
     view.Collect, view.Amount = self:CreateSurface(collect, Enum.NormalId.Top, false)
+    view.Sign.LightInfluence, view.Collect.LightInfluence = 0, 0
+    view.Upgrade.Size = UDim2.fromScale(0.98, 0.93)
+    view.Upgrade.AutoButtonColor = false
+    local upgradeGradient = self:CreatePlate(view.Upgrade, UpgradeColors)
+    self:CreateUpgradeArrow(view.Upgrade)
+    view.Price = self:CreateSignText(view.Upgrade, "Price", UDim2.fromScale(0.25, 0.07),
+        UDim2.fromScale(0.7, 0.5), Color3.fromRGB(102, 255, 17))
+    view.Levels = self:CreateSignText(view.Upgrade, "Levels", UDim2.fromScale(0.25, 0.61),
+        UDim2.fromScale(0.7, 0.28), Color3.fromRGB(9, 232, 255))
+    local canvas = view.Collect.CanvasSize
+    view.Amount.Size = UDim2.fromOffset(canvas.Y * 0.78, canvas.X * 0.57)
+    self:CreatePlate(view.Amount, CollectColors, UDim2.fromOffset(canvas.Y - 10, canvas.X - 10))
+    view.Amount.TextColor3 = Color3.fromRGB(131, 255, 20)
+    view.Amount.TextStrokeTransparency = 1
+    local amountOutline = Instance.new("UIStroke")
+    amountOutline.Color = Ink
+    amountOutline.Thickness = 7
+    amountOutline.LineJoinMode = Enum.LineJoinMode.Round
+    amountOutline.Parent = view.Amount
+    table.insert(view.Connections, view.Upgrade:GetPropertyChangedSignal("GuiState"):Connect(function()
+        local pressed = view.Upgrade.GuiState == Enum.GuiState.Press
+        upgradeGradient.Color = pressed and PressedColors or UpgradeColors
+        if pressed then
+            view.RepeatedUpgrade = false
+            view.NextUpgradeAt = os.clock() + 0.5
+        else
+            view.NextUpgradeAt = nil
+        end
+    end))
     view.CollectArea = collect
     local anchor = Instance.new("Part")
     anchor.Name = "IncomeUIAnchor"
@@ -293,21 +499,31 @@ function Comp:BuildView(display)
     outline.LineJoinMode = Enum.LineJoinMode.Round
     outline.Parent = view.Income
     table.insert(view.Connections, view.Upgrade.Activated:Connect(function()
-        if display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
+        -- 长按已发送升级请求时，松手不再额外升级一次；短按仍通过 Activated 处理。
+        if not view.RepeatedUpgrade and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
+            self:RequireComponent("CSoundComp"):PlayEffectSound(UpgradeClickSound, 0.4)
             FX.Network:SendMsgToServer("C2S_UpgradeSlotSword", display:GetAttribute("SlotId"))
         end
     end))
     self:Render(display)
 end
 
---- 只显示服务端属性，数量统一格式化，等级使用整数参数。
+--- 只显示服务端属性和同步解锁状态，报价使用商品配置，数量统一格式化。
 --- @param display Model 正在刷新的槽位剑容器。
 function Comp:Render(display)
     local view = self._views[display]
     if view and display:GetAttribute("CollectAll") then
         if view.Collect then
             local stored = display:GetAttribute("StoredMoney")
-            view.Collect.Enabled = stored ~= nil
+            local isOwner = display:GetAttribute("OwnerUserId") == self:GetPlayerId()
+            local unlocked = self:GetFlag(_G.PlayerDataConfig.CollectAllIncomeUnlocked)
+            view.Collect.Enabled = stored ~= nil and isOwner
+            view.CollectTitle.Text = Text.Tr(TranslationTexts.CollectAll)
+            view.DiamondIcon.Visible = not unlocked
+            view.CollectPrice.Position = UDim2.fromScale(unlocked and 0.04 or 0.24, 0.47)
+            view.CollectPrice.Size = UDim2.fromScale(unlocked and 0.92 or 0.71, 0.36)
+            view.CollectPrice.Text = unlocked and Text.Tr(TranslationTexts.CollectAllUnlocked)
+                or Text.Tr(TranslationTexts.BuyCollectAll, {value = GameUtility.NumberToText(CollectAllGoods.Price)})
             if stored ~= nil then
                 view.Amount.Text = Text.Tr(TranslationTexts.Collected, {value = GameUtility.NumberToText(stored)})
             end
@@ -324,13 +540,15 @@ function Comp:Render(display)
     view.Sign.Enabled, view.Collect.Enabled, view.IncomeGui.Enabled = ready, ready, ready
     local isOwner = display:GetAttribute("OwnerUserId") == self:GetPlayerId()
     view.Upgrade.Active = isOwner
+    view.Upgrade.Interactable = isOwner and ready
     if ready then
         if isOwner and self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true then
             price = 0
         end
         view.Income.Text = Text.Tr(TranslationTexts.Income, {value = GameUtility.NumberToText(income)})
-        view.Upgrade.Text = Text.Tr(TranslationTexts.Upgrade, {
-            level = level, nextLevel = level + 1, value = GameUtility.NumberToText(price),
+        view.Price.Text = Text.Tr(TranslationTexts.Collected, {value = GameUtility.NumberToText(price)})
+        view.Levels.Text = Text.Tr(TranslationTexts.Upgrade, {
+            level = level, nextLevel = level + 1,
         })
         view.Amount.Text = Text.Tr(TranslationTexts.Collected, {value = GameUtility.NumberToText(stored)})
     end

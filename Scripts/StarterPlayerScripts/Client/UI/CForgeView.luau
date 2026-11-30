@@ -1,12 +1,17 @@
 -- 锻造木板：展示服务端同步的品质、幸运、单锤概率和出炉结果。
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Text = FX.Text
 local TranslationTexts = Text.Define("ForgeView", {
     Title = "Sword Forging",
-    Station = "Base income",
+    CurrentIncome = "Current Income · +{quality:int}",
+    CurrentIncomeEmpty = "Current Income",
+    NextIncome = "Next Level · +{quality:int}",
+    IncomeGrowth = "{percent} Income",
+    StrikeSuccess = "SUCCESS! +{quality:int} · {gain}",
     Strikes = "Strikes",
     Ready = "Equip a sword blank to start forging. You can smelt one at the furnace.",
     BlankPlaced = "Sword blank placed. Strike to start forging.",
@@ -35,8 +40,90 @@ local Settings = FXLoader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local OutcomeNames = {"Broken", "Damaged", "Unchanged", "Success"}
 local ProbabilityKeys = {"destroy", "broken", "unchanged", "success"}
+local IncomeGreen = Color3.fromRGB(157, 255, 132)
+local IncomeRollDuration = 0.38
 local View = {}
 View.__index = View
+
+--- 按同一把剑的词条计算指定品质的基础秒收益。
+--- @param data table 锻造同步状态。
+--- @param quality number 用于计算收益的品质。
+--- @return number 一级成品的每秒基础收益。
+local function GetIncome(data, quality)
+    return Rules.GetIncome({Quality = quality, Level = 1, MutationId = data.MutationId})
+end
+
+--- 沿用项目数值缩写渲染每秒收益。
+--- @param income number 每秒基础收益。
+--- @return string 木牌显示用的金额。
+local function FormatIncome(income)
+    return "$" .. GameUtility.NumberToText(income) .. "/s"
+end
+
+--- 收益区沿用木牌原有字体，仅调整数字层级和配色。
+--- @param parent Frame 收益区。
+--- @param template TextLabel 原收益数值标签。
+--- @param name string 标签节点名。
+--- @param position UDim2 标签在收益区的位置。
+--- @param size UDim2 标签在收益区的尺寸。
+--- @param textSize number 标签字号上限。
+--- @param color Color3 标签颜色。
+--- @return TextLabel 收益区自建标签。
+local function CreateIncomeLabel(parent, template, name, position, size, textSize, color)
+    local label = Instance.new("TextLabel")
+    label.Name = name
+    label.AutoLocalize = false
+    label.BackgroundTransparency = 1
+    label.Position = position
+    label.Size = size
+    label.FontFace = template.FontFace
+    label.Text = ""
+    label.TextColor3 = color
+    label.TextScaled = true
+    local constraint = Instance.new("UITextSizeConstraint")
+    constraint.MaxTextSize = textSize
+    constraint.Parent = label
+    label.Parent = parent
+    return label
+end
+
+--- 在原收益区放置两列对比，保留可见的底层木纹。
+--- @param panel Frame 木牌 SurfaceGui 内的面板。
+--- @param template TextLabel 原收益数值标签。
+--- @return Frame, table 收益对比容器和动态标签。
+local function CreateIncomeComparison(panel, template)
+    local group = Instance.new("Frame")
+    group.Name = "IncomeComparison"
+    group.Position = UDim2.fromScale(0.055, 0.219)
+    group.Size = UDim2.fromScale(0.89, 0.248)
+    group.BackgroundColor3 = Color3.fromRGB(44, 24, 12)
+    group.BackgroundTransparency = 0.34
+    group.BorderSizePixel = 0
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = group
+
+    local white = Color3.new(1, 1, 1)
+    local cream = Color3.fromRGB(241, 218, 184)
+    local gold = Color3.fromRGB(255, 213, 126)
+    local labels = {
+        CurrentCaption = CreateIncomeLabel(group, template, "CurrentCaption",
+            UDim2.fromScale(0.02, 0.08), UDim2.fromScale(0.42, 0.25), 25, cream),
+        CurrentValue = CreateIncomeLabel(group, template, "CurrentValue",
+            UDim2.fromScale(0.02, 0.35), UDim2.fromScale(0.42, 0.49), 44, white),
+        Arrow = CreateIncomeLabel(group, template, "Arrow",
+            UDim2.fromScale(0.44, 0.22), UDim2.fromScale(0.12, 0.56), 57, gold),
+        NextCaption = CreateIncomeLabel(group, template, "NextCaption",
+            UDim2.fromScale(0.56, 0.08), UDim2.fromScale(0.42, 0.25), 25, IncomeGreen),
+        NextValue = CreateIncomeLabel(group, template, "NextValue",
+            UDim2.fromScale(0.56, 0.29), UDim2.fromScale(0.42, 0.46), 52, IncomeGreen),
+        Growth = CreateIncomeLabel(group, template, "Growth",
+            UDim2.fromScale(0.56, 0.74), UDim2.fromScale(0.42, 0.20), 22, IncomeGreen),
+    }
+    labels.Arrow.Text = "➜"
+    group.Parent = panel
+    return group, labels
+end
 
 --- 复用出炉按钮的配色与描边，在屏幕右上创建独立的恢复操作。
 --- @param root ScreenGui 当前玩家的锻造界面。
@@ -81,7 +168,7 @@ local function CreateRecoveryButton(root, template)
     return button, label
 end
 
---- 绑定 Studio 原生模板，节点布局与翻译属性沿用制作结果。
+--- 绑定 Studio 原生模板，并在客户端布置木牌的收益对比。
 --- @param root ScreenGui 当前玩家的锻造界面。
 --- @return table 本组件独享的展示对象。
 function View.New(root)
@@ -96,9 +183,17 @@ function View.New(root)
     self._scale = FXLoader:Here(self._controls, "ResponsiveScale")
     self._resultScale = FXLoader:Here(self._panel, "Result.ImpactScale")
     self._labels, self._outcomes, self._values, self._segments, self._pips = {}, {}, {}, {}, {}
-    for index, name in ipairs({"Title", "Station", "Count", "CountCaption", "Result", "Notice", "Quality"}) do
+    for index, name in ipairs({"Title", "Count", "CountCaption", "Result", "Quality"}) do
         self._labels[name] = FXLoader:Here(self._panel, name)
     end
+    local notice = FXLoader:Here(self._panel, "Notice")
+    notice.Visible = false
+    local station = FXLoader:Here(self._panel, "Station")
+    station.Visible = false
+    self._incomeGroup, self._incomeLabels = CreateIncomeComparison(self._panel, notice)
+    self._resultPosition = UDim2.fromScale(0.055, 0.482)
+    self._labels.Result.Position = self._resultPosition
+    self._labels.Result.Size = UDim2.fromScale(0.49, 0.141)
     self._resultTextSize = self._labels.Result.TextSize
     for index, name in ipairs(OutcomeNames) do
         self._outcomes[name] = FXLoader:Here(self._panel, "Outcomes." .. name .. ".Label")
@@ -135,6 +230,10 @@ function View:Open(panel, stationId)
     self:Close()
     self._stationId, self._count, self._powerful, self._busy = stationId, 0, nil, nil
     self._failed = false
+    self._forgeData = nil
+    self._boardCanQuery = panel.CanQuery
+    panel.CanQuery = true
+    self._surface.Active = true
     self._surface.Adornee = panel
     self._surface.Enabled, self._root.Enabled = true, true
     for index, pip in ipairs(self._pips) do
@@ -154,11 +253,26 @@ end
 --- 退出时清理残留闪屏与木板引用，不销毁 Studio 模板副本。
 function View:Close()
     self:CancelTweens()
+    self:StopIncomeRoll()
+    self._strikeGain = nil
     self._root.Enabled, self._surface.Enabled = false, false
+    local panel = self._surface.Adornee
+    if panel and self._boardCanQuery ~= nil then
+        panel.CanQuery = self._boardCanQuery
+    end
+    self._boardCanQuery = nil
+    self._surface.Active = false
     self._surface.Adornee = nil
     self.RecoveryButton.Visible = false
     self._flash.BackgroundTransparency = 1
     self._resultScale.Scale = 1
+    self._labels.Result.Position = self._resultPosition
+end
+
+--- 为玩家已有引导按钮提供木牌右下角的容器。
+--- @return Frame? 当前打开的木牌面板。
+function View:GetTutorialToggleParent()
+    return self._surface.Enabled and self._surface.Adornee and self._panel or nil
 end
 
 --- 锻造忙碌时只禁用出炉；敲击按钮仍可接收下一锤的输入。
@@ -199,6 +313,72 @@ function View:ShowFailure()
     self:RefreshText()
 end
 
+--- 刷新当前收益和正常成功一锤后的预期收益，出炉或销毁后撤下预览。
+function View:RefreshIncome()
+    local data = self._forgeData
+    local quality = data and data.Outcome ~= "Destroyed" and data.Quality or nil
+    local income = quality and GetIncome(data, quality)
+    local canUpgrade = quality ~= nil and data.Active and not data.Finished
+    local previewFrom = self._previewQuality or quality
+    local labels = self._incomeLabels
+    labels.CurrentCaption.Text = quality and Text.Tr(TranslationTexts.CurrentIncome, {quality = previewFrom})
+        or Text.Tr(TranslationTexts.CurrentIncomeEmpty)
+    local left = canUpgrade and 0.02 or 0.29
+    labels.CurrentCaption.Position = UDim2.fromScale(left, 0.08)
+    labels.CurrentValue.Position = UDim2.fromScale(left, 0.35)
+    labels.CurrentValue.Text = income and FormatIncome(self._rollingIncome or income) or "—"
+    labels.Arrow.Visible, labels.NextCaption.Visible, labels.NextValue.Visible, labels.Growth.Visible =
+        canUpgrade, canUpgrade, canUpgrade, canUpgrade
+    if canUpgrade then
+        local nextQuality = previewFrom + 1
+        local nextIncome = GetIncome(data, nextQuality)
+        local previewIncome = self._previewQuality and GetIncome(data, previewFrom) or income
+        labels.NextCaption.Text = Text.Tr(TranslationTexts.NextIncome, {quality = nextQuality})
+        labels.NextValue.Text = FormatIncome(nextIncome)
+        labels.Growth.Visible = previewIncome > 0
+        if labels.Growth.Visible then
+            labels.Growth.Text = Text.Tr(TranslationTexts.IncomeGrowth, {
+                percent = string.format("%+.0f%%", (nextIncome / previewIncome - 1) * 100),
+            })
+        end
+    end
+end
+
+--- 停止收益动画并释放上一品质的预览，使后续刷新读取最新同步值。
+function View:StopIncomeRoll()
+    if self._incomeRoll then
+        self._incomeRoll:Disconnect()
+        self._incomeRoll = nil
+    end
+    self._rollingIncome, self._previewQuality = nil, nil
+end
+
+--- 当前收益滚动至已结算的金额，成功提示上弹后再推进右侧的预览。
+--- @param previous table 同一轮次上一锤的状态。
+--- @param data table 服务端结算后的状态。
+function View:PlayIncomeRoll(previous, data)
+    local fromIncome = GetIncome(previous, previous.Quality)
+    local gain = GetIncome(data, data.Quality) - fromIncome
+    self._strikeGain = gain
+    self._rollingIncome = fromIncome
+    self._previewQuality = previous.Quality
+    local elapsed = 0
+    self._incomeRoll = RunService.Heartbeat:Connect(function(deltaTime)
+        elapsed += deltaTime
+        local alpha = math.min(elapsed / IncomeRollDuration, 1)
+        if alpha >= 1 then
+            self:StopIncomeRoll()
+            self._labels.Result.Position = self._resultPosition
+            self:RefreshText()
+            return
+        end
+        local eased = TweenService:GetValue(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        self._rollingIncome = fromIncome + gain * eased
+        self._incomeLabels.CurrentValue.Text = FormatIncome(self._rollingIncome)
+        self._labels.Result.Position = self._resultPosition + UDim2.fromOffset(0, -10 * math.sin(alpha * math.pi))
+    end)
+end
+
 --- 刷新木牌、概率和操作文案；放大简短的成功提示，长提示保留模板字号。
 function View:RefreshText()
     local data = self._forgeData
@@ -212,13 +392,10 @@ function View:RefreshText()
     end
     self._labels.Title.Text = data and data.Quality and Text.TrSource(_G.GameConfig.WeaponData[data.Quality].Name)
         or Text.Tr(TranslationTexts.Title)
-    self._labels.Station.Text = Text.Tr(TranslationTexts.Station)
     self._labels.Count.Text = tostring(self._count)
     self._labels.CountCaption.Text = Text.Tr(TranslationTexts.Strikes)
     self._labels.Quality.Text = data and data.Quality and Text.Tr(TranslationTexts.Quality, {quality = data.Quality}) or ""
-    local income = data and data.Quality
-        and Rules.GetIncome({Quality = data.Quality, Level = 1, MutationId = data.MutationId})
-    self._labels.Notice.Text = income and "$" .. GameUtility.NumberToText(income) .. "/s" or "—"
+    self:RefreshIncome()
     local resultKey = TranslationTexts.Ready
     local resultColor = Color3.fromRGB(255, 241, 217)
     if self._failed then
@@ -251,9 +428,19 @@ function View:RefreshText()
             resultColor = Color3.fromRGB(167, 219, 245)
         end
     end
-    self._labels.Result.Text = Text.Tr(resultKey)
+    local showGain = not self._failed and data and self._strikeGain ~= nil
+        and (data.Outcome == "Success" or self._incomeRoll ~= nil)
+    if showGain then
+        local gainSign = self._strikeGain >= 0 and "+" or "−"
+        self._labels.Result.Text = Text.Tr(TranslationTexts.StrikeSuccess, {
+            quality = data.Quality, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
+        })
+        resultColor = IncomeGreen
+    else
+        self._labels.Result.Text = Text.Tr(resultKey)
+    end
     self._labels.Result.TextColor3 = resultColor
-    self._labels.Result.TextSize = resultKey == TranslationTexts.Success and 36 or self._resultTextSize
+    self._labels.Result.TextSize = showGain and 32 or self._resultTextSize
     local probabilities
     if data and data.Active and not data.Finished then
         if Players.LocalPlayer:GetAttribute("GMGuaranteedForge") == true then
@@ -282,9 +469,21 @@ function View:RefreshText()
     self.LeaveButton.Text = Text.Tr(TranslationTexts.LeaveButton)
 end
 
---- 新进度替换上次尝试的提示；不在客户端抽取或预测锻造结果。
+--- 仅在当前展示轮次收到已结算的升品质结果时滚动收益。
 --- @param data table 服务端同步的锻造状态。
 function View:SetForgeData(data)
+    local previous = self._forgeData
+    local sameRound = previous and data.RoundId ~= nil and previous.RoundId == data.RoundId
+    local newStrike = sameRound and data.HammerCount > previous.HammerCount
+    if not sameRound or newStrike or (data.Outcome ~= "Success" and data.Outcome ~= "Finished") then
+        self:StopIncomeRoll()
+        self._strikeGain = nil
+        self._labels.Result.Position = self._resultPosition
+    end
+    if self._root.Enabled and newStrike and previous.Active and data.Quality > previous.Quality
+        and (data.Outcome == "Success" or data.Outcome == "Finished") then
+        self:PlayIncomeRoll(previous, data)
+    end
     self._failed = false
     self._forgeData = data
     self._count = data.HammerCount or 0
@@ -301,6 +500,7 @@ end
 function View:Destroy()
     self._gmChanceConnection:Disconnect()
     self:Close()
+    self._incomeGroup:Destroy()
     self.RecoveryButton:Destroy()
 end
 

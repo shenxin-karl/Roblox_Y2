@@ -1,17 +1,15 @@
--- 方形环路传送带：服务端设置承载面的物理速度。
+-- 方形环路传送带：服务端清除固定输送，客户端仅在玩家行走时提供定向加速。
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Service = {}
 
---- 在玩家进入前设置直道及四角的传送方向，不改动玩家 WalkSpeed。
+--- 在玩家进入前清除承载面固定推力，避免停步时仍被自动输送。
 function Service.Init()
     local conveyor = FXLoader:Workspace("Decorations.SquareConveyor")
     local decks = FXLoader:Here(conveyor, "Decks")
-    local speed = conveyor:GetAttribute("Speed") * 2
     for index = 1, 8 do
         local deck = FXLoader:Here(decks, string.format("%02d", index))
-        local direction = (deck:GetAttribute("PathEnd") - deck:GetAttribute("PathStart")).Unit
-        deck.AssemblyLinearVelocity = direction * speed
+        deck.AssemblyLinearVelocity = Vector3.zero
     end
 end
 
