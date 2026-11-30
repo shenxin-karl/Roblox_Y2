@@ -345,7 +345,7 @@ function Comp:ReturnHome()
     self:PositionCharacter(character)
 end
 
---- 在展示台中心创建原生交互点，实例归运行时容器，不改地图编辑器管理的模型。
+--- 在展示台中心创建近距离解锁交互点，实例归运行时容器，不改地图编辑器管理的模型。
 --- @param slotId number 本交互点对应的全局槽位编号。
 --- @param slot table 管理器缓存的展示台。
 function Comp:CreateSlotPrompt(slotId, slot)
@@ -361,7 +361,7 @@ function Comp:CreateSlotPrompt(slotId, slot)
     prompt.Name = "UnlockSlot"
     prompt.ActionText, prompt.ObjectText = "", ""
     prompt.AutoLocalize = false
-    prompt.MaxActivationDistance, prompt.HoldDuration = 10, 0.35
+    prompt.MaxActivationDistance, prompt.HoldDuration = 5, 0.35
     prompt.RequiresLineOfSight = false
     prompt:SetAttribute("OwnerUserId", self:GetPlayerId())
     prompt:SetAttribute("SlotId", slotId)

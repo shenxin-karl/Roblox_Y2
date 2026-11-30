@@ -179,7 +179,7 @@ function Comp:CreateSlotPanels(parent, top, floorPart)
     return sign, collect
 end
 
---- 为解锁槽位创建放置或卸下交互，实际触发仍核对引擎提供的玩家身份。
+--- 为解锁槽位创建近距离放置或卸下交互，实际触发仍核对引擎提供的玩家身份。
 --- @param slotId number 场景槽位编号。
 --- @param slot table 已解锁的场景槽位。
 --- @param base table 本人的基地会话。
@@ -195,7 +195,7 @@ function Comp:CreatePrompt(slotId, slot, base)
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = "SlotWeapon"
     prompt.ActionText, prompt.ObjectText, prompt.AutoLocalize = "", "", false
-    prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.35, 10, false
+    prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.35, 5, false
     prompt:SetAttribute("OwnerUserId", self:GetPlayerId())
     prompt:SetAttribute("SlotId", slotId)
     prompt.Parent = anchor
