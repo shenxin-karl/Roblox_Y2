@@ -188,7 +188,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
   }
 
   onSessionStart(context: DailyScheduleContext): void {
-    this.consumeAction(new RefreshMiningOresAction(), ["上线立即刷新一批矿石"], "system");
+    this.consumeAction(new RefreshMiningOresAction({ resetCollectCooldown: true }), ["上线立即刷新一批矿石并清空取矿冷却"], "system");
     const offlineIncome = new ClaimOfflineIncomeAction(context.offlineSeconds);
     if (!this.getActionBlocker(offlineIncome)) {
       this.consumeAction(offlineIncome, ["上线自动结算离线金币收益"], "system");
@@ -196,6 +196,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.grantDailyDiamonds(context.day);
     this.tryAutoBuyPaidMultiplier();
     this.tryAutoUnlockSlots();
+    this.executeNextReplacement();
   }
 
   private grantDailyDiamonds(day: number): void {
@@ -290,8 +291,9 @@ export class Game extends BaseGame<ProjectConfig, State> {
       return;
     }
     const action = new ReplaceQueuedSwordAction(request.slotId);
+    const message = `按队首槽位 ${request.slotId} 的目标打造，出炉后比较队列`;
     if (!this.getActionBlocker(action) &&
-        this.consumeAction(action, [`按队首槽位 ${request.slotId} 的目标打造，出炉后比较队列`])) {
+        this.consumeAction(action, [message])) {
       const placedSlotId = this.state.lastForgeResult?.slotId;
       if (placedSlotId == null) {
         return;

@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>功能验收清单</title>
+  <style>
+:root {
+  color-scheme: light;
+  font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  color: #222823;
+  background: #fff;
+  --muted: #59645d;
+  --line: #e4e9e5;
+  --link: #255c4f;
+  --green: #1f6643;
+  --red: #9c3934;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; line-height: 1.72; }
+a { color: var(--link); text-underline-offset: .17em; }
+a:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.page {
+  display: grid; grid-template-columns: 260px minmax(0, 1fr);
+  max-width: 1250px; min-height: 100vh; margin: 0 auto;
+}
+.sidebar { background: #f5f7f5; border-right: 1px solid var(--line); }
+.sidebar-inner { position: sticky; top: 0; max-height: 100vh; overflow: auto; padding: 22px 14px; }
+.nav-title { margin: 0 8px 10px; font-size: 16px; font-weight: 720; }
+.nav-group + .nav-group { margin-top: 12px; }
+.nav-group h2 { margin: 0 8px 3px; font-size: 12px; color: var(--muted); }
+.nav-group a {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 5px;
+  padding: 3px 7px; border-radius: 4px; color: #3a4640; text-decoration: none; font-size: 13px; line-height: 1.4;
+}
+.nav-group a:hover { text-decoration: underline; }
+.nav-state { display: none; font-size: 10px; white-space: nowrap; }
+.nav-state.passed { display: var(--show-passed, none); }
+.nav-state.unpassed { display: var(--show-unpassed, none); }
+main { min-width: 0; max-width: 880px; margin: 0 auto; padding: 32px clamp(18px, 5vw, 52px) 55px; }
+header { margin: 0 0 24px; }
+h1 { margin: 0 0 5px; font-size: clamp(31px, 4vw, 42px); line-height: 1.25; }
+.meta { margin: 0; font-size: 13px; color: var(--muted); }
+.system { margin: 0 0 34px; }
+.system > h2, .exceptions > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 23px;
+  line-height: 1.35;
+}
+.system > h2::after, .exceptions > h2::after {
+  content: "";
+  flex: 1;
+  align-self: center;
+  height: 1px;
+  background: var(--line);
+}
+article {
+  --step-gutter: 2.2rem;
+  padding: 16px 20px 17px;
+  border: 1px solid #dfe8e2;
+  border-radius: 8px;
+  background: #fff;
+  scroll-margin-top: 10px;
+}
+article + article { margin-top: 10px; }
+article:target { border-color: #95b9a4; box-shadow: 0 0 0 2px #eff6f1; }
+article:target h3 { color: var(--link); }
+article h3 {
+  margin: 0 0 10px;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.36;
+}
+article > ol {
+  margin: 0;
+  padding: 0;
+  counter-reset: rule-step;
+}
+article > ol > li {
+  position: relative;
+  padding-left: var(--step-gutter);
+  counter-increment: rule-step;
+}
+article > ol > li + li { margin-top: 6px; }
+article > ol > li::marker { font-size: 0; }
+article > ol > li::before {
+  content: counter(rule-step);
+  content: counter(rule-step) / "";
+  position: absolute;
+  inset: .2em auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: #e9f2ec;
+  color: #285d48;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+article p { margin: 10px 0 0; }
+article .reference, article .references {
+  margin: 10px 0 0 var(--step-gutter);
+  color: var(--muted);
+  font-size: 13px;
+}
+article .references { padding-left: 1.1em; }
+article .references li + li { margin-top: 3px; }
+article .references li::marker { color: #638475; }
+article code {
+  padding: .08em .32em;
+  border-radius: 4px;
+  background: #edf4ef;
+  color: #245744;
+  font-family: inherit;
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+article table {
+  max-width: 100%;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  border-spacing: 0;
+  color: #34443a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+article caption { padding-bottom: 4px; text-align: left; font-weight: 700; }
+article th, article td { padding: 3px 10px; text-align: right; }
+article thead { background: #edf4ef; }
+article tbody tr:nth-child(even) { background: #f8faf8; }
+article tr > :first-child { text-align: left; }
+article .note {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 4px 9px;
+  border-inline-start: 2px solid #bd8b44;
+  border-radius: 0 4px 4px 0;
+  background: #fbf5e9;
+  color: #68481d;
+  font-size: 13px;
+}
+.acceptance {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 31px;
+  margin-top: 9px;
+  padding: 3px 9px;
+  border: 1px solid #dce7df;
+  border-radius: 5px;
+  background: #f8faf8;
+  color: #344b3e;
+  font-size: 13px;
+  cursor: pointer;
+}
+.acceptance:has(input:checked) {
+  border-color: #bfd8c8;
+  background: #ebf5ee;
+  color: #1f583e;
+}
+.acceptance input { width: 15px; height: 15px; margin: 0; accent-color: #347454; cursor: inherit; }
+body:has([data-checklist-preview-notice]) .acceptance { display: none; }
+.exceptions ul { margin: 8px 0 0; padding-left: 1.5em; }
+@media (max-width: 700px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+  .sidebar-inner { position: static; max-height: 180px; padding-block: 12px; }
+  .sidebar nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(177px, 1fr)); gap: 8px; }
+  .nav-group + .nav-group { margin-top: 0; }
+  main { padding-top: 20px; }
+  article { padding: 14px 12px; --step-gutter: 1.95rem; }
+  article h3 { margin-bottom: 8px; }
+  article th, article td { padding-inline: 6px; }
+}
+[data-checklist-save-status] { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+[data-checklist-save-status]:empty { display: none; }
+body:has(#slot-unlock-price:target) .nav-group a[href="#slot-unlock-price"],
+body:has(#slot-unlock-settlement:target) .nav-group a[href="#slot-unlock-settlement"],
+body:has(#slot-auto-unlock:target) .nav-group a[href="#slot-auto-unlock"],
+body:has(#slot-grid:target) .nav-group a[href="#slot-grid"],
+body:has(#slot-inspector:target) .nav-group a[href="#slot-inspector"],
+body:has(#ore-batch:target) .nav-group a[href="#ore-batch"],
+body:has(#ore-collect:target) .nav-group a[href="#ore-collect"],
+body:has(#smelting-luck-draw:target) .nav-group a[href="#smelting-luck-draw"],
+body:has(#forge-hammers:target) .nav-group a[href="#forge-hammers"],
+body:has(#replacement-queue:target) .nav-group a[href="#replacement-queue"],
+body:has(#replacement-recommendation:target) .nav-group a[href="#replacement-recommendation"],
+body:has(#sword-upgrade:target) .nav-group a[href="#sword-upgrade"],
+body:has(#player-upgrades:target) .nav-group a[href="#player-upgrades"],
+body:has(#online-gold:target) .nav-group a[href="#online-gold"],
+body:has(#offline-income:target) .nav-group a[href="#offline-income"],
+body:has(#daily-diamonds:target) .nav-group a[href="#daily-diamonds"],
+body:has(#paid-tier-purchase:target) .nav-group a[href="#paid-tier-purchase"],
+body:has(#paid-auto-buy:target) .nav-group a[href="#paid-auto-buy"],
+body:has(#player-upgrade-workbench:target) .nav-group a[href="#player-upgrade-workbench"],
+body:has(#sword-upgrade-chart:target) .nav-group a[href="#sword-upgrade-chart"] { background: #e8efe9; }
+body:not(:has([data-checklist-preview-notice])):has(#slot-unlock-price input:checked) .nav-group a[href="#slot-unlock-price"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-unlock-settlement input:checked) .nav-group a[href="#slot-unlock-settlement"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-auto-unlock input:checked) .nav-group a[href="#slot-auto-unlock"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-grid input:checked) .nav-group a[href="#slot-grid"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-inspector input:checked) .nav-group a[href="#slot-inspector"],
+body:not(:has([data-checklist-preview-notice])):has(#ore-batch input:checked) .nav-group a[href="#ore-batch"],
+body:not(:has([data-checklist-preview-notice])):has(#ore-collect input:checked) .nav-group a[href="#ore-collect"],
+body:not(:has([data-checklist-preview-notice])):has(#smelting-luck-draw input:checked) .nav-group a[href="#smelting-luck-draw"],
+body:not(:has([data-checklist-preview-notice])):has(#forge-hammers input:checked) .nav-group a[href="#forge-hammers"],
+body:not(:has([data-checklist-preview-notice])):has(#replacement-queue input:checked) .nav-group a[href="#replacement-queue"],
+body:not(:has([data-checklist-preview-notice])):has(#replacement-recommendation input:checked) .nav-group a[href="#replacement-recommendation"],
+body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade input:checked) .nav-group a[href="#sword-upgrade"],
+body:not(:has([data-checklist-preview-notice])):has(#player-upgrades input:checked) .nav-group a[href="#player-upgrades"],
+body:not(:has([data-checklist-preview-notice])):has(#online-gold input:checked) .nav-group a[href="#online-gold"],
+body:not(:has([data-checklist-preview-notice])):has(#offline-income input:checked) .nav-group a[href="#offline-income"],
+body:not(:has([data-checklist-preview-notice])):has(#daily-diamonds input:checked) .nav-group a[href="#daily-diamonds"],
+body:not(:has([data-checklist-preview-notice])):has(#paid-tier-purchase input:checked) .nav-group a[href="#paid-tier-purchase"],
+body:not(:has([data-checklist-preview-notice])):has(#paid-auto-buy input:checked) .nav-group a[href="#paid-auto-buy"],
+body:not(:has([data-checklist-preview-notice])):has(#player-upgrade-workbench input:checked) .nav-group a[href="#player-upgrade-workbench"],
+body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:checked) .nav-group a[href="#sword-upgrade-chart"] { color: var(--green); --show-passed: inline; }
+body:not(:has([data-checklist-preview-notice])):has(#slot-unlock-price input:not(:checked)) .nav-group a[href="#slot-unlock-price"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-unlock-settlement input:not(:checked)) .nav-group a[href="#slot-unlock-settlement"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-auto-unlock input:not(:checked)) .nav-group a[href="#slot-auto-unlock"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-grid input:not(:checked)) .nav-group a[href="#slot-grid"],
+body:not(:has([data-checklist-preview-notice])):has(#slot-inspector input:not(:checked)) .nav-group a[href="#slot-inspector"],
+body:not(:has([data-checklist-preview-notice])):has(#ore-batch input:not(:checked)) .nav-group a[href="#ore-batch"],
+body:not(:has([data-checklist-preview-notice])):has(#ore-collect input:not(:checked)) .nav-group a[href="#ore-collect"],
+body:not(:has([data-checklist-preview-notice])):has(#smelting-luck-draw input:not(:checked)) .nav-group a[href="#smelting-luck-draw"],
+body:not(:has([data-checklist-preview-notice])):has(#forge-hammers input:not(:checked)) .nav-group a[href="#forge-hammers"],
+body:not(:has([data-checklist-preview-notice])):has(#replacement-queue input:not(:checked)) .nav-group a[href="#replacement-queue"],
+body:not(:has([data-checklist-preview-notice])):has(#replacement-recommendation input:not(:checked)) .nav-group a[href="#replacement-recommendation"],
+body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade input:not(:checked)) .nav-group a[href="#sword-upgrade"],
+body:not(:has([data-checklist-preview-notice])):has(#player-upgrades input:not(:checked)) .nav-group a[href="#player-upgrades"],
+body:not(:has([data-checklist-preview-notice])):has(#online-gold input:not(:checked)) .nav-group a[href="#online-gold"],
+body:not(:has([data-checklist-preview-notice])):has(#offline-income input:not(:checked)) .nav-group a[href="#offline-income"],
+body:not(:has([data-checklist-preview-notice])):has(#daily-diamonds input:not(:checked)) .nav-group a[href="#daily-diamonds"],
+body:not(:has([data-checklist-preview-notice])):has(#paid-tier-purchase input:not(:checked)) .nav-group a[href="#paid-tier-purchase"],
+body:not(:has([data-checklist-preview-notice])):has(#paid-auto-buy input:not(:checked)) .nav-group a[href="#paid-auto-buy"],
+body:not(:has([data-checklist-preview-notice])):has(#player-upgrade-workbench input:not(:checked)) .nav-group a[href="#player-upgrade-workbench"],
+body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:not(:checked)) .nav-group a[href="#sword-upgrade-chart"] { color: var(--red); --show-unpassed: inline; }
+  </style>
+</head>
+<body>
+<div data-checklist-preview-notice hidden></div>
+<div class="page">
+  <aside class="sidebar"><div class="sidebar-inner">
+    <p class="nav-title">功能目录</p>
+    <nav aria-label="功能目录">
+      <div class="nav-group">
+        <h2>槽位解锁</h2>
+        <a href="#slot-unlock-price"><span>槽位价格怎么算</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#slot-unlock-settlement"><span>买槽位时怎么扣钱</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#slot-auto-unlock"><span>自动解锁先买哪一格</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+      <div class="nav-group">
+        <h2>槽位界面与交互</h2>
+        <a href="#slot-grid"><span>槽位上显示什么</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#slot-inspector"><span>点槽位和按快捷键会怎样</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+      <div class="nav-group">
+        <h2>矿石刷新与取矿</h2>
+        <a href="#ore-batch"><span>矿石什么时候整批换</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#ore-collect"><span>打造取哪块矿，多久能再取</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#smelting-luck-draw"><span>一轮的原料幸运怎么抽</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+      <div class="nav-group">
+        <h2>锻造与槽位置换</h2>
+        <a href="#forge-hammers"><span>每一锤怎么决定结果</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#replacement-queue"><span>排队造出的剑给谁</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#replacement-recommendation"><span>哪些槽会推荐换剑</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#sword-upgrade"><span>一键升级能升几级</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+      <div class="nav-group">
+        <h2>玩家升级</h2>
+        <a href="#player-upgrades"><span>三项玩家升级先买哪一项</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+      <div class="nav-group">
+        <h2>金币收益与日程</h2>
+        <a href="#online-gold"><span>每秒金币怎么算</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#offline-income"><span>上线后按什么顺序结算</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+      <div class="nav-group">
+        <h2>钻石与付费金币倍率</h2>
+        <a href="#daily-diamonds"><span>每天什么时候领钻石</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#paid-tier-purchase"><span>钻石怎么买金币倍率</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#paid-auto-buy"><span>自动买倍率什么时候停</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+      <div class="nav-group">
+        <h2>工作台与图表</h2>
+        <a href="#player-upgrade-workbench"><span>工作台每一行怎么算</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+        <a href="#sword-upgrade-chart"><span>图表怎么算升级耗时</span><span class="nav-state passed">✓ 已通过</span><span class="nav-state unpassed">未通过</span></a>
+      </div>
+    </nav>
+  </div></aside>
+  <main>
+    <header>
+      <h1>功能验收清单</h1>
+      <p class="meta">2026-11-29 更新 · 覆盖当前操作与日程结算 · 曲线和数值来自 <a href="../Data/config.json">Data/config.json</a></p>
+      <p role="status" data-checklist-save-status></p>
+    </header>
+    <section class="system">
+      <h2>槽位解锁</h2>
+      <article id="slot-unlock-price">
+        <h3>槽位价格怎么算</h3>
+        <ol>
+          <li>槽位存在且还锁着时，用<strong>这个槽位自己的编号</strong>采样 <code>config: 槽位解锁曲线(槽位编号)</code>。编号超出曲线配置的输入范围时，采样报错。</li>
+          <li>采到的价格直接用于详情显示、购买前的余额检查和实际扣款。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="slot-unlock-price" disabled>验收通过</label>
+      </article>
+      <article id="slot-unlock-settlement">
+        <h3>买槽位时怎么扣钱</h3>
+        <ol>
+          <li>新游戏的钱包从 0 金币开始。游戏固定创建 30 个空槽。槽位编号减 1 小于 <code>config: 初始解锁槽位数</code> 时免费打开。</li>
+          <li>点详情里的「解锁」或对锁着的槽按 W 时，游戏先查槽位是否存在、是否还锁着。通过后，按<a href="#slot-unlock-price">这个槽位的编号报价</a>。</li>
+          <li>金币少于价格就停。刚好够也能买。买下后，余额减去价格，只打开这一格并记录购买。新开的格子先保持为空。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="slot-unlock-settlement" disabled>验收通过</label>
+      </article>
+      <article id="slot-auto-unlock">
+        <h3>自动解锁先买哪一格</h3>
+        <ol>
+          <li>新游戏默认关闭。打开开关后立即检查一次。模拟器初始化、每次上线和每个在线秒，也会在检查完<a href="#paid-auto-buy">自动买倍率</a>之后检查自动解锁。</li>
+          <li>每轮都从列表中找第一格还锁着的槽，用<a href="#slot-unlock-price">那一格的编号报价</a>。够钱就单独扣款、打开该格并记账，然后再找下一格。刚到账的在线或离线金币也能用。</li>
+          <li>遇到买不起的一格、购买失败或所有格子都开了，这轮就结束。开关继续开启，下次检查仍从第一个锁着的槽开始。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="slot-auto-unlock" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="system">
+      <h2>槽位界面与交互</h2>
+      <article id="slot-grid">
+        <h3>槽位上显示什么</h3>
+        <ol>
+          <li>槽位按列表顺序排列，每行 6 格，开局共 5 行。左上角是槽位编号。锁着时按<a href="#slot-unlock-price">报价</a>检查钱包，够钱显示「可解锁」。已解锁但没找到剑时显示「空槽位」。</li>
+          <li>有剑时，显示变异名和编号、品质、等级，以及<a href="#online-gold">包含当前倍率的每秒金币</a>。右侧先显示剩余矿石总数，再按变异编号从小到大列出各类数量。</li>
+          <li>黄色底表示推荐换剑，橙色边框表示选中。同时推荐且已排队时，文字优先写「排队中」。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="slot-grid" disabled>验收通过</label>
+      </article>
+      <article id="slot-inspector">
+        <h3>点槽位和按快捷键会怎样</h3>
+        <ol>
+          <li>点一格会选中它并打开详情。锁着时显示<a href="#slot-unlock-price">购买价</a>和金币余额。有剑时显示品质、等级和余额，第一档买得起时再显示<a href="#sword-upgrade">最多可升的级数和总价</a>。</li>
+          <li>选中已解锁的槽，可以把后续新请求的打造目标设成代码固定的 +1、+2、+3 或 +4。已入队的请求显示原先选的目标、队列位置和当前队首的开打提示。条件齐备时提示「出炉后比较队列」。</li>
+          <li>按 W 时，锁槽尝试<a href="#slot-unlock-settlement">购买</a>，空槽尝试<a href="#replacement-queue">排队取剑</a>，装剑槽尝试<a href="#sword-upgrade">升级</a>。按 R 时尝试<a href="#replacement-recommendation">给推荐槽排队</a>。没有选中槽时，两个键都不会触发操作。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="slot-inspector" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="system">
+      <h2>矿石刷新与取矿</h2>
+      <article id="ore-batch">
+        <h3>矿石什么时候整批换</h3>
+        <ol>
+          <li>模拟器初始化时，如果还没生成过矿石，就生成首批。日程每次上线时也会整批换矿。这两种刷新都会把刷新计时归零，并把已等的取矿时间设为 <code>config: 打造取矿冷却（秒）</code>，所以有矿就能立即尝试开打。</li>
+          <li>每个在线秒发完金币、更新取矿冷却后，整批刷新计时加 1。计时达到 <code>config: 矿石整批刷新间隔（秒）</code> 时，用新一批替换剩余矿石并把刷新计时归零。定时换矿沿用本秒更新后的取矿计时。</li>
+          <li>按 <code>config: 每批矿石数量</code> 生成矿石，编号从 1 重新开始。每块都独立按 <code>config: 矿石变异概率与收益倍率.概率</code> 的抽奖分布抽取变异编号。找不到概率列，或该列没有使用抽奖概率公式，刷新会报错。</li>
+        </ol>
+        <p class="note">待重新验收，上线刷新会把取矿计时设为已等满，定时刷新仍沿用本秒的取矿计时。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="ore-batch" disabled>验收通过</label>
+      </article>
+      <article id="ore-collect">
+        <h3>打造取哪块矿，多久能再取</h3>
+        <ol>
+          <li>一轮打造先看队首的槽是否存在、是否已经打开，再确认它保存的目标属于代码固定的整数 +1～+4。</li>
+          <li>平时，已等的时间达到 <code>config: 打造取矿冷却（秒）</code> 才能取矿。<a href="#replacement-queue">日程下线时</a>直接跳过这项等待。接着都要检查是否有矿、熔炼和锻造等级是否为正整数，以及<a href="#smelting-luck-draw">幸运权重</a>是否有效。</li>
+          <li>任何一项没过，本轮不开打，也不抽随机数。矿石和请求留给下次检查。条件齐备时选变异编号最大的矿。同变异时，选矿石编号最小的。</li>
+          <li>敲完一轮立即扣掉选中的矿，并把取矿计时归零。剑消失也会扣矿。以后每个在线秒更新一次，<strong>已等时间 = 取较小值（原已等时间 + 1 秒，取矿冷却时长）</strong>。</li>
+        </ol>
+        <p class="note">待重新验收，上线后可立即取矿，下线结算可跳过取矿冷却。下线仍需满足其他开打条件。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="ore-collect" disabled>验收通过</label>
+      </article>
+      <article id="smelting-luck-draw">
+        <h3>一轮的原料幸运怎么抽</h3>
+        <ol>
+          <li>检查能否开打时，先列出代码固定的五档幸运偏移 −2、−1、0、+1、+2。每档的<strong>原料幸运 = 取较大值（1，当前熔炼等级 + 该档偏移）</strong>。即使几档算出同一个幸运值，每档也各自保留抽中机会。</li>
+          <li>用 <code>config: 熔炼原料幸运抽取权重(该档偏移 + 2)</code> 查每档的小数权重，采样越过配置输入范围会报错。总权重是五档权重相加。单档必须是非负有限数，总权重必须是大于 0 的有限数，条件满足才开打。</li>
+          <li>正式开打时重算五档，<strong>抽奖余量 = 随机数 × 总权重</strong>。随机数可取到 0，取不到 1。按偏移从小到大逐个扣掉档位权重，第一次扣到小于 0 就选该档，正好为 0 则继续。都没选中时取最后一档。</li>
+          <li>一轮只抽一次，各锤共用这次抽到的幸运。有剑出炉时，幸运也记在这把剑上。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="smelting-luck-draw" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="system">
+      <h2>锻造与槽位置换</h2>
+      <article id="forge-hammers">
+        <h3>每一锤怎么决定结果</h3>
+        <ol>
+          <li>通过<a href="#ore-collect">开打检查</a>后，本轮只<a href="#smelting-luck-draw">抽一次原料幸运</a>。<strong>起始品质 = 取较大值（1，开打时的锻造等级 − 4）</strong>。<strong>目标品质 = 开打时的锻造等级 + 队首保存的目标偏移</strong>。</li>
+          <li>每锤用<strong>品质偏移 = 当前品质 − 开打时的锻造等级</strong>查下表。偏移小于 0 时，用表里的基础成功率。偏移达到 0 后，<strong>幸运差值 = 取较大值（−10，取较小值（10，原料幸运 − 开打时的锻造等级））</strong>。</li>
+          <li>幸运差值大于 0 时，<strong>成功率 = 取较小值（基础成功率 ×（1 + 0.2 × 幸运差值），100 − 不变率 − 消失率）</strong>。幸运差值等于或小于 0 时，<strong>成功率 = 基础成功率 ×（1 + 0.05 × 幸运差值）</strong>。<strong>破损率 = 100 − 不变率 − 消失率 − 成功率</strong>。这些系数和概率表都由代码固定。</li>
+          <li>每锤计算<strong>抽签点 = 随机数 × 100</strong>，随机数可取 0、取不到 1，并把锤数加 1。抽签点小于成功率时品质加 1，达到目标就出炉。否则，小于「成功率 + 不变率」时原品质再敲。否则，小于「成功率 + 不变率 + 破损率」时按原品质破损出炉。其余情况剑消失。刚好到达一条界线就继续比较下一条。</li>
+          <li>一轮在同一次操作中打完，敲击本身不另外扣金币或占用在线秒。敲完扣矿并清零取矿计时。有剑则从代码固定的 1 级开始，记下矿石变异、结束品质、原料幸运和开打时的锻造等级，再按<a href="#replacement-queue">队列</a>找接收的槽，随后把成品加入武器列表。</li>
+          <li>有成品时把它记为当前武器。剑消失时清空当前武器。两种情况都记录矿石、变异、最后品质、锤数与结果。有成品时还记下武器和实际入槽编号。</li>
+        </ol>
+        <table>
+          <caption>代码固定的单锤基础概率</caption>
+          <thead><tr><th scope="col">品质减锻造等级</th><th scope="col">成功</th><th scope="col">不变</th><th scope="col">消失</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">−4</th><td>94%</td><td>5%</td><td>0%</td></tr>
+            <tr><th scope="row">−3</th><td>93%</td><td>5%</td><td>0%</td></tr>
+            <tr><th scope="row">−2</th><td>91%</td><td>5%</td><td>0%</td></tr>
+            <tr><th scope="row">−1</th><td>88%</td><td>5%</td><td>0%</td></tr>
+            <tr><th scope="row">0</th><td>70%</td><td>5%</td><td>3%</td></tr>
+            <tr><th scope="row">+1</th><td>50%</td><td>15%</td><td>5%</td></tr>
+            <tr><th scope="row">+2</th><td>30%</td><td>25%</td><td>10%</td></tr>
+            <tr><th scope="row">+3</th><td>10%</td><td>40%</td><td>15%</td></tr>
+          </tbody>
+        </table>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="forge-hammers" disabled>验收通过</label>
+      </article>
+      <article id="replacement-queue">
+        <h3>排队造出的剑给谁</h3>
+        <ol>
+          <li>W 给空槽取剑、详情里的单格置换、R 和「一键置换」都用同一个队列。新请求要求槽位存在、已解锁、没有排队、目标有效，并且通过<a href="#replacement-recommendation">推荐检查</a>。入队时保存当时选的偏移，初始默认是代码固定的 +1。</li>
+          <li>手动给空槽成功排队、对仍推荐的槽执行置换，或点可用的一键置换后，立即试队首。普通在线秒在自动购买、自动解锁之后也试一次。<strong>目标品质 = 开打时的锻造等级 + 队首入队时保存的偏移</strong>。队首有阻碍时保留队列，等下一次检查。</li>
+          <li>日程的最后一个在线秒照常发金币、推进矿石计时并检查自动购买和解锁。该秒的自动打造留到下线回调，<a href="#ore-collect">跳过取矿冷却</a>试一次。缺矿、队列为空或其他开打条件未满足时，这次结束。</li>
+          <li>剑达到目标或破损出炉后，从队头往后找第一个已解锁且找不到已装武器的槽，找到就装进去。没有空槽时，挑基础秒收益最低的旧剑，并列优先挑排在前面的请求。只有新剑的基础秒收益严格更高才替换。</li>
+          <li>比较的<strong>基础秒收益 = 品质基础秒收益 × 变异收益倍率</strong>，按新旧武器各自的品质和变异<a href="#online-gold">采样</a>。换上后，游戏移除被替下的旧剑、把实际拿到剑的槽出队，其他请求顺序照旧。</li>
+          <li>新剑入槽后，按<a href="#sword-upgrade">逐级扣款规则</a>尝试用现有金币补级。最高可升等级取代码固定的 5 级和武器升级曲线输入上限中的较小值。第一档买不起时，新剑照样留在槽里。剑消失，或有剑但没有槽获胜时，队列原样保留。没装上的成品进入库存。</li>
+        </ol>
+        <p class="note">待重新验收，日程最后一个在线秒的自动打造改在下线时处理，可绕过取矿冷却。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="replacement-queue" disabled>验收通过</label>
+      </article>
+      <article id="replacement-recommendation">
+        <h3>哪些槽会推荐换剑</h3>
+        <ol>
+          <li>先看槽位是否已经解锁。已解锁且没有记录武器编号的槽直接推荐。有武器编号却找不到剑时跳过。</li>
+          <li>有剑时，<strong>预估新品质 = 当前锻造等级 + 1</strong>，预估变异用当前<a href="#ore-collect">最佳矿石</a>的变异。没有矿时，用代码固定的普通变异编号 1。把新旧剑分别按<a href="#replacement-queue">基础秒收益公式</a>计算，预估值严格高于旧剑才推荐。详情选择的打造偏移只用于实际开打。</li>
+          <li>单槽置换先查推荐。R 遇到仍推荐但已排队的槽时，队列保留一份请求，仍尝试打一轮。主界面「一键置换」至少要有一格能新入队。点下后按槽位列表顺序添加合格请求，再尝试打一轮。</li>
+        </ol>
+        <p class="note">待重新验收，推荐请求入队后可由同轮成品填入其他队列槽位。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="replacement-recommendation" disabled>验收通过</label>
+      </article>
+      <article id="sword-upgrade">
+        <h3>一键升级能升几级</h3>
+        <ol>
+          <li>对装剑槽按 W 或点详情中的「一键升级」，先查槽位已解锁、确实有剑，以及剑的当前等级是整数且至少达到 <code>config: 武器升级曲线</code> 的输入下限。下一级超过该曲线的输入上限或本次补级目标时结束。曲线或本次操作未设上限时，那一项不参与限制。</li>
+          <li>按 <code>config: 武器品质基础秒收益(这把剑的品质)</code> 查升级计价用的起始数。然后从当前等级逐级试算，每档按 <code>config: 武器升级曲线.升级消耗(这一级升之前的等级)</code> 查消耗倍率。<strong>本级价格 = 取较大值（1，向下取整（品质基础秒收益 × 消耗倍率））</strong>。品质越过曲线输入范围时，报价会报错。</li>
+          <li>每一级先检查下一等级是否超限，再检查<strong>已算总价 + 本级价格</strong>。超过余额时停在上一级，刚好等于余额也能买。第一档就买不起时这次结束。至少买到一级时，一次从余额扣掉总价，再把买下的级数加到武器等级上。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="sword-upgrade" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="system">
+      <h2>玩家升级</h2>
+      <article id="player-upgrades">
+        <h3>三项玩家升级先买哪一项</h3>
+        <ol>
+          <li>新游戏三项都是代码固定的 1 级。点升级时，先检查所点项目的当前等级是不是费用曲线输入范围内的整数，以及下一级是否超出输入上限。有任何一项不符合就停在这里。</li>
+          <li>在还没到各自上限的项目里，找等级最低的一项。同级按收益倍率、武器锻造、熔炼幸运的顺序。只有轮到玩家点的这一项才报价。</li>
+          <li>用所点项目升级前的等级查下列费用。越过输入范围的等级在报价前就被挡住。金币少于报价就停，也不会改买下一项。刚好够也能买，游戏先扣报价，再把这一项加 1 级。</li>
+          <li>新等级分别用于后续的<a href="#online-gold">金币结算</a>、<a href="#forge-hammers">打造目标</a>和<a href="#smelting-luck-draw">原料幸运</a>。点按钮买完后，三项等级刚好相同时，编辑器记一个回退点。</li>
+        </ol>
+        <ul class="references"><li><code>config: 玩家收益倍率升级.升一级费用(升级前的收益等级)</code></li><li><code>config: 武器锻造升级价格.升一级费用(升级前的锻造等级)</code></li><li><code>config: 熔炼幸运升级价格.升一级费用(升级前的熔炼等级)</code></li></ul>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="player-upgrades" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="system">
+      <h2>金币收益与日程</h2>
+      <article id="online-gold">
+        <h3>每秒金币怎么算</h3>
+        <ol>
+          <li>每个在线秒开始时，先按 <code>config: 玩家收益倍率升级.玩家收益倍率(当前玩家收益等级)</code> 查玩家倍率，再找已解锁且确实装着剑的槽。空槽、找不到剑的槽、锁着的槽和库存里的剑都跳过。</li>
+          <li>每把入槽的剑分别采样 <code>config: 武器品质基础秒收益(剑的品质)</code>、<code>config: 矿石变异概率与收益倍率.收益倍率(剑的变异编号)</code> 和 <code>config: 武器升级曲线.收益倍率(剑的等级)</code>。<strong>本槽计入汇总的金币 = 品质基础秒收益 × 变异收益倍率 × 武器等级倍率 × 玩家收益倍率</strong>。</li>
+          <li>把各槽金币相加，再查 <code>config: 付费倍率逐档购买（钻石方案）.最终金币倍率(当前已购档位)</code>。<strong>本秒入账 = 各槽金币之和 × 当前付费金币倍率</strong>。将结果直接加进钱包，保留小数。各曲线使用对应的品质、编号、等级或档位直接采样，越出配置输入范围会报错。</li>
+          <li>金币到账后才推进取矿计时、检查整批刷新，再按顺序检查自动买倍率、自动解锁和自动打造。日程最后一个在线秒的自动打造留到<a href="#replacement-queue">下线结算</a>。本秒新买的倍率和换上的剑从下次金币结算起生效。</li>
+        </ol>
+        <p class="note">待重新验收，日程最后一秒发完金币和处理自动购买后，打造移到下线回调。新剑影响后续结算。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="online-gold" disabled>验收通过</label>
+      </article>
+      <article id="offline-income">
+        <h3>上线后按什么顺序结算</h3>
+        <ol>
+          <li>启用 <code>config: 中文名未配置（__framework.schedule）</code> 后，每场上线在第一个在线秒之前结算。每天场次、在线和离线时长从日程读取。首次上线传 0 秒，其后用上一场配置的离线时长，跨日也一样。离线和空闲期间都不推进在线秒。</li>
+          <li>上线先<a href="#ore-batch">整批换矿并清空取矿冷却</a>。游戏再看离线时长是不是正整数。满足时，<strong>离线金币 = 上线当时的秒收益 × 离线秒数</strong>，按<a href="#online-gold">在线秒收益公式</a>算出后一次加进钱包。其他时长跳过这笔入账。</li>
+          <li>随后检查<a href="#daily-diamonds">当天赠钻</a>、<a href="#paid-auto-buy">自动买倍率</a>，最后<a href="#slot-auto-unlock">自动买槽位</a>。上线时新买的倍率从后续金币结算起使用。自动买槽可以花刚发的金币。排队打造等在线推进或玩家操作。</li>
+        </ol>
+        <p class="note">待重新验收，上线在发离线金币前清空取矿冷却。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="offline-income" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="system">
+      <h2>钻石与付费金币倍率</h2>
+      <article id="daily-diamonds">
+        <h3>每天什么时候领钻石</h3>
+        <ol>
+          <li>新游戏先按 <code>config: 新手赠送钻石</code> 给初始钻石，按 <code>config: 初始付费倍率档位（0 档为 1 倍）</code> 设置已购档位。最近领奖日从代码固定的第 1 天开始，因此第 1 天只领新手钻。</li>
+          <li>模拟器初始化或日程上线时检查模拟日。初始化时如果没有启用日程，按第 1 天计算。日子必须是正整数，且比最近领奖日晚，才把 <code>config: 每日赠送钻石</code> 加进余额，再记下这个模拟日。同日再次检查时跳过，跨了几天时只加本次这一份。</li>
+          <li>检查完赠钻，接着判断要不要<a href="#paid-auto-buy">自动买倍率</a>。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="daily-diamonds" disabled>验收通过</label>
+      </article>
+      <article id="paid-tier-purchase">
+        <h3>钻石怎么买金币倍率</h3>
+        <ol>
+          <li>点付费倍率按钮时，先确认当前档是 <code>config: 付费倍率逐档购买（钻石方案）</code> 输入范围内的整数。<strong>下一档 = 当前档 + 1</strong>。下一档超过输入上限就停。</li>
+          <li>用下一档采样 <code>config: 付费倍率逐档购买（钻石方案）.最终金币倍率(下一档)</code> 和 <code>config: 付费倍率逐档购买（钻石方案）.本档钻石价格(下一档)</code>。按钮显示下一档倍率和价格。钻石少于价格就停，刚好够也能买。买下后先从余额扣掉报价，再把下一档记为已购档。</li>
+          <li>之后<a href="#online-gold">金币结算</a>用已购档位直接查最终倍率。界面从曲线输入下限开始逐档列到当前档，当前档标绿。买不起时提示「不足」，满档时按钮停用。</li>
+        </ol>
+        <p class="note">待重新验收，档位范围已调整，倍率与武器计价分开，汇总新增当前档位高亮。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="paid-tier-purchase" disabled>验收通过</label>
+      </article>
+      <article id="paid-auto-buy">
+        <h3>自动买倍率什么时候停</h3>
+        <ol>
+          <li>新游戏默认开启。打开开关、模拟器初始化、上线查完赠钻、在线秒发完金币时，若开关开着就查下一档。</li>
+          <li>买得起就扣钻、升档、记账，然后继续查下一档。钻石不足、满档或购买失败时停下。开关保持开启，下次触发时继续检查。关闭后可以手动买。</li>
+          <li>新开局的模拟器初始化期间，自动购买就可以花新手钻。每次都用<a href="#paid-tier-purchase">下一档的曲线报价</a>检查余额。</li>
+        </ol>
+        <p class="note">待重新验收，自动购买默认开启，新开局的模拟器初始化期间即可从配置的初始档位开始购买。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="paid-auto-buy" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="system">
+      <h2>工作台与图表</h2>
+      <article id="player-upgrade-workbench">
+        <h3>工作台每一行怎么算</h3>
+        <ol>
+          <li>打开「玩家升级」工作台，每行用同一个数字，对升级列是当前等级，对槽位列是槽位编号。起始行取三项<a href="#player-upgrades">升级费用曲线</a>与<a href="#slot-unlock-price">槽位解锁曲线</a>输入下限中的最小值，终止行取各输入上限中的最大值，行号每次加 1。缺少下限按代码固定的 1 处理。缺少槽位上限按代码固定的槽位总数处理，升级列缺少上限时用该曲线下限和 32 的较大值计算终止行。</li>
+          <li>三项费用按本行等级查<a href="#player-upgrades">对应费用</a>。在各自输入范围外留空，达到该曲线的上限显示「满级」。收益倍率列在输入范围内（包括满级）用 <code>config: 玩家收益倍率升级.玩家收益倍率(本行等级)</code> 采样。</li>
+          <li>槽位编号超出解锁曲线输入范围就留空。<strong>本行槽位编号 − 1</strong> 小于 <code>config: 初始解锁槽位数</code> 时显示「初始解锁」，其余按编号采样<a href="#slot-unlock-price">解锁价</a>。</li>
+        </ol>
+        <p class="note">待重新验收，工作台的三项升级价格和槽位解锁价格采用新配置。</p>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="player-upgrade-workbench" disabled>验收通过</label>
+      </article>
+      <article id="sword-upgrade-chart">
+        <h3>图表怎么算升级耗时</h3>
+        <ol>
+          <li>打开「武器升级」图表，<strong>起点 = 向上取整（武器升级曲线输入下限）</strong>，<strong>终点 = 取较小值（向下取整（武器升级曲线输入上限），取较大值（100，起点））</strong>。100 是图表采用的代码固定值。缺少下限按 1，缺少上限按无限大，每次前进 1 级。</li>
+          <li>用当前等级采样 <code>config: 武器升级曲线.收益倍率(当前等级)</code>。当前等级加 1 仍在上限内时，再采样 <code>config: 武器升级曲线.升级消耗(当前等级)</code>。下一级超限时，消耗和耗时留空。</li>
+          <li>收益倍率为正且有下一档时，<strong>估算升级耗时 = 消耗倍率 ÷ 收益倍率</strong>。收益倍率为 0 或负数时，耗时留空。实际还差多少时间也会受已有金币和其他倍率影响。</li>
+        </ol>
+        <label class="acceptance"><input type="checkbox" data-checklist-id="sword-upgrade-chart" disabled>验收通过</label>
+      </article>
+    </section>
+    <section class="exceptions">
+      <h2>少见情况</h2>
+      <ul>
+        <li>成品没装进槽时会留在库存，并被记作当前武器。当前界面没有整理、出售或手动装入库存武器的入口。</li>
+        <li>改日程参数会从修改时的在线秒开始重算第 1 天。此前记下的领奖日仍有效，重算后的模拟日要超过它才会再发每日钻石。</li>
+        <li>待核对的平衡性问题。置换用基础秒收益挑剑。旧剑等级较高时，新剑即使补级成功，实际秒收益也可能下降。验收时可对照<a href="#replacement-queue">入槽规则</a>和<a href="#online-gold">每秒结算</a>。</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
