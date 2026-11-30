@@ -1,7 +1,8 @@
 -- GM 面板接入：展示沿用导出 View，所有玩法结果由服务端裁定。
 local FX = _G.FX
 local FXLoader = FX.Loader
-local TranslationTexts = FX.Text.Define("GMPanel", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("GMPanel", {
     ConfirmReset = "Reset your own save data? Your currency, inventory, and gameplay progress will be reset. This cannot be undone.",
 })
 -- GM 面板固定显示中文；服务端仍返回原有文案键，供其他入口继续使用。

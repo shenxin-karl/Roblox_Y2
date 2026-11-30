@@ -49,7 +49,7 @@
 
 通用协议统一声明在 `Framework/FrameworkInit.luau`：`C2S_GMCommand` 由 `FSPlayerObjectManagerClass` 注册，先按认证身份调用 `FX.IsDeveloper` 鉴权，再交给项目覆写的 `HandleGMCommand`；框架默认拒绝未实现命令。项目命令仍需校验参数、所属会话和动作范围，异步返回重新确认会话。
 
-`S2C_ShowLocalizedTips` 由 `FSPlayerObjectClass:ShowLocalizedTips(key, arguments, duration)` 发送，`FCCommonUICompClass` 挂载后自动接收。框架负责翻译、计时、语言刷新和回调清理；项目文案仍在所属脚本用 `FX.Text.Define` 定义，项目玩家或通用 UI 子类无需重复实现收发方法。只在通用 UI 未挂载时不会显示提示，不能把声明协议当作界面已启用。
+`S2C_ShowLocalizedTips` 由 `FSPlayerObjectClass:ShowLocalizedTips(key, arguments, duration)` 发送，`FCCommonUICompClass` 挂载后自动接收。框架负责翻译、计时、语言刷新和回调清理；项目文案仍在所属脚本按[本地化规范](../roblox-localization/SKILL.md#2-怎么定义)声明，项目玩家或通用 UI 子类无需重复实现收发方法。只在通用 UI 未挂载时不会显示提示，不能把声明协议当作界面已启用。
 
 ## 添加功能时的判断
 

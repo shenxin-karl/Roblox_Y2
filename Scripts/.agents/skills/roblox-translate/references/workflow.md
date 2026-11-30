@@ -5,16 +5,19 @@
 从 `Scripts/` 运行，其他工程替换为实际路径。本工程当前审查记录为 `../GameKitWorkspace/Translation/translation-review.json`，与正式 CSV、索引同目录；续审先对这份记录运行 `report`，不按日期或修改时间选择历史快照。无记录时才在该路径建档，不另存正式输入 CSV 的副本。其他工程记录放输入旁或用户指定的可写工作目录，不写入 CSV 元数据或 `Docs/`；正式输入无写权限时请求权限，不用副本冒充交付。
 
 ```powershell
-python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py init --csv ../GameKitWorkspace/Translation/translation-upload.csv --index ../GameKitWorkspace/Translation/translation-ai-context.json --review ../GameKitWorkspace/Translation/translation-review.json
+python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py init --csv ../GameKitWorkspace/Translation/translation-upload.csv --index ../GameKitWorkspace/Translation/translation-ai-context.json --review ../GameKitWorkspace/Translation/translation-review.json --progress
 python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py batch --review ../GameKitWorkspace/Translation/translation-review.json --start 1 --limit 10
-python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py report --review ../GameKitWorkspace/Translation/translation-review.json
+python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py report --review ../GameKitWorkspace/Translation/translation-review.json --progress
 python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py compact --review ../GameKitWorkspace/Translation/translation-review.json
-python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py apply --review ../GameKitWorkspace/Translation/translation-review.json
+python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py apply --review ../GameKitWorkspace/Translation/translation-review.json --progress
 ```
 
 - `init` 不覆盖已有记录；`batch` 返回未完成条目。row/start 是从 1 起的数据记录序号，不是 CSV 物理行号，也不用于匹配来源。
+- 新记录以审查 JSON 所在目录为基准存储 CSV 和索引的相对路径。检出目录变化后，只要三份文件的相对位置一致即可续审。旧绝对路径仍按原位置读取；Windows 跨盘输入也使用绝对路径。
 - `report` 只读，输出全表问题、覆盖缺口和候选与实际 CSV 的差异。大报告可用 UTF-8 暂存到系统临时目录后查询，不截掉未处理问题；报告可从当前记录重建，不默认在仓库另存全量 JSON。
-- 退出码：0 全部完成，2 未完成或待确认，1 输入/校验/保存失败；`batch` 成功固定返回 0。
+- 使用 `--progress` 时只输出汇总。退出码 0 表示本次命令正常执行，结合 `complete` 判断整表是否完成。遇到输入冲突返回 2，命令错误返回 1。遇到待确认项、校验问题或需要定位剩余行时，去掉 `--progress` 读取完整报告。
+- 完整报告沿用原退出码：0 全部完成，2 未完成或待确认，1 命令错误。`batch` 成功固定返回 0，返回列表可能包括已经记录过的待确认行。翻页按行号推进，到表尾再核对完整报告。
+- 续审时若 `batch` 已有来源证据、用途明确且仍有可处理的语言，先补译、复审并用 `apply --progress` 保存这些行，再查其他来源。只保存过来源证据的行仍属于当前批次。
 - `compact` 只精简当前记录，不写 CSV 或索引；成功返回 0 及前后字节/行数，不代表翻译审查完成。迁移前验证记录，逐字段确认还原结果完全一致，保存时检查并发修改。
 
 ## 产物与清理

@@ -346,6 +346,18 @@ def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
 
 
+def store_input_path(path, review_directory):
+    try:
+        return Path(os.path.relpath(path, review_directory)).as_posix()
+    except ValueError:
+        # Windows cannot express a relative path between drives.
+        return str(path)
+
+
+def resolve_input_path(state_path, value):
+    return (Path(state_path).resolve().parent / value).resolve()
+
+
 def init(csv_path, index_path, state_path):
     csv_path, index_path, state_path = map(lambda p: Path(p).resolve(), (csv_path, index_path, state_path))
     if state_path.exists() or state_path in (csv_path, index_path):
@@ -353,7 +365,8 @@ def init(csv_path, index_path, state_path):
     table = parse(csv_path.read_bytes())
     index_raw = index_path.read_bytes()
     matches = match_sources(table, json.loads(index_raw.decode('utf-8-sig')))
-    state = {'version': 1, 'csv': str(csv_path), 'index': str(index_path),
+    state = {'version': 1, 'csv': store_input_path(csv_path, state_path.parent),
+             'index': store_input_path(index_path, state_path.parent),
              'baseline_b64': base64.b64encode(table.raw).decode('ascii'),
              'baseline_sha256': digest(table.raw), 'applied_sha256': digest(table.raw),
              'index_sha256': digest(index_raw), 'glossary': {}, 'rows': []}
@@ -375,7 +388,7 @@ def load(state_path):
     table = parse(base64.b64decode(state['baseline_b64'], validate=True))
     if digest(table.raw) != state['baseline_sha256']:
         raise ValueError('Baseline changed')
-    index_raw = Path(state['index']).read_bytes()
+    index_raw = resolve_input_path(state_path, state['index']).read_bytes()
     if digest(index_raw) != state['index_sha256']:
         raise ValueError('Context index changed; reconcile against a fresh review')
     matches = match_sources(table, json.loads(index_raw.decode('utf-8-sig')))
@@ -455,7 +468,7 @@ def evaluate(state, table, matches):
                        'missing': sum(i['kind'] == 'missing' for i in issues)}, 'issues': issues,
         'playtests': [{'row': r['row'], **t} for r in state['rows'] for t in r['playtests']],
         'playtest_unverified': [r['row'] for r in state['rows'] if r['playtest_required'] and not playtested(r)],
-        'csv': state['csv'], 'cloud_uploaded': False}
+        'cloud_uploaded': False}
     report['review_complete'] = (reviewed == report['cells_total'] and checked == report['sources_total']
                                  and not identities and not issues and not blocked)
     return candidate, report
@@ -464,7 +477,9 @@ def evaluate(state, table, matches):
 def report_file(state_path):
     state, table, matches = load(state_path)
     candidate, report = evaluate(state, table, matches)
-    current = parse(Path(state['csv']).read_bytes())
+    csv_path = resolve_input_path(state_path, state['csv'])
+    current = parse(csv_path.read_bytes())
+    report['csv'] = str(csv_path)
     if current.columns != table.columns or len(current.rows) != len(table.rows) or any(
             any(a[c] != b[c] for c in table.columns if c not in table.languages)
             for a, b in zip(current.rows, table.rows)):
@@ -484,11 +499,12 @@ def apply(state_path):
     candidate, report = evaluate(state, table, matches)
     if report['blocked_changes'] or any(i['kind'] != 'missing' for i in report['issues']):
         raise ValueError('Candidate validation failed; CSV unchanged. Run report for all issues.')
-    csv_path = Path(state['csv'])
+    csv_path = resolve_input_path(state_path, state['csv'])
     current = csv_path.read_bytes()
     if digest(current) not in (state['applied_sha256'], digest(candidate.raw)):
         raise ValueError('CSV input conflict since last init/apply; nothing overwritten')
-    if state_path.read_bytes() != state_raw or digest(Path(state['index']).read_bytes()) != state['index_sha256']:
+    index_path = resolve_input_path(state_path, state['index'])
+    if state_path.read_bytes() != state_raw or digest(index_path.read_bytes()) != state['index_sha256']:
         raise ValueError('Review or index changed during apply')
     if current != candidate.raw:
         atomic_write(csv_path, candidate.raw, expected=current)
@@ -532,9 +548,12 @@ def main():
     p.add_argument('--csv', required=True)
     p.add_argument('--index', required=True)
     p.add_argument('--review', required=True)
+    p.add_argument('--progress', action='store_true', help='Show progress without treating unfinished review as an error')
     for name in ('report', 'apply', 'batch', 'compact'):
         p = sub.add_parser(name)
         p.add_argument('--review', required=True)
+        if name in ('report', 'apply'):
+            p.add_argument('--progress', action='store_true', help='Show progress without treating unfinished review as an error')
         if name == 'batch':
             p.add_argument('--start', type=int, default=1)
             p.add_argument('--limit', type=int, default=10)
@@ -551,6 +570,16 @@ def main():
             result = compact(args.review)
         else:
             result = (apply if args.command == 'apply' else report_file)(args.review)
+        if getattr(args, 'progress', False):
+            summary = {key: result[key] for key in (
+                'complete', 'input_conflict', 'entries', 'languages', 'sources_checked',
+                'sources_total', 'cells_total', 'outcomes', 'validation',
+            )}
+            summary.update({key: len(result[key]) for key in (
+                'identity_issues', 'blocked_changes', 'playtest_unverified', 'unapplied',
+            )})
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            return 2 if result['input_conflict'] else 0
         print(json.dumps(result, ensure_ascii=False, indent=2))
         if args.command not in ('batch', 'compact') and not result['complete']:
             return 2

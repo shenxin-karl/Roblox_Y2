@@ -7,7 +7,8 @@ local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SwordRules = Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 Loader:RequireFromParent(script, "Generated.CWelfareView")
 local Component = FX.Class("CWelfareUICompClass", "CWelfareView")
-local TranslationTexts = FX.Text.Define("Y2Welfare", {ClaimFailed = "A reward could not be claimed. Please try again."})
+local Text = FX.Text
+local TranslationTexts = Text.Define("Y2Welfare", {ClaimFailed = "A reward could not be claimed. Please try again."})
 
 --- 绑定生成按钮与档案订阅，初次加入时保持隐藏。
 function Component:OnReady()

@@ -7,7 +7,8 @@ local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local GameUtility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SItemToolVisual = FX.Loader:RequireFromParent(script, "SItemToolVisual")
-local TranslationTexts = FX.Text.Define("IncomeCard", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("IncomeCard", {
     Received = "Received {value} coins.",
     NoIncome = "Your base has no income. The card was not consumed.",
 })

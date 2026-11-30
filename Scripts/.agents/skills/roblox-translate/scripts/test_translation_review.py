@@ -314,6 +314,24 @@ class ReviewTests(unittest.TestCase):
         code, data = run('batch', '--review', str(self.state), '--limit', '1')
         self.assertEqual((code, len(data)), (0, 1))
         state = review.read_json(self.state)
+        self.finish(state, languages=['ja'])
+        state['rows'][0]['languages']['ja']['value'] = '開ける'
+        self.save(state)
+        code, data = run('apply', '--review', str(self.state), '--progress')
+        self.assertEqual((code, data['complete'], data['unapplied']), (0, False, 0))
+        self.assertEqual(data['outcomes']['unreviewed'], 1)
+        self.assertEqual(review.parse(self.csv.read_bytes()).rows[0]['ja'], '開ける')
+        self.assertEqual(run('report', '--review', str(self.state), '--progress'), (0, data))
+        self.assertEqual(run('report', '--review', str(self.state))[0], 2)
+        original = self.csv.read_bytes()
+        self.csv.write_bytes(original.replace('開ける'.encode('utf-8'), 'ひらく'.encode('utf-8')))
+        code, data = run('report', '--review', str(self.state), '--progress')
+        self.assertEqual((code, data['input_conflict']), (2, True))
+        code, data = run('apply', '--review', str(self.state), '--progress')
+        self.assertEqual(code, 1)
+        self.assertIn('input conflict', data['error'])
+        self.csv.write_bytes(original)
+        state = review.read_json(self.state)
         self.finish(state)
         self.save(state)
         code, data = run('apply', '--review', str(self.state))
@@ -347,6 +365,32 @@ class ReviewTests(unittest.TestCase):
         review.apply(self.state)
         self.assertEqual(self.state.read_bytes(), packed)
         self.assertEqual(review.batch(self.state, 1, 1)[0]['review'], state['rows'][0])
+
+    def test_review_paths_survive_relocation_and_read_legacy_records(self):
+        directory = self.state.parent / 'translation'
+        directory.mkdir()
+        self.csv = directory / self.csv.name
+        self.index = directory / self.index.name
+        self.state = directory / self.state.name
+        state = self.fixture([{'Key': 'A', 'Source': 'Open'}])
+        self.assertEqual((state['csv'], state['index']), (self.csv.name, self.index.name))
+
+        self.save({**state, 'csv': str(self.csv), 'index': str(self.index)})
+        self.assertEqual(review.report_file(self.state)['csv'], str(self.csv))
+        self.assertEqual(len(review.batch(self.state, 1, 1)), 1)
+
+        self.save(state)
+        moved = directory.rename(directory.with_name('relocated'))
+        moved_review = moved / self.state.name
+        self.assertEqual(review.report_file(moved_review)['csv'], str(moved / self.csv.name))
+        self.assertEqual(len(review.batch(moved_review, 1, 1)), 1)
+
+        self.finish(state)
+        moved_review.write_bytes(review.json_bytes(state))
+        self.assertTrue(review.apply(moved_review)['complete'])
+        self.assertEqual(review.parse((moved / self.csv.name).read_bytes()).rows[0]['ja'], 'Open')
+        saved = review.read_json(moved_review)
+        self.assertEqual((saved['csv'], saved['index']), (self.csv.name, self.index.name))
 
     def test_invalid_evidence_reference_blocks_apply(self):
         state = self.fixture([{'Key': 'A', 'Source': 'Open', 'ja': '開く', 'en-us': 'Open'}])

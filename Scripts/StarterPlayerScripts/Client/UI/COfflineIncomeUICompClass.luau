@@ -8,7 +8,8 @@ local MoneyRain = FXLoader:RequireFromParent(script, "CMoneyRain")
 FXLoader:RequireFromParent(script, "Generated.COfflineIncomeView")
 local Component = FX.Class("COfflineIncomeUICompClass", "COfflineIncomeView")
 local DoubleClaimItemId = "offline_income_double"
-local TranslationTexts = FX.Text.Define("OfflineIncomePurchase", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("OfflineIncomePurchase", {
     Title = "Double Offline Earnings",
     Category = "OFFLINE EARNINGS",
     Description = "Spend diamonds to claim twice the pending offline cash.",

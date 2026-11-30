@@ -12,7 +12,8 @@ for grade, mutation in pairs(_G.GameConfig.MiningRockData) do
     OreMutations[mutation.OreItemId] = mutation
 end
 
-local TranslationTexts = FX.Text.Define("Y2InventoryCategories", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("Y2InventoryCategories", {
     Ore = "Ore",
     SwordBlank = "Sword Blanks",
     ForgedSword = "Forged Swords",

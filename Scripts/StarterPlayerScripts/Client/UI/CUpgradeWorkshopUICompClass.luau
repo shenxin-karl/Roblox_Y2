@@ -5,7 +5,8 @@ local Fields = _G.PlayerDataConfig
 local Rules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 FXLoader:RequireFromParent(script, "Generated.CUpgradeWorkshopView")
-local TranslationTexts = FX.Text.Define("UpgradeWorkshopFeedback", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("UpgradeWorkshopFeedback", {
     Success = "Workshop upgrade complete!",
     Failed = "Upgrade failed. Please try again.",
     MaxLevel = "This workshop upgrade is already at its maximum level.",

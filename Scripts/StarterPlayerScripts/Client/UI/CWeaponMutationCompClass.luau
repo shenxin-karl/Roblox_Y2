@@ -7,7 +7,8 @@ local Utility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 FXLoader:RequireFromParent(script, "Generated.CWeaponMutationView")
 local Comp = FX.Class("CWeaponMutationCompClass", "CWeaponMutationView")
 local Items = _G.ItemConfig
-local TranslationTexts = FX.Text.Define("WeaponMutationGame", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("WeaponMutationGame", {
     Failed = "Could not mutate the weapon. Check the materials and try again.",
     SameMutation = "This weapon already has that mutation. No stone was used.",
 })

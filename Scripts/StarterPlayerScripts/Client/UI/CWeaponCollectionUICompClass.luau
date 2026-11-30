@@ -6,7 +6,8 @@ local Weapons = _G.GameConfig.WeaponData
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 Loader:RequireFromParent(script, "Generated.CCollectionView")
 local Component = FX.Class("CWeaponCollectionUICompClass", "CCollectionView")
-local TranslationTexts = FX.Text.Define("WeaponCollection", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("WeaponCollection", {
     RewardUnavailable = "This weapon's cash reward is not available yet.",
     ClaimFailed = "The cash reward could not be claimed. Please try again.",
 })

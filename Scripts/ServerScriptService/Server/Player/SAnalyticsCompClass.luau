@@ -9,7 +9,8 @@ local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRul
 local Mining = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Paid = FX.Loader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
 local GameUtility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
-local Texts = FX.Text.Define("TutorialResult", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("TutorialResult", {
     UpgradeIncome = "Weapon income increased from ${before}/s to ${after}/s.",
 })
 local Comp = FX.Class("SAnalyticsCompClass", "FSPlayerCompClass")
@@ -220,7 +221,7 @@ function Comp:ObserveSlotResults(current, previous)
             before.Level = result.From
             local multiplier = Workshop.GetMultiplier(self:GetTableView(Fields.UpgradeWorkshop).income)
                 * Paid.GetMultiplier(self:GetNumber(Fields.PaidMultiplierTier))
-            self:GetPlayerObject():ShowLocalizedTips(Texts.UpgradeIncome, {
+            self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.UpgradeIncome, {
                 before = GameUtility.NumberToText(Sword.GetIncome(before) * multiplier),
                 after = GameUtility.NumberToText(Sword.GetIncome(after) * multiplier),
             })
