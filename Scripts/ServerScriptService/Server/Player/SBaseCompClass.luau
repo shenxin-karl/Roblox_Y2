@@ -1,5 +1,6 @@
 -- 玩家基地组件：进度来自玩家档案，解锁、楼层克隆及圆环传送均由服务端裁定。
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local FX = _G.FX
@@ -461,6 +462,10 @@ function Comp:UpdateRingTeleport()
                 self._lastTeleport = now
                 character:PivotTo(target.Arrival)
                 root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+                local stars = Instance.new("Sparkles")
+                stars.SparkleColor = Color3.fromRGB(70, 170, 255)
+                stars.Parent = root
+                Debris:AddItem(stars, 2)
             end
             return
         end

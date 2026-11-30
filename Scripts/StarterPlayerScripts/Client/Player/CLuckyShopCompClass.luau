@@ -4,15 +4,11 @@ local FX = _G.FX
 local FXLoader = FX.Loader
 local Comp = FX.Class("CLuckyShopCompClass", "FCPlayerCompClass")
 
---- 复用玩家组件生命周期管理招手，不依赖外部动画资源或新增执行入口。
+--- 注册迎宾更新，玩家初始化无需等待店员流入客户端。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。
 function Comp:Ctor(owner)
     Comp.Super.Ctor(self, owner)
-    self._npc = FXLoader:Workspace("Decorations.LuckyShop.NPC")
-    self._head = FXLoader:Here(self._npc, "Head")
-    self._torso = FXLoader:Here(self._npc, "Torso")
-    self._arm = FXLoader:Here(self._npc, "RightArm")
-    self._restPose = self._arm:GetPivot()
+    self._retryDelay = 0
     self._cooldown = 0
     self._raycastParams = RaycastParams.new()
     self._raycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -51,12 +47,35 @@ function Comp:IsFacingShopkeeper()
     return workspace:Raycast(head.Position, self._head.Position - head.Position, self._raycastParams) == nil
 end
 
---- 平滑抬手、摆手、收手；转身或离开后收手，持续注视时每五秒再次迎宾。
+--- 店员部件流入后绑定，流出时收手，重新流入后恢复迎宾。
 --- @param deltaTime number 距离上一渲染帧的秒数。
 function Comp:RefreshWave(deltaTime)
     self._cooldown = math.max(0, self._cooldown - deltaTime)
-    if not self._arm:IsDescendantOf(workspace) then
-        return
+    if not self._arm or not self._arm:IsDescendantOf(workspace)
+        or self._head.Parent ~= self._npc or self._torso.Parent ~= self._npc
+        or self._sleeve.Parent ~= self._arm or self._hand.Parent ~= self._arm then
+        if self._waveTime and self._arm.Parent then
+            self._arm:PivotTo(self._restPose)
+        end
+        self._waveTime = nil
+        self._arm = nil
+        self._retryDelay -= deltaTime
+        if self._retryDelay > 0 then
+            return
+        end
+        local npc = FXLoader:Find(workspace, "Decorations.LuckyShop.NPC")
+        local arm = npc and npc:FindFirstChild("RightArm")
+        self._head = npc and npc:FindFirstChild("Head")
+        self._torso = npc and npc:FindFirstChild("Torso")
+        self._sleeve = arm and arm:FindFirstChild("Sleeve")
+        self._hand = arm and arm:FindFirstChild("Hand")
+        if not (self._head and self._torso and self._sleeve and self._hand) then
+            self._retryDelay = 0.5
+            return
+        end
+        self._npc = npc
+        self._arm = arm
+        self._restPose = arm:GetPivot()
     end
     if not self:IsFacingShopkeeper() then
         if self._waveTime then
@@ -88,7 +107,7 @@ end
 --- 释放监听并还原本地手臂，不销毁 Studio 中维护的商店和店员。
 function Comp:Dtor()
     Comp.Super.Dtor(self)
-    if self._arm.Parent then
+    if self._arm and self._arm.Parent then
         self._arm:PivotTo(self._restPose)
     end
 end

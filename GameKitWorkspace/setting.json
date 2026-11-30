@@ -8,8 +8,8 @@
   "robloxOwnerType": "user",
   "robloxOwnerId": "2563885143",
   "robloxUniverseId": "10773636924",
-  "robloxLocalizationTableId": "",
-  "robloxGrantAfterUpload": false,
+  "robloxLocalizationTableId": "f41088c5-f847-4e25-a1a5-54293dc6120d",
+  "robloxGrantAfterUpload": true,
   "imageModel": "gpt-image-2.5-sunburst",
   "meshyApiKey": "msy_gtZfjr3tLg2Vhyzyv1cISv0PjYtaLkW3ReKk"
 }

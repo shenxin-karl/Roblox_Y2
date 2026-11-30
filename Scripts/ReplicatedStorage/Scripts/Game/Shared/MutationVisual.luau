@@ -24,6 +24,22 @@ local Finishes = {
     Diamond = {Color3.fromRGB(31, 129, 209), Color3.fromRGB(67, 217, 249), Color3.fromRGB(219, 255, 255)},
 }
 
+-- 槽位和手持共用锻造色板，颜色随单颗粒子的生命周期变化。
+local auraColors = {}
+for mutationId, colors in pairs(Finishes) do
+    auraColors[mutationId] = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, colors[1]),
+        ColorSequenceKeypoint.new(0.5, colors[2]),
+        ColorSequenceKeypoint.new(1, colors[3]),
+    })
+end
+local rainbowPoints = {}
+for index, color in ipairs(RainbowColors) do
+    rainbowPoints[index] = ColorSequenceKeypoint.new((index - 1) / (#RainbowColors - 1), color)
+end
+auraColors.Rainbow = ColorSequence.new(rainbowPoints)
+Visual.AuraColors = auraColors
+
 --- 给武器副本的完整网格换色，保留几何、棱线和原始武器模板。
 --- @param model Model 尚未放入场景的武器副本。
 --- @param mutationId string? 当前武器的变异 ID。

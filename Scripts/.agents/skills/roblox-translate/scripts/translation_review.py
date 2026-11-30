@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+from fnmatch import fnmatchcase
 from pathlib import Path
 import re
 import tempfile
@@ -525,6 +526,25 @@ def batch(state_path, start, limit):
             if record['row'] >= start and record['row'] in outstanding][:limit]
 
 
+def read_sequence(csv_path, language, selectors):
+    table = parse(Path(csv_path).read_bytes())
+    if language not in table.languages:
+        raise ValueError(f'Unknown translation language: {language}')
+    selected = {}
+    for selector in selectors:
+        field, separator, pattern = selector.partition('=')
+        if not separator or field not in ('Key', 'Source') or not pattern:
+            raise ValueError('Expected Key=pattern or Source=pattern')
+        matches = [(n, row) for n, row in enumerate(table.rows, 1)
+                   if fnmatchcase(row[field], pattern)]
+        if not matches:
+            raise ValueError(f'No rows match {selector}')
+        for n, row in matches:
+            selected.setdefault(n, {'row': n, 'key': row['Key'], 'context': row['Context'],
+                                    'source': row['Source'], language: row[language]})
+    return list(selected.values())
+
+
 def compact(state_path):
     state_path = Path(state_path)
     original = state_path.read_bytes()
@@ -544,6 +564,10 @@ def compact(state_path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
+    p = sub.add_parser('sequence', help='Read saved translations in the supplied feature order')
+    p.add_argument('--csv', required=True)
+    p.add_argument('--language', required=True)
+    p.add_argument('selectors', nargs='+', metavar='Key=pattern|Source=pattern')
     p = sub.add_parser('init')
     p.add_argument('--csv', required=True)
     p.add_argument('--index', required=True)
@@ -559,6 +583,9 @@ def main():
             p.add_argument('--limit', type=int, default=10)
     args = parser.parse_args()
     try:
+        if args.command == 'sequence':
+            print(json.dumps(read_sequence(args.csv, args.language, args.selectors), ensure_ascii=False, indent=2))
+            return 0
         if args.command == 'init':
             init(args.csv, args.index, args.review)
             result = report_file(args.review)

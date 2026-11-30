@@ -163,7 +163,7 @@ function Effects:SetQuality(quality, mutationId, sizePercent)
     if self._sword then
         self._sword:Destroy()
     end
-    self._sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength)
+    self._sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength, true)
     self._sword.Name = "ForgeSword"
     self._swordHeight = self._desktopHalfHeight + self._sword.Size.Z / 2 + 0.03
     local contactHeight = self._swordHeight + self._sword.Size.Z / 2

@@ -226,7 +226,9 @@ function Comp:ApplyForgeData(data, previous)
     elseif previous and previous.Active and previous.RoundId == data.RoundId and not data.Active
         and (data.Outcome == "Finished" or data.Outcome == "Broken") then
         self:RequireComponent("CSoundComp"):PlayForgeContact("Lift")
-        resultView:Open(data, false)
+        if data.Outcome == "Finished" then
+            resultView:Open(data, false)
+        end
     end
 end
 

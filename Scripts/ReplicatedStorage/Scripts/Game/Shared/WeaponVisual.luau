@@ -27,7 +27,8 @@ local AuraOffsets = {
 --- @param aura Attachment 武器根部件下用于统一显隐的变异特效容器。
 --- @param height number 已缩放的武器高度，单位 stud。
 --- @param template Model 对应变异的光环素材。
-local function addMutationAura(aura, height, template)
+--- @param color ColorSequence? 用于覆盖模板的粒子配色。
+local function addMutationAura(aura, height, template, color)
     local heightScale = height / 5
     local offsetScale = Vector3.new(0.35, 1, 0.35) * heightScale
     local particleScale = 0.45 * heightScale
@@ -44,6 +45,9 @@ local function addMutationAura(aura, height, template)
         if node:IsA("Attachment") then
             node.Position *= offsetScale
         elseif node:IsA("ParticleEmitter") then
+            if color then
+                node.Color = color
+            end
             node.Enabled = true
             node.LockedToPart = true
             node.LightEmission = 1
@@ -67,8 +71,9 @@ end
 --- @param mutationId string? 武器的变异 ID，用于应用对应材质或光环。
 --- @param sizePercent number? 武器体型百分数。
 --- @param maxHeight number? 直立时的展示高度上限，单位 stud。
+--- @param forgeFinish boolean? 锻造台和锻造结果预览使用流动材质。
 --- @return Part 包含外观模型的可定位根部件，调用方负责挂载和销毁。
-function Visual.Create(quality, height, mutationId, sizePercent, maxHeight)
+function Visual.Create(quality, height, mutationId, sizePercent, maxHeight, forgeFinish)
     local sizeTier = math.floor((quality - 1) / GameEnum.WeaponQualitiesPerSizeTier)
     height *= 1 + sizeTier * GameEnum.WeaponSizeGrowthPerTier
     height *= SmeltRules.GetSizePercent(sizePercent) / 100
@@ -102,10 +107,12 @@ function Visual.Create(quality, height, mutationId, sizePercent, maxHeight)
         local aura = Instance.new("Attachment")
         aura.Name = "MutationAura"
         local mutationTemplate = MutationTemplates[mutationId]
-        if MutationVisual.ApplyWeaponFinish(model, mutationId) then
+        if forgeFinish and MutationVisual.ApplyWeaponFinish(model, mutationId) then
             if mutationId == "Diamond" or mutationId == "Rainbow" then
                 MutationVisual.AddWeaponSparkles(aura, size)
             end
+        elseif MutationVisual.AuraColors[mutationId] then
+            addMutationAura(aura, size.Y, MutationTemplates.Frost, MutationVisual.AuraColors[mutationId])
         elseif mutationTemplate then
             addMutationAura(aura, size.Y, mutationTemplate)
             local auraEmitter = aura:FindFirstChildWhichIsA("ParticleEmitter", true)

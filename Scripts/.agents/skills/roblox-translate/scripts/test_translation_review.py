@@ -57,6 +57,23 @@ class ReviewTests(unittest.TestCase):
             if not cell['value']:
                 cell['value'] = row['Source']
 
+    def test_sequence_reads_saved_values_in_requested_order(self):
+        self.fixture([{'Key': 'Button.Fire', 'Source': 'Fire', 'ja': '発射'},
+                      {'Key': 'Guide.A', 'Source': 'Aim', 'ja': '旧訳'},
+                      {'Source': 'Retry', 'Context': 'Tutorial'}])
+        table = review.parse(self.csv.read_bytes())
+        updated = [dict(row) for row in table.rows]
+        updated[1]['ja'] = '照準'
+        self.csv.write_bytes(review.render(table, updated))
+        before = self.csv.read_bytes()
+        rows = review.read_sequence(self.csv, 'ja', ['Key=Guide.*', 'Source=Retry', 'Key=Button.*', 'Source=Aim'])
+        self.assertEqual([(r['row'], r['ja']) for r in rows], [(2, '照準'), (3, ''), (1, '発射')])
+        self.assertEqual(rows[1]['context'], 'Tutorial')
+        self.assertEqual(self.csv.read_bytes(), before)
+        for lang, selectors in [('ja', ['Key=Missing']), ('xx', ['Source=Aim']), ('ja', ['typo'])]:
+            with self.assertRaises(ValueError):
+                review.read_sequence(self.csv, lang, selectors)
+
     def test_roundtrip_encodings_multiline_and_unicode(self):
         for bom, ending in ((True, '\r\n'), (False, '\n'), (True, '\r')):
             with self.subTest(bom=bom, ending=repr(ending)):

@@ -20,6 +20,16 @@ python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py 
 - 续审时若 `batch` 已有来源证据、用途明确且仍有可处理的语言，先补译、复审并用 `apply --progress` 保存这些行，再查其他来源。只保存过来源证据的行仍属于当前批次。
 - `compact` 只精简当前记录，不写 CSV 或索引；成功返回 0 及前后字节/行数，不代表翻译审查完成。迁移前验证记录，逐字段确认还原结果完全一致，保存时检查并发修改。
 
+## 单语言连读
+
+`sequence` 只读当前已保存 CSV，包含已审、未审和空译文。用同一玩法的 Key 或 Source 组合提示与按钮。例如连读繁中采矿教程并对照实际按钮：
+
+```powershell
+python -B -X utf8 .agents/skills/roblox-translate/scripts/translation_review.py sequence --csv ../GameKitWorkspace/Translation/translation-upload.csv --language zh-hant 'Key=Y2Tutorial.MiningSit' 'Key=Y2Tutorial.MiningLeft' 'Key=Y2Tutorial.MiningRight' 'Key=Y2Tutorial.MiningConfirm' 'Key=MiningInteraction.Confirm' 'Key=Y2Tutorial.MiningAim' 'Key=MiningInteraction.Fire' 'Key=Y2Tutorial.MiningReeling' 'Key=Y2Tutorial.MiningRetry' 'Key=Y2Tutorial.MiningKeep' 'Key=MiningInteraction.Keep'
+```
+
+按实际流程排列选择器；支持区分大小写的 glob，如 `'Key=MiningInteraction.*'`。同一选择器匹配多行时保留 CSV 顺序，重叠行只显示一次。无 Key 的按钮可用 `'Source=...'`，结合输出中的 Context 区分用途。保存候选后可重读核对。
+
 ## 产物与清理
 
 - **持久状态**：一份当前审查 JSON，包含脚本生成的基线与哈希，以及来源、用途、语言判断、术语、试玩与 pending。证据记录精确位置、实际所见值及相关条件，不倾倒完整工具响应，也不反复拼接每次续审的通用说明。有效历史只保留解释当前判断或未解决问题所需的部分。

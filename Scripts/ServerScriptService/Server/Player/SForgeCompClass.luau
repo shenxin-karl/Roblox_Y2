@@ -113,6 +113,9 @@ function Comp:ForgeSword()
     if data then
         FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_ForgeSwordResult", station.Id, true,
             data.Outcome, data.RoundId, data.HammerCount)
+        if data.Finished and data.Outcome == "Success" then
+            self:FinishSword(true)
+        end
     else
         FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_ForgeSwordResult", station.Id, false, "Rejected")
     end
@@ -214,6 +217,9 @@ function Comp:FinishSword(showResult)
         local character, humanoid = self:GetLivingCharacter()
         if character then
             self:RequireComponent("FSInventoryComp"):EquipReceivedItem(Rules.ItemId, humanoid, "ForgeRoundId", data.RoundId)
+        end
+        if data.Outcome == "Broken" then
+            self:Release()
         end
     end
     if showResult then

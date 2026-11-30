@@ -221,8 +221,9 @@ function Comp:RestoreMiningCamera()
     local camera = view.Camera
     if camera == workspace.CurrentCamera and camera.CameraType == Enum.CameraType.Scriptable then
         camera.CFrame, camera.Focus, camera.FieldOfView = view.CFrame, view.Focus, view.FieldOfView
+        -- 交还镜头前释放鼠标，避免恢复入座时右键转镜头产生的临时锁定。
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         camera.CameraType = view.CameraType
-        UserInputService.MouseBehavior = view.MouseBehavior
     end
 end
 
@@ -436,7 +437,7 @@ function Comp:UpdateMiningCamera(deltaTime)
         guide.Parent = camera
         view = {
             Seat = seat, Humanoid = humanoid, Camera = camera, CameraType = camera.CameraType, CFrame = camera.CFrame,
-            Focus = camera.Focus, FieldOfView = camera.FieldOfView, MouseBehavior = UserInputService.MouseBehavior,
+            Focus = camera.Focus, FieldOfView = camera.FieldOfView,
             Home = home, Center = center, Radius = radius, Forward = forward, Right = forward:Cross(Vector3.yAxis),
             BeltLimit = math.asin(math.min(1, radius / (center - home).Magnitude)) - math.rad(1),
             Limit = 0,

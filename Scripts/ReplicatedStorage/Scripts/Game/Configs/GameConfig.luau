@@ -303,21 +303,6 @@ return {
             IconId = [[rbxassetid://72403336030668]],
             mutationMultiplier = 20
         },
-        [9] = {
-            Id = 9,
-            Name = [[Green]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_02_Green]],
-            ModelScale = 0.4375,
-            SpawnWeight = 0,
-            MutationId = [[Toxic]],
-            MutationName = [[Toxic]],
-            EffectPath = [[Assets.Effects.Aura.03_Toxic]],
-            OreCountMultiplier = 1,
-            HitsMultiplier = 1,
-            OreItemId = 1101,
-            IconId = [[rbxassetid://114769267589622]],
-            mutationMultiplier = 1
-        },
         [10] = {
             Id = 10,
             Name = [[Orange]],

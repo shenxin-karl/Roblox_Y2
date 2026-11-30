@@ -27,15 +27,6 @@ return {
             NumberArray = nil,
             KVTable = nil
         },
-        [1101] = {
-            Id = 1101,
-            Type = [[Ore]],
-            MaxStack = 999,
-            UseHandler = nil,
-            HeldHandler = [[Ore]],
-            NumberArray = nil,
-            KVTable = nil
-        },
         [1102] = {
             Id = 1102,
             Type = [[Ore]],
@@ -212,7 +203,7 @@ return {
         [1001] = {
             Id = 1001,
             Name = [[Iron Ore]],
-            Desc = [[Smelt ore into a raw sword at the public furnace.]],
+            Desc = [[Smelt ore into a sword blank at the furnace in your base.]],
             Quality = 1,
             IconId = [[rbxassetid://81125854851367]],
             DisplayModelId = nil
@@ -232,14 +223,6 @@ return {
             Quality = 1,
             IconId = [[rbxasset://Textures/Sword128.png]],
             DisplayModelId = [[Sword]]
-        },
-        [1101] = {
-            Id = 1101,
-            Name = [[Toxic Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
-            Quality = 1,
-            IconId = [[rbxassetid://116152726903406]],
-            DisplayModelId = nil
         },
         [1102] = {
             Id = 1102,
