@@ -1,8 +1,12 @@
 -- 玩家矿场入口：校验矿区传送与私人工坊熔炼请求。
+local HttpService = game:GetService("HttpService")
 local FX = _G.FX
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local Comp = FX.Class("SMiningCompClass", "FSPlayerCompClass")
+local SmeltClockGraceSeconds = 0.08
+local SmeltJitterGraceSeconds = 0.25
+local SmeltMaxDelaySeconds = 1.25
 
 --- 建立各类请求的服务端冷却。
 --- @param owner table 服务端玩家对象。
@@ -45,7 +49,7 @@ function Comp:GetSmeltingHumanoid()
     return if character and not humanoid.PlatformStand then humanoid else nil
 end
 
---- 选择矿石并下发扫条时钟，结算前矿石仍在背包。
+--- 选择矿石并下发扫条时钟和一次性轮次凭证，结算前矿石仍在背包。
 function Comp:RequestSmelt()
     if os.clock() - self._lastRequest < Settings.RequestCooldown then
         return
@@ -64,25 +68,34 @@ function Comp:RequestSmelt()
     local now = workspace:GetServerTimeNow()
     self._smeltSequence += 1
     local origin = now - self._smeltRandom:NextNumber() * SmeltRules.SweepSeconds
-    self._smeltRound = {Id = self._smeltSequence, Ore = ore, Hearth = hearth, Humanoid = humanoid}
-    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltStarted", self._smeltSequence, origin)
+    local token = HttpService:GenerateGUID(false)
+    self._smeltRound = {Id = self._smeltSequence, Token = token, StartedAt = now, Origin = origin,
+        Ore = ore, Hearth = hearth, Humanoid = humanoid}
+    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltStarted", self._smeltSequence, token, origin)
 end
 
---- 仅结算本人当前炉台轮次，按客户端定格的指针位置判定体型档。
+--- 验证并消耗本人当前轮次凭证，按有效的定格帧时间重算体型档。
 --- @param roundId any 客户端收到的轮次编号。
---- @param displayedProgress any 客户端定格时显示的指针进度。
-function Comp:FinishSmelt(roundId, displayedProgress)
+--- @param token any 客户端收到的一次性轮次凭证。
+--- @param displayedAt any 定格帧的服务器同步时间。
+function Comp:FinishSmelt(roundId, token, displayedAt)
     local round = self._smeltRound
-    if not round or round.Id ~= roundId then
+    if not round or round.Id ~= roundId or round.Token ~= token then
         return
     end
     self._smeltRound = nil
+    local now = workspace:GetServerTimeNow()
+    local ping = self:GetPlayerNode():GetNetworkPing()
+    -- 为弱网下的排队和抖动留出余量，同时限制可回溯的指针帧范围。
+    local maxDelay = math.min(ping * 2 + SmeltJitterGraceSeconds, SmeltMaxDelaySeconds)
     local manager = _G.SMiningManager
     local humanoid = self:GetSmeltingHumanoid()
     local player = self:GetPlayerObject()
     local progress, sizePercent
-    if type(displayedProgress) == "number" and displayedProgress >= 0 and displayedProgress < 1
+    if type(displayedAt) == "number" and displayedAt >= math.max(round.StartedAt, now - maxDelay)
+        and displayedAt <= now + SmeltClockGraceSeconds
         and humanoid == round.Humanoid and manager:GetSmeltHearth(player, humanoid) == round.Hearth then
+        local displayedProgress = SmeltRules.GetProgress(round.Origin, displayedAt)
         local zone = SmeltRules.Zones[SmeltRules.GetZoneIndex(displayedProgress)]
         local size = self._smeltRandom:NextInteger(zone.MinSize, zone.MaxSize)
         if manager:Smelt(player, humanoid, round.Ore, size) then

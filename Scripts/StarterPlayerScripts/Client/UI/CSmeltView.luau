@@ -10,6 +10,7 @@ View.__index = View
 
 local TranslationTexts = Text.Define("SmeltTiming", {
     Smelt = "Smelt",
+    Smelting = "Smelting...",
     Failed = "Try smelting again.",
 })
 local Colors = {
@@ -159,10 +160,10 @@ function View.New(owner)
             self:Update()
         end),
     }
-    FX.Network:RegServerMsgCallback("S2C_SmeltStarted", function(roundId, origin)
-        self._roundId, self._origin = roundId, origin
-        self._pendingAt, self._finished, self._zone = nil, nil, nil
-        self:SetProgress(Rules.GetProgress(origin, workspace:GetServerTimeNow()), false)
+    FX.Network:RegServerMsgCallback("S2C_SmeltStarted", function(roundId, token, origin)
+        self._roundId, self._roundToken, self._origin = roundId, token, origin
+        self._pending, self._finished, self._zone = nil, nil, nil
+        self:ShowPointerAt(workspace:GetServerTimeNow(), false)
         self:RefreshAction()
         screen.Enabled = true
     end)
@@ -174,7 +175,7 @@ function View.New(owner)
             self:Close()
             return
         end
-        self._pendingAt, self._finished = nil, true
+        self._pending, self._finished = nil, true
         self._value.Text = ""
         self:RefreshAction()
     end)
@@ -182,20 +183,23 @@ function View.New(owner)
     return self
 end
 
---- 等待结算时沿用熔炼按钮名称，失败或超时时显示提示。
+--- 点击后显示正在结算，收到服务端拒绝时提示重试。
 function View:RefreshAction()
     local caption = TranslationTexts.Smelt
     if self._finished then
         caption = TranslationTexts.Failed
+    elseif self._pending then
+        caption = TranslationTexts.Smelting
     end
     self._action.Text = Text.Tr(caption)
 end
 
---- 记录指针当前显示的位置，点击时沿用这一帧的档位。
---- @param progress number 指针进度，范围为 [0, 1)。
+--- 用同步时间更新指针，记录当前帧时间供点击时定格和提交。
+--- @param displayedAt number 此帧的服务器同步时间。
 --- @param locked boolean 是否定格并突出当前档位。
-function View:SetProgress(progress, locked)
-    self._displayedProgress = progress
+function View:ShowPointerAt(displayedAt, locked)
+    self._displayedAt = displayedAt
+    local progress = Rules.GetProgress(self._origin, displayedAt)
     self._marker.Position = UDim2.fromScale(0.5, 1 - progress)
     local index = Rules.GetZoneIndex(progress)
     if locked or index ~= self._zone then
@@ -208,18 +212,20 @@ function View:SetProgress(progress, locked)
     end
 end
 
---- 定格当前显示的指针位置，并提交该位置供服务端结算。
+--- 立即定格当前帧，提交轮次凭证和此帧时间供服务端校验。
 function View:Activate()
     if self._finished then
         self:Close()
-    elseif self._roundId and not self._pendingAt then
-        local progress = self._displayedProgress
-        self._pendingAt = workspace:GetServerTimeNow()
-        self:SetProgress(progress, true)
-        FX.Network:SendMsgToServer("C2S_FinishSmelt", self._roundId, progress)
+    elseif self._roundId and not self._pending then
+        local displayedAt = self._displayedAt
+        self._pending = true
+        self:ShowPointerAt(displayedAt, true)
+        self:RefreshAction()
+        FX.Network:SendMsgToServer("C2S_FinishSmelt", self._roundId, self._roundToken, displayedAt)
     end
 end
 
+--- 每帧更新指针及熔炼有效状态，定格后等待服务端回执。
 function View:Update()
     if not self._roundId then
         return
@@ -234,20 +240,14 @@ function View:Update()
         self:Close()
         return
     end
-    local now = workspace:GetServerTimeNow()
-    if self._pendingAt then
-        if now - self._pendingAt > 5 then
-            self._pendingAt, self._finished = nil, true
-            self._value.Text = ""
-            self:RefreshAction()
-        end
-    elseif not self._finished then
-        self:SetProgress(Rules.GetProgress(self._origin, now), false)
+    if not self._pending and not self._finished then
+        self:ShowPointerAt(workspace:GetServerTimeNow(), false)
     end
 end
 
+--- 关闭界面并丢弃客户端持有的轮次凭证。
 function View:Close()
-    self._roundId = nil
+    self._roundId, self._roundToken, self._pending = nil, nil, nil
     self._screen.Enabled = false
 end
 

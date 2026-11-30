@@ -136,15 +136,16 @@ function Manager:RegMiningMsg()
             mining:RequestSmelt()
         end
     end)
-    --- 转发本人熔炼轮次及点击时显示的指针位置。
+    --- 将轮次凭证和定格帧时间转发给认证玩家的矿场组件校验。
     --- @param userId number 引擎认证的请求者 ID。
     --- @param roundId any 待结算的熔炼轮次编号。
-    --- @param displayedProgress any 客户端定格时显示的指针进度。
-    FX.Network:RegClientMsgCallback("C2S_FinishSmelt", function(userId, roundId, displayedProgress)
+    --- @param token any 客户端收到的一次性轮次凭证。
+    --- @param displayedAt any 定格帧的服务器同步时间。
+    FX.Network:RegClientMsgCallback("C2S_FinishSmelt", function(userId, roundId, token, displayedAt)
         local player = self:GetPlayerObject(userId)
         local mining = player and player:GetComponent("SMiningComp")
         if mining then
-            mining:FinishSmelt(roundId, displayedProgress)
+            mining:FinishSmelt(roundId, token, displayedAt)
         end
     end)
     --- 只转发目标坐标，矿石和座椅由服务端判定。

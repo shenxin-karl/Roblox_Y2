@@ -1,6 +1,6 @@
 -- 熔炉试玩的判定区按指针行进顺序排列，末端回到第一区。
 local Rules = {
-    SweepSeconds = 3,
+    SweepSeconds = 2,
     Zones = {
         {Weight = 55, MinSize = 100, MaxSize = 149},
         {Weight = 28, MinSize = 150, MaxSize = 199},

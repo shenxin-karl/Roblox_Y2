@@ -20,7 +20,7 @@ return {
         "C2S_ReplyRawSword",
         -- 无参数；开始本人炉台的体型判定。
         "C2S_SmeltSword",
-        -- 单向(roundId: number, displayedProgress: number)：按点击时显示的指针位置结算。
+        -- 单向(roundId: number, token: string, displayedAt: number)：回传轮次凭证与定格帧的同步时间。
         "C2S_FinishSmelt",
         -- 单向；参数为盘面内的世界坐标 Vector2(X, Z)，身份由网络层提供。
         "C2S_CastMiningClaw",
@@ -56,7 +56,7 @@ return {
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。
     -- S2C_OfflineIncomeResult(requestId: number, success: boolean, insufficientDiamonds: boolean)。
     -- S2C_TutorialMilestone(step: string)：服务端首次确认的里程碑，只用于客户端提示。
-    -- S2C_SmeltStarted(roundId: number, origin: number)。
+    -- S2C_SmeltStarted(roundId: number, token: string, origin: number)。
     -- S2C_SmeltResult(roundId: number, progress: number?, sizePercent: number?)；失败时两项均为空。
     ServerMsgID = {"S2C_ForgeSwordResult", "S2C_UpgradeWorkshopResult", "S2C_RawSwordOffer",
         "S2C_OfflineIncomeResult", "S2C_ForgeRecoveryInsufficientDiamonds", "S2C_TutorialMilestone",
