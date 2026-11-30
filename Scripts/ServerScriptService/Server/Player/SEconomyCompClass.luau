@@ -34,7 +34,8 @@ local Comp = FX.Class("SEconomyCompClass", "FSPlayerCompClass")
 --- @return table 接收方的奖励列表。
 local function GiftRewards(gift)
     return {{Type = "Item", ItemId = Rules.BlankItemId, Count = 1,
-        ExtraData = {MutationId = gift.MutationId, blankLuckLevel = gift.blankLuckLevel}}}
+        ExtraData = {MutationId = gift.MutationId, blankLuckLevel = gift.blankLuckLevel,
+            SizePercent = gift.SizePercent}}}
 end
 
 --- 返回协议管理器使用的协作名。
@@ -269,7 +270,8 @@ function Comp:OfferGift(targetId, expectedCost)
         return
     end
     local offer = {Token = HttpService:GenerateGUID(false), Sender = self, Receiver = other, Grid = grid,
-        MutationId = traits.MutationId, blankLuckLevel = traits.blankLuckLevel, Cost = cost, Expires = os.clock() + 30}
+        MutationId = traits.MutationId, blankLuckLevel = traits.blankLuckLevel, SizePercent = traits.SizePercent,
+        Cost = cost, Expires = os.clock() + 30}
     self._outgoing, other._offer = offer, offer
     offer.Timeout = FX.Task:Delay(30, function()
         if self._outgoing == offer and other._offer == offer then
@@ -329,7 +331,7 @@ function Comp:ReplyGift(token, accepted)
     local item = items[tostring(offer.Grid)]
     local traits = item and item.itemId == Rules.BlankItemId and Rules.GetTraits(item.extraData)
     if not traits or item.stackCount ~= 1 or traits.MutationId ~= offer.MutationId
-        or traits.blankLuckLevel ~= offer.blankLuckLevel then
+        or traits.blankLuckLevel ~= offer.blankLuckLevel or traits.SizePercent ~= offer.SizePercent then
         senderPlayer:ShowLocalizedTips(TranslationTexts.GiftItemChanged)
         receiverPlayer:ShowLocalizedTips(TranslationTexts.GiftItemChanged)
         return
@@ -358,6 +360,7 @@ function Comp:ReplyGift(token, accepted)
         SenderName = sender:GetPlayerNode().DisplayName,
         MutationId = traits.MutationId,
         blankLuckLevel = traits.blankLuckLevel,
+        SizePercent = traits.SizePercent,
     }
     local reward = self:RequireComponent("FSRewardComp")
     if not reward:CanAddRewards(GiftRewards(gift)) then

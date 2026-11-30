@@ -2,6 +2,7 @@
 local FX = _G.FX
 local Config = _G.GameConfig.CommonConfig
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
+local SmeltRules = FX.Loader:RequireFromParent(script, "SmeltRules")
 local Rules = {ItemId = 1003, BlankItemId = Config.SwordBlankItemId}
 
 --- 从合并矿石配置查找武器词条对应的变异。
@@ -42,6 +43,7 @@ function Rules.GetTraits(extra)
         return nil
     end
     return {MutationId = mutationId, blankLuckLevel = blankLuckLevel, Quality = extra.Quality,
+        SizePercent = SmeltRules.GetSizePercent(extra.SizePercent),
         MakerUserId = extra.MakerUserId, ForgeRoundId = extra.ForgeRoundId, AfterTutorial = extra.AfterTutorial}
 end
 
@@ -58,14 +60,15 @@ function Rules.IsValid(sword)
         and Rules.GetUpgradePrice(sword.Level) < math.huge
 end
 
---- 基础秒收益按系数的品质次方计算，再乘武器等级与变异；玩家倍率由调用方加入。
---- @param sword table 含 Quality、Level、MutationId 的成品属性。
+--- 基础秒收益按品质计算，再乘武器等级、变异和体型；玩家倍率由调用方加入。
+--- @param sword table 含 Quality、Level、MutationId 和可选 SizePercent 的成品属性。
 --- @return number 未格式化的单把秒收益。
 function Rules.GetIncome(sword)
     local mutationMultiplier = Rules.GetMutation(sword.MutationId).mutationMultiplier
+    local sizeMultiplier = 1 + (SmeltRules.GetSizePercent(sword.SizePercent) - 100) / 400
     return Config.SwordIncomeCoefficient ^ sword.Quality
         * FX.CurveSampler:SampleCurveGroupColumn(Numerical.swordUpgradeCurves, "levelMultiplier", sword.Level)
-        * mutationMultiplier
+        * mutationMultiplier * sizeMultiplier
 end
 
 --- 从模拟器导出的武器升级曲线读取当前等级对应费用。

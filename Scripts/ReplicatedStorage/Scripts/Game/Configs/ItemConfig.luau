@@ -393,13 +393,15 @@ return {
             Quality = 1,
             MakerUserId = 0,
             ForgeRoundId = [[None]],
-            AfterTutorial = false
+            AfterTutorial = false,
+            SizePercent = 100
         },
         SwordBlank = {
             MutationId = [[Normal]],
             blankLuckLevel = 1,
             BlankMakerUserId = 0,
-            BlankId = [[None]]
+            BlankId = [[None]],
+            SizePercent = 100
         }
     }
 }

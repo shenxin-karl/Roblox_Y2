@@ -11,6 +11,7 @@ local SwingDuration = 0.52
 local WhitenDuration = 0.11
 local WhiteHoldDuration = 0.03
 local RevealDuration = 0.10
+local MaxSwordLength = 10
 local SparkGravity = Vector3.new(0, -22, 0)
 local SteelHeat = Color3.fromRGB(255, 126, 50)
 local SteelWhite = Color3.fromRGB(255, 250, 217)
@@ -150,18 +151,19 @@ function Effects.New(station)
     return self
 end
 
---- 按品质和变异重建台上的本地剑，并按实际厚度对齐锤头和火星。
+--- 重建台上的本地剑并限制展示长度，按缩放后的厚度对齐锤头和火星。
 --- @param quality number 服务端同步的当前品质。
 --- @param mutationId string? 本次锻造的变异 ID，换剑后继续沿用。
-function Effects:SetQuality(quality, mutationId)
-    if self._quality == quality and self._mutationId == mutationId then
+--- @param sizePercent number? 本轮剑胚的体型百分数。
+function Effects:SetQuality(quality, mutationId, sizePercent)
+    if self._quality == quality and self._mutationId == mutationId and self._sizePercent == sizePercent then
         return
     end
-    self._quality, self._mutationId = quality, mutationId
+    self._quality, self._mutationId, self._sizePercent = quality, mutationId, sizePercent
     if self._sword then
         self._sword:Destroy()
     end
-    self._sword = WeaponVisual.Create(quality, 5.5, mutationId)
+    self._sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength)
     self._sword.Name = "ForgeSword"
     self._swordHeight = self._desktopHalfHeight + self._sword.Size.Z / 2 + 0.03
     local contactHeight = self._swordHeight + self._sword.Size.Z / 2
@@ -206,9 +208,10 @@ end
 --- @param visible boolean 动画结束后剑是否仍留在台上。
 --- @param upgradeFrom number? 本次升品质前的展示品质；未升级时不传。
 --- @param mutationId string? 本次锻造的变异 ID。
-function Effects:ApplyWeapon(quality, visible, upgradeFrom, mutationId)
+--- @param sizePercent number? 本轮剑胚的体型百分数。
+function Effects:ApplyWeapon(quality, visible, upgradeFrom, mutationId, sizePercent)
     local upgrade = self._weaponUpgrade
-    if upgrade and upgrade.Quality == quality and upgrade.MutationId == mutationId then
+    if upgrade and upgrade.Quality == quality and upgrade.MutationId == mutationId and upgrade.SizePercent == sizePercent then
         upgrade.Visible = visible
         return
     end
@@ -218,9 +221,10 @@ function Effects:ApplyWeapon(quality, visible, upgradeFrom, mutationId)
         self._previousSteel = nil
     end
     if upgradeFrom then
-        self:SetQuality(upgradeFrom, mutationId)
+        self:SetQuality(upgradeFrom, mutationId, sizePercent)
         self:SetWeaponVisible(true)
-        self._weaponUpgrade = {Quality = quality, MutationId = mutationId, Visible = visible, Age = 0}
+        self._weaponUpgrade = {Quality = quality, MutationId = mutationId, SizePercent = sizePercent,
+            Visible = visible, Age = 0}
         self._weaponHighlight.FillTransparency = 1
         self._weaponHighlight.FillColor = SteelHeat
         self._weaponHighlight.OutlineColor = SteelWhite
@@ -230,7 +234,7 @@ function Effects:ApplyWeapon(quality, visible, upgradeFrom, mutationId)
             self._heat = 0.65
         end
         if quality then
-            self:SetQuality(quality, mutationId)
+            self:SetQuality(quality, mutationId, sizePercent)
         end
         self:SetWeaponVisible(visible)
     end
@@ -345,7 +349,7 @@ function Effects:UpdateWeapon(deltaTime)
                 end
                 self._previousSteel.CFrame += self._base.UpVector * 0.1
             end
-            self:SetQuality(upgrade.Quality, upgrade.MutationId)
+            self:SetQuality(upgrade.Quality, upgrade.MutationId, upgrade.SizePercent)
             self:SetWeaponVisible(true)
             upgrade.RevealAge = 0
         end

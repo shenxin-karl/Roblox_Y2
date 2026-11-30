@@ -52,6 +52,7 @@ end
 --- @param decks Folder 场景中按 01 到 08 排列的承载面容器。
 function Comp:CreateStripes(decks)
     self._stripePaths = {}
+    self._deckDirections = {}
     self._stripeLength = 0
     self._stripeOffset = 0
     self._stripeParts = {}
@@ -61,10 +62,12 @@ function Comp:CreateStripes(decks)
         local deck = FXLoader:Here(decks, string.format("%02d", index))
         local startPosition = deck:GetAttribute("PathStart")
         local path = deck:GetAttribute("PathEnd") - startPosition
+        local direction = path.Unit
+        self._deckDirections[deck] = direction
         self._stripeLength += path.Magnitude
         self._stripePaths[index] = {
             Start = startPosition,
-            Direction = path.Unit,
+            Direction = direction,
             Length = path.Magnitude,
             EndDistance = self._stripeLength,
             Width = (math.min(deck.Size.X, deck.Size.Z) - 4) * 0.8,
@@ -132,14 +135,27 @@ function Comp:GetConveyorContact()
     return hit, humanoid
 end
 
---- 沿玩家行走方向设置本地推力，零向量表示停步，不改变角色原生行走控制。
+--- 取玩家沿当前传送带的行走分量，让顺逆时针均可加速，横穿时保持原速。
 --- @param deck BasePart 本地玩家踩住的承载面。
---- @param direction Vector3 水平行走单位方向，或停步时的零向量。
-function Comp:SetDeckSpeed(deck, direction)
-    deck.AssemblyLinearVelocity = direction * self._baseSpeed * 2
+--- @param humanoid Humanoid 当前玩家的角色控制器。
+--- @return Vector3 沿传送带的行走分量，未触发加速时为零向量。
+function Comp:GetBeltMovement(deck, humanoid)
+    local direction = self._deckDirections[deck]
+    local along = humanoid.MoveDirection:Dot(direction)
+    if humanoid.WalkSpeed <= 0 or math.abs(along) <= 0.01 then
+        return Vector3.zero
+    end
+    return direction * along
 end
 
---- 仅在主动行走时沿行走方向加速，顺逆时针一致，停步或离开时清除推力。
+--- 沿传送带设置本地推力，保留角色原生行走控制。
+--- @param deck BasePart 本地玩家踩住的承载面。
+--- @param movement Vector3 沿传送带的行走分量，或用于清除推力的零向量。
+function Comp:SetDeckSpeed(deck, movement)
+    deck.AssemblyLinearVelocity = movement * self._baseSpeed * 2
+end
+
+--- 每帧更新沿传送带的推力，离开承载面时清除残留推力。
 function Comp:RefreshMovementSpeed()
     local hit, humanoid = self:GetConveyorContact()
     local deck = hit and hit.Instance
@@ -148,31 +164,23 @@ function Comp:RefreshMovementSpeed()
     end
     self._activeDeck = deck
     if deck then
-        local move = humanoid.MoveDirection
-        local direction = Vector3.new(move.X, 0, move.Z)
-        if humanoid.WalkSpeed <= 0 or direction.Magnitude <= 0.01 then
-            direction = Vector3.zero
-        else
-            direction = direction.Unit
-        end
-        self:SetDeckSpeed(deck, direction)
+        self:SetDeckSpeed(deck, self:GetBeltMovement(deck, humanoid))
     end
 end
 
---- 主动行走时显示加速方向，转向立即跟随输入，停步时隐藏箭头。
+--- 仅在触发加速时显示沿带箭头，并随顺逆时针方向切换。
 function Comp:RefreshArrow()
     local hit, humanoid = self:GetConveyorContact()
     if not hit then
         self._arrow.Parent = nil
         return
     end
-    local move = humanoid.MoveDirection
-    local direction = Vector3.new(move.X, 0, move.Z)
-    if humanoid.WalkSpeed <= 0 or direction.Magnitude <= 0.01 then
+    local movement = self:GetBeltMovement(hit.Instance, humanoid)
+    if movement == Vector3.zero then
         self._arrow.Parent = nil
         return
     end
-    direction = direction.Unit
+    local direction = movement.Unit
     local position = hit.Position + direction * 3 + Vector3.new(0, 0.12, 0)
     local frame = CFrame.lookAt(position, position + direction)
     for index, part in ipairs(self._parts) do

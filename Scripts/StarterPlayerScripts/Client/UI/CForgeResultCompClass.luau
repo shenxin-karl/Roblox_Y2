@@ -2,6 +2,7 @@
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Rules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
+local Settings = FXLoader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local WeaponVisual = FXLoader:RequireShared("Scripts.Game.Shared.WeaponVisual")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 FXLoader:RequireFromParent(script, "Generated.CForgeResultView")
@@ -31,32 +32,101 @@ function Comp:IsOpen()
     return self:GetRootNode().Enabled
 end
 
---- 展示已发放的成品，收益按背包内一级武器的计算规则显示。
---- @param data table 当前轮次已完成发放的服务端锻造记录。
-function Comp:Open(data)
+--- 让新手引导聚焦 View 已绑定的「收下武器」，排序高于结果页。
+--- @return GuiButton? 打开结果页时的收下按钮。
+--- @return number? 当前结果页的屏幕层级。
+function Comp:GetTutorialFocus()
+    local root = self:GetRootNode()
+    if root.Enabled and not self._recoveryId then
+        return self.CollectBtn, root.DisplayOrder
+    end
+    return nil, nil
+end
+
+--- 展示已发放的成品或可恢复的损毁武器，收益按一级武器计算。
+--- @param data table 当前轮次的服务端锻造记录。
+--- @param recoveryAvailable boolean 锤击动画和冷却结束后允许点击恢复。
+function Comp:Open(data, recoveryAvailable)
+    local recoveryId = data.RecoveryId
+    if recoveryId and (recoveryId == self._dismissedDestroyedId or recoveryId == data.DismissedRecoveryId) then
+        return
+    end
     local weapon = _G.GameConfig.WeaponData[data.Quality]
     local mutation = Rules.GetMutation(data.MutationId)
+    local furnaceMaxLevel = data.forgeLevel + 4
     self._quality = data.Quality
     self._mutationId = data.MutationId
+    self._sizePercent = data.SizePercent
+    self._recoveryId = recoveryId
     self.Config = {
         resultId = data.RoundId,
         weaponName = weapon.Name,
         qualityName = mutation.MutationName,
         weaponImage = weapon.IconId,
         weaponModelKey = data.RoundId,
+        baseIncomePerSecond = Rules.GetIncome({
+            Quality = math.max(1, data.forgeLevel - 4),
+            Level = 1,
+            MutationId = data.MutationId,
+            SizePercent = data.SizePercent,
+        }),
     }
     self.State = {
         level = data.Quality,
-        furnaceMaxLevel = data.forgeLevel + 4,
-        incomePerSecond = Rules.GetIncome({Quality = data.Quality, Level = 1, MutationId = data.MutationId}),
+        furnaceMaxLevel = furnaceMaxLevel,
+        incomePerSecond = Rules.GetIncome({
+            Quality = data.Quality, Level = 1, MutationId = data.MutationId, SizePercent = data.SizePercent,
+        }),
     }
+    if recoveryId then
+        local nextLevel = math.min(data.Quality + 1, furnaceMaxLevel)
+        self.State.resume = {
+            nextLevel = nextLevel,
+            nextIncomePerSecond = Rules.GetIncome({
+                Quality = nextLevel, Level = 1, MutationId = data.MutationId, SizePercent = data.SizePercent,
+            }),
+            gemCost = Settings.RecoveryDiamondCost,
+            available = recoveryAvailable,
+            canFinish = data.Active,
+        }
+    end
     self:Show()
+end
+
+--- 立即关闭当前结果，并通知服务端放弃彻底损毁武器的恢复资格。
+function Comp:Dismiss()
+    if self._recoveryId and not self.State.resume.canFinish then
+        self._dismissedDestroyedId = self._recoveryId
+        FX.Network:SendMsgToServer("C2S_DismissForgeDestroyedResult", self._recoveryId)
+    end
+    self:Hide()
+end
+
+--- 只在恢复操作的可用性变化时刷新结果页。
+--- @param available boolean 当前是否可以打开恢复确认。
+function Comp:SetRecoveryAvailable(available)
+    local resume = self._recoveryId and self.State.resume
+    if resume and resume.available ~= available and self:IsOpen() then
+        resume.available = available
+        self:RefreshUI()
+    end
+end
+
+--- 服务端离开该损毁状态时收起过期的结果页。
+--- @param recoveryId string? 当前服务端记录中的损毁标识。
+function Comp:CloseStaleRecovery(recoveryId)
+    if self._recoveryId and self._recoveryId ~= recoveryId then
+        self._recoveryId = nil
+        if self:IsOpen() then
+            self:Hide()
+        end
+    end
 end
 
 --- 复用装备时的武器模型及变异材质，交由 View 统一取景。
 --- @return Model 以透明武器根部件为主部件的展示模型。
 function Comp:CreateWeaponModel()
-    local root = WeaponVisual.Create(self._quality, 4, self._mutationId)
+    local root = WeaponVisual.Create(self._quality, 4, self._mutationId, self._sizePercent)
     local weapon = Instance.new("Model")
     weapon.Name = "ForgedWeapon"
     root.Parent = weapon
@@ -71,12 +141,25 @@ function Comp:FormatIncome(incomePerSecond)
     return "$" .. GameUtility.NumberToText(incomePerSecond) .. "/s"
 end
 
---- 收下按钮关闭已发放成品的结果页，不重复提交发奖请求。
+--- 收下已发放的武器时离开锻造台；损毁结果的关闭只收起结果页。
 --- @param action string 结果页传来的操作名称。
 --- @param payload table 操作关联的锻造轮次。
 function Comp:OnUIAction(action, payload)
-    if action == "CollectWeapon" and payload.resultId == self.Config.resultId then
+    if payload.resultId ~= self.Config.resultId then
+        return
+    end
+    if action == "CloseResult" and self._recoveryId then
         self:Hide()
+    elseif action == "CollectWeapon" then
+        if self._recoveryId then
+            self:Dismiss()
+        else
+            self:RequireComponent("CForgeComp"):RequestLeave()
+        end
+    elseif action == "ResumeForge" and self._recoveryId then
+        self:RequireComponent("CForgeComp"):RequestRecovery(self._recoveryId)
+    elseif action == "FinishForge" and self._recoveryId then
+        self:RequireComponent("CForgeComp"):FinishSword(self._recoveryId)
     end
 end
 

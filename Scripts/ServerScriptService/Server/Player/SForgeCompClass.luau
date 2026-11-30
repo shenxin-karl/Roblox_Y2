@@ -49,7 +49,7 @@ function Comp:PlaceEquippedBlank()
     end
     local forgeLevel = WorkshopRules.GetLevel(self:GetTableView(Fields.UpgradeWorkshop).forge)
     local data = {Active = true, Finished = false, MutationId = traits.MutationId,
-        blankLuckLevel = traits.blankLuckLevel, forgeLevel = forgeLevel,
+        blankLuckLevel = traits.blankLuckLevel, SizePercent = traits.SizePercent, forgeLevel = forgeLevel,
         Quality = math.max(1, forgeLevel - 4), HammerCount = 0}
     data.RoundId = HttpService:GenerateGUID(false)
     data.BlankId = item.extraData.BlankId
@@ -66,7 +66,7 @@ function Comp:PlaceEquippedBlank()
     return success
 end
 
---- 只敲台上已有的武器，返回本锤的结果，自动出炉不会覆盖它。
+--- 只敲台上未完成的武器；破损或满级后由玩家决定何时出炉。
 --- @return table? 本锤提交的武器快照；未敲击则不返回结果。
 function Comp:ResolveStrike()
     if os.clock() - self._lastForge < Settings.RequestCooldown then
@@ -75,11 +75,7 @@ function Comp:ResolveStrike()
     self._lastForge = os.clock()
     if self:CanUseStation() then
         local data = self:GetTable(Fields.ForgeData)
-        if not data.Active then
-            return
-        end
-        if data.Finished then
-            self:FinishSword()
+        if not data.Active or data.Finished then
             return
         end
         local probabilities = Rules.GetForgeProbabilities(data.blankLuckLevel, data.forgeLevel, data.Quality)
@@ -93,6 +89,7 @@ function Comp:ResolveStrike()
             data.Outcome = "Unchanged"
         elseif roll < probabilities.success + probabilities.unchanged + probabilities.broken then
             data.Outcome, data.Finished = "Broken", true
+            data.RecoveryId = HttpService:GenerateGUID(false)
         else
             data.Outcome, data.Active, data.Finished = "Destroyed", false, true
             data.RecoveryId = HttpService:GenerateGUID(false)
@@ -101,9 +98,6 @@ function Comp:ResolveStrike()
             return
         end
         self:RequireComponent("SWelfareComp"):AdvanceTask("hammer")
-        if data.Finished and data.Active then
-            self:FinishSword()
-        end
         return data
     end
 end
@@ -123,7 +117,20 @@ function Comp:ForgeSword()
     end
 end
 
---- 仅恢复当前彻底损毁的剑；扣款与恢复进度一起提交，同一损毁标识只能成功一次。
+--- 主动关闭即放弃本次彻底损毁的恢复资格，迟到的请求不会影响新一轮锻造。
+--- @param failureId any 客户端提供的损毁标识。
+function Comp:DismissDestroyedResult(failureId)
+    if type(failureId) ~= "string" then
+        return
+    end
+    local data = self:GetTable(Fields.ForgeData)
+    if data.Outcome == "Destroyed" and data.RecoveryId == failureId then
+        data.RecoveryId, data.DismissedRecoveryId = nil, nil
+        self:SetTable(Fields.ForgeData, data)
+    end
+end
+
+--- 仅恢复当前破损或损毁的剑；扣款和恢复进度一起提交。
 --- @param failureId any 客户端看到的损毁标识，不能指定剑、品质或费用。
 function Comp:RecoverSword(failureId)
     if type(failureId) ~= "string" or #failureId ~= 36
@@ -131,7 +138,8 @@ function Comp:RecoverSword(failureId)
         return
     end
     local data = self:GetTable(Fields.ForgeData)
-    if data.Active or not data.Finished or data.Outcome ~= "Destroyed" or data.RecoveryId ~= failureId then
+    if not data.Finished or (data.Outcome ~= "Broken" and data.Outcome ~= "Destroyed")
+        or data.RecoveryId ~= failureId or data.DismissedRecoveryId == failureId then
         return
     end
     self._lastRecovery = os.clock()
@@ -145,12 +153,13 @@ function Comp:RecoverSword(failureId)
             return false
         end
         data.RecoveryId = nil
+        data.FinishMode, data.DeliveryAttempted = nil, nil
         data.Active, data.Finished, data.Outcome = true, false, "Recovered"
         return self:SetTable(Fields.ForgeData, data)
     end)
 end
 
---- 调试入口沿用自然破损的出炉流程，容量不足时保留原成品待领取。
+--- 调试入口沿用自然破损的恢复和主动出炉流程。
 --- @return boolean 是否已将进行中的锻造标记为破损。
 function Comp:BreakCurrentSword()
     if not self:CanUseStation() then
@@ -162,15 +171,12 @@ function Comp:BreakCurrentSword()
     end
     data.Outcome = "Broken"
     data.Finished = true
-    if not self:SetTable(Fields.ForgeData, data) then
-        return false
-    end
-    self:FinishSword()
-    return true
+    data.RecoveryId = HttpService:GenerateGUID(false)
+    return self:SetTable(Fields.ForgeData, data)
 end
 
 --- 剑胚放上台后可随时出炉；成品和图鉴提交后装备成品，发放失败时保留原结果。
---- @param showResult boolean? 主动点击时显示结果，自动出炉仍沿用锻造表现。
+--- @param showResult boolean? 是否显示出炉成功或失败的提示。
 --- @return boolean 是否成功领取一把成品。
 function Comp:FinishSword(showResult)
     if not self:CanUseStation() then
@@ -191,6 +197,7 @@ function Comp:FinishSword(showResult)
         if not self:RequireComponent("FSRewardComp"):AddRewards({
             {Type = "Item", ItemId = Rules.ItemId, Count = 1,
                 ExtraData = {MutationId = data.MutationId, blankLuckLevel = data.blankLuckLevel,
+                    SizePercent = data.SizePercent,
                     Quality = data.Quality, Level = 1, StoredMoney = 0, MakerUserId = data.MakerUserId,
                     ForgeRoundId = data.RoundId, AfterTutorial = data.AfterTutorial}},
             {Type = "UnlockWeaponCollection", Quality = data.Quality},
@@ -198,6 +205,7 @@ function Comp:FinishSword(showResult)
             return false
         end
         data.Active = false
+        data.RecoveryId = nil
         data.Outcome = data.Outcome == "Broken" and "Broken" or "Finished"
         return self:SetTable(Fields.ForgeData, data)
     end)
@@ -278,9 +286,20 @@ function Comp:Enter()
         self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.StationTooFar)
         return
     end
-    if not data.Active and not self:PlaceEquippedBlank() and not data.RecoveryId then
+    if data.Outcome == "Destroyed" and data.RecoveryId and data.DismissedRecoveryId == data.RecoveryId then
+        self:DismissDestroyedResult(data.RecoveryId)
+    end
+    if not data.Active and not data.RecoveryId and not self:PlaceEquippedBlank() then
         self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.NeedBlank)
         return
+    end
+    -- 旧版本在背包满时会留下没有恢复标识的待出炉破损武器。
+    if data.Active and data.Outcome == "Broken" and not data.RecoveryId then
+        local broken = self:GetTable(Fields.ForgeData)
+        broken.RecoveryId = HttpService:GenerateGUID(false)
+        if not self:SetTable(Fields.ForgeData, broken) then
+            return
+        end
     end
     self._station = station
     self._deathConnection = humanoid.Died:Connect(function()

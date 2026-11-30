@@ -29,6 +29,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Forge = "Equip your sword blank and put it on your workbench.",
     ForgeStrike = "Press Strike to hammer the sword blank.",
     ForgeFinish = "Press Finish Sword to collect your weapon when you are ready.",
+    ForgeCollect = "Collect your weapon to continue.",
     ForgeLeave = "Leave the forge to continue.",
     Pending = "Make room in your backpack, then collect the finished weapon at your workbench.",
     Place = "Equip your homemade weapon and place it in your base to earn cash.",
@@ -83,6 +84,7 @@ function Guide:OnReady()
     local playerGui = Loader:Here(self:GetPlayerNode(), "PlayerGui", math.huge)
     local commonUI = self:RequireComponent("CCommonUICompClass")
     self._instructionGui, self._instruction = TextPrompt.CreateInstruction(self, playerGui, commonUI.Tips)
+    self._instructionDisplayOrder = self._instructionGui.DisplayOrder
     self._instruction.Visible = false
     local gui = Instance.new("ScreenGui")
     gui.Name = "TutorialHint"
@@ -127,6 +129,7 @@ function Guide:OnReady()
     self._notice, self._noticeEffect = TextPrompt.CreateReminder(noticeArea)
     self._pendingMilestones = {}
     self:CreateActionFocus(playerGui)
+    self._actionFocusDisplayOrder = self._actionFocusGui.DisplayOrder
     FX.Network:RegServerMsgCallback("S2C_TutorialMilestone", self.ShowMilestone, self)
     self:TrackConnection(_G.FC.Localization.Changed:Connect(function()
         if self._notice.Visible then
@@ -549,6 +552,12 @@ function Guide:Refresh()
     self._instruction.Visible = visible and not hidden or false
     self._toggle.Visible = visible and target.step >= 9 and target.step <= 12 or false
     local forge = self:GetNumber(Fields.ForgeStation) > 0 and self:RequireComponent("CForgeComp")
+    local forgeButton, forgeKey, resultDisplayOrder
+    if forge and self._instruction.Visible then
+        forgeButton, forgeKey, resultDisplayOrder = forge:GetTutorialFocus()
+    end
+    self._actionFocusGui.DisplayOrder = resultDisplayOrder and resultDisplayOrder + 1 or self._actionFocusDisplayOrder
+    self._instructionGui.DisplayOrder = resultDisplayOrder and resultDisplayOrder + 2 or self._instructionDisplayOrder
     local board = self._toggle.Visible and forge and forge:GetTutorialToggleParent()
     local toggleParent = board or self._gui
     if self._toggle.Parent ~= toggleParent then
@@ -581,11 +590,10 @@ function Guide:Refresh()
         FX.Network:SendMsgToServer("C2S_TutorialHint", "Shown", target.step)
     end
     if forge then
-        local button, key = forge:GetTutorialFocus()
-        self._focusButton = button
-        self._instruction.Visible = key ~= nil
-        if key then
-            self._instruction.Text = Text.Tr(TranslationTexts[key])
+        self._focusButton = forgeButton
+        self._instruction.Visible = forgeKey ~= nil
+        if forgeKey then
+            self._instruction.Text = Text.Tr(TranslationTexts[forgeKey])
         end
         self:HideGuideArrow()
         return

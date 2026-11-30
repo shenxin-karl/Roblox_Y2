@@ -25,7 +25,6 @@ local TranslationTexts = Text.Define("ForgeView", {
     DestroyChance = "Destroyed",
     Hint = "F: Strike · G: Finish · E: Pause and Leave",
     Failed = "Hold a sword blank before striking.",
-    Busy = "Forging…",
     StrikeButton = "F · Strike",
     GreatStrikeButton = "G · Finish Sword",
     LeaveButton = "E · Leave",
@@ -50,7 +49,7 @@ View.__index = View
 --- @param quality number 用于计算收益的品质。
 --- @return number 一级成品的每秒基础收益。
 local function GetIncome(data, quality)
-    return Rules.GetIncome({Quality = quality, Level = 1, MutationId = data.MutationId})
+    return Rules.GetIncome({Quality = quality, Level = 1, MutationId = data.MutationId, SizePercent = data.SizePercent})
 end
 
 --- 沿用项目数值缩写渲染每秒收益。
@@ -87,10 +86,10 @@ local function CreateIncomeLabel(parent, template, name, position, size, textSiz
     return label
 end
 
---- 在原收益区放置两列对比，保留可见的底层木纹。
+--- 在原收益区放置两列对比，并使用锻造结果页的箭头图片连接两列。
 --- @param panel Frame 木牌 SurfaceGui 内的面板。
 --- @param template TextLabel 原收益数值标签。
---- @return Frame, table 收益对比容器和动态标签。
+--- @return Frame, table 收益对比容器、箭头和动态标签。
 local function CreateIncomeComparison(panel, template)
     local group = Instance.new("Frame")
     group.Name = "IncomeComparison"
@@ -103,16 +102,23 @@ local function CreateIncomeComparison(panel, template)
     corner.CornerRadius = UDim.new(0, 12)
     corner.Parent = group
 
+    local arrow = Instance.new("ImageLabel")
+    arrow.Name = "Arrow"
+    arrow.BackgroundTransparency = 1
+    arrow.Position = UDim2.fromScale(0.44, 0.22)
+    arrow.Size = UDim2.fromScale(0.12, 0.56)
+    arrow.Image = "rbxassetid://124911070183024"
+    arrow.ScaleType = Enum.ScaleType.Fit
+    arrow.Parent = group
+
     local white = Color3.new(1, 1, 1)
     local cream = Color3.fromRGB(241, 218, 184)
-    local gold = Color3.fromRGB(255, 213, 126)
     local labels = {
         CurrentCaption = CreateIncomeLabel(group, template, "CurrentCaption",
             UDim2.fromScale(0.02, 0.08), UDim2.fromScale(0.42, 0.25), 25, cream),
         CurrentValue = CreateIncomeLabel(group, template, "CurrentValue",
             UDim2.fromScale(0.02, 0.35), UDim2.fromScale(0.42, 0.49), 44, white),
-        Arrow = CreateIncomeLabel(group, template, "Arrow",
-            UDim2.fromScale(0.44, 0.22), UDim2.fromScale(0.12, 0.56), 57, gold),
+        Arrow = arrow,
         NextCaption = CreateIncomeLabel(group, template, "NextCaption",
             UDim2.fromScale(0.56, 0.08), UDim2.fromScale(0.42, 0.25), 25, IncomeGreen),
         NextValue = CreateIncomeLabel(group, template, "NextValue",
@@ -120,7 +126,6 @@ local function CreateIncomeComparison(panel, template)
         Growth = CreateIncomeLabel(group, template, "Growth",
             UDim2.fromScale(0.56, 0.74), UDim2.fromScale(0.42, 0.20), 22, IncomeGreen),
     }
-    labels.Arrow.Text = "➜"
     group.Parent = panel
     return group, labels
 end
@@ -382,7 +387,7 @@ end
 --- 刷新木牌、概率和操作文案；放大简短的成功提示，长提示保留模板字号。
 function View:RefreshText()
     local data = self._forgeData
-    local canRecover = self._root.Enabled and data ~= nil and data.Outcome == "Destroyed" and data.RecoveryId ~= nil
+    local canRecover = self._root.Enabled and data ~= nil and data.RecoveryId ~= nil
     self.RecoveryButton.Visible = canRecover
     self.RecoveryButton.Interactable = canRecover and not self._busy
     if canRecover then
@@ -463,7 +468,7 @@ function View:RefreshText()
     for index, pip in ipairs(self._pips) do
         pip.BackgroundTransparency = index <= self._count and 0 or 0.6
     end
-    self._hint.Text = Text.Tr(self._busy and TranslationTexts.Busy or TranslationTexts.Hint)
+    self._hint.Text = if self._busy then "" else Text.Tr(TranslationTexts.Hint)
     self.StrikeButton.Text = Text.Tr(TranslationTexts.StrikeButton)
     self.GreatStrikeButton.Text = Text.Tr(TranslationTexts.GreatStrikeButton)
     self.LeaveButton.Text = Text.Tr(TranslationTexts.LeaveButton)

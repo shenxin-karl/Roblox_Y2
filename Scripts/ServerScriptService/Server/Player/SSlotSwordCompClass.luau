@@ -29,7 +29,9 @@ function Comp:Ctor(owner)
     self._lastUpgrade = -math.huge
     self._lastTransfer = -math.huge
     self._displays, self._prompts = {}, {}
-    self._contactElapsed = 0
+    self._collectRayParams = RaycastParams.new()
+    self._collectRayParams.FilterType = Enum.RaycastFilterType.Exclude
+    self._collectRayParams.RespectCanCollide = true
 end
 
 --- 返回玩家组件协作名称。
@@ -74,8 +76,8 @@ function Comp:OnPlayerLogin()
         self:Publish()
     end)
     self:SnapshotIncome()
-    self:TrackConnection(RunService.Heartbeat:Connect(function(deltaTime)
-        self:UpdateCollectContact(deltaTime)
+    self:TrackConnection(RunService.Heartbeat:Connect(function()
+        self:UpdateCollectContact()
     end))
 end
 
@@ -112,7 +114,7 @@ function Comp:CreateDisplay(slotId, slot, base, floorPart)
     display:SetAttribute("OwnerUserId", self:GetPlayerId())
     display:SetAttribute("SlotId", slotId)
     local swordData = self:GetSword(slotId)
-    local sword = WeaponVisual.Create(swordData.Quality, 4, swordData.MutationId)
+    local sword = WeaponVisual.Create(swordData.Quality, 4, swordData.MutationId, swordData.SizePercent)
     sword.Name = "Sword"
     sword.Anchored, sword.CanCollide, sword.CanTouch, sword.CanQuery = true, false, false, false
     WeaponVisual.SetCFrame(sword, top.CFrame * CFrame.new(0, top.Size.Y / 2 + sword.Size.Y / 2 + 0.1, 0))
@@ -402,14 +404,19 @@ function Comp:GetNearbyUpgradePrice()
     return price
 end
 
---- 只升级本人当前槽位的武器；显示未完成的原因，成功后立即更新牌子和结果提示。
+--- 认证请求只升级本人当前槽位的武器，允许存活玩家远距离点击自己的升级牌。
 --- @param slotId any 客户端请求的槽位编号。
 function Comp:Upgrade(slotId)
     if type(slotId) ~= "number" or slotId % 1 ~= 0 then
         return
     end
-    local view = self._displays[slotId]
-    if not view or not self:IsNear(view.Sign, 6) or os.clock() - self._lastUpgrade < 0.4 then
+    if not self._active or not self._displays[slotId] or os.clock() - self._lastUpgrade < 0.4 then
+        return
+    end
+    local playerNode = self:GetPlayerNode()
+    local character = playerNode and playerNode.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or not humanoid.RootPart or humanoid.Health <= 0 then
         return
     end
     self._lastUpgrade = os.clock()
@@ -426,7 +433,7 @@ function Comp:Upgrade(slotId)
         return
     end
     local costs = {}
-    if self:GetPlayerNode():GetAttribute("GMFreeUpgrades") ~= true then
+    if playerNode:GetAttribute("GMFreeUpgrades") ~= true then
         local price = Rules.GetUpgradePrice(sword.Level)
         if self:GetNumber(Fields.Money) < price then
             player:ShowLocalizedTips(TranslationTexts.NotEnoughCash, {value = GameUtility.NumberToText(price)})
@@ -509,26 +516,21 @@ function Comp:SnapshotIncome()
     end
 end
 
---- 服务端检查实际脚下碰撞面，每次踩入领取一次，离开后才能再次领取。
---- @param deltaTime number 距离上一帧的秒数，接触检查每十分之一秒执行一次。
-function Comp:UpdateCollectContact(deltaTime)
+--- 每个物理帧检查实际脚下碰撞面，每次踩入领取一次。
+function Comp:UpdateCollectContact()
     if not self._active then
         return
     end
-    self._contactElapsed += deltaTime
-    if self._contactElapsed < 0.1 then
-        return
+    local player = self:GetPlayerNode()
+    local character = player and player.Character
+    local params = self._collectRayParams
+    if character ~= self._collectCharacter then
+        params.FilterDescendantsInstances = if character then {character} else {}
     end
-    self._contactElapsed = 0
-    local character = self:GetPlayerNode().Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.RootPart
     local contact
     if root and humanoid.Health > 0 and not humanoid.Sit and humanoid.FloorMaterial ~= Enum.Material.Air then
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = {character}
-        params.RespectCanCollide = true
         local length = humanoid.HipHeight + root.Size.Y / 2 + 1
         if humanoid.RigType == Enum.HumanoidRigType.R6 then
             length += 2

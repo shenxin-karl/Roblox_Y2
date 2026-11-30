@@ -717,14 +717,28 @@ function Manager:Refresh()
     end)
 end
 
---- 本人到自家炉台时优先用手持矿石换剑胚，交易成功后装备本次产出的剑胚。
+--- 只返回本人基地内、当前角色触及的炉台。
 --- @param player table 当前服务端玩家对象。
 --- @param humanoid Humanoid 已校验存活的当前角色。
-function Manager:Smelt(player, humanoid)
+--- @return BasePart? 当前可操作的炉台。
+function Manager:GetSmeltHearth(player, humanoid)
     local base = player:RequireComponent("SBaseComp"):GetBase()
     local workshop = base and base.OwnerUserId == player:GetPlayerId() and ForgeSettings.FindPersonalWorkshop(base.Id)
     local hearth = workshop and FXLoader:Find(workshop, ForgeSettings.PersonalFurnacePart)
-    if not hearth or (hearth.Position - humanoid.RootPart.Position).Magnitude > ForgeSettings.PersonalInteractDistance then
+    if hearth and (hearth.Position - humanoid.RootPart.Position).Magnitude <= ForgeSettings.PersonalInteractDistance then
+        return hearth
+    end
+    return nil
+end
+
+--- 优先选手持矿石，其余按原矿石顺序从背包选择。
+--- @param player table 当前服务端玩家对象。
+--- @param humanoid Humanoid 已校验存活的当前角色。
+--- @return table? 选定的矿石配置。
+--- @return BasePart? 本轮绑定的炉台。
+function Manager:PrepareSmelt(player, humanoid)
+    local hearth = self:GetSmeltHearth(player, humanoid)
+    if not hearth then
         player:ShowLocalizedTips(TranslationTexts.TooFar)
         return
     end
@@ -733,7 +747,7 @@ function Manager:Smelt(player, humanoid)
     local held = items[inventory:GetEquippedGrid()]
     local ore = held and self._oreTypes[held.itemId]
     if not ore then
-        for grid, item in pairs(items) do
+        for _, item in pairs(items) do
             local candidate = self._oreTypes[item.itemId]
             if candidate and (not ore or candidate.Id < ore.Id) then
                 ore = candidate
@@ -745,11 +759,27 @@ function Manager:Smelt(player, humanoid)
         player:ShowLocalizedTips(TranslationTexts.NeedOre)
         return
     end
+    return ore, hearth
+end
+
+--- 点击出炉后原子交换矿石和剑胚，成功后装备这次产出的剑胚。
+--- @param player table 当前服务端玩家对象。
+--- @param humanoid Humanoid 已校验存活的当前角色。
+--- @param ore table 本轮选定的矿石配置。
+--- @param sizePercent number 服务端从命中区抽出的体型百分数。
+--- @return boolean 是否完成交易。
+function Manager:Smelt(player, humanoid, ore, sizePercent)
+    local inventory = player:RequireComponent("FSInventoryComp")
+    if not inventory:CanRemoveItemById(ore.OreItemId, Tutorial.RequiredOre) then
+        player:ShowLocalizedTips(TranslationTexts.NeedOre)
+        return false
+    end
     local furnaceLevel = WorkshopRules.GetLevel(player:GetTableView(Fields.UpgradeWorkshop).smelt)
     local costs = {{Type = "Item", ItemId = ore.OreItemId, Count = Tutorial.RequiredOre}}
     local blankId = HttpService:GenerateGUID(false)
     local rewards = {{Type = "Item", ItemId = Config.SwordBlankItemId, Count = 1,
         ExtraData = {MutationId = ore.MutationId, BlankMakerUserId = player:GetPlayerId(), BlankId = blankId,
+            SizePercent = sizePercent,
             blankLuckLevel = WorkshopRules.RollBlankLuckLevel(furnaceLevel, self._random)}}}
     local reward = player:RequireComponent("FSRewardComp")
     if not reward:ExchangeRewards(costs, rewards) then
@@ -758,13 +788,14 @@ function Manager:Smelt(player, humanoid)
         local blank = rewards[1]
         local canFit = inventory:CanAddItems({FS.ItemClass.New(blank.ItemId, 1, blank.ExtraData)}, removed)
         player:ShowLocalizedTips(canFit and TranslationTexts.Failed or TranslationTexts.BackpackFull)
-        return
+        return false
     end
     inventory:EquipReceivedItem(Config.SwordBlankItemId, humanoid, "BlankId", blankId)
     player:RequireComponent("SBaseComp"):PlaySmeltEffect()
     player:RequireComponent("SWelfareComp"):AdvanceTask("smelt")
     player:RequireComponent("SAnalyticsComp"):Record("BlankSmelted", 4, blankId)
     player:ShowLocalizedTips(TranslationTexts.Success)
+    return true
 end
 
 return Manager

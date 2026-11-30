@@ -4,7 +4,7 @@ local Text = FXLoader:RequireShared("Scripts.Framework.Shared.Core.FXText")
 local TranslationTexts = Text.Define("GMRecovery", {
     Forbidden = "Only developers can use these controls.",
     Unknown = "Something went wrong. Please try again.",
-    Busy = "An operation is in progress. Please try again shortly.",
+    Busy = "Please try again shortly.",
     SaveFailed = "Save failed. Please try again.",
     Success = "Operation completed.",
 })

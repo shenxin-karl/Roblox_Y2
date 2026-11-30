@@ -1,10 +1,12 @@
 -- 玩家基地组件：进度来自玩家档案，解锁、楼层克隆及圆环传送均由服务端裁定。
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local GameConfig = _G.GameConfig
 local Rules = GameConfig.CommonConfig
+local RingStandTime = 0.5
 local GameUtility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local ForgeSettings = FX.Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local MiningSettings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
@@ -75,6 +77,9 @@ function Comp:OnPlayerLogin()
     self:WatchDataChanged(Fields.UpgradeWorkshop, function()
         self:RefreshWorkshopAppearance()
     end)
+    self:TrackConnection(RunService.Heartbeat:Connect(function()
+        self:UpdateRingTeleport()
+    end))
     self:TryAllocate()
 end
 
@@ -410,7 +415,7 @@ function Comp:UnlockSlot(slotId)
     return success
 end
 
---- 在圆环中央生成服务端触碰区，落点远离圆环，避免到达后立即来回传送。
+--- 在圆环中央生成服务端判定区，落点远离圆环，避免到达后立即来回传送。
 --- @param floor table 场景单层缓存。
 --- @param floorIndex number 当前圆环所属楼层。
 function Comp:BindRing(floor, floorIndex)
@@ -419,44 +424,47 @@ function Comp:BindRing(floor, floorIndex)
     trigger.Name = "TeleportTrigger" .. floorIndex
     trigger.Size = Vector3.new(5, 4, 5)
     trigger.CFrame = CFrame.new(bounds.Position) * floor.Part.CFrame.Rotation * CFrame.new(0, 2, 0)
-    trigger.Anchored, trigger.CanCollide, trigger.CanTouch, trigger.CanQuery = true, false, true, false
+    trigger.Anchored, trigger.CanCollide, trigger.CanTouch, trigger.CanQuery = true, false, false, false
     trigger.Transparency = 1
     trigger:SetAttribute("FloorIndex", floorIndex)
     trigger.Parent = self._base.Runtime
     floor.Trigger = trigger
     floor.Arrival = trigger.CFrame * CFrame.new(0, 1, -6)
-    --- 将源楼层固定在服务端闭包中，不接收客户端目标位置。
-    --- @param hit BasePart 引擎报告的接触部件。
-    self:TrackConnection(trigger.Touched:Connect(function(hit)
-        self:TryTeleport(hit, floorIndex)
-    end))
 end
 
---- 只接受基地主人的真实角色触碰，在已生成的楼层之间按顺序循环传送。
---- @param hit BasePart 引擎报告的触碰部件，不信任客户端提供的目标楼层。
---- @param floorIndex number 服务端绑定的源楼层。
-function Comp:TryTeleport(hit, floorIndex)
+--- 基地主人连续站在同一圆环内达到停留时间后，才传送到下一层。
+function Comp:UpdateRingTeleport()
     local base = self._base
-    local player = self:GetPlayerNode()
-    local character = player and player.Character
-    if not self._active or not base or base.FloorCount < 2 or not character or not hit:IsDescendantOf(character)
-        or os.clock() - self._lastTeleport < 1.5 then
+    local now = os.clock()
+    if not self._active or not base or base.FloorCount < 2 or now - self._lastTeleport < 1.5 then
+        self._ringFloor = nil
         return
     end
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local character = self:GetPlayerNode().Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.RootPart
-    local floor = base.Floors[floorIndex]
-    if not root or humanoid.Health <= 0 or not floor then
+    if not root or humanoid.Health <= 0 or humanoid.Sit or humanoid.FloorMaterial == Enum.Material.Air then
+        self._ringFloor = nil
         return
     end
-    local position = floor.Trigger.CFrame:PointToObjectSpace(root.Position)
-    if math.abs(position.X) > 3.5 or math.abs(position.Y) > 5 or math.abs(position.Z) > 3.5 then
-        return
+    for floorIndex, floor in ipairs(base.Floors) do
+        local trigger = floor.Trigger
+        local position = trigger.CFrame:PointToObjectSpace(root.Position)
+        if math.abs(position.X) <= trigger.Size.X / 2 and math.abs(position.Z) <= trigger.Size.Z / 2
+            and math.abs(position.Y) <= 5 then
+            if self._ringFloor ~= floor or self._ringRoot ~= root then
+                self._ringFloor, self._ringRoot, self._ringEnteredAt = floor, root, now
+            elseif now - self._ringEnteredAt >= RingStandTime then
+                local target = base.Floors[floorIndex % base.FloorCount + 1]
+                self._ringFloor = nil
+                self._lastTeleport = now
+                character:PivotTo(target.Arrival)
+                root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+            end
+            return
+        end
     end
-    local target = base.Floors[floorIndex % base.FloorCount + 1]
-    self._lastTeleport = os.clock()
-    character:PivotTo(target.Arrival)
-    root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+    self._ringFloor = nil
 end
 
 --- 本层买满后生成下一层预览；登录恢复与进度重置共用此入口。

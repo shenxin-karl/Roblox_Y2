@@ -1,6 +1,8 @@
 -- 三处武器展示共用模型映射；只克隆模板，不修改导入资源。
 local FX = _G.FX
+local GameEnum = FX.Loader:RequireFromParent(script, "GameEnum")
 local MutationVisual = FX.Loader:RequireFromParent(script, "MutationVisual")
+local SmeltRules = FX.Loader:RequireFromParent(script, "SmeltRules")
 local Templates = {}
 for quality, weapon in pairs(_G.GameConfig.WeaponData) do
     Templates[quality] = FX.Loader:Shared(weapon.ModelPath)
@@ -59,12 +61,20 @@ local function addMutationAura(aura, height, template)
     end
 end
 
---- 将任意多零件武器归一到指定高度，返回带真实包围尺寸的透明根部件。
+--- 按品质和体型缩放模型；有长度限制的展示场景可在缩放前封顶。
 --- @param quality number 配置中存在的武器品质。
---- @param height number 展示高度，单位 stud。
+--- @param height number 基础展示高度，单位 stud。
 --- @param mutationId string? 武器的变异 ID，用于应用对应材质或光环。
+--- @param sizePercent number? 武器体型百分数。
+--- @param maxHeight number? 直立时的展示高度上限，单位 stud。
 --- @return Part 包含外观模型的可定位根部件，调用方负责挂载和销毁。
-function Visual.Create(quality, height, mutationId)
+function Visual.Create(quality, height, mutationId, sizePercent, maxHeight)
+    local sizeTier = math.floor((quality - 1) / GameEnum.WeaponQualitiesPerSizeTier)
+    height *= 1 + sizeTier * GameEnum.WeaponSizeGrowthPerTier
+    height *= SmeltRules.GetSizePercent(sizePercent) / 100
+    if maxHeight then
+        height = math.min(height, maxHeight)
+    end
     local model = Templates[quality]:Clone()
     for index, node in ipairs(model:GetDescendants()) do
         if node:IsA("BaseScript") or node:IsA("ModuleScript") then

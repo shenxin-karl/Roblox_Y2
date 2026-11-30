@@ -127,13 +127,24 @@ end
 
 --- 矿场请求只作用于认证玩家，抓取和熔炼结果由服务端决定。
 function Manager:RegMiningMsg()
-    --- 自家熔炉从玩家背包消耗矿石。
+    --- 自家熔炉从玩家背包选择待熔炼的矿石。
     --- @param userId number 引擎认证的请求者 ID。
     FX.Network:RegClientMsgCallback("C2S_SmeltSword", function(userId)
         local player = self:GetPlayerObject(userId)
         local mining = player and player:GetComponent("SMiningComp")
         if mining then
             mining:RequestSmelt()
+        end
+    end)
+    --- 转发本人熔炼轮次及点击时显示的指针位置。
+    --- @param userId number 引擎认证的请求者 ID。
+    --- @param roundId any 待结算的熔炼轮次编号。
+    --- @param displayedProgress any 客户端定格时显示的指针进度。
+    FX.Network:RegClientMsgCallback("C2S_FinishSmelt", function(userId, roundId, displayedProgress)
+        local player = self:GetPlayerObject(userId)
+        local mining = player and player:GetComponent("SMiningComp")
+        if mining then
+            mining:FinishSmelt(roundId, displayedProgress)
         end
     end)
     --- 只转发目标坐标，矿石和座椅由服务端判定。
@@ -174,6 +185,16 @@ end
 
 --- 锻造请求只转发给认证请求者，不接收目标玩家、台位或坐标。
 function Manager:RegForgeMsg()
+    --- 只记录认证请求者关闭自己的彻底损毁结果。
+    --- @param userId number 引擎认证的玩家身份。
+    --- @param failureId any 客户端回传的损毁标识，由组件复核。
+    FX.Network:RegClientMsgCallback("C2S_DismissForgeDestroyedResult", function(userId, failureId)
+        local player = self:GetPlayerObject(userId)
+        local forge = player and player:GetComponent("SForgeComp")
+        if forge then
+            forge:DismissDestroyedResult(failureId)
+        end
+    end)
     --- 只允许认证请求者恢复自己的当前损毁进度。
     --- @param userId number 引擎认证的玩家身份。
     --- @param failureId any 客户端回传的损毁标识，由组件复核。

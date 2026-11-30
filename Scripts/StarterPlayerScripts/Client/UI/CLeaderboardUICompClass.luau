@@ -16,7 +16,6 @@ local TranslationTexts = Text.Define("MonthlyLeaderboard", {
     IncomeValue = "${value}/s",
     Duration = "{days:int}d {hours:int}h {minutes:int}m",
     ShortDuration = "{minutes:int}m {seconds:int}s",
-    Loading = "Loading...",
     Empty = "No rankings yet.",
     Unavailable = "Leaderboard unavailable.",
 })
@@ -138,13 +137,13 @@ end
 function Component:Render(kind, board)
     local data = board.Data
     local rows = data and data.itemData or {}
-    local failure = board.Requested and TranslationTexts.Unavailable or TranslationTexts.Loading
+    local status = if data then TranslationTexts.Empty elseif board.Requested then TranslationTexts.Unavailable else nil
     board.Title.Text = Text.Tr(Panels[kind].Title)
     board.Header.Rank.Text = Text.Tr(TranslationTexts.Rank)
     board.Header.Player.Text = Text.Tr(TranslationTexts.Player)
     board.Header.Score.Text = Text.Tr(TranslationTexts.Score)
-    board.Status.Visible = #rows == 0
-    board.Status.Text = Text.Tr(data and TranslationTexts.Empty or failure)
+    board.Status.Visible = #rows == 0 and status ~= nil
+    board.Status.Text = if status then Text.Tr(status) else ""
     board.Personal.Rank.Text = data and data.myNo and tostring(data.myNo) or "—"
     board.Personal.Player.Text = Text.Tr(TranslationTexts.You)
     board.Personal.Score.Text = FormatScore(kind, data and data.myScore)

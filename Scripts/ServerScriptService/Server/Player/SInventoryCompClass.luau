@@ -4,6 +4,7 @@ local Fields = _G.PlayerDataConfig
 local Items = _G.ItemConfig
 local WeaponVisual = FX.Loader:RequireShared("Scripts.Game.Shared.WeaponVisual")
 local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
+local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local GameUtility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SItemToolVisual = FX.Loader:RequireFromParent(script, "SItemToolVisual")
 local TranslationTexts = FX.Text.Define("IncomeCard", {
@@ -95,8 +96,10 @@ function Comp:CreateTool(itemId, extra)
     if item.HeldHandler == "Sword" then
         local quality = itemId == SwordRules.ItemId and extra.Quality or 1
         tool.TextureId = _G.GameConfig.WeaponData[quality].IconId
-        handle = WeaponVisual.Create(quality, 4, mutationId)
+        local sizePercent = SmeltRules.GetSizePercent(extra and extra.SizePercent)
+        handle = WeaponVisual.Create(quality, 4, mutationId, sizePercent)
         tool:SetAttribute("Quality", quality)
+        tool:SetAttribute("SizePercent", sizePercent)
         local gripPoint = SwordGripPointOverrides[quality] or DefaultSwordGripPoint
         tool.Grip = CFrame.new(gripPoint * handle.Size.Y) * SwordGripRotation
     else
@@ -152,7 +155,8 @@ function Comp:SyncTools()
         if tool and (not entry or tool:GetAttribute("FrameworkItemId") ~= entry.itemId
             or (Items.Data[entry.itemId].HeldHandler == "Sword"
                 and (tool:GetAttribute("Quality") ~= (entry.itemId == SwordRules.ItemId and entry.extraData.Quality or 1)
-                    or tool:GetAttribute("MutationId") ~= (entry.extraData and entry.extraData.MutationId)))
+                    or tool:GetAttribute("MutationId") ~= (entry.extraData and entry.extraData.MutationId)
+                    or tool:GetAttribute("SizePercent") ~= SmeltRules.GetSizePercent(entry.extraData and entry.extraData.SizePercent)))
             or (tool.Parent ~= backpack and tool.Parent ~= player.Character)) then
             tool:Destroy()
             self._tools[grid] = nil

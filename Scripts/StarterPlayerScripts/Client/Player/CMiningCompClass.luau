@@ -10,10 +10,10 @@ local Text = FX.Text
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local MiningEffects = FX.Loader:RequireFromParent(script, "CMiningEffects")
 local ConsoleRig = FX.Loader:RequireFromParent(script, "CMiningConsoleRig")
+local SmeltView = FX.Loader:Require(script.Parent.Parent, "UI.CSmeltView")
 local UIRoot = FX.Loader:RequireShared("Scripts.Framework.Client.FCUIRoot")
 local TextPrompt = FX.Loader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local TranslationTexts = Text.Define("MiningInteraction", {
-    Preparing = "Preparing ore…",
     Refreshed = "Ore has refreshed!",
     Fire = "Fire",
     Keep = "Keep",
@@ -496,6 +496,7 @@ function Comp:OnReady()
     self._clawSound = self:RequireComponent("CSoundComp")
     self._tutorialGuide = self:RequireComponent("CTutorialGuideComp")
     self._effects = MiningEffects.New(self)
+    self._smeltView = SmeltView.New(self)
     self._countdown = FX.Loader:PlayerGui("Main.HUD.Wallet.RefreshStat.Countdown")
     self:CreateRefreshNotice()
     self:CreateMiningControls()
@@ -570,7 +571,7 @@ function Comp:Refresh()
         local seconds = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
         self._countdown.Text = string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
     else
-        self._countdown.Text = Text.Tr(TranslationTexts.Preparing)
+        self._countdown.Text = ""
     end
     self:RefreshToolNames()
 end
@@ -578,6 +579,9 @@ end
 --- 还原镜头，并清理矿场提示、特效及监听。
 function Comp:Dtor()
     self:RestoreMiningCamera()
+    if self._smeltView then
+        self._smeltView:Destroy()
+    end
     if self._effects then
         self._effects:Destroy()
     end

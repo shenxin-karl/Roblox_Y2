@@ -66,7 +66,8 @@ function Comp:RefreshPreview()
         return
     end
 
-    local traits = {Quality = quality, Level = level, MutationId = mutationId}
+    local traits = {Quality = quality, Level = level, MutationId = mutationId,
+        SizePercent = weapon.tool:GetAttribute("SizePercent")}
     local beforeIncome = Rules.GetIncome(traits)
     traits.MutationId = target.MutationId
     local afterIncome = Rules.GetIncome(traits)

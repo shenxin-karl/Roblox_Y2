@@ -22,7 +22,7 @@ local TranslationTexts = Text.Define("ForgeInteraction", {
     PersonalSmelt = "Smelt Sword Blank",
     RecoveryTitle = "Restore Weapon",
     RecoveryCategory = "FORGE RECOVERY",
-    RecoveryDescription = "Restore this destroyed weapon and continue forging.",
+    RecoveryDescription = "Restore this weapon and continue forging.",
 })
 local PersonalActions = {
     {PartPath = Settings.PersonalForgePart, Text = TranslationTexts.PersonalForge, Message = "C2S_EnterForge"},
@@ -52,11 +52,20 @@ function Comp:GetCompName()
     return "CForgeComp"
 end
 
---- 引导沿用近景界面中的锤击、出炉和离开按钮。
+--- 结果页优先引导收下武器，其余阶段沿用锤击、出炉和离开按钮。
 --- @return GuiButton? 当前步骤的操作按钮。
 --- @return string? 当前步骤说明的文案键。
+--- @return number? 当前目标所在的结果页层级。
 function Comp:GetTutorialFocus()
     if not self._effects then
+        return nil
+    end
+    local resultView = self:RequireComponent("CForgeResultComp")
+    if resultView:IsOpen() then
+        local collectButton, resultDisplayOrder = resultView:GetTutorialFocus()
+        if collectButton then
+            return collectButton, "ForgeCollect", resultDisplayOrder
+        end
         return nil
     end
     local data = self:GetTable(Fields.ForgeData)
@@ -205,22 +214,31 @@ function Comp:ApplyForgeData(data, previous)
         -- 剑胚固定显示为品质 1，但首锤升级从服务端的起始品质计算。
         PreloadWeapon(data.Quality + 1)
     end
-    self._effects:ApplyWeapon(displayQuality, visible, upgradeFrom, data.MutationId)
-    if previous and previous.Active and previous.RoundId == data.RoundId and not data.Active
+    self._effects:ApplyWeapon(displayQuality, visible, upgradeFrom, data.MutationId, data.SizePercent)
+    local resultView = self:RequireComponent("CForgeResultComp")
+    if previous and previous.RecoveryId and previous.RecoveryId ~= data.RecoveryId then
+        DiamondPurchase.CloseConfirmation(RecoveryOfferId)
+    end
+    resultView:CloseStaleRecovery(data.RecoveryId)
+    if data.RecoveryId and (not previous or previous.RecoveryId ~= data.RecoveryId) then
+        local ready = not self._effects:IsBusy() and os.clock() >= self._nextStrikeAt
+        resultView:Open(data, ready)
+    elseif previous and previous.Active and previous.RoundId == data.RoundId and not data.Active
         and (data.Outcome == "Finished" or data.Outcome == "Broken") then
         self:RequireComponent("CSoundComp"):PlayForgeContact("Lift")
-        self:RequireComponent("CForgeResultComp"):Open(data)
+        resultView:Open(data, false)
     end
 end
 
 --- 显示当前损毁武器的恢复报价，玩家确认后才提交。
-function Comp:RequestRecovery()
+--- @param expectedRecoveryId string? 结果页打开时的损毁标识；台位快捷按钮使用当前记录。
+function Comp:RequestRecovery(expectedRecoveryId)
     if not self._effects or self._effects:IsBusy()
         or os.clock() - self._lastRecoveryRequest < Settings.RequestCooldown then
         return
     end
     local data = self:GetTable(Fields.ForgeData)
-    if data.Outcome == "Destroyed" and data.RecoveryId then
+    if data.RecoveryId and (not expectedRecoveryId or data.RecoveryId == expectedRecoveryId) then
         local failureId = data.RecoveryId
         DiamondPurchase.Confirm({
             itemId = RecoveryOfferId,
@@ -240,8 +258,8 @@ end
 --- @return string 请求已提交或当前不能恢复的原因。
 function Comp:SubmitRecovery(failureId)
     local data = self:GetTable(Fields.ForgeData)
-    if not self._effects or self._effects:IsBusy() or data.Outcome ~= "Destroyed"
-        or data.RecoveryId ~= failureId or os.clock() - self._lastRecoveryRequest < Settings.RequestCooldown then
+    if not self._effects or self._effects:IsBusy() or data.RecoveryId ~= failureId
+        or os.clock() - self._lastRecoveryRequest < Settings.RequestCooldown then
         return "Stale"
     end
     if self:GetNumber(Fields.Diamonds) < Settings.RecoveryDiamondCost then
@@ -368,7 +386,7 @@ function Comp:HandlePreviewInput(actionName, inputState, inputObject)
         local resultView = self:RequireComponent("CForgeResultComp")
         if resultView:IsOpen() then
             if key == Enum.KeyCode.G or key == Enum.KeyCode.ButtonR2 then
-                resultView:Hide()
+                resultView:Dismiss()
             elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonB then
                 self:RequestLeave()
             end
@@ -386,14 +404,19 @@ function Comp:HandlePreviewInput(actionName, inputState, inputObject)
 end
 
 --- 台上有剑即可主动出炉；提交时取消已缓冲的下一锤。
-function Comp:FinishSword()
-    if self._effects and not self._pendingStrike and not self._effects:IsBusy()
-        and not self:RequireComponent("CForgeResultComp"):IsOpen() then
-        local data = self:GetTable(Fields.ForgeData)
-        if data.Active then
-            self._queuedStrikeRound = nil
-            FX.Network:SendMsgToServer("C2S_FinishSword")
-        end
+--- @param recoveryId string? 破损结果页发起时，必须与当前轮次的恢复标识相符。
+function Comp:FinishSword(recoveryId)
+    if not self._effects or self._pendingStrike or self._effects:IsBusy() then
+        return
+    end
+    local data = self:GetTable(Fields.ForgeData)
+    if (recoveryId and data.RecoveryId ~= recoveryId)
+        or (not recoveryId and self:RequireComponent("CForgeResultComp"):IsOpen()) then
+        return
+    end
+    if data.Active then
+        self._queuedStrikeRound = nil
+        FX.Network:SendMsgToServer("C2S_FinishSword")
     end
 end
 
@@ -445,7 +468,6 @@ function Comp:Strike(powerful)
         return
     end
     if data.Finished then
-        self:FinishSword()
         return
     end
     local strike = {before = data, impacted = false, started = now}
@@ -522,6 +544,7 @@ function Comp:UpdateView(deltaTime)
         end
     end
     self._view:SetBusy(busy)
+    self:RequireComponent("CForgeResultComp"):SetRecoveryAvailable(not busy)
     local size = camera.ViewportSize
     local aspect = size.X / math.max(1, size.Y)
     local fieldOfView = math.deg(2 * math.atan(12.8 / (2 * 9 * aspect)))

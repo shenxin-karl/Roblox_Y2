@@ -2,8 +2,8 @@
   "defaultsInitialized": true,
   "rules": [
     {
-      "workbook": "ItemConfig.xlsx",
-      "config": "Display",
+      "workbook": "GameConfig.xlsx",
+      "config": "WeaponData",
       "fields": [
         "Name"
       ]
@@ -12,7 +12,31 @@
       "workbook": "GoodsConfig.xlsx",
       "config": "GoodsData",
       "fields": [
-        "Name"
+        "Name",
+        "Desc"
+      ]
+    },
+    {
+      "workbook": "GoodsConfig.xlsx",
+      "config": "GemGoodsData",
+      "fields": [
+        "Desc"
+      ]
+    },
+    {
+      "workbook": "ItemConfig.xlsx",
+      "config": "Display",
+      "fields": [
+        "Name",
+        "Desc"
+      ]
+    },
+    {
+      "workbook": "GameConfig.xlsx",
+      "config": "MiningRockData",
+      "fields": [
+        "Name",
+        "MutationName"
       ]
     }
   ]

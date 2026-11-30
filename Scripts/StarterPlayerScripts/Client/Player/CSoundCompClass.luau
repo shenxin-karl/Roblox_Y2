@@ -32,10 +32,13 @@ local MiningClawSounds = {
 ---@class CSoundCompClass: FCSoundCompClass
 local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
 
---- 预先绑定锤声和钩爪声，播放时不切换资源。
+--- 预先绑定锤声、钩爪声和升级点击音，播放时不切换资源。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。
 function CSoundCompClass:Ctor(owner)
     CSoundCompClass.Super.Ctor(self, owner, 4)
+    self._upgradeClickSound = self:EnsureSoundNode(self._soundGroup2D, "UpgradeClick")
+    self._upgradeClickSound.SoundId = "rbxassetid://113397864512278"
+    self._upgradeClickSound.Volume = 0.4
     self._forgeHitSounds = {}
     for index, soundId in ipairs(ForgeHits) do
         local sound = self:EnsureSoundNode(self._soundGroup2D, "ForgeStrike_" .. (index - 1))
@@ -72,6 +75,7 @@ end
 function CSoundCompClass:OnReady()
     task.defer(function()
         local sounds = table.clone(self._forgeHitSounds)
+        table.insert(sounds, self._upgradeClickSound)
         table.insert(sounds, self._forgeDamageSound)
         for _, sound in pairs(self._forgeContacts) do
             table.insert(sounds, sound)
@@ -88,6 +92,11 @@ function CSoundCompClass:OnReady()
     end)
     self:WatchDataChanged(Fields.Money, self.OnCurrencyChanged, self)
     self:WatchDataChanged(Fields.Diamonds, self.OnCurrencyChanged, self)
+end
+
+--- 本地播放已预加载的槽位升级点击音。
+function CSoundCompClass:PlayUpgradeClick()
+    self._upgradeClickSound:Play()
 end
 
 --- 砧面放剑只响一次；从砧面取走成品时交替使用两种金属摩擦声。

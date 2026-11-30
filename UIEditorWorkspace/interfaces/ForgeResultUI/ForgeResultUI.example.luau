@@ -20,6 +20,7 @@ function CForgeResultPreview:Ctor(owner)
             nextIncomePerSecond = 6.08,
             gemCost = 20,
             available = true,
+            canFinish = true,
         },
     }
 end
@@ -31,16 +32,21 @@ function CForgeResultPreview:OnReady()
     self:Show()
 end
 
--- 模拟重造升至熔炉上限，或领取武器后关闭结果页。
+-- 模拟恢复后成功升至上限，或将当前品质的武器直接出炉。
 -- @param action string 动作名
 -- @param payload table 包含 resultId 的动作参数
 function CForgeResultPreview:OnUIAction(action, payload)
     assert(payload.resultId == self.Config.resultId, "Unexpected forge result ID")
-    assert(action == "ResumeForge" or action == "CollectWeapon", "Unexpected forge action")
+    assert(action == "ResumeForge" or action == "FinishForge" or action == "CollectWeapon" or action == "CloseResult",
+        "Unexpected forge action")
     if action == "ResumeForge" then
         local resume = self.State.resume
         self.State.level = resume.nextLevel
         self.State.incomePerSecond = resume.nextIncomePerSecond
+        self.State.resume = nil
+        self:RefreshUI()
+        return
+    elseif action == "FinishForge" then
         self.State.resume = nil
         self:RefreshUI()
         return

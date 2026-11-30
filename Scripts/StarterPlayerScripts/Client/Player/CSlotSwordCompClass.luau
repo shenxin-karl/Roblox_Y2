@@ -8,7 +8,6 @@ local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local ModelAnimation = FXLoader:Require(script.Parent.Parent, "CModelAnimation")
 local MoneyRain = FXLoader:Require(script.Parent.Parent, "UI.CMoneyRain")
 local CollectAllGoods = _G.GoodsConfig.GemGoodsData[201]
-local UpgradeClickSound = "rbxassetid://113397864512278" -- UI Click 1：用户选定的升级点击音。
 local UpgradeColors = ColorSequence.new(Color3.fromRGB(255, 244, 135), Color3.fromRGB(255, 144, 24))
 local PressedColors = ColorSequence.new(Color3.fromRGB(214, 170, 61), Color3.fromRGB(204, 92, 12))
 local CollectColors = ColorSequence.new(Color3.fromRGB(146, 255, 210), Color3.fromRGB(1, 242, 83))
@@ -190,7 +189,7 @@ function Comp:UpdateAnimations(deltaTime)
                 and display:GetAttribute("OwnerUserId") == playerId then
                 view.RepeatedUpgrade = true
                 view.NextUpgradeAt = now + 0.5
-                self:RequireComponent("CSoundComp"):PlayEffectSound(UpgradeClickSound, 0.4)
+                self:RequireComponent("CSoundComp"):PlayUpgradeClick()
                 FX.Network:SendMsgToServer("C2S_UpgradeSlotSword", display:GetAttribute("SlotId"))
             else
                 view.NextUpgradeAt = nil
@@ -464,6 +463,10 @@ function Comp:BuildView(display)
         if pressed then
             view.RepeatedUpgrade = false
             view.NextUpgradeAt = os.clock() + 0.5
+            if view.Sign.Enabled and view.Upgrade.Interactable
+                and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
+                self:RequireComponent("CSoundComp"):PlayUpgradeClick()
+            end
         else
             view.NextUpgradeAt = nil
         end
@@ -501,14 +504,13 @@ function Comp:BuildView(display)
     table.insert(view.Connections, view.Upgrade.Activated:Connect(function()
         -- 长按已发送升级请求时，松手不再额外升级一次；短按仍通过 Activated 处理。
         if not view.RepeatedUpgrade and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
-            self:RequireComponent("CSoundComp"):PlayEffectSound(UpgradeClickSound, 0.4)
             FX.Network:SendMsgToServer("C2S_UpgradeSlotSword", display:GetAttribute("SlotId"))
         end
     end))
     self:Render(display)
 end
 
---- 只显示服务端属性和同步解锁状态，报价使用商品配置，数量统一格式化。
+--- 按服务端属性更新牌面，只有主人可在远处看见并点击自己的升级牌。
 --- @param display Model 正在刷新的槽位剑容器。
 function Comp:Render(display)
     local view = self._views[display]
@@ -539,6 +541,8 @@ function Comp:Render(display)
         and level ~= nil and income ~= nil and price ~= nil and stored ~= nil
     view.Sign.Enabled, view.Collect.Enabled, view.IncomeGui.Enabled = ready, ready, ready
     local isOwner = display:GetAttribute("OwnerUserId") == self:GetPlayerId()
+    view.Sign.MaxDistance = isOwner and 0 or 80
+    view.Sign.Active = isOwner and ready
     view.Upgrade.Active = isOwner
     view.Upgrade.Interactable = isOwner and ready
     if ready then

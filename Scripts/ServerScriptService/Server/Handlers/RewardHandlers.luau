@@ -142,7 +142,7 @@ return {
             ItemId = item.itemId, Level = item.extraData.Level, StoredMoney = item.extraData.StoredMoney,
             MutationId = traits.MutationId, blankLuckLevel = traits.blankLuckLevel,
             Quality = traits.Quality, MakerUserId = traits.MakerUserId, ForgeRoundId = traits.ForgeRoundId,
-            AfterTutorial = traits.AfterTutorial,
+            AfterTutorial = traits.AfterTutorial, SizePercent = traits.SizePercent,
         }
         local selfMade = Tutorial.IsSelfMade(data.SlotData[key], rewardComponent:GetPlayerId())
         if selfMade or traits.AfterTutorial then
