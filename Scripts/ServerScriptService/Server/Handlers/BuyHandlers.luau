@@ -1,10 +1,15 @@
 -- 平台商品由 Roblox 收据结算，钻石商品由玩家档案事务结算。
-local FX = _G.FX
+local HttpService = game:GetService("HttpService")
+local FX, FS = _G.FX, _G.FS
 local Fields = _G.PlayerDataConfig
 local Welfare = FX.Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
+local WeaponSteal = FX.Loader:Require(script.Parent.Parent, "Service.SWeaponSteal")
 local DiamondPack = {}
 local WeeklyDiamondPass = {}
 local CollectAllIncome = {}
+local WeaponLock = {}
+local WeaponLockPrice = 180
+local weaponLockQuotes = setmetatable({}, {__mode = "k"})
 
 --- 校验商品中必填的正整数发货参数。
 --- @param value any 配置中的奖励数量或天数。
@@ -96,4 +101,54 @@ function CollectAllIncome:Collect(player, purchase, price)
     return purchase and "Purchased" or "Claimed", total
 end
 
-return {DiamondPack = DiamondPack, WeeklyDiamondPass = WeeklyDiamondPass, CollectAllIncome = CollectAllIncome}
+--- 上锁只扣一次钻石，解锁免费；只改本人仍在场的同一次入槽武器。
+--- @param player table 按认证身份取得的玩家。
+--- @param action string Quote / Lock / Unlock。
+--- @param slotId number 校验过的槽位编号。
+--- @param placementId string 玩家操作时看到的入槽标识。
+--- @param token string? 付费上锁时回传的单次确认凭证。
+--- @return string, table? 结果及上锁报价。
+function WeaponLock:Execute(player, action, slotId, placementId, token)
+    local slots = player:GetComponent("SSlotSwordComp")
+    if not slots or not FS.PlayerKVDataManager:GetSessionToken(player:GetPlayerId()) then
+        return "Unavailable"
+    end
+    local sword, currentId, anchor = slots:GetWeaponTarget(slotId)
+    if not sword or currentId ~= placementId or not slots:IsNear(anchor, 6) then
+        return "Unavailable"
+    end
+    local locked = sword.Locked == true
+    if action == "Quote" then
+        if locked then
+            return "Unavailable"
+        end
+        local quote = {Token = HttpService:GenerateGUID(false), PlacementId = placementId, Expires = os.time() + 30}
+        weaponLockQuotes[player] = quote
+        return "Quoted", {Price = WeaponLockPrice, Token = quote.Token}
+    end
+    local lock = action == "Lock"
+    if lock == locked then
+        return "Unavailable"
+    end
+    if lock then
+        local quote = weaponLockQuotes[player]
+        if not quote or quote.Token ~= token or quote.PlacementId ~= placementId or quote.Expires <= os.time() then
+            return "Unavailable"
+        end
+        weaponLockQuotes[player] = nil
+        if player:GetNumber(Fields.Diamonds) < WeaponLockPrice then
+            return "InsufficientDiamonds"
+        end
+    end
+    local base = player:GetTable(Fields.BaseData)
+    base.SlotData[tostring(slotId)].Locked = lock or nil
+    local success = player:RunDataTransaction(function()
+        return (not lock or player:RequireComponent("FSRewardComp"):ConsumeRewards({
+            {Type = "Money", Currency = "Diamonds", Count = WeaponLockPrice},
+        })) and player:SetTable(Fields.BaseData, base)
+    end)
+    return if not success then "Unavailable" elseif lock then "Locked" else "Unlocked"
+end
+
+return {DiamondPack = DiamondPack, WeeklyDiamondPass = WeeklyDiamondPass, CollectAllIncome = CollectAllIncome,
+    WeaponSteal = WeaponSteal, WeaponLock = WeaponLock}

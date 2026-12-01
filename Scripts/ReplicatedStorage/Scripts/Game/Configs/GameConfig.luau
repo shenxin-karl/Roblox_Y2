@@ -18,7 +18,7 @@ return {
         OfflineMaxSeconds = 7200,
         GiftDistance = 15,
         SwordIncomeCoefficient = 1.2,
-        OfflineDoubleClaimDiamondCost = 10
+        OfflineDoubleClaimDiamondCost = 380
     },
     BaseSlotData = {
         [1] = {
@@ -245,8 +245,8 @@ return {
         },
         [5] = {
             Id = 5,
-            Name = [[Purple]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_04_Purple]],
+            Name = [[Red]],
+            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_07_Red]],
             ModelScale = 0.4375,
             SpawnWeight = 226,
             MutationId = [[Inferno]],

@@ -58,6 +58,11 @@ return {
         Type = "table", Key = "SwordGiftTransfer", DefVal = {Sequence = 0, InboxCursor = 0},
         KVTable = PlayerKVEnum.ePlayerData, Sync = false,
     },
+    -- 买家的待定购买与原主的暂存武器各自随档案保存，不向客户端同步。
+    WeaponSteal = {
+        Type = "table", Key = "WeaponSteal", DefVal = {},
+        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
+    },
     -- 进度随玩家保存；SlotData 以字符串槽位编号保存各槽的业务数据，不保存场景实例。
     BaseData = {
         Type = "table", Key = "BaseData",

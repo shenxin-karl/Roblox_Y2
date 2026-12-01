@@ -377,7 +377,8 @@ return {
             MakerUserId = 0,
             ForgeRoundId = [[None]],
             AfterTutorial = false,
-            SizePercent = 100
+            SizePercent = 100,
+            Locked = false
         },
         SwordBlank = {
             MutationId = [[Normal]],

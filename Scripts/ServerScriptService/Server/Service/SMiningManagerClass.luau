@@ -431,12 +431,12 @@ function Manager:VacateSlot(rock)
     end
 end
 
---- 仅接受本座位这一抓的选择；保留时举矿、降低移速，并解除座椅连接以触发椅后落点。
+--- 仅接受本座位这一抓的选择；确认保留后等待继续，再进入原有搬运流程。
 --- @param mining table 当前玩家的矿场组件。
 --- @param humanoid Humanoid 当前操作座椅的角色。
 --- @param catchId string 当前抓取编号。
---- @param keep boolean 玩家是否保留矿石。
-function Manager:ChooseOre(mining, humanoid, catchId, keep)
+--- @param action string Keep、Discard 或 Continue。
+function Manager:ChooseOre(mining, humanoid, catchId, action)
     local seat = humanoid.SeatPart
     local claw = seat and self._claws[seat]
     local shot = claw and claw.Shot
@@ -444,17 +444,26 @@ function Manager:ChooseOre(mining, humanoid, catchId, keep)
         or seat.Occupant ~= humanoid or claw.Model:GetAttribute("PendingCatch") ~= catchId then
         return
     end
+    if (action == "Continue") ~= (shot.Kept == true) then
+        return
+    end
+    if action == "Keep" then
+        shot.Kept = true
+        claw.Model:SetAttribute("KeptCatch", catchId)
+        return
+    end
     local character = humanoid.Parent
     local head = character:FindFirstChild("Head")
-    if keep and (not head or self._carried[mining]) then
+    if action == "Continue" and (not head or self._carried[mining]) then
         return
     end
     local rock = shot.Rock
     claw.Shot = nil
     claw.Carried.Value = nil
     claw.Model:SetAttribute("PendingCatch", nil)
+    claw.Model:SetAttribute("KeptCatch", nil)
     claw.Model:SetAttribute("ShotStarted", nil)
-    if not keep then
+    if action == "Discard" then
         self:ReturnRock(rock)
         return
     end
@@ -603,6 +612,7 @@ function Manager:UpdateClaws(now)
             claw.Shot = nil
             claw.Carried.Value = nil
             claw.Model:SetAttribute("PendingCatch", nil)
+            claw.Model:SetAttribute("KeptCatch", nil)
             claw.Model:SetAttribute("ShotStarted", nil)
             continue
         end

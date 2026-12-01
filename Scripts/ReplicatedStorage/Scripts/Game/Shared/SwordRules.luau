@@ -78,6 +78,37 @@ function Rules.GetUpgradePrice(level)
     return FX.CurveSampler:SampleCurveGroupColumn(Numerical.swordUpgradeCurves, "upgradeCost", level)
 end
 
+--- 线性费用用等差求和和二分搜索，避免大额余额时逐级循环卡住服务器。
+--- @param level number 当前武器等级。
+--- @param balance number 当前可用金币。
+--- @return number? 最高可负担等级，若费用曲线不再是线性整数则不做批量结算。
+--- @return number? 升到该等级的总价。
+function Rules.GetAffordableUpgrade(level, balance)
+    local group = Numerical.swordUpgradeCurves
+    local column = group.columns[1]
+    local formula = column.formula
+    if column.key ~= "upgradeCost" or formula.kind ~= "Power"
+        or formula.power.kind ~= "constant" or formula.power.value ~= 1
+        or formula.multiplier.kind ~= "constant" or formula.multiplier.value <= 0
+        or formula.multiplier.value % 1 ~= 0 or formula.base % 1 ~= 0
+        or group.input.max ~= nil or group.input.min ~= 1 then
+        return nil
+    end
+    local step = formula.multiplier.value
+    local firstPrice = Rules.GetUpgradePrice(level)
+    local low, high = 0, math.max(0, 9007199254740991 - level)
+    while low < high do
+        local count = low + math.ceil((high - low) / 2)
+        local total = count * (firstPrice + (count - 1) * step / 2)
+        if total <= balance then
+            low = count
+        else
+            high = count - 1
+        end
+    end
+    return level + low, low * (firstPrice + (low - 1) * step / 2)
+end
+
 --- 按锻造设计返回单锤百分比；剑胚幸运等级只在成功与破损之间转移概率，变异不参与。
 --- @param blankLuckLevel number 剑胚幸运等级 W。
 --- @param forgeLevel number 开始打造时的锻造等级 P。

@@ -1,5 +1,6 @@
 -- 基地武器：放置、卸下、在线积累和升级由服务端裁定，持久化沿用 BaseData。
 local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 local FX, FS = _G.FX, _G.FS
 local FXLoader = FX.Loader
@@ -21,6 +22,7 @@ local TranslationTexts = Text.Define("BaseWeapon", {
 })
 local WeaponVisual = FXLoader:RequireShared("Scripts.Game.Shared.WeaponVisual")
 local MoneyMultiplier = FXLoader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
+local WeaponSteal = FXLoader:Require(script.Parent.Parent, "Service.SWeaponSteal")
 local Comp = FX.Class("SSlotSwordCompClass", "FSPlayerCompClass")
 
 --- 持有本次会话的显示与节流；离线收益快照通过独立玩家字段保存。
@@ -115,6 +117,7 @@ function Comp:CreateDisplay(slotId, slot, base, floorPart)
     display:SetAttribute("OwnerUserId", self:GetPlayerId())
     display:SetAttribute("SlotId", slotId)
     local swordData = self:GetSword(slotId)
+    display:SetAttribute("PlacementId", swordData.PlacementId or HttpService:GenerateGUID(false))
     local sword = WeaponVisual.Create(swordData.Quality, 4, swordData.MutationId, swordData.SizePercent)
     sword.Name = "Sword"
     sword.Anchored, sword.CanCollide, sword.CanTouch, sword.CanQuery = true, false, false, false
@@ -144,6 +147,20 @@ function Comp:GetSword(slotId)
         return sword
     end
     return nil
+end
+
+--- 绑定本次入槽；旧档没有入槽 ID 时，使用本会话展示实例的唯一标识。
+--- @param slotId number 服务端校验过的槽位编号。
+--- @return table? 当前有效的武器副本。
+--- @return string? 本次入槽标识。
+--- @return BasePart? 供买家作服务端距离校验的锚点。
+function Comp:GetWeaponTarget(slotId)
+    local view = self._active and self._displays[slotId]
+    local sword = view and self:GetSword(slotId)
+    if not Rules.IsValid(sword) then
+        return nil
+    end
+    return sword, sword.PlacementId or view.Model:GetAttribute("PlacementId"), view.Sign
 end
 
 --- 以所在楼层地板顶面定位交互板，展台变矮时也不会把板子埋进地板。
@@ -273,6 +290,7 @@ function Comp:Transfer(slotId)
             return
         end
         traits.Level, traits.StoredMoney = sword.Level, sword.StoredMoney
+        traits.Locked = sword.Locked == true or nil
         local success = reward:AddRewards({
             {Type = "SlotSwordRemove", SlotId = slotId, Level = sword.Level, StoredMoney = sword.StoredMoney},
             {Type = "Item", ItemId = sword.ItemId, Count = 1,
@@ -405,9 +423,10 @@ function Comp:GetNearbyUpgradePrice()
     return price
 end
 
---- 认证请求只升级本人当前槽位的武器，允许存活玩家远距离点击自己的升级牌。
+--- 单级沿用升级牌入口；一键升级与卸下武器共用本人槽位的交互锚点。
 --- @param slotId any 客户端请求的槽位编号。
-function Comp:Upgrade(slotId)
+--- @param maxAffordable boolean? 是否用当前金币升到买得起的最高等级。
+function Comp:Upgrade(slotId, maxAffordable)
     if type(slotId) ~= "number" or slotId % 1 ~= 0 then
         return
     end
@@ -418,6 +437,10 @@ function Comp:Upgrade(slotId)
     local character = playerNode and playerNode.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not humanoid or not humanoid.RootPart or humanoid.Health <= 0 then
+        return
+    end
+    local entry = self._prompts[slotId]
+    if maxAffordable and (not entry or not self:IsNear(entry.Anchor, 6)) then
         return
     end
     self._lastUpgrade = os.clock()
@@ -433,20 +456,28 @@ function Comp:Upgrade(slotId)
         player:ShowLocalizedTips(TranslationTexts.MaxLevel)
         return
     end
-    local costs = {}
-    if playerNode:GetAttribute("GMFreeUpgrades") ~= true then
-        local price = Rules.GetUpgradePrice(sword.Level)
-        if self:GetNumber(Fields.Money) < price then
-            player:ShowLocalizedTips(TranslationTexts.NotEnoughCash, {value = GameUtility.NumberToText(price)})
+    local balance = self:GetNumber(Fields.Money)
+    local targetLevel, total = nextLevel, Rules.GetUpgradePrice(sword.Level)
+    if maxAffordable then
+        targetLevel, total = Rules.GetAffordableUpgrade(sword.Level, balance)
+        if not targetLevel then
+            player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
             return
         end
-        costs = {{Type = "Money", Currency = "Money", Count = price}}
+    elseif playerNode:GetAttribute("GMFreeUpgrades") == true then
+        total = 0
     end
+    if targetLevel == sword.Level or total > balance then
+        player:ShowLocalizedTips(TranslationTexts.NotEnoughCash,
+            {value = GameUtility.NumberToText(Rules.GetUpgradePrice(sword.Level))})
+        return
+    end
+    local costs = if total > 0 then {{Type = "Money", Currency = "Money", Count = total}} else {}
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
-        {{Type = "SlotSwordUpgrade", SlotId = slotId, ExpectedLevel = sword.Level}})
+        {{Type = "SlotSwordUpgrade", SlotId = slotId, ExpectedLevel = sword.Level, TargetLevel = targetLevel}})
     if success then
         self:Publish()
-        player:ShowLocalizedTips(TranslationTexts.UpgradeSuccess, {level = nextLevel})
+        player:ShowLocalizedTips(TranslationTexts.UpgradeSuccess, {level = targetLevel})
     else
         player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
     end
@@ -469,6 +500,10 @@ function Comp:Publish()
         local display = view.Model
         display:SetAttribute("HasSword", sword ~= nil)
         if sword then
+            if sword.PlacementId then
+                display:SetAttribute("PlacementId", sword.PlacementId)
+            end
+            display:SetAttribute("Locked", sword.Locked == true)
             display:SetAttribute("Level", sword.Level)
             display:SetAttribute("Income", Rules.GetIncome(sword) * incomeMultiplier)
             display:SetAttribute("UpgradePrice", Rules.GetUpgradePrice(sword.Level))
@@ -497,8 +532,10 @@ function Comp:GetOnlineIncomeMultiplier()
         * (self:GetPaidMultiplier() + self._friendBonus)
 end
 
---- 保存基地秒收益供离线结算，并将同一服务端数值用于当月最高秒收益。
-function Comp:SnapshotIncome()
+--- 写入离线收益快照；暂存武器时与槽位同档提交，避免重登按已移除武器发放收益。
+--- @return boolean 快照是否写入本会话。
+--- @return number 当前基地秒收益。
+function Comp:WriteIncomeSnapshot()
     local rate = 0
     local data = self:GetTable(Fields.BaseData)
     for slotId, sword in pairs(data.SlotData) do
@@ -509,12 +546,45 @@ function Comp:SnapshotIncome()
     rate *= WorkshopRules.GetMultiplier(self:GetTable(Fields.UpgradeWorkshop).income) * self:GetPaidMultiplier()
     local offline = self:GetTable(Fields.OfflineIncome)
     offline.Timestamp, offline.Rate = os.time(), rate
-    self:SetTable(Fields.OfflineIncome, offline)
+    return self:SetTable(Fields.OfflineIncome, offline), rate
+end
+
+--- 保存基地秒收益，并将同一数值用于当月最高秒收益。
+function Comp:SnapshotIncome()
+    local saved, rate = self:WriteIncomeSnapshot()
+    if not saved then
+        return
+    end
     local ranking = FS.RankingManager:GetRanking(IncomeRanking)
     ranking:EnsureCurrentPeriod()
     if rate > (ranking:GetPlayerScore(self:GetPlayerId()) or IncomeRanking.DefaultValue) then
         self:UpdateRankingScore(IncomeRanking, rate)
     end
+end
+
+--- 仅未决交易需要后端访问；每个会话只运行一个恢复任务。
+function Comp:ResumeWeaponSteal()
+    if self._stealWorker or os.clock() < (self._nextStealPoll or 0) then
+        return
+    end
+    local player = self:GetPlayerObject()
+    local session = FS.PlayerKVDataManager:GetSessionToken(self:GetPlayerId())
+    if not session then
+        return
+    end
+    local data = self:GetTableView(Fields.WeaponSteal)
+    if not data.Purchase and not data.Escrow then
+        return
+    end
+    self._stealWorker = true
+    self._nextStealPoll = os.clock() + 5
+    task.defer(function()
+        local ok, err = pcall(WeaponSteal.Resume, player, session)
+        self._stealWorker = nil
+        if not ok then
+            warn("[WeaponSteal] Recovery will retry", err)
+        end
+    end)
 end
 
 --- 每个物理帧检查实际脚下碰撞面，每次踩入领取一次。
@@ -569,6 +639,7 @@ function Comp:OnUpdate(serverTime)
         self:Accrue()
         self:RefreshSlots()
         self:SnapshotIncome()
+        self:ResumeWeaponSteal()
     end
 end
 

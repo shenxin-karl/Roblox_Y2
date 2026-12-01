@@ -23,7 +23,8 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     MiningAim = "Aim at a rock with the arrows, then press Fire.",
     MiningReeling = "Wait for the claw to return.",
     MiningRetry = "The claw came back empty. Adjust your aim and press Fire again.",
-    MiningKeep = "You caught some ore! Select Keep to take it and leave the seat.",
+    MiningKeep = "You caught some ore! Select Keep to see its details.",
+    MiningContinue = "Select Continue to carry the ore back to your base.",
     Carry = "Carry the ore out of the quarry and back to your base.",
     Smelt = "Use your furnace to make a mold ({ore:int}/{oreNeeded:int} ore).",
     Forge = "Equip your mold and put it on your workbench.",
@@ -399,7 +400,12 @@ function Guide:UpdateActionFocus()
     local character = self:GetPlayerCharacter()
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.Health > 0 and humanoid.RootPart
-    if not root or not target then
+    local seat = humanoid and humanoid.SeatPart
+    local claw = seat and seat:FindFirstChild("MiningClaw")
+    local hideUnrelated = target and target.type ~= "Mine" and target.type ~= "NeedOre"
+        and claw and claw:GetAttribute("PendingCatch") ~= nil
+    self._instructionGui.Enabled = not hideUnrelated
+    if not root or not target or hideUnrelated then
         self._actionFocusGui.Enabled = false
         return
     end
@@ -420,7 +426,7 @@ function Guide:UpdateActionFocus()
             local mining = self:GetComponent("CMiningComp")
             self._miningFocusText, button = mining:GetMiningTutorialFocus()
             if self._miningFocusText == "MiningAim" or self._miningFocusText == "MiningRetry"
-                or self._miningFocusText == "MiningKeep" then
+                or self._miningFocusText == "MiningKeep" or self._miningFocusText == "MiningContinue" then
                 useMask = false
             end
         end

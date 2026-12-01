@@ -16,10 +16,11 @@ end
 --- 花费钻石前打开共用确认页；这里只展示报价，不扣钻。
 --- @param config table 商品信息与钻石价格。
 --- @param submit function 确认后的提交动作。
+--- @param refreshQuote function? 仅当前确认页仍展示时，处理服务端返回的新报价。
 --- @return boolean 是否已打开确认页。
-function DiamondPurchase.Confirm(config, submit)
+function DiamondPurchase.Confirm(config, submit, refreshQuote)
     local confirmation = FC.PlayerObject:GetComponent("CMoneyMultiplierUICompClass")
-    return confirmation ~= nil and confirmation:OpenDiamondPurchase(config, submit)
+    return confirmation ~= nil and confirmation:OpenDiamondPurchase(config, submit, refreshQuote)
 end
 
 --- 来源界面失效时，仅关闭仍在展示的对应商品报价。

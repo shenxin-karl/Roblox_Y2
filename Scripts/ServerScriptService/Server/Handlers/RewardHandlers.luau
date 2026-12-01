@@ -1,4 +1,5 @@
 -- 槽位解锁、赠剑、领钱与升级由框架统一预检提交；处理器不直接修改场景或档案。
+local HttpService = game:GetService("HttpService")
 local Fields = _G.PlayerDataConfig
 local GameConfig = _G.GameConfig
 local FX = _G.FX
@@ -83,26 +84,30 @@ return {
     end,
     --- 只改变剑自身等级；费用和新等级由奖励框架共同预检后提交。
     --- @param rewardComponent table 框架奖励组件。
-    --- @param entry table 服务端固定的升级前等级。
+    --- @param entry table 服务端固定的升级前等级和可选目标等级。
     --- @param tables table 本次交易待提交的字段快照。
     --- @return boolean 是否允许升级当前这把剑。
     SlotSwordUpgrade = function(rewardComponent, entry, tables)
         local data = tables.BaseData or rewardComponent:GetTable(Fields.BaseData)
         local sword = data.SlotData[tostring(entry.SlotId)]
         if not sword or sword.ItemId ~= SwordRules.ItemId or sword.Level ~= entry.ExpectedLevel
-            or not SwordRules.IsValid(sword)
-            or SwordRules.GetUpgradePrice(sword.Level + 1) >= math.huge then
+            or not SwordRules.IsValid(sword) then
             return false
         end
-        sword.Level += 1
+        local targetLevel = entry.TargetLevel or sword.Level + 1
+        if targetLevel <= sword.Level or SwordRules.GetUpgradePrice(targetLevel) >= math.huge then
+            return false
+        end
+        local levelsGained = targetLevel - sword.Level
+        sword.Level = targetLevel
         if rewardComponent:GetPlayerNode():GetAttribute("GMFreeUpgrades") ~= true then
             local progress = TutorialProgress(rewardComponent, tables)
-            progress.WeaponUpgrades = (progress.WeaponUpgrades or 0) + 1
+            progress.WeaponUpgrades = (progress.WeaponUpgrades or 0) + levelsGained
             progress.LastUpgrade = {Round = sword.ForgeRoundId, From = entry.ExpectedLevel,
                 To = sword.Level, Slot = entry.SlotId, At = os.time(),
                 SelfMade = Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId())}
             if progress.LastUpgrade.SelfMade then
-                progress.Upgrades += 1
+                progress.Upgrades += levelsGained
                 progress.Reached["9"] = progress.Reached["9"] or progress.LastUpgrade.At
                 if progress.Upgrades >= 2 then
                     progress.Reached["13"] = progress.Reached["13"] or progress.LastUpgrade.At
@@ -125,7 +130,8 @@ return {
         local base = rewardComponent:RequireComponent("SBaseComp"):GetBase()
         local data = tables.BaseData or rewardComponent:GetTable(Fields.BaseData)
         local key = tostring(entry.SlotId)
-        if not base or not data.UnlockedSlots[key] or data.SlotData[key] then
+        local escrow = rewardComponent:GetTableView(Fields.WeaponSteal).Escrow
+        if not base or not data.UnlockedSlots[key] or data.SlotData[key] or (escrow and escrow.SlotKey == key) then
             return false
         end
         local items = tables.Inventory or rewardComponent:GetTable(Fields.Inventory)
@@ -143,6 +149,7 @@ return {
             MutationId = traits.MutationId, blankLuckLevel = traits.blankLuckLevel,
             Quality = traits.Quality, MakerUserId = traits.MakerUserId, ForgeRoundId = traits.ForgeRoundId,
             AfterTutorial = traits.AfterTutorial, SizePercent = traits.SizePercent,
+            PlacementId = HttpService:GenerateGUID(false), Locked = item.extraData.Locked == true or nil,
         }
         local selfMade = Tutorial.IsSelfMade(data.SlotData[key], rewardComponent:GetPlayerId())
         if selfMade or traits.AfterTutorial then

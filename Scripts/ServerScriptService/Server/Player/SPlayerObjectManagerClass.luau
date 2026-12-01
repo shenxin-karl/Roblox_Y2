@@ -181,13 +181,14 @@ function Manager:RegMiningMsg()
             mining:RequestClaw(target)
         end
     end)
-    FX.Network:RegClientMsgCallback("C2S_ChooseMiningOre", function(userId, catchId, keep)
+    FX.Network:RegClientMsgCallback("C2S_ChooseMiningOre", function(userId, catchId, action)
         local player = self:GetPlayerObject(userId)
         local mining = player and player:GetComponent("SMiningComp")
-        if mining and mining:IsMiningActive() and type(keep) == "boolean" and type(catchId) == "string" then
+        if mining and mining:IsMiningActive() and type(catchId) == "string"
+            and (action == "Keep" or action == "Discard" or action == "Continue") then
             local character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
             if character and not humanoid.PlatformStand then
-                _G.SMiningManager:ChooseOre(mining, humanoid, catchId, keep)
+                _G.SMiningManager:ChooseOre(mining, humanoid, catchId, action)
             end
         end
     end)

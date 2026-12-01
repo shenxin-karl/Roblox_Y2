@@ -16,8 +16,6 @@ local TextPrompt = FX.Loader:RequireShared("Scripts.Framework.Client.FCTextPromp
 local TranslationTexts = Text.Define("MiningInteraction", {
     Refreshed = "Ore has refreshed!",
     Fire = "Fire",
-    Keep = "Keep",
-    Discard = "Discard",
     Leave = "Leave Seat",
     Confirm = "OK",
 })
@@ -177,21 +175,6 @@ function Comp:CreateMiningControls()
             humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
         end
     end))
-    for _, name in ipairs({"Keep", "Discard"}) do
-        local keep = name == "Keep"
-        local button = makeButton(name, Text.Tr(TranslationTexts[name]),
-            UDim2.new(0.5, if keep then -61 else 61, 0.74, 0), 112,
-            if keep then Color3.fromRGB(42, 139, 64) else Color3.fromRGB(128, 68, 54))
-        button.Visible = false
-        self:TrackConnection(button.Activated:Connect(function()
-            local view = self._miningView
-            local catchId = view and view.Claw:GetAttribute("PendingCatch")
-            if catchId and (keep or not view.TutorialStage) then
-                self._clawSound:PlayMiningClawSound(name)
-                FX.Network:SendMsgToServer("C2S_ChooseMiningOre", catchId, keep)
-            end
-        end))
-    end
     panel.Parent = FXLoader:PlayerGui("Main.HUD")
 end
 
@@ -202,6 +185,7 @@ function Comp:RestoreMiningCamera()
         return
     end
     self._miningView = nil
+    self._resultView:CloseCatch()
     self._clawSound:StopMiningClawReel()
     ContextActionService:UnbindAction(CLAW_KEYS)
     self._controls.Visible = false
@@ -209,7 +193,8 @@ function Comp:RestoreMiningCamera()
         view.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, view.JumpEnabled)
     end
     local selected = GuiService.SelectedObject
-    if selected and selected:IsDescendantOf(self._controls) then
+    if selected and (selected:IsDescendantOf(self._controls)
+        or selected:IsDescendantOf(self._resultView:GetRootNode())) then
         GuiService.SelectedObject = nil
     end
     table.clear(self._heldArrows)
@@ -353,9 +338,7 @@ function Comp:UpdateMiningTutorial(view, pending, started)
     if view.ControlsStage ~= stage or view.ControlsPending ~= pending or view.ControlsFiring ~= (started ~= nil) then
         view.ControlsStage, view.ControlsPending, view.ControlsFiring = stage, pending, started ~= nil
         local controls = self._controls
-        controls.Keep.Visible = pending
-        controls.Discard.Visible = pending
-        controls.Discard.Interactable, controls.Leave.Interactable = not stage, not stage
+        controls.Leave.Visible, controls.Leave.Interactable = not pending, not stage
         controls.Confirm.Visible = stage == "Confirm"
         controls.Left.Visible, controls.Right.Visible, controls.Fire.Visible = not pending, not pending, not pending
         controls.Left.Interactable = self:CanSteerMining(-1)
@@ -363,9 +346,16 @@ function Comp:UpdateMiningTutorial(view, pending, started)
         controls.Fire.Interactable = not stage or (stage == "Aim" and not started)
     end
 
-    local focus = stage and self._controls[if stage == "Aim" then "Fire" else stage]
+    local focus
+    if pending and self._resultView.State then
+        focus = if self._resultView.State.detail then self._resultView.ContinueBtn else self._resultView.KeepBtn
+    elseif stage then
+        focus = self._controls[if stage == "Aim" then "Fire" else stage]
+    end
     if focus and focus.Visible and focus.Interactable and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
-        and GuiService.SelectedObject ~= focus then
+        and GuiService.SelectedObject ~= focus
+        and (not pending or focus ~= self._resultView.KeepBtn
+            or GuiService.SelectedObject ~= self._resultView.DiscardBtn) then
         GuiService.SelectedObject = focus
     end
 end
@@ -381,6 +371,14 @@ function Comp:GetMiningTutorialFocus()
             return "MiningReeling"
         end
         return if view.TutorialShot then "MiningRetry" else "MiningAim", self._fireButton
+    elseif stage == "Keep" then
+        local state = self._resultView.State
+        if state then
+            if state.detail then
+                return "MiningContinue", self._resultView.ContinueBtn
+            end
+            return "MiningKeep", self._resultView.KeepBtn
+        end
     elseif stage then
         return "Mining" .. stage, self._controls[stage]
     end
@@ -468,6 +466,7 @@ function Comp:UpdateMiningCamera(deltaTime)
         view.Steer = 0
     end
     self:UpdateMiningTutorial(view, pending, started)
+    self._resultView:UpdateCatch(view.Claw, not view.TutorialStage)
     local viewport = camera.ViewportSize
     if viewport.X < 2 or viewport.Y < 2 then
         return
@@ -496,6 +495,7 @@ end
 function Comp:OnReady()
     self._clawSound = self:RequireComponent("CSoundComp")
     self._tutorialGuide = self:RequireComponent("CTutorialGuideComp")
+    self._resultView = self:RequireComponent("MiningResultUIComp")
     self._effects = MiningEffects.New(self)
     self._smeltView = SmeltView.New(self)
     self._countdown = FX.Loader:PlayerGui("Main.HUD.Wallet.RefreshStat.Countdown")
@@ -510,8 +510,6 @@ function Comp:OnReady()
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
         self._fireButton.Text = Text.Tr(TranslationTexts.Fire)
-        self._controls.Keep.Text = Text.Tr(TranslationTexts.Keep)
-        self._controls.Discard.Text = Text.Tr(TranslationTexts.Discard)
         self._controls.Leave.Text = Text.Tr(TranslationTexts.Leave)
         self._controls.Confirm.Text = Text.Tr(TranslationTexts.Confirm)
         self:Refresh()

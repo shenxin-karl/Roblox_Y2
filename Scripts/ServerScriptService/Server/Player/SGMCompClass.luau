@@ -210,6 +210,12 @@ function Component:Request(action, payload)
     if self._busy or state.saving or now < self._nextSave then
         return {success = false, key = TranslationTexts.Busy}
     end
+    if action == "ResetData" then
+        local weaponSteal = player:GetTableView(Fields.WeaponSteal)
+        if weaponSteal.Purchase or weaponSteal.Escrow then
+            return {success = false, key = TranslationTexts.Busy}
+        end
+    end
     self._busy = true
     self._nextSave = now + 5
     --- 保存可能让出执行，异常也需释放当前会话的请求锁。

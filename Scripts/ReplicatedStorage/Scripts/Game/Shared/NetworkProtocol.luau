@@ -10,6 +10,8 @@ return {
         "C2S_LeaveForge",
         -- 提交本人槽位编号，等级、费用与所属玩家均由服务端确定。
         "C2S_UpgradeSlotSword",
+        -- 单向(slotId: number)：仅升级本人卸下武器交互范围内的对应槽位，金额和等级由服务端计算。
+        "C2S_MaxUpgradeSlotSword",
         -- 在本人已占用的锻造台消耗一个剑胚，配方由服务端确定。
         "C2S_ForgeSword",
         "C2S_FinishSword",
@@ -33,6 +35,12 @@ return {
         "C2S_BuyMoneyMultiplier",
         -- RPC(purchase: boolean)：true 购买并领取，false 仅领取；返回结果和成功时入账金币。
         "C2S_CollectAllIncome",
+        -- RPC(ownerId: number, slotId: number, placementId: string)：返回结果和可用时的服务端报价。
+        "C2S_WeaponStealQuote",
+        -- RPC(token: string)：单次报价确认；跨档返回新报价，未落盘时返回 Processing。
+        "C2S_WeaponStealConfirm",
+        -- RPC(action: Quote/Lock/Unlock, slotId: number, placementId: string, token: string?)：Lock 须出示单次确认凭证。
+        "C2S_WeaponLock",
         -- RPC(kind: string, rewardId: string)：返回是否本次领取成功，重复领取另返回 AlreadyClaimed。
         "C2S_ClaimWelfare",
         -- RPC(weaponId: string)：按武器品质领取一次图鉴金币，返回是否发放成功。
