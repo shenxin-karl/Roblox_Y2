@@ -202,6 +202,22 @@
       }
     }
   },
+  "smeltingSizePercent": {
+    "kind": "number",
+    "value": 220,
+    "editor": {
+      "displayName": "模拟熔炉出炉体型（%）",
+      "folder": "手动打造",
+      "export": false,
+      "display": {
+        "kind": "number",
+        "control": "number",
+        "min": 100,
+        "max": 300,
+        "step": 1
+      }
+    }
+  },
   "smeltingLuckWeightCurve": {
     "kind": "curve",
     "input": {

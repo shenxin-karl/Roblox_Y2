@@ -97,8 +97,8 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
   }
   const targetQuality = state.playerUpgradeLevels.forging + 1;
   const mutationId = getBestForgeOre(state.miningOres)?.mutationId ?? 1;
-  return calculateSwordBaseIncome(config, targetQuality, mutationId)
-    > calculateSwordBaseIncome(config, equipped.quality, equipped.mutationId);
+  return calculateSwordBaseIncome(config, { quality: targetQuality, mutationId, sizePercent: config.smeltingSizePercent })
+    > calculateSwordBaseIncome(config, equipped);
 }
 
 export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, ProjectConfig> {
@@ -165,8 +165,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       return undefined;
     }
     const equipped = this.state.swords.find((item) => item.id === slot.swordId);
-    if (!equipped || calculateSwordBaseIncome(this.config, sword.quality, sword.mutationId)
-        > calculateSwordBaseIncome(this.config, equipped.quality, equipped.mutationId)) {
+    if (!equipped || calculateSwordBaseIncome(this.config, sword) > calculateSwordBaseIncome(this.config, equipped)) {
       return slot;
     }
     return undefined;
@@ -177,6 +176,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       return false;
     }
     const ore = getBestForgeOre(this.state.miningOres)!;
+    const sizePercent = this.config.smeltingSizePercent ?? 100;
     const distribution = calculateSmeltingLuckDistribution(this.config.smeltingLuckWeightCurve, this.state.playerUpgradeLevels.smelting);
     let rollWeight = this.rng.randomFloat01() * distribution.reduce((total, item) => total + item.weight, 0);
     let materialLuck = distribution[distribution.length - 1].luck;
@@ -217,6 +217,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       const sword: SwordState = {
         id: this.state.swords.reduce((max, item) => Math.max(max, item.id), 0) + 1,
         mutationId: ore.mutationId,
+        sizePercent,
         luck: materialLuck,
         playerLuck: forgingLevel,
         quality,
@@ -236,7 +237,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     }
     this.state.currentSwordId = swordId;
     this.state.lastForgeResult = {
-      oreId: ore.id, mutationId: ore.mutationId, materialLuck, playerLuck: forgingLevel, quality,
+      oreId: ore.id, mutationId: ore.mutationId, sizePercent, materialLuck, playerLuck: forgingLevel, quality,
       hammerCount, outcome, swordId, slotId,
     };
     return true;
@@ -282,13 +283,13 @@ export class ReplaceQueuedSwordAction extends ReplaceSwordAction {
       if (!equipped) {
         return slot;
       }
-      const income = calculateSwordBaseIncome(this.config, equipped.quality, equipped.mutationId);
+      const income = calculateSwordBaseIncome(this.config, equipped);
       if (income < weakestIncome) {
         weakestSlot = slot;
         weakestIncome = income;
       }
     }
-    return weakestSlot && calculateSwordBaseIncome(this.config, sword.quality, sword.mutationId) > weakestIncome
+    return weakestSlot && calculateSwordBaseIncome(this.config, sword) > weakestIncome
       ? weakestSlot : undefined;
   }
 }
