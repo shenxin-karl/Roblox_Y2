@@ -20,9 +20,9 @@ local Rules = {
             {id = "gold_stone_30", minutes = 30, reward = {type = "Item", id = 1302, amount = 1}},
         }},
         {kind = "task", page = "TasksBox", columns = 1, gapX = 0, gapY = 9, items = {
-            {id = "gift", title = "Gift Sword Blanks", target = FreeGiftCount,
+            {id = "gift", title = "Gift Molds", target = FreeGiftCount,
                 reward = {type = "Item", id = 1201, amount = 1}},
-            {id = "smelt", title = "Smelt Sword Blanks", target = 10,
+            {id = "smelt", title = "Smelt Molds", target = 10,
                 reward = {type = "Item", id = 1202, amount = 1}},
             {id = "hammer", title = "Hammer at the Forge", target = 50,
                 reward = {type = "Money", id = "Diamonds", amount = 5}},

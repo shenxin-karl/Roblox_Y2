@@ -178,6 +178,7 @@ function Comp:SyncTools()
             local blankLuckLevel = entry.extraData and entry.extraData.blankLuckLevel
             tool:SetAttribute("blankLuckLevel", blankLuckLevel)
             if entry.itemId == SwordRules.BlankItemId then
+                tool:SetAttribute("BlankId", entry.extraData and entry.extraData.BlankId)
                 -- 幸运等级可超过图标档数；只限制展示，不改变剑胚属性。
                 local iconLevel = if type(blankLuckLevel) == "number" and blankLuckLevel % 1 == 0
                     then math.clamp(blankLuckLevel, 1, 40) else 1

@@ -2,6 +2,7 @@
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Text = FX.Text
+local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local TranslationTexts = Text.Define("GMPanel", {
     ConfirmReset = "Reset your own save data? Your currency, inventory, and gameplay progress will be reset. This cannot be undone.",
 })
@@ -12,7 +13,7 @@ local CommandMessages = {
     ["GM.Busy"] = "上一条指令还在处理，请稍后重试。",
     ["GM.SaveFailed"] = "存档尚未确认保存，请稍后重试。",
     ["GM.Success"] = "操作成功。",
-    ["GM.InvalidGrant"] = "请检查物品编号和数量。",
+    ["GM.InvalidGrant"] = "请检查所选类型、品质和数量。",
     ["GM.GrantFailed"] = "发放失败，请检查背包空间。",
     ["GM.NoNearbySword"] = "请靠近自己摆放的剑，再补足升级材料。",
     ["GM.NoActiveForge"] = "请先开始锻造，再测试锻造损毁。",
@@ -30,11 +31,22 @@ end
 --- @param owner table 当前开发者玩家对象。
 function Component:Ctor(owner)
     Component.Super.Ctor(self, owner)
-    self.Config = {}
+    local oreOptions = {}
+    for grade, rock in pairs(_G.GameConfig.MiningRockData) do
+        table.insert(oreOptions, {grade = grade, id = rock.OreItemId, name = Text.TrSource(rock.MutationName)})
+    end
+    table.sort(oreOptions, function(left, right)
+        return left.grade < right.grade
+    end)
+    self.Config = {
+        oreOptions = oreOptions,
+        blankQualityMax = WorkshopRules.GetMaxBlankLuckLevel(),
+    }
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
         resetPending = false,
+        grantPending = false,
     }
 end
 
@@ -56,13 +68,29 @@ end
 --- View 拒绝不合法输入时，用通用提示说明格式。
 --- @param action string 未提交的表单动作。
 function Component:OnInvalidInput(action)
-    self:GetPlayerObject():RequireComponent("FCCommonUIComp"):ShowTips("请输入有效编号，数量须为正整数。")
+    local message = if action == "GiveBlank"
+        then string.format("品质须为 1–%d 的整数，数量须为 1–100 的整数。", self.Config.blankQualityMax)
+        else "请选择矿石类型，并输入 1–100 的整数数量。"
+    self:GetPlayerObject():RequireComponent("FCCommonUIComp"):ShowTips(message)
 end
 
---- 重置存档先经通用弹窗确认，其余面板命令直接提交。
+--- 发放等待服务端回执以避免重复提交；重置存档仍需二次确认。
 --- @param action string View 发出的稳定命令名。
 --- @param payload table View 读取的表单或开关参数。
 function Component:OnUIAction(action, payload)
+    if action == "GiveBlank" or action == "GiveOre" then
+        if self.State.grantPending then
+            return
+        end
+        self.State.grantPending = true
+        self:RefreshUI()
+        self:SendCommand(action, payload)
+        if self:GetOwner() then
+            self.State.grantPending = false
+            self:RefreshUI()
+        end
+        return
+    end
     if action ~= "ResetData" then
         self:SendCommand(action, payload)
         return

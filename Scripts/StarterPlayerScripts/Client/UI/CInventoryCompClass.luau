@@ -15,7 +15,7 @@ end
 local Text = FX.Text
 local TranslationTexts = Text.Define("Y2InventoryCategories", {
     Ore = "Ore",
-    SwordBlank = "Sword Blanks",
+    SwordBlank = "Molds",
     ForgedSword = "Forged Swords",
     MutationStone = "Mutation Stones",
 })
@@ -65,7 +65,7 @@ function Inventory:OnSlotsChanged(slots)
         seenTools[tool] = true
         if not self._badgeConnections[tool] then
             self._badgeConnections[tool] = tool.AttributeChanged:Connect(function(attribute)
-                if attribute == "FrameworkItemId" or attribute == "MutationId" then
+                if attribute == "FrameworkItemId" or attribute == "MutationId" or attribute == "BlankId" then
                     self:_QueueRefresh()
                 end
             end)
@@ -89,6 +89,13 @@ function Inventory:OnSlotsChanged(slots)
             equipped = slot.equipped,
             itemType = item and item.Type,
         }
+        local blankId = tool:GetAttribute("BlankId")
+        if blankId and blankId == self._pendingSmeltFocus then
+            self._pendingSmeltFocus = nil
+            self._focusedSmeltId = blankId
+            self._revealSmeltGrid = grid
+        end
+        displaySlots[grid].focused = blankId ~= nil and blankId == self._focusedSmeltId
         if grid > self._shortcutCapacity then
             usedBackpackSlots += 1
         end
@@ -105,6 +112,10 @@ function Inventory:OnSlotsChanged(slots)
         end
     end
     self._display:Render(displaySlots, usedBackpackSlots)
+    if self._revealSmeltGrid then
+        self._display:RevealReceivedGrid(self._revealSmeltGrid)
+        self._revealSmeltGrid = nil
+    end
     self:GetOwner():RequireComponent("CWeaponMutationCompClass"):OnInventoryChanged(slots)
     self:_TryRevealBackpackDrop()
 end
@@ -132,6 +143,12 @@ function Inventory:OnReady()
     end)
     self:OnSlotsChanged({})
     self:StartInventorySync()
+    self:WatchDataChanged(_G.PlayerDataConfig.SmeltDelivery, function(delivery)
+        if delivery.BlankId then
+            self._pendingSmeltFocus = delivery.BlankId
+            self:_QueueRefresh()
+        end
+    end)
     self._nativeBackpackEnabled = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
     StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
     self:Show()
@@ -145,6 +162,8 @@ function Inventory:_SelectGrid(grid, expectedTool)
     if not slot or slot.tool ~= expectedTool then
         return
     end
+    self._focusedSmeltId = nil
+    self:_QueueRefresh()
     if SwordRules.GetStoneMutation(slot.tool:GetAttribute("FrameworkItemId")) then
         self._display:ToggleBackpack(false)
         self:GetOwner():RequireComponent("CWeaponMutationCompClass"):Open()

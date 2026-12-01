@@ -67,6 +67,9 @@ function Component:OnReady()
     self:TrackConnection(self._rootNode:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
         self:RefreshLayout()
     end))
+    self:TrackConnection(self._topNav:GetPropertyChangedSignal("Size"):Connect(function()
+        self:RefreshLayout()
+    end))
     self:TrackConnection(GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
         self:RefreshLayout()
     end))
@@ -278,7 +281,8 @@ function Component:ConfigureHudTextSizing()
         local group = FXLoader:Here(self._rootNode, groupName)
         local responsiveScale = FXLoader:Here(group, "ResponsiveScale")
         for labelIndex, label in ipairs(group:GetDescendants()) do
-            if not (label:IsA("TextLabel") or label:IsA("TextButton")) then
+            -- 引导开关自行适配文字，移到锻造木牌时不沿用 HUD 的字号。
+            if label.Name == "TutorialToggleCaption" or not (label:IsA("TextLabel") or label:IsA("TextButton")) then
                 continue
             end
             local designSize = label.TextSize

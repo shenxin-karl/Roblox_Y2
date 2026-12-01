@@ -9,11 +9,11 @@ local Welfare = FX.Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local ActionButton = FX.Loader:RequireFromParent(script, "CActionButton")
 local TranslationTexts = Text.Define("WeaponActions", {
-    Gift = "Gift Sword Blank",
+    Gift = "Gift Mold",
     GiftTarget = "Give to {name}",
-    ConfirmGift = "Give your equipped sword blank to {name} for free?",
-    ConfirmPaidGift = "Give your equipped sword blank to {name} for {value} diamonds?",
-    ReceiveGift = "{name} wants to give you a {mutation} sword blank with luck level {blankLuckLevel:int}. Accept?",
+    ConfirmGift = "Give your equipped mold to {name} for free?",
+    ConfirmPaidGift = "Give your equipped mold to {name} for {value} diamonds?",
+    ReceiveGift = "{name} wants to give you a {mutation} mold with luck level {blankLuckLevel:int}. Accept?",
     Confirm = "Confirm",
     Cancel = "Cancel",
 })

@@ -51,14 +51,20 @@ return {
         "C2S_CommerceAnalytics",
         -- 单向(failureId: string)：关闭本人当前彻底损毁的结果页。
         "C2S_DismissForgeDestroyedResult",
+        -- 单向(roundId: number, token: string, claim: boolean)：主动领取或关闭本轮。
+        "C2S_ResolveSmelt",
+        -- 单向(roundId: number, token: string)：将尚未领取的本轮体型升至上限。
+        "C2S_MaxSmeltSize",
     },
     -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。
     -- S2C_OfflineIncomeResult(requestId: number, success: boolean, insufficientDiamonds: boolean)。
     -- S2C_TutorialMilestone(step: string)：服务端首次确认的里程碑，只用于客户端提示。
     -- S2C_SmeltStarted(roundId: number, token: string, origin: number)。
-    -- S2C_SmeltResult(roundId: number, progress: number?, sizePercent: number?)；失败时两项均为空。
+    -- S2C_SmeltResult(roundId: number, sizePercent: number?)；无体型表示判定失败。
+    -- S2C_SmeltDelivery(roundId: number, blankId: string?)；无标识表示主动领取未入包，0 表示跨会话补发。
+    -- S2C_MaxSmeltSizeResult(roundId: number, sizePercent: number?, insufficientDiamonds: boolean?)。
     ServerMsgID = {"S2C_ForgeSwordResult", "S2C_UpgradeWorkshopResult", "S2C_RawSwordOffer",
         "S2C_OfflineIncomeResult", "S2C_ForgeRecoveryInsufficientDiamonds", "S2C_TutorialMilestone",
-        "S2C_SmeltStarted", "S2C_SmeltResult"},
+        "S2C_SmeltStarted", "S2C_SmeltResult", "S2C_SmeltDelivery", "S2C_MaxSmeltSizeResult"},
 }

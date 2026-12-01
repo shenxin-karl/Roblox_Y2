@@ -173,7 +173,7 @@ function Comp:CreateMiningControls()
         local view = self._miningView
         local humanoid = view and view.Humanoid
         if humanoid and not view.TutorialStage and humanoid.Health > 0 and humanoid.SeatPart == view.Seat then
-            -- 空格仍用于发射；按钮通过原生跳跃离座，不传送角色。
+            -- 空格仍用于发射；按钮触发原生离座，服务端负责椅后落点。
             humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
         end
     end))
@@ -567,7 +567,8 @@ function Comp:Refresh()
         self._refreshNoticeUntil = now + 4
     end
     self._miningDeadline = deadline
-    self._refreshNotice.Visible = self._refreshNoticeUntil ~= nil and now < self._refreshNoticeUntil
+    self._refreshNotice.Visible = not self._smeltView:IsOpen()
+        and self._refreshNoticeUntil ~= nil and now < self._refreshNoticeUntil
     if deadline then
         local seconds = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
         self._countdown.Text = string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)

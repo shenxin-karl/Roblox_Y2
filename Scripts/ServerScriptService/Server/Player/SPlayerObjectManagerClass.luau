@@ -148,6 +148,29 @@ function Manager:RegMiningMsg()
             mining:FinishSmelt(roundId, token, displayedAt)
         end
     end)
+    --- 仅转发本人轮次；不接收体型、道具或收益数据。
+    --- @param userId number 引擎认证的请求者 ID。
+    --- @param roundId any 当前轮次编号。
+    --- @param token any 当前轮次凭证。
+    --- @param claim any 主动收下或关闭。
+    FX.Network:RegClientMsgCallback("C2S_ResolveSmelt", function(userId, roundId, token, claim)
+        local player = self:GetPlayerObject(userId)
+        local mining = player and player:GetComponent("SMiningComp")
+        if mining then
+            mining:ResolveSmelt(roundId, token, claim)
+        end
+    end)
+    --- 仅转发本人本轮的满倍率请求，价格与倍率由服务端决定。
+    --- @param userId number 引擎认证的请求者 ID。
+    --- @param roundId any 当前轮次编号。
+    --- @param token any 当前轮次凭证。
+    FX.Network:RegClientMsgCallback("C2S_MaxSmeltSize", function(userId, roundId, token)
+        local player = self:GetPlayerObject(userId)
+        local mining = player and player:GetComponent("SMiningComp")
+        if mining then
+            mining:MaxSmeltSize(roundId, token)
+        end
+    end)
     --- 只转发目标坐标，矿石和座椅由服务端判定。
     --- @param userId number 引擎认证的请求者 ID。
     --- @param target any 客户端点击的世界 XZ 坐标。

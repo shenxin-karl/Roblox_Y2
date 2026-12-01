@@ -213,8 +213,8 @@ local function renderSlot(cell, slot)
         (if slot.label then Text.Tr(slot.label) else Text.TrSource(slot.name)) else ""
     cell.count.Text = slot and slot.count and slot.count > 1 and ("X" .. tostring(slot.count)) or ""
     local equipped = slot ~= nil and slot.equipped
-    local selected = equipped and cell.isShortcut == true
-    cell.indicator.Visible = equipped and not selected
+    local selected = (equipped and cell.isShortcut == true) or (slot ~= nil and slot.focused == true)
+    cell.indicator.Visible = equipped and not cell.isShortcut
     cell.button.BackgroundTransparency = if slot then 0.3 else 0.48
     cell.border.Color = if selected then Color3.new(1, 1, 1) else OutlineColor
     cell.border.Thickness = if selected then 3.5 else 1.5
@@ -399,7 +399,14 @@ function Display:_RefreshBackpackGrid()
         local canvasHeight = top + bottom + rows * step - SlotGap
         list.CanvasSize = UDim2.fromOffset(0, canvasHeight)
         local windowHeight = window.Y / scale
-        local scrollTop = math.min(list.CanvasPosition.Y / scale, math.max(0, canvasHeight - windowHeight))
+        local maxScroll = math.max(0, canvasHeight - windowHeight)
+        local scrollTop = math.min(list.CanvasPosition.Y / scale, maxScroll)
+        local revealIndex = self._revealGrid and table.find(grids, self._revealGrid)
+        if revealIndex then
+            self._revealGrid = nil
+            scrollTop = math.min(top + math.floor((revealIndex - 1) / columns) * step, maxScroll)
+            list.CanvasPosition = Vector2.new(0, scrollTop * scale)
+        end
         local firstRow = math.max(0, math.floor((scrollTop - top) / step) - 1)
         local lastRow = math.min(rows - 1, math.ceil((scrollTop + windowHeight - top) / step))
         local lastIndex = math.min(#grids, (lastRow + 1) * columns)
@@ -750,6 +757,17 @@ function Display:ToggleBackpack(visible)
     else
         self._drag:Cancel()
     end
+end
+
+--- 收到非快捷格道具时切到全部并滚到对应格，仅做视觉定位。
+--- @param grid number 已实际入包的真实格号。
+function Display:RevealReceivedGrid(grid)
+    if grid <= self._shortcutCapacity then
+        return
+    end
+    self._revealGrid = grid
+    self:_SelectBackpackTab(AllTab)
+    self:ToggleBackpack(true)
 end
 
 --- 每次只绘制快捷栏和当前虚拟格子。

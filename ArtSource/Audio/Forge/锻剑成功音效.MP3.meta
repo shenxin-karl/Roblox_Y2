@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "23b8184315434e1abd90365ea5f70517",
+  "kind": "Audio",
+  "tags": [],
+  "uploads": [
+    {
+      "ownerType": "user",
+      "ownerId": "2563885143",
+      "sha256": "38e5f3b887d84259d5f657870d9a54228add9aaab33b1187feadea435698771a",
+      "assetType": "Audio",
+      "assetId": "99275779388543",
+      "uploadedAt": "2026-12-01T06:56:25.945917+00:00",
+      "grantedUniverseId": "10773636924"
+    }
+  ]
+}

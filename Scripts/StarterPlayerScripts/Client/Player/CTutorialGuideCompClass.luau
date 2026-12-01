@@ -25,9 +25,9 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     MiningRetry = "The claw came back empty. Adjust your aim and press Fire again.",
     MiningKeep = "You caught some ore! Select Keep to take it and leave the seat.",
     Carry = "Carry the ore out of the quarry and back to your base.",
-    Smelt = "Use your furnace to make a sword blank ({ore:int}/{oreNeeded:int} ore).",
-    Forge = "Equip your sword blank and put it on your workbench.",
-    ForgeStrike = "Press Strike to hammer the sword blank.",
+    Smelt = "Use your furnace to make a mold ({ore:int}/{oreNeeded:int} ore).",
+    Forge = "Equip your mold and put it on your workbench.",
+    ForgeStrike = "Press Strike to hammer the mold.",
     ForgeFinish = "Press Finish Sword to collect your weapon when you are ready.",
     ForgeCollect = "Collect your weapon to continue.",
     ForgeLeave = "Leave the forge to continue.",
@@ -42,7 +42,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     LuckCollect = "Step onto a weapon's green button to collect cash. You need ${short} more to upgrade furnace luck.",
     Unlock = "Unlock this weapon slot for ${price}.",
     UnlockShort = "Unlock this slot for ${price}. You need ${short} more.",
-    Second = "Make another weapon and check the new blank's luck. {action}",
+    Second = "Make another weapon and check the new mold's luck. {action}",
     SecondPlace = "Place your second homemade weapon in this slot.",
     UpgradeAgain = "Choose a homemade weapon and upgrade it once more. {action}",
     Fill = "Make and place more weapons ({count:int}/{goal:int} placed). {action}",
@@ -55,6 +55,8 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
 })
 local Guide = FX.Class("CTutorialGuideCompClass", "FCTutorialGuideCompClass")
 local Yellow = Color3.fromRGB(255, 215, 60)
+local HandSize = 44
+local HandTipOffset = Vector2.new(-0.15, -0.43) * HandSize
 local MilestoneTexts = {
     ["6"] = TranslationTexts.FirstWeapon,
     ["7"] = TranslationTexts.FirstIncome,
@@ -92,18 +94,57 @@ function Guide:OnReady()
     gui.ResetOnSpawn = false
     gui.Parent = playerGui
     self._gui = gui
+    local topNav = Loader:Here(playerGui, "Main.HUD.TopNav")
+    local mine = Loader:Here(topNav, "Mine")
+    local toggleX = mine.Position.X.Offset + mine.Size.X.Offset + 12
+    local toggleWidth = 132
+    self._toggleNav = topNav
+    self._toggleNavSize = topNav.Size
+    self._toggleNavExpandedSize = UDim2.new(topNav.Size.X.Scale, toggleX + toggleWidth, topNav.Size.Y.Scale, topNav.Size.Y.Offset)
+    self._toggleNavPosition = UDim2.fromOffset(toggleX, mine.Position.Y.Offset)
+    self._toggleNavButtonSize = UDim2.fromOffset(toggleWidth, mine.Size.Y.Offset)
+
     local toggle = Instance.new("TextButton")
     toggle.Name = "TutorialToggle"
     toggle.Visible = false
-    toggle.AutoLocalize = false
-    toggle.AnchorPoint = Vector2.new(0.5, 0)
-    toggle.Position = UDim2.new(0.5, 0, 0, 115)
-    toggle.Size = UDim2.fromOffset(100, 27)
-    toggle.TextColor3 = Color3.new(1, 1, 1)
-    toggle.BackgroundColor3 = Color3.fromRGB(30, 24, 18)
-    toggle.Font = Enum.Font.GothamBold
-    toggle.TextSize = 13
-    toggle.Parent = gui
+    toggle.Text = ""
+    toggle.Position = self._toggleNavPosition
+    toggle.Size = self._toggleNavButtonSize
+    toggle.ZIndex = mine.ZIndex
+    toggle.BackgroundColor3 = Color3.new(1, 1, 1)
+    toggle.BorderSizePixel = 0
+    mine.Corner:Clone().Parent = toggle
+    mine.Outline:Clone().Parent = toggle
+    local gradient = Instance.new("UIGradient")
+    gradient.Rotation = 90
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(177, 133, 255)),
+        ColorSequenceKeypoint.new(0.16, Color3.fromRGB(143, 94, 234)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(82, 48, 171)),
+    })
+    gradient.Parent = toggle
+
+    local caption = Instance.new("TextLabel")
+    caption.Name = "TutorialToggleCaption"
+    caption.AutoLocalize = false
+    caption.Text = ""
+    caption.BackgroundTransparency = 1
+    caption.Size = UDim2.fromScale(1, 1)
+    caption.ZIndex = toggle.ZIndex + 1
+    caption.TextColor3 = Color3.new(1, 1, 1)
+    caption.TextStrokeColor3 = Color3.fromRGB(25, 15, 53)
+    caption.TextStrokeTransparency = 0.25
+    caption.FontFace = mine.FontFace
+    caption.TextScaled = true
+    local padding = Instance.new("UIPadding")
+    padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+    padding.Parent = caption
+    local textSize = Instance.new("UITextSizeConstraint")
+    textSize.MaxTextSize = 22
+    textSize.Parent = caption
+    caption.Parent = toggle
+    self._toggleCaption = caption
+    toggle.Parent = topNav
     self._toggle = toggle
     self:TrackConnection(toggle.Activated:Connect(function()
         local target = self._guideTarget
@@ -158,7 +199,7 @@ function Guide:OnReady()
     self:Refresh()
 end
 
---- 创建遮罩和提示箭头，保留原生座椅提示和操作按钮的输入。
+--- 创建遮罩和带黑色描边的黄色手指，保留原生座椅提示和操作按钮的输入。
 --- @param playerGui PlayerGui 本地玩家的界面容器。
 function Guide:CreateActionFocus(playerGui)
     local screen = Instance.new("ScreenGui")
@@ -207,19 +248,38 @@ function Guide:CreateActionFocus(playerGui)
     stroke.Color, stroke.Thickness = Yellow, 3
     stroke.Parent = outline
     self._actionOutline = outline
-    local arrow = Instance.new("TextLabel")
+    local arrow = Instance.new("Frame")
     arrow.Name = "ActionArrow"
     arrow.AnchorPoint = Vector2.new(0.5, 0.5)
-    arrow.Size = UDim2.fromOffset(32, 32)
+    arrow.Size = UDim2.fromOffset(HandSize, HandSize)
     arrow.BackgroundTransparency = 1
-    arrow.AutoLocalize = false
-    arrow.Font = Enum.Font.GothamBold
-    arrow.Text = "↓"
-    arrow.TextSize = 32
-    arrow.TextColor3 = Yellow
-    arrow.TextStrokeTransparency = 0
+    arrow.ZIndex = 3
     arrow.Parent = canvas
     self._actionArrow = arrow
+
+    local hand = Instance.new("ImageLabel")
+    hand.Name = "Hand"
+    hand.Size = UDim2.fromScale(1, 1)
+    hand.BackgroundTransparency = 1
+    hand.Image = "rbxassetid://6018832212"
+    hand.ImageColor3 = Yellow
+    hand.ScaleType = Enum.ScaleType.Fit
+    hand.ZIndex = 2
+    hand.Parent = arrow
+
+    -- 用原图的透明轮廓描边，让描边和手指一起转动。
+    for x = -1, 1 do
+        for y = -1, 1 do
+            if x ~= 0 or y ~= 0 then
+                local edge = hand:Clone()
+                edge.Name = "HandOutline"
+                edge.Position = UDim2.fromOffset(x * 2, y * 2)
+                edge.ImageColor3 = Color3.new(0, 0, 0)
+                edge.ZIndex = 1
+                edge.Parent = arrow
+            end
+        end
+    end
 
     local shownPrompts = {}
     self._shownPrompts = shownPrompts
@@ -248,6 +308,21 @@ function Guide:UsesActionMask(target)
     return target.firstUnlock == true or (target.step ~= nil and target.step < 8)
 end
 
+--- 收款引导进入本人基地后展示，按地板局部范围判断以支持旋转基地。
+--- @param root BasePart 存活角色根部。
+--- @return boolean 玩家是否位于本人基地的一层地板上方。
+function Guide:IsInsideBase(root)
+    local baseId = self:GetNumber(Fields.BaseId)
+    local floor = Loader:FindFromWorkspace("BlockMeshs.bases.base" .. baseId .. ".BaseLower.Architecture.LowerFloor")
+    if not floor then
+        return false
+    end
+    local offset = floor.CFrame:PointToObjectSpace(root.Position)
+    local half = floor.Size / 2
+    return math.abs(offset.X) <= half.X and math.abs(offset.Z) <= half.Z
+        and offset.Y >= 0 and offset.Y <= half.Y + 8
+end
+
 --- 四片遮罩共用高亮区域的像素边界，画布外缘按比例贴合视口。
 --- @param position Vector2 相对遮罩画布的左上角。
 --- @param size Vector2 目标的屏幕尺寸。
@@ -271,16 +346,21 @@ function Guide:ShowActionFocus(position, size)
     self._actionOutline.Size = UDim2.fromOffset(right - left, bottom - top)
 end
 
---- 用向下箭头标记操作点；靠近屏幕上缘时改从按钮下方向上指。
+--- 将素材的指尖对准按钮边缘或地面操作点，靠近屏幕边缘时调整指向。
 --- @param position Vector2 目标左上角在提示层内的位置。
 --- @param size Vector2 目标在提示层中的尺寸。
 function Guide:ShowActionArrow(position, size)
     local viewport = self._actionCanvas.AbsoluteSize
-    local below = position.Y < 32
-    local x = math.clamp(position.X + size.X / 2, 16, math.max(16, viewport.X - 16))
-    local y = math.clamp(if below then position.Y + size.Y + 18 else position.Y - 18, 16, math.max(16, viewport.Y - 16))
-    self._actionArrow.Position = UDim2.fromOffset(x, y)
-    self._actionArrow.Rotation = if below then 180 else 0
+    local low = position:Max(Vector2.zero):Min(viewport)
+    local high = (position + size):Max(low):Min(viewport)
+    local margin = HandSize / 2 + 2
+    local below = low.Y < margin + HandTipOffset.Magnitude and viewport.Y - high.Y > low.Y
+    local tip = Vector2.new((low.X + high.X) / 2, if below then high.Y else low.Y)
+    local centerX = math.clamp(tip.X, margin, math.max(margin, viewport.X - margin))
+    local aim = Vector2.new(tip.X - centerX, if below then -HandTipOffset.Magnitude else HandTipOffset.Magnitude)
+    local center = tip - aim.Unit * HandTipOffset.Magnitude
+    self._actionArrow.Position = UDim2.fromOffset(center.X, center.Y)
+    self._actionArrow.Rotation = math.deg(math.atan2(aim.Y, aim.X) - math.atan2(HandTipOffset.Y, HandTipOffset.X))
 end
 
 --- 投影引擎当前显示的工位、槽位或空座椅的原生提示。
@@ -312,7 +392,7 @@ function Guide:FindPromptFocus(root, target)
     return position
 end
 
---- 按帧跟随当前步骤的实际交互目标，移动、重生和切换步骤时不保留旧亮区。
+--- 按帧跟随交互目标；首次抓矿用箭头，收款进入基地后同时显示遮罩和箭头。
 function Guide:UpdateActionFocus()
     self._miningFocusText = nil
     local target = self._guideTarget
@@ -327,6 +407,7 @@ function Guide:UpdateActionFocus()
     local center
     local button = self._focusGuideTarget == target and self._focusButton
     local kind = target.type
+    local collecting = kind == "Collect" or kind == "LuckCollect"
     local useMask = self:UsesActionMask(target)
     if not button and (kind == "Mine" or kind == "NeedOre") and not character:GetAttribute(Mining.CarryAttribute) then
         local seat = humanoid.SeatPart
@@ -338,6 +419,10 @@ function Guide:UpdateActionFocus()
         elseif self:IsFirstMiningStep() and seat:GetAttribute(Mining.SeatAttribute) then
             local mining = self:GetComponent("CMiningComp")
             self._miningFocusText, button = mining:GetMiningTutorialFocus()
+            if self._miningFocusText == "MiningAim" or self._miningFocusText == "MiningRetry"
+                or self._miningFocusText == "MiningKeep" then
+                useMask = false
+            end
         end
     elseif not button and self._focusGuideTarget == target then
         local anchor = self._focusWorldTarget
@@ -345,7 +430,9 @@ function Guide:UpdateActionFocus()
             if not useMask or kind == "Upgrade" or kind == "Collect" or kind == "LuckCollect" then
                 local camera = workspace.CurrentCamera
                 local position = anchor:GetPivot().Position
-                if camera and (root.Position - position).Magnitude <= self._focusWorldDistance then
+                local inRange = if collecting then self:IsInsideBase(root)
+                    else (root.Position - position).Magnitude <= self._focusWorldDistance
+                if camera and inRange then
                     local point, onScreen = camera:WorldToViewportPoint(position)
                     if onScreen then
                         center = Vector2.new(point.X, point.Y)
@@ -369,10 +456,13 @@ function Guide:UpdateActionFocus()
         return
     end
     self._actionMask.Visible = useMask
-    self._actionArrow.Visible = not useMask
+    self._actionArrow.Visible = not useMask or collecting
     if useMask then
         self:ShowActionFocus(position, size)
-    else
+    end
+    if collecting and center then
+        self:ShowActionArrow(center, Vector2.zero)
+    elseif not useMask then
         self:ShowActionArrow(position, size)
     end
     self._actionFocusGui.Enabled = true
@@ -541,7 +631,7 @@ function Guide:Format(target, seatedAtMine)
     return action
 end
 
---- 刷新步骤说明、真实操作目标与路线；六槽完成只显示短暂扫光。
+--- 刷新步骤说明、操作目标与路线；收款进入基地后交给遮罩和定点箭头提示。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
@@ -559,25 +649,24 @@ function Guide:Refresh()
     self._actionFocusGui.DisplayOrder = resultDisplayOrder and resultDisplayOrder + 1 or self._actionFocusDisplayOrder
     self._instructionGui.DisplayOrder = resultDisplayOrder and resultDisplayOrder + 2 or self._instructionDisplayOrder
     local board = self._toggle.Visible and forge and forge:GetTutorialToggleParent()
-    local toggleParent = board or self._gui
+    local toggleParent = board or self._toggleNav
     if self._toggle.Parent ~= toggleParent then
         if board then
             self._toggle.AnchorPoint = Vector2.new(1, 1)
             self._toggle.Position = UDim2.fromScale(0.945, 0.989)
             self._toggle.Size = UDim2.fromOffset(186, 30)
-            self._toggle.TextSize = 22
         else
-            self._toggle.AnchorPoint = Vector2.new(0.5, 0)
-            self._toggle.Position = UDim2.new(0.5, 0, 0, 115)
-            self._toggle.Size = UDim2.fromOffset(100, 27)
-            self._toggle.TextSize = 13
+            self._toggle.AnchorPoint = Vector2.zero
+            self._toggle.Position = self._toggleNavPosition
+            self._toggle.Size = self._toggleNavButtonSize
         end
         self._toggle.Parent = toggleParent
     end
+    self._toggleNav.Size = if self._toggle.Visible and not board then self._toggleNavExpandedSize else self._toggleNavSize
     self._highlight.Adornee = nil
     self._focusGuideTarget, self._focusButton, self._focusWorldTarget = target, nil, nil
     if self._toggle.Visible then
-        self._toggle.Text = Text.Tr(hidden and TranslationTexts.Show or TranslationTexts.Hide)
+        self._toggleCaption.Text = Text.Tr(hidden and TranslationTexts.Show or TranslationTexts.Hide)
     end
     if not self._instruction.Visible then
         self:HideGuideArrow()
@@ -612,7 +701,9 @@ function Guide:Refresh()
             self._focusWorldTarget, self._focusWorldDistance = worldTarget, distance
         end
         local position = worldTarget:GetPivot().Position
-        if (position - root.Position).Magnitude > distance then
+        local collecting = target.type == "Collect" or target.type == "LuckCollect"
+        local showRoute = if collecting then not self:IsInsideBase(root) else (position - root.Position).Magnitude > distance
+        if showRoute then
             self:ShowGuideArrowToPosition(position)
             return
         end
@@ -744,6 +835,9 @@ function Guide:Dtor()
     end
     if self._toggle then
         self._toggle:Destroy()
+        if self._toggleNav.Parent then
+            self._toggleNav.Size = self._toggleNavSize
+        end
     end
     if self._gui then
         self._gui:Destroy()

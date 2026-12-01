@@ -233,7 +233,7 @@ end
 --- 按展示面的实际比例创建画布；顶面文字转向牌子正面，避免金额沿地面短边排列。
 --- @param part BasePart 已核对的服务端展示面。
 --- @param face Enum.NormalId 展示面方向。
---- @param interactive boolean 是否创建升级按钮。
+--- @param interactive boolean 是否创建自带按下和长按音效的升级按钮。
 --- @return SurfaceGui 本地界面。
 --- @return TextLabel|TextButton 由本脚本翻译的文本节点。
 function Comp:CreateSurface(part, face, interactive)
@@ -250,6 +250,9 @@ function Comp:CreateSurface(part, face, interactive)
     surface.Parent = self._uiRoot
     local label = Instance.new(interactive and "TextButton" or "TextLabel")
     label.Name = interactive and "Upgrade" or "Amount"
+    if interactive then
+        label:SetAttribute("UsesOwnClickSound", true)
+    end
     label.AutoLocalize = false
     label.BackgroundTransparency = 1
     label.AnchorPoint = Vector2.new(0.5, 0.5)

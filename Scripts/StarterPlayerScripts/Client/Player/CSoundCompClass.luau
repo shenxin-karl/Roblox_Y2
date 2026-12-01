@@ -1,6 +1,7 @@
--- 项目音效：到账提示及锻造锤击、结果的分层播放。
+-- 项目音效：界面点击、到账提示及锻造锤击、结果的分层播放。
 local ContentProvider = game:GetService("ContentProvider")
 local FX = _G.FX
+local FXLoader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local MONEY_RECEIVED_SOUND_ID = "rbxassetid://99533862853751"
 local ForgeHits = {
@@ -71,7 +72,7 @@ function CSoundCompClass:GetCompName()
     return "CSoundComp"
 end
 
---- 就绪后监听服务端同步的现金和钻石余额，覆盖各个发奖入口。
+--- 就绪后监听界面按钮和服务端同步的余额，覆盖通用点击及各个发奖入口。
 function CSoundCompClass:OnReady()
     task.defer(function()
         local sounds = table.clone(self._forgeHitSounds)
@@ -92,10 +93,57 @@ function CSoundCompClass:OnReady()
     end)
     self:WatchDataChanged(Fields.Money, self.OnCurrencyChanged, self)
     self:WatchDataChanged(Fields.Diamonds, self.OnCurrencyChanged, self)
+    self:BindUIClickSounds()
 end
 
---- 本地播放已预加载的槽位升级点击音。
+--- 监听当前和动态加入的界面按钮，不改动各自的业务点击处理。
+function CSoundCompClass:BindUIClickSounds()
+    local playerGui = FXLoader:Player("PlayerGui")
+    local connections = {}
+    self._uiClickConnections = connections
+
+    --- 每个按钮只绑定一次；锻造界面和自行处理音效的升级按钮不额外发声。
+    --- @param node Instance PlayerGui 下新增或已存在的节点。
+    local function BindButton(node)
+        if not node:IsA("GuiButton") or connections[node] then
+            return
+        end
+        connections[node] = node.Activated:Connect(function()
+            local screen = node:FindFirstAncestorWhichIsA("ScreenGui")
+            if (screen and (screen.Name == "Forge" or screen.Name == "ForgeResultUI"))
+                or node.Name == "ForgeInteraction" or node:GetAttribute("UsesOwnClickSound") then
+                return
+            end
+            self:PlayUpgradeClick()
+        end)
+    end
+
+    self:TrackConnection(playerGui.DescendantAdded:Connect(BindButton))
+    self:TrackConnection(playerGui.DescendantRemoving:Connect(function(node)
+        local connection = connections[node]
+        if connection then
+            connection:Disconnect()
+            connections[node] = nil
+        end
+    end))
+    for _, node in ipairs(playerGui:GetDescendants()) do
+        BindButton(node)
+    end
+end
+
+--- 清理仍在界面树里的按钮监听；已移除的按钮由监听器及时清理。
+function CSoundCompClass:Dtor()
+    if self._uiClickConnections then
+        for _, connection in pairs(self._uiClickConnections) do
+            connection:Disconnect()
+        end
+    end
+    CSoundCompClass.Super.Dtor(self)
+end
+
+--- 本地播放已预加载的点击音；快速连点也从头播放。
 function CSoundCompClass:PlayUpgradeClick()
+    self._upgradeClickSound.TimePosition = 0
     self._upgradeClickSound:Play()
 end
 

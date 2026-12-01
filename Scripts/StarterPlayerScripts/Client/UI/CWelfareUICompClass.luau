@@ -65,13 +65,15 @@ function Component:UpdateWelfare()
     self:RefreshUI()
 end
 
---- 使用 View 的金币、钻石和道具原型；配置道具共用名称和图标字段。
+--- 使用 View 的奖励原型；模具显示名独立于发奖 ID。
 --- @param reward table 福利规则中定义的奖励。
 --- @return table View 所需的名称、图标类别和可选道具图。
 function Component:GetRewardDisplay(reward)
     if reward.type == "Blank" then
-        local icon = _G.GameConfig.WeaponData[1].BlankIconId or _G.ItemConfig.Display[SwordRules.BlankItemId].IconId
-        return {name = reward.id, icon = "Egg", image = icon}
+        local item = _G.ItemConfig.Display[SwordRules.BlankItemId]
+        local icon = _G.GameConfig.WeaponData[1].BlankIconId or item.IconId
+        local name = if reward.id == "Lucky Sword Blank" then "Lucky Mold" else item.Name
+        return {name = name, icon = "Egg", image = icon}
     elseif reward.type == "Item" then
         local item = _G.ItemConfig.Display[reward.id]
         return {name = item.Name, icon = "Egg", image = item.IconId}

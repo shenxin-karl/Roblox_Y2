@@ -10,7 +10,7 @@ local TranslationTexts = Text.Define("FinishSword", {
     Success = "Forged weapon added to your backpack.",
     Failed = "Couldn't collect your weapon. Check your backpack space and try again.",
     StationTooFar = "Move closer to a forge to start forging.",
-    NeedBlank = "Equip a sword blank before using the forge.",
+    NeedBlank = "Equip a mold before using the forge.",
 })
 local Comp = FX.Class("SForgeCompClass", "FSPlayerCompClass")
 

@@ -31,10 +31,49 @@ local TranslationTexts = Text.Define("FurnaceSmelt", {
 })
 local Manager = FX.Class("SMiningManagerClass", "FXObjectBaseClass")
 
---- 矿面是横放的圆柱，局部 X 为厚度；落点保持角色竖直。
---- @return CFrame 矿区中央的传送落点。
-function Manager:GetArrival()
-    return CFrame.new(self._ground.Position + Vector3.new(0, self._ground.Size.X / 2 + 4, 0))
+--- 沿座椅朝向的反方向留出走动空间，避免落在椅背或重新触发入座。
+--- @param seat Seat 矿区操作椅。
+--- @return CFrame 座椅后方的站立落点。
+local function GetBehindSeat(seat)
+    local forward = seat.CFrame.LookVector
+    forward = Vector3.new(forward.X, 0, forward.Z).Unit
+    local position = seat.Position - forward * (seat.Size.Z / 2 + 4) + Vector3.new(0, 2, 0)
+    return CFrame.lookAt(position, position + forward)
+end
+
+--- 按水平距离选离角色最近的椅后落点；无操作椅时沿用矿面中央落点。
+--- @param origin Vector3 角色在服务端的根部位置。
+--- @return CFrame 矿区传送落点。
+function Manager:GetArrival(origin)
+    local nearest, nearestDistance = nil, math.huge
+    for seat in pairs(self._miningSeats) do
+        local arrival = GetBehindSeat(seat)
+        local offset = arrival.Position - origin
+        local distance = offset.X ^ 2 + offset.Z ^ 2
+        if distance < nearestDistance then
+            nearest, nearestDistance = arrival, distance
+        end
+    end
+    return nearest or CFrame.new(self._ground.Position + Vector3.new(0, self._ground.Size.X / 2 + 4, 0))
+end
+
+--- 等原生离座完成后再挪到椅背外；已传送、换角色或重新入座时不覆盖当前位置。
+--- @param seat Seat 刚离开的矿区操作椅。
+--- @param humanoid Humanoid 离座前的角色控制器。
+local function MoveBehindSeat(seat, humanoid)
+    local character, root = humanoid.Parent, humanoid.RootPart
+    local player = character and Players:GetPlayerFromCharacter(character)
+    if not player or player.Character ~= character or not root or humanoid.Health <= 0
+        or humanoid.PlatformStand or humanoid.SeatPart then
+        return
+    end
+    local offset = seat.CFrame:PointToObjectSpace(root.Position)
+    if math.abs(offset.X) > seat.Size.X / 2 + 2 or math.abs(offset.Z) > seat.Size.Z / 2 + 2 then
+        return
+    end
+    character:PivotTo(GetBehindSeat(seat))
+    root.AssemblyLinearVelocity = Vector3.zero
+    root.AssemblyAngularVelocity = Vector3.zero
 end
 
 --- 公共矿场启动即出第一批，之后按服务器时间换批，与玩家进出无关。
@@ -114,7 +153,7 @@ function Manager:Ctor()
     self:Refresh()
 end
 
---- 登记可操作的座椅并绑定原生入座提示。
+--- 登记操作椅；主动离座和取矿都在离座后的物理更新完成时使用同一个椅后落点。
 --- @param seats Model 矿区中摆好的操作椅集合。
 function Manager:BindSeatPrompts(seats)
     for index, chair in ipairs(seats:GetChildren()) do
@@ -128,11 +167,20 @@ function Manager:BindSeatPrompts(seats)
             self._miningSeats[seat] = true
             seat:SetAttribute(Settings.SeatAttribute, true)
         end
-        --- Occupant 不复制，给客户端箭头单独同步座椅空闲状态。
+        local previousOccupant
+        --- 同步座椅空闲状态，并把刚站起的角色挪到原座椅后方。
         local function refreshSeat()
-            local vacant = seat.Occupant == nil
+            local occupant = seat.Occupant
+            local vacant = occupant == nil
             if self._belt then
                 seat:SetAttribute(Settings.SeatVacantAttribute, vacant)
+                if vacant and previousOccupant then
+                    local departingHumanoid = previousOccupant
+                    RunService.Heartbeat:Once(function()
+                        MoveBehindSeat(seat, departingHumanoid)
+                    end)
+                end
+                previousOccupant = occupant
             end
             if prompt then
                 prompt.Enabled = vacant
@@ -383,7 +431,7 @@ function Manager:VacateSlot(rock)
     end
 end
 
---- 仅接受本座位这一抓的选择。保留时把放大的矿举过头顶，并降低搬运者的移速。
+--- 仅接受本座位这一抓的选择；保留时举矿、降低移速，并解除座椅连接以触发椅后落点。
 --- @param mining table 当前玩家的矿场组件。
 --- @param humanoid Humanoid 当前操作座椅的角色。
 --- @param catchId string 当前抓取编号。
@@ -442,6 +490,10 @@ function Manager:ChooseOre(mining, humanoid, catchId, keep)
         WalkSpeed = walkSpeed, CarryWalkSpeed = carryWalkSpeed}
     humanoid.WalkSpeed = carryWalkSpeed
     character:SetAttribute(Settings.CarryAttribute, true)
+    local seatWeld = seat:FindFirstChild("SeatWeld")
+    if seatWeld then
+        seatWeld:Destroy()
+    end
     humanoid.Sit = false
     mining:GetPlayerObject():ShowLocalizedTips(TranslationTexts.CarryHome)
 end
@@ -763,40 +815,75 @@ function Manager:PrepareSmelt(player, humanoid)
     return ore, hearth
 end
 
---- 点击出炉后原子交换矿石和剑胚，成功后装备这次产出的剑胚。
+--- 判定确认时原子扣料并保存唯一剑胚；不提前占用库存格。
 --- @param player table 当前服务端玩家对象。
---- @param humanoid Humanoid 已校验存活的当前角色。
 --- @param ore table 本轮选定的矿石配置。
 --- @param sizePercent number 服务端从命中区抽出的体型百分数。
---- @return boolean 是否完成交易。
-function Manager:Smelt(player, humanoid, ore, sizePercent)
+--- @return string? 已保存的剑胚标识。
+function Manager:Smelt(player, ore, sizePercent)
+    if player:GetTableView(Fields.PendingSmelt).BlankId then
+        return nil
+    end
     local inventory = player:RequireComponent("FSInventoryComp")
     if not inventory:CanRemoveItemById(ore.OreItemId, Tutorial.RequiredOre) then
         player:ShowLocalizedTips(TranslationTexts.NeedOre)
-        return false
+        return nil
     end
     local furnaceLevel = WorkshopRules.GetLevel(player:GetTableView(Fields.UpgradeWorkshop).smelt)
-    local costs = {{Type = "Item", ItemId = ore.OreItemId, Count = Tutorial.RequiredOre}}
     local blankId = HttpService:GenerateGUID(false)
-    local rewards = {{Type = "Item", ItemId = Config.SwordBlankItemId, Count = 1,
-        ExtraData = {MutationId = ore.MutationId, BlankMakerUserId = player:GetPlayerId(), BlankId = blankId,
-            SizePercent = sizePercent,
-            blankLuckLevel = WorkshopRules.RollBlankLuckLevel(furnaceLevel, self._random)}}}
-    local reward = player:RequireComponent("FSRewardComp")
-    if not reward:ExchangeRewards(costs, rewards) then
-        -- 完整消耗一叠矿石可能腾出剑胚的位置。
-        local removed = {FS.ItemClass.New(ore.OreItemId, Tutorial.RequiredOre)}
-        local blank = rewards[1]
-        local canFit = inventory:CanAddItems({FS.ItemClass.New(blank.ItemId, 1, blank.ExtraData)}, removed)
-        player:ShowLocalizedTips(canFit and TranslationTexts.Failed or TranslationTexts.BackpackFull)
-        return false
+    local blank = {MutationId = ore.MutationId, BlankMakerUserId = player:GetPlayerId(), BlankId = blankId,
+        SizePercent = sizePercent, blankLuckLevel = WorkshopRules.RollBlankLuckLevel(furnaceLevel, self._random)}
+    if not player:RunDataTransaction(function()
+        return inventory:RemoveItemById(ore.OreItemId, Tutorial.RequiredOre)
+            and player:SetTable(Fields.PendingSmelt, blank)
+    end) then
+        player:ShowLocalizedTips(TranslationTexts.Failed)
+        return nil
     end
-    inventory:EquipReceivedItem(Config.SwordBlankItemId, humanoid, "BlankId", blankId)
-    player:RequireComponent("SBaseComp"):PlaySmeltEffect()
+    return blankId
+end
+
+--- 入包与删除待领记录同批提交，主动和自动发放共用一条路径。
+--- @param player table 当前服务端玩家对象。
+--- @param manual boolean 主动领取失败时需要提示。
+--- @return string? 实际提交到背包的剑胚标识。
+function Manager:DeliverSmelt(player, manual)
+    local blank = player:GetTable(Fields.PendingSmelt)
+    if not blank.BlankId then
+        return nil
+    end
+    local inventory = player:RequireComponent("FSInventoryComp")
+    local item = FS.ItemClass.New(Config.SwordBlankItemId, 1, blank)
+    if not inventory:CanAddItem(item) then
+        if manual then
+            player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+        end
+        return nil
+    end
+    if not player:RunDataTransaction(function()
+        return inventory:AddItem(item) and player:SetTable(Fields.PendingSmelt, {})
+    end) then
+        if manual then
+            player:ShowLocalizedTips(TranslationTexts.Failed)
+        end
+        return nil
+    end
+    return blank.BlankId
+end
+
+--- 只能在实际入包后推进任务和统计；不装备剑胚。
+--- @param player table 当前服务端玩家对象。
+--- @param blankId string 实际入包的剑胚标识。
+function Manager:ReportSmeltDelivery(player, blankId)
     player:RequireComponent("SWelfareComp"):AdvanceTask("smelt")
     player:RequireComponent("SAnalyticsComp"):Record("BlankSmelted", 4, blankId)
     player:ShowLocalizedTips(TranslationTexts.Success)
-    return true
+end
+
+--- 有上一把待入包时，不发起新的耗料判定。
+--- @param player table 当前服务端玩家对象。
+function Manager:ShowPendingSmeltTip(player)
+    player:ShowLocalizedTips(TranslationTexts.BackpackFull)
 end
 
 return Manager

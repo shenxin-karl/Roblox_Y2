@@ -203,15 +203,15 @@ return {
         [1001] = {
             Id = 1001,
             Name = [[Iron Ore]],
-            Desc = [[Smelt ore into a sword blank at the furnace in your base.]],
+            Desc = [[Smelt ore into a mold at the furnace in your base.]],
             Quality = 1,
             IconId = [[rbxassetid://81125854851367]],
             DisplayModelId = nil
         },
         [1002] = {
             Id = 1002,
-            Name = [[Sword Blank]],
-            Desc = [[Forge this sword blank at a forge station before placing the finished weapon in your base.]],
+            Name = [[Mold]],
+            Desc = [[Forge this mold at a forge station before placing the finished weapon in your base.]],
             Quality = 1,
             IconId = [[rbxasset://Textures/Sword128.png]],
             DisplayModelId = [[Sword]]

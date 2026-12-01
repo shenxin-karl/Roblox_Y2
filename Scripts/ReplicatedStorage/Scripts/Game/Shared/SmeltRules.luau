@@ -1,6 +1,7 @@
--- 熔炉试玩的判定区按指针行进顺序排列，末端回到第一区。
+-- 熔炉判定区按体型从小到大排列，指针在两端折返。
 local Rules = {
     SweepSeconds = 2,
+    MaxSizeDiamondCost = 90,
     Zones = {
         {Weight = 55, MinSize = 100, MaxSize = 149},
         {Weight = 28, MinSize = 150, MaxSize = 199},
@@ -8,6 +9,7 @@ local Rules = {
         {Weight = 5, MinSize = 250, MaxSize = 300},
     },
 }
+Rules.MaxSizePercent = Rules.Zones[#Rules.Zones].MaxSize
 
 local totalWeight = 0
 for _, zone in ipairs(Rules.Zones) do
@@ -25,26 +27,39 @@ end
 --- @param sizePercent any 保存的武器体型。
 --- @return number 有效的体型百分数。
 function Rules.GetSizePercent(sizePercent)
-    if type(sizePercent) == "number" and sizePercent >= 100 and sizePercent <= 300 and sizePercent % 1 == 0 then
+    if type(sizePercent) == "number" and sizePercent >= 100 and sizePercent <= Rules.MaxSizePercent and sizePercent % 1 == 0 then
         return sizePercent
     end
     return 100
 end
 
---- 将同步时钟转为从起点到终点的循环进度。
+--- 将同步时钟转为端点连续、等速往返的进度。
 --- @param origin number 当前熔炼轮次的扫条时间原点。
 --- @param now number 当前帧或点击的服务器同步时间。
---- @return number [0, 1) 内的指针位置。
+--- @return number [0, 1] 内的指针位置。
 function Rules.GetProgress(origin, now)
-    return ((now - origin) / Rules.SweepSeconds) % 1
+    local phase = ((now - origin) / Rules.SweepSeconds) % 2
+    return 1 - math.abs(1 - phase)
 end
 
---- 边界点归入下一个区，回卷后的零点归入第一区。
---- @param progress number 循环指针位置。
+--- 区间分界归入更高一档，终点仍归最高档。
+--- @param progress number 往返指针位置。
 --- @return number 从小到大排列的体型区序号。
 function Rules.GetZoneIndex(progress)
     for index, zone in ipairs(Rules.Zones) do
         if progress < zone.Upper then
+            return index
+        end
+    end
+    return #Rules.Zones
+end
+
+--- 以面板实际显示的整数百分数切档，避免数字与档名错一帧。
+--- @param sizePercent number 当前展示的整数体型百分数。
+--- @return number 从普通到完美的体型档位。
+function Rules.GetSizeZoneIndex(sizePercent)
+    for index, zone in ipairs(Rules.Zones) do
+        if sizePercent <= zone.MaxSize then
             return index
         end
     end

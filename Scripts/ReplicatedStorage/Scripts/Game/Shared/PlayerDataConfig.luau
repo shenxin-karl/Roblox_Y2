@@ -88,6 +88,15 @@ return {
         Type = "table", Key = "Inventory", DefVal = {},
         KVTable = PlayerKVEnum.ePlayerData, Sync = false,
     },
+    -- 已扣料但尚未入包的剑胚；不把奖励数据同步给客户端。
+    PendingSmelt = {
+        Type = "table", Key = "PendingSmelt", DefVal = {},
+        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
+    },
+    -- 本次会话最近入包的剑胚；用于在 Tool 复制到达后定位，不代表装备。
+    SmeltDelivery = {
+        Type = "table", Key = "SmeltDelivery", DefVal = {}, Sync = true,
+    },
     -- 字符串品质 ID：false 表示已收集待领取，true 表示已领取。
     WeaponCollection = {
         Type = "table", Key = "WeaponCollection", DefVal = {},

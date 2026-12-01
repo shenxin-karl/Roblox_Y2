@@ -7,13 +7,14 @@ local TranslationTexts = Text.Define("GM", {
     Busy = "Please try again shortly.",
     SaveFailed = "Save failed. Please try again.",
     Success = "Operation completed.",
-    InvalidGrant = "Check the item ID and quantity.",
+    InvalidGrant = "Check the item selection, quality, and quantity.",
     GrantFailed = "Could not grant the item. Check your backpack space.",
     NoNearbySword = "Stand near one of your placed swords to top up its upgrade cost.",
     NoActiveForge = "Start forging a sword before testing breakage.",
 })
 local Fields = _G.PlayerDataConfig
 local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
+local WorkshopRules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local GameConfig = _G.GameConfig
 local SwitchAttributes = {
     SetFreeUpgrades = "GMFreeUpgrades",
@@ -63,16 +64,22 @@ function Component:GrantItem(action, payload)
         payload = {id = SwordRules.BlankItemId, quantity = 1}
     end
     local itemId, count, extraData
-    if action == "GiveBlank" and IsPositiveInteger(payload.id, 2147483647)
-        and IsPositiveInteger(payload.quantity, 100) then
-        local rock = GameConfig.MiningRockData[payload.id]
-        if payload.id == SwordRules.BlankItemId then
-            rock = SwordRules.GetMutation("Normal")
-        end
-        if rock then
-            itemId = SwordRules.BlankItemId
-            count = payload.quantity
-            extraData = {MutationId = rock.MutationId, blankLuckLevel = 1}
+    if action == "GiveBlank" and IsPositiveInteger(payload.quantity, 100) then
+        if payload.quality ~= nil then
+            if IsPositiveInteger(payload.quality, WorkshopRules.GetMaxBlankLuckLevel()) then
+                itemId, count = SwordRules.BlankItemId, payload.quantity
+                extraData = {MutationId = "Normal", blankLuckLevel = payload.quality}
+            end
+        elseif IsPositiveInteger(payload.id, 2147483647) then
+            -- 保留旧版面板及快捷按钮的发放方式。
+            local rock = GameConfig.MiningRockData[payload.id]
+            if payload.id == SwordRules.BlankItemId then
+                rock = SwordRules.GetMutation("Normal")
+            end
+            if rock then
+                itemId, count = SwordRules.BlankItemId, payload.quantity
+                extraData = {MutationId = rock.MutationId, blankLuckLevel = 1}
+            end
         end
     elseif action == "GiveOre" and IsPositiveInteger(payload.id, 2147483647)
         and IsPositiveInteger(payload.quantity, 100) then

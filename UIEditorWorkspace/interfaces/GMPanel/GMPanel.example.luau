@@ -5,11 +5,19 @@ local Preview = FX.Class("CGMPanelPreview", "CGMPanelView")
 --- @param owner table 预览宿主。
 function Preview:Ctor(owner)
     Preview.Super.Ctor(self, owner)
-    self.Config = {}
+    self.Config = {
+        oreOptions = {
+            {id = 1001, name = "普通"}, {id = 1106, name = "银"}, {id = 1107, name = "金"},
+            {id = 1102, name = "冰霜"}, {id = 1103, name = "烈焰"}, {id = 1105, name = "星界"},
+            {id = 1108, name = "钻石"}, {id = 1109, name = "彩虹"}, {id = 1104, name = "风暴"},
+        },
+        blankQualityMax = 34,
+    }
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
         resetPending = false,
+        grantPending = false,
     }
 end
 
