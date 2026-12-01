@@ -51,15 +51,17 @@ export function calculateSwordQualityIncome(config: ProjectConfig, quality: numb
   return sampleCurve(config.swordQualityIncomeCurve, quality);
 }
 
-/** 用武器品质和变异 ID 计算基础秒收益，供置换比较及实际收益结算使用。 */
-export function calculateSwordBaseIncome(config: ProjectConfig, quality: number, mutationId: number): number {
+/** 按品质、变异和体型百分数计算基础秒收益，220% 体型对应 2.2 倍收益，缺失体型按 100% 计算。 */
+export function calculateSwordBaseIncome(config: ProjectConfig, { quality, mutationId, sizePercent = 100 }: Pick<SwordState, "quality" | "mutationId" | "sizePercent">): number {
+  const sizeIncomeMultiplier = sizePercent / 100;
   return calculateSwordQualityIncome(config, quality)
-    * sampleCurveGroupColumn(config.mutationCurves, "incomeMultiplier", mutationId);
+    * sampleCurveGroupColumn(config.mutationCurves, "incomeMultiplier", mutationId)
+    * sizeIncomeMultiplier;
 }
 
-/** 按武器品质、变异和当前全局倍率计算乘等级倍率前的秒收益，供升级回本计算使用。 */
+/** 按武器品质、变异、体型和当前全局倍率计算乘等级倍率前的秒收益，供升级回本计算使用。 */
 export function calculateSwordIncomeBeforeLevel(config: ProjectConfig, sword: SwordState, state: Pick<State, "playerUpgradeLevels" | "paidMultiplierTier">): number {
-  return calculateSwordBaseIncome(config, sword.quality, sword.mutationId)
+  return calculateSwordBaseIncome(config, sword)
     * calculateIncomeUpgradeMultiplier(config, state.playerUpgradeLevels.income)
     * calculatePaidMultiplier(config, state.paidMultiplierTier);
 }
@@ -76,7 +78,7 @@ export function calculateBaseIncome(config: ProjectConfig, slots: readonly SlotS
     if (!sword) {
       continue;
     }
-    income += calculateSwordBaseIncome(config, sword.quality, sword.mutationId)
+    income += calculateSwordBaseIncome(config, sword)
       * calculateSwordLevelMultiplier(config.swordUpgradeCurves, sword.level)
       * playerMultiplier;
   }

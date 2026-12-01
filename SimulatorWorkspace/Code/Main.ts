@@ -12,6 +12,7 @@ export type ConfigValues = Omit<typeof configValues, "paidMultiplierCurves" | "m
   miningSpawnCount: NumberConfigValue;
   mutationCurves: CurveGroupValue;
   oreCollectInterval: NumberConfigValue;
+  smeltingSizePercent: NumberConfigValue;
   smeltingLuckWeightCurve: CurveValue;
   swordUpgradeCurves: CurveGroupValue;
   smeltingUpgradeCurves: CurveGroupValue;

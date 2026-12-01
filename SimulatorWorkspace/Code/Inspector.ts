@@ -122,7 +122,7 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       upgrade.Disabled = upgradeBlocker !== null;
       upgrade.Text = sword ? "一键升级 (W)" : queueIndex >= 0 ? "排队中 (W)" : "获取并升级 (W)";
       if (slot.unlocked) {
-        details.Text = `槽位 ${slot.id}\n${sword ? `品质 ${sword.quality}，Lv.${sword.level}` : "空槽位"}\n金钱：${numberToText(state.money)}`;
+        details.Text = `槽位 ${slot.id}\n${sword ? `品质 ${sword.quality}，Lv.${sword.level}，体型 ${sword.sizePercent ?? 100}%` : "空槽位"}\n金钱：${numberToText(state.money)}`;
         if (sword && !upgradeBlocker) {
           const qualityIncome = calculateSwordQualityIncome(this.config, sword.quality);
           const plan = calculateSwordUpgradePlan(this.config.swordUpgradeCurves, sword.level, state.money, qualityIncome);

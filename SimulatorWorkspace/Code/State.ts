@@ -7,10 +7,11 @@ export const SLOT_COUNT = 30;
 export type SlotState = { id: number; unlocked: boolean; swordId: number | null };
 export type MiningOreState = { id: number; mutationId: number };
 type ReplacementRequest = { slotId: number; targetOffset: number };
-export type SwordState = { id: number; mutationId: number; luck: number; playerLuck: number; quality: number; level: number };
+export type SwordState = { id: number; mutationId: number; sizePercent?: number; luck: number; playerLuck: number; quality: number; level: number };
 export type ForgeResultState = {
   oreId: number;
   mutationId: number;
+  sizePercent?: number;
   materialLuck: number;
   playerLuck: number;
   quality: number;
@@ -101,6 +102,7 @@ export class State extends BaseState<StateValues> {
       swords: "全部成品武器",
       "swords[].id": "武器 ID",
       "swords[].mutationId": "继承变异 ID",
+      "swords[].sizePercent": "继承体型（%）",
       "swords[].luck": "原料幸运 W",
       "swords[].playerLuck": "打造时的 P（现取锻造等级）",
       "swords[].quality": "武器品质 Q",
@@ -112,6 +114,7 @@ export class State extends BaseState<StateValues> {
       "pendingReplacements[].targetOffset": "置换目标偏移",
       "lastForgeResult.oreId": "消耗矿石 ID",
       "lastForgeResult.mutationId": "继承变异 ID",
+      "lastForgeResult.sizePercent": "熔炉出炉体型（%）",
       "lastForgeResult.materialLuck": "原料幸运 W",
       "lastForgeResult.playerLuck": "打造时的 P（现取锻造等级）",
       "lastForgeResult.quality": "结束品质 Q",
