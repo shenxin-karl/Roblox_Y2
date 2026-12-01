@@ -65,10 +65,17 @@ end
 --- @return number 未格式化的单把秒收益。
 function Rules.GetIncome(sword)
     local mutationMultiplier = Rules.GetMutation(sword.MutationId).mutationMultiplier
-    local sizeMultiplier = 1 + (SmeltRules.GetSizePercent(sword.SizePercent) - 100) / 400
+    local sizeMultiplier = SmeltRules.GetSizeIncomeMultiplier(sword.SizePercent)
     return Config.SwordIncomeCoefficient ^ sword.Quality
         * FX.CurveSampler:SampleCurveGroupColumn(Numerical.swordUpgradeCurves, "levelMultiplier", sword.Level)
         * mutationMultiplier * sizeMultiplier
+end
+
+--- 锻造起始品质按锻造等级计算，与剑胚幸运等级无关。
+--- @param forgeLevel number 实际锻造等级。
+--- @return number 剑胚上台后的起始品质。
+function Rules.GetStartingQuality(forgeLevel)
+    return math.max(1, forgeLevel - 4)
 end
 
 --- 从模拟器导出的武器升级曲线读取当前等级对应费用。

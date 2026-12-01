@@ -347,8 +347,12 @@ function Comp:UpdateMiningTutorial(view, pending, started)
     end
 
     local focus
-    if pending and self._resultView.State then
-        focus = if self._resultView.State.detail then self._resultView.ContinueBtn else self._resultView.KeepBtn
+    if pending then
+        -- 结果界面在本帧稍后更新，等状态就绪后再选择按钮。
+        local state = self._resultView.State
+        if state then
+            focus = if state.detail then self._resultView.ContinueBtn else self._resultView.KeepBtn
+        end
     elseif stage then
         focus = self._controls[if stage == "Aim" then "Fire" else stage]
     end

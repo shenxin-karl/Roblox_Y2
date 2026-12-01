@@ -33,6 +33,13 @@ function Rules.GetSizePercent(sizePercent)
     return 100
 end
 
+--- 体型百分数用于模型缩放；收益加成按较缓的曲线计算。
+--- @param sizePercent number? 保存的武器体型百分数。
+--- @return number 体型对武器秒收益的倍率。
+function Rules.GetSizeIncomeMultiplier(sizePercent)
+    return 1 + (Rules.GetSizePercent(sizePercent) - 100) / 400
+end
+
 --- 将同步时钟转为端点连续、等速往返的进度。
 --- @param origin number 当前熔炼轮次的扫条时间原点。
 --- @param now number 当前帧或点击的服务器同步时间。

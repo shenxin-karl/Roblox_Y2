@@ -80,7 +80,7 @@ function Comp:RequestSmelt()
     FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltStarted", self._smeltSequence, token, origin)
 end
 
---- 验证并消耗本人当前轮次凭证，按有效的定格帧时间重算体型档。
+--- 验证并消耗本人当前轮次凭证；仅结算成功才回传已保存的剑胚词条。
 --- @param roundId any 客户端收到的轮次编号。
 --- @param token any 客户端收到的一次性轮次凭证。
 --- @param displayedAt any 定格帧的服务器同步时间。
@@ -97,7 +97,7 @@ function Comp:FinishSmelt(roundId, token, displayedAt)
     local manager = _G.SMiningManager
     local humanoid = self:GetSmeltingHumanoid()
     local player = self:GetPlayerObject()
-    local sizePercent
+    local sizePercent, mutationId, blankLuckLevel
     if type(displayedAt) == "number" and displayedAt >= math.max(round.StartedAt, now - maxDelay)
         and displayedAt <= now + SmeltClockGraceSeconds
         and humanoid == round.Humanoid and manager:GetSmeltHearth(player, humanoid) == round.Hearth then
@@ -111,9 +111,11 @@ function Comp:FinishSmelt(roundId, token, displayedAt)
             round.BlankId = blankId
             self._smeltDelivery = round
             sizePercent = size
+            local blank = self:GetTableView(Fields.PendingSmelt)
+            mutationId, blankLuckLevel = blank.MutationId, blank.blankLuckLevel
         end
     end
-    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltResult", roundId, sizePercent)
+    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltResult", roundId, sizePercent, mutationId, blankLuckLevel)
 end
 
 --- 关闭仅取消未确认的轮次；已确认的剑胚切到自动发放。

@@ -16,6 +16,7 @@ local Black = Color3.new(0, 0, 0)
 local HighlightWhite = Color3.new(1, 1, 1)
 local BurstColors = {White, Blue, Purple, Gold}
 local BlankHeight = 3.3
+local ResultIdleYaw = math.rad(16)
 
 --- 生成不参与物理或拾取的本地特效部件。
 --- @param parent Instance 本轮特效根节点。
@@ -138,6 +139,7 @@ end
 
 --- 重播前撤掉上一段的光环和档位颜色，等待新一轮定型。
 function Scene:ResetImpact()
+    self._idleStartedAt = nil
     if self._aura then
         self._aura:Destroy()
         self._aura = nil
@@ -169,13 +171,71 @@ function Scene:Impact(tier)
     self._aura = aura
 end
 
---- 每帧将镜头对准剑胚中心；后拉幅度小于模型成长幅度，保留体积变化。
+--- 结算时保留现有素材的贴身光晕和火星，停止补发遮住剑身的大面积闪光。
+--- @param aura Model 本轮已按体型和档位配色的光环副本。
+local function SetResultAura(aura)
+    for index, node in ipairs(aura:GetDescendants()) do
+        if node:IsA("ParticleEmitter") then
+            local isGlow = node.Name == "aura" and node.Parent.Name == "Torso"
+            node.Enabled = isGlow or node.Name == "Specs" or node.Name == "Embers1"
+            if node.Enabled then
+                node.Rate *= 0.16
+                node.Speed = NumberRange.new(node.Speed.Min * 0.3, node.Speed.Max * 0.3)
+                node.LockedToPart = true
+                if isGlow then
+                    node.Transparency = NumberSequence.new({
+                        NumberSequenceKeypoint.new(0, 1),
+                        NumberSequenceKeypoint.new(0.4, 0.68),
+                        NumberSequenceKeypoint.new(1, 1),
+                    })
+                end
+            end
+        end
+    end
+end
+
+--- 按包含整段待机动作的包围盒取景，使镜头在剑胚浮动时保持稳定。
+--- @param camera Camera 当前被接管的镜头。
+--- @param frame CFrame 原始取景，朝向剑胚中心。
+--- @param restPose CFrame 剑胚待机动作的基准姿态。
+--- @param half Vector3 包含待机运动余量的包围盒半尺寸。
+--- @param safeArea Rect 避开结算区和顶部控件的屏幕像素范围。
+--- @return CFrame 能完整显示剑胚的结果取景。
+local function FitResultCamera(camera, frame, restPose, half, safeArea)
+    local topLeft = camera.CFrame:VectorToObjectSpace(camera:ScreenPointToRay(safeArea.Min.X, safeArea.Min.Y).Direction)
+    local bottomRight = camera.CFrame:VectorToObjectSpace(camera:ScreenPointToRay(safeArea.Max.X, safeArea.Max.Y).Direction)
+    local left, top = topLeft.X / -topLeft.Z, topLeft.Y / -topLeft.Z
+    local right, bottom = bottomRight.X / -bottomRight.Z, bottomRight.Y / -bottomRight.Z
+    local centerX, centerY = (left + right) / 2, (top + bottom) / 2
+    local halfWidth, halfHeight = (right - left) / 2, (top - bottom) / 2
+    local bounds = frame:ToObjectSpace(restPose)
+    local centerDepth = -bounds.Position.Z
+    local pullback = 0
+    for x = -1, 1, 2 do
+        for y = -1, 1, 2 do
+            for z = -1, 1, 2 do
+                local corner = bounds:PointToWorldSpace(Vector3.new(x * half.X, y * half.Y, z * half.Z))
+                local depth = -corner.Z
+                local depthOffset = centerDepth - depth
+                pullback = math.max(pullback,
+                    math.abs(corner.X + centerX * depthOffset) / halfWidth - depth,
+                    math.abs(corner.Y + centerY * depthOffset) / halfHeight - depth,
+                    1 - depth)
+            end
+        end
+    end
+    local distance = centerDepth + pullback
+    return frame * CFrame.new(-centerX * distance, -centerY * distance, pullback)
+end
+
+--- 过场沿用定型演出，结算时播放剑胚待机并为汇总保留屏幕空间。
 --- @param opened number 自打开起经过的秒数。
 --- @param movie number? 自收到成功回执起经过的秒数。
 --- @param scale number 当前剑胚相对基准的实际倍率。
 --- @param cinema number 黑边入退场强度，同时控制环境压暗。
 --- @param tier number? 最终档，只有成功段会传入。
-function Scene:Update(opened, movie, scale, cinema, tier)
+--- @param safeArea Rect? 结果页保留给剑胚的屏幕范围；过场和判定阶段不传。
+function Scene:Update(opened, movie, scale, cinema, tier, safeArea)
     local camera = self._camera
     for node in pairs(self._characterParts) do
         if node.LocalTransparencyModifier ~= 1 then
@@ -188,7 +248,25 @@ function Scene:Update(opened, movie, scale, cinema, tier)
     if self._blank:GetScale() ~= scale then
         self._blank:ScaleTo(scale)
     end
-    self._blank:PivotTo(CFrame.lookAt(center, center + self._direction) * CFrame.Angles(0, math.rad(23), 0))
+    local restPose = CFrame.lookAt(center, center + self._direction) * CFrame.Angles(0, math.rad(23), 0)
+    local idleLift = 0.10 * scale
+    local idleBlend = 0
+    local idleTime = 0
+    local pose = restPose
+    if safeArea then
+        if not self._idleStartedAt then
+            self._idleStartedAt = opened
+            if self._aura then
+                SetResultAura(self._aura)
+            end
+        end
+        idleTime = opened - self._idleStartedAt
+        idleBlend = math.clamp(idleTime / 0.45, 0, 1)
+        local bob = math.sin(idleTime * math.pi / 1.8) * idleLift * idleBlend
+        local yaw = math.sin(idleTime * math.pi / 2.8) * ResultIdleYaw * idleBlend
+        pose = (restPose + Vector3.yAxis * bob) * CFrame.Angles(0, yaw, 0)
+    end
+    self._blank:PivotTo(pose)
     if self._aura and not self._aura.Parent then
         self._aura:ScaleTo(self._blank.PrimaryPart.Size.Y / 5)
         self._aura:PivotTo(self._blank:GetPivot())
@@ -205,7 +283,17 @@ function Scene:Update(opened, movie, scale, cinema, tier)
         local shake = (tier - 2) * 0.085 * (1 - impactTime / 0.21)
         eye += right * math.sin(impactTime * 92) * shake
     end
-    camera.CFrame = CFrame.lookAt(eye, center)
+    local frame = CFrame.lookAt(eye, center)
+    if safeArea then
+        local half = self._blank.PrimaryPart.Size / 2
+        local horizontalReach = Vector2.new(half.X, half.Z).Magnitude
+        local turnAllowance = 2 * math.sin(ResultIdleYaw / 2) * horizontalReach
+        local localLift = restPose:VectorToObjectSpace(Vector3.yAxis * idleLift)
+        half += Vector3.new(turnAllowance + math.abs(localLift.X), math.abs(localLift.Y),
+            turnAllowance + math.abs(localLift.Z))
+        frame = FitResultCamera(camera, frame, restPose, half, safeArea)
+    end
+    camera.CFrame = frame
     camera.Focus = CFrame.new(center)
     self._grade.Brightness, self._grade.Saturation = -0.09 * cinema, -0.12 * cinema
 
@@ -219,7 +307,11 @@ function Scene:Update(opened, movie, scale, cinema, tier)
         mote.Position = self._origin:Lerp(center, phase) + offset
         mote.Transparency = if attracting then 1 - 0.62 * math.sin(phase * math.pi) else 1
     end
-    if self._aura and impactTime < Scene.Movie.Fade - Scene.Movie.Impact then
+    if safeArea then
+        self._edge.FillTransparency, self._glintLight.Brightness = 1, 0
+        self._edge.OutlineTransparency = 0.65
+        self._light.Brightness = 0.8 + idleBlend * (0.35 + 0.18 * math.sin(idleTime * 2))
+    elseif self._aura and impactTime < Scene.Movie.Fade - Scene.Movie.Impact then
         local glow = math.clamp(1 - impactTime / 0.68, 0, 1)
         self._light.Brightness, self._edge.OutlineTransparency = 0.8 + glow * (tier + 2), 0.72 - glow * 0.58
         self._edge.FillTransparency = 1 - glow * 0.16

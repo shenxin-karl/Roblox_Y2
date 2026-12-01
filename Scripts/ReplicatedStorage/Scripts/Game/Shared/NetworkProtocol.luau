@@ -69,7 +69,8 @@ return {
     -- S2C_OfflineIncomeResult(requestId: number, success: boolean, insufficientDiamonds: boolean)。
     -- S2C_TutorialMilestone(step: string)：服务端首次确认的里程碑，只用于客户端提示。
     -- S2C_SmeltStarted(roundId: number, token: string, origin: number)。
-    -- S2C_SmeltResult(roundId: number, sizePercent: number?)；无体型表示判定失败。
+    -- S2C_SmeltResult(roundId: number, sizePercent: number?, mutationId: string?, blankLuckLevel: number?)。
+    -- 成功时附带已保存的剑胚词条；无体型表示判定失败。
     -- S2C_SmeltDelivery(roundId: number, blankId: string?)；无标识表示主动领取未入包，0 表示跨会话补发。
     -- S2C_MaxSmeltSizeResult(roundId: number, sizePercent: number?, insufficientDiamonds: boolean?)。
     ServerMsgID = {"S2C_ForgeSwordResult", "S2C_UpgradeWorkshopResult", "S2C_RawSwordOffer",

@@ -8,6 +8,8 @@ local Text = FX.Text
 local Fields = _G.PlayerDataConfig
 local Forge = FX.Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
+local Sword = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
+local WorkshopRules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local Scene = FX.Loader:RequireFromParent(script, "CSmeltScene")
 local View = {}
@@ -17,9 +19,18 @@ local TranslationTexts = Text.Define("SmeltTiming", {
     Judge = "Tap anywhere to judge",
     Claim = "Tap to claim",
     Failed = "Try smelting again.",
-    MaxSize = "Max multiplier · {value} Diamonds",
+    MaxSizeHeading = "Max multiplier",
     NotEnoughDiamonds = "You need {value} Diamonds.",
     MaxSizeFailed = "Could not upgrade the multiplier. Try again.",
+    Mutation = "Mutation",
+    Size = "Size",
+    Income = "Income",
+    SizeValue = "{name} ({size:int}%)",
+    IncomeMultiplier = "×{value}",
+    StartingQuality = "Starting quality",
+    LuckLevel = "Luck level",
+    LuckValue = "Lv. {level:int}",
+    EstimatedIncome = "Estimated income: ${value}/s",
     Normal = "Normal",
     Medium = "Large",
     Excellent = "Giant",
@@ -35,6 +46,8 @@ local Colors = {
     {Color3.fromRGB(194, 250, 56), Color3.fromRGB(128, 255, 68)},
 }
 local Ink = Color3.fromRGB(22, 18, 23)
+local IncomeGreen = Color3.fromRGB(169, 255, 136)
+local Brass = Color3.fromRGB(226, 181, 104)
 local SizeResultBaseY = -0.035
 
 local function round(node, radius)
@@ -65,6 +78,59 @@ local function makeText(className, name, parent)
     stroke(label, 2.5, Ink)
     label.Parent = parent
     return label
+end
+
+--- 创建结算文字，等待结果数据或翻译填充。
+--- @param parent GuiObject 文字所在的卡片或按钮。
+--- @param name string 节点名。
+--- @param position UDim2 在父节点内的位置。
+--- @param size UDim2 在父节点内的尺寸。
+--- @param maxSize number 最大字号。
+--- @return TextLabel 结果页文字。
+local function resultText(parent, name, position, size, maxSize)
+    local label = Instance.new("TextLabel")
+    label.Name = name
+    label.AutoLocalize = false
+    label.Text = ""
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamMedium
+    label.TextColor3 = Color3.fromRGB(236, 240, 248)
+    label.TextScaled = true
+    label.Position, label.Size = position, size
+    local limit = Instance.new("UITextSizeConstraint")
+    limit.MaxTextSize = maxSize
+    limit.Parent = label
+    label.Parent = parent
+    return label
+end
+
+--- 用底缘的暗色表现实体按键，尺寸由结算区布局决定。
+--- @param dock Frame 结算操作区。
+--- @param name string 动作按钮节点名。
+--- @param face Color3 按键正面颜色。
+--- @param edge Color3 按键底缘颜色。
+--- @param border Color3 外描边颜色。
+--- @return TextButton 保持原有点击绑定的按钮。
+local function resultButton(dock, name, face, edge, border)
+    local button = Instance.new("TextButton")
+    button.Name, button.Text = name, ""
+    button:SetAttribute("HoverEnabled", false)
+    button.BackgroundColor3 = Color3.new(1, 1, 1)
+    button.BorderSizePixel = 0
+    button.Visible = false
+    round(button, UDim.new(0, 7))
+    stroke(button, 2, border).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, face),
+        ColorSequenceKeypoint.new(0.86, face),
+        ColorSequenceKeypoint.new(0.87, edge),
+        ColorSequenceKeypoint.new(1, edge),
+    })
+    gradient.Rotation = 90
+    gradient.Parent = button
+    button.Parent = dock
+    return button
 end
 
 --- 创建判定和出胚共用的本地界面，并提前加载仅供成功过场播放的音效。
@@ -187,28 +253,37 @@ function View.New(owner)
     hintLimit.Parent = hint
     self._hint = hint
 
-    local action = makeText("TextButton", "Claim", screen)
-    action.AnchorPoint = Vector2.new(0.5, 1)
-    action.Position = UDim2.fromScale(0.5, 0.94)
-    action.Size = UDim2.fromScale(0.55, 0.10)
-    local actionLimit = Instance.new("UISizeConstraint")
-    actionLimit.MaxSize = Vector2.new(274, 54)
-    actionLimit.Parent = action
-    action.BackgroundColor3 = Ink
-    action.BackgroundTransparency = 0.28
-    round(action, UDim.new(0, 10))
-    local padding = Instance.new("UIPadding")
-    padding.PaddingTop, padding.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
-    padding.Parent = action
-    self._action = action
+    local dock = Instance.new("Frame")
+    dock.Name = "ResultDock"
+    dock.AnchorPoint = Vector2.new(0.5, 1)
+    dock.BackgroundTransparency = 1
+    dock.Parent = screen
+    self._dock = dock
 
-    local boost = action:Clone()
-    boost.Name = "MaxMultiplier"
-    boost.Position = UDim2.new(0.5, 0, 0.84, -6)
-    boost.BackgroundColor3 = Color3.fromRGB(32, 118, 157)
-    boost.Visible = false
-    boost.Parent = screen
+    local action = resultButton(dock, "Claim", Color3.fromRGB(248, 193, 94),
+        Color3.fromRGB(177, 110, 38), Color3.fromRGB(87, 54, 29))
+    self._action = action
+    self._actionCaption = resultText(action, "Caption", UDim2.fromScale(0.08, 0.09), UDim2.fromScale(0.84, 0.68), 23)
+    self._actionCaption.Font = Enum.Font.GothamBlack
+    self._actionCaption.TextColor3 = Color3.fromRGB(57, 35, 20)
+
+    local boost = resultButton(dock, "MaxMultiplier", Color3.fromRGB(37, 65, 86),
+        Color3.fromRGB(21, 40, 57), Color3.fromRGB(91, 131, 150))
     self._boost = boost
+    self._boostCaption = resultText(boost, "Caption", UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.88, 0.42), 16)
+    local diamond = Instance.new("ImageLabel")
+    diamond.Name = "Diamond"
+    diamond.BackgroundTransparency = 1
+    diamond.Image = "rbxassetid://123110249883616"
+    diamond.ScaleType = Enum.ScaleType.Fit
+    diamond.AnchorPoint = Vector2.new(1, 0)
+    diamond.Position = UDim2.fromScale(0.47, 0.47)
+    diamond.Size = UDim2.fromScale(0.18, 0.32)
+    diamond.Parent = boost
+    self._boostPrice = resultText(boost, "Price", UDim2.fromScale(0.50, 0.46), UDim2.fromScale(0.43, 0.35), 19)
+    self._boostPrice.Font = Enum.Font.GothamBold
+    self._boostPrice.TextColor3 = Color3.fromRGB(170, 231, 255)
+    self._boostPrice.TextXAlignment = Enum.TextXAlignment.Left
 
     local close = makeText("TextButton", "Close", screen)
     close.AnchorPoint = Vector2.new(1, 0)
@@ -241,6 +316,7 @@ function View.New(owner)
     tierLimit.Parent = self._tier
     self._tierScale = Instance.new("UIScale")
     self._tierScale.Parent = self._tier
+    self:CreateSummary(dock)
 
     self._connections = {
         action.Activated:Connect(function()
@@ -289,11 +365,12 @@ function View.New(owner)
     FX.Network:RegServerMsgCallback("S2C_SmeltStarted", function(roundId, token, origin)
         self:Open(roundId, token, origin)
     end)
-    FX.Network:RegServerMsgCallback("S2C_SmeltResult", function(roundId, sizePercent)
+    FX.Network:RegServerMsgCallback("S2C_SmeltResult", function(roundId, sizePercent, mutationId, blankLuckLevel)
         if self._roundId ~= roundId or self._state ~= "Judging" then
             return
         end
         if sizePercent then
+            self._mutationId, self._blankLuckLevel = mutationId, blankLuckLevel
             self:PlayResult(sizePercent, 100, self._previewScale)
         else
             self._state = "Failed"
@@ -331,18 +408,132 @@ function View.New(owner)
     return self
 end
 
+--- 用一块锻造铭牌展示剑胚属性，按属性和收益组织成两列。
+--- @param dock Frame 放置铭牌和操作键的结算区。
+function View:CreateSummary(dock)
+    local summary = Instance.new("Frame")
+    summary.Name = "BlankSummary"
+    summary.BackgroundColor3 = Color3.fromRGB(31, 33, 35)
+    summary.BorderSizePixel = 0
+    summary.Visible = false
+    summary.Parent = dock
+    round(summary, UDim.new(0, 7))
+    stroke(summary, 2, Color3.fromRGB(126, 100, 63)).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    self._summary = summary
+
+    local topRule = Instance.new("Frame")
+    topRule.Name = "HeaderRule"
+    topRule.Position = UDim2.fromScale(0.04, 0.25)
+    topRule.Size = UDim2.new(0.92, 0, 0, 1)
+    topRule.BorderSizePixel = 0
+    topRule.BackgroundColor3 = Brass
+    topRule.BackgroundTransparency = 0.42
+    topRule.Parent = summary
+
+    local bottomRule = topRule:Clone()
+    bottomRule.Name = "FooterRule"
+    bottomRule.Position = UDim2.fromScale(0.04, 0.76)
+    bottomRule.BackgroundTransparency = 0.72
+    bottomRule.Parent = summary
+
+    local labels = {
+        BlankName = resultText(summary, "BlankName", UDim2.fromScale(0.04, 0.025), UDim2.fromScale(0.92, 0.21), 22),
+        EstimatedIncome = resultText(summary, "EstimatedIncome", UDim2.fromScale(0.04, 0.77), UDim2.fromScale(0.92, 0.21), 19),
+    }
+    labels.BlankName.Font = Enum.Font.GothamBlack
+    labels.BlankName.TextColor3 = Brass
+    labels.BlankName.TextXAlignment = Enum.TextXAlignment.Left
+    labels.EstimatedIncome.Font = Enum.Font.GothamBold
+    labels.EstimatedIncome.TextColor3 = IncomeGreen
+    self._summaryLabels = labels
+
+    local cards = {
+        {"Mutation", 0.04, true, Color3.fromRGB(224, 180, 255)},
+        {"Size", 0.52, true, Color3.fromRGB(161, 220, 246)},
+        {"StartingQuality", 0.04, false, Color3.fromRGB(236, 240, 248)},
+        {"LuckLevel", 0.52, false, Color3.fromRGB(236, 240, 248)},
+    }
+    for index, spec in ipairs(cards) do
+        local name, x, hasMultiplier, accent = spec[1], spec[2], spec[3], spec[4]
+        local card = Instance.new("Frame")
+        card.Name = name
+        card.BackgroundTransparency = 1
+        card.Position = UDim2.fromScale(x, if hasMultiplier then 0.28 else 0.60)
+        card.Size = UDim2.fromScale(0.44, if hasMultiplier then 0.30 else 0.15)
+        card.Parent = summary
+
+        local title = resultText(card, "Caption", UDim2.fromScale(0, 0),
+            UDim2.fromScale(0.72, if hasMultiplier then 0.39 else 1), 14)
+        title.TextColor3 = Color3.fromRGB(190, 194, 197)
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        local value = resultText(card, "Value", UDim2.fromScale(if hasMultiplier then 0 else 0.74, if hasMultiplier then 0.39 else 0),
+            UDim2.fromScale(if hasMultiplier then 0.72 else 0.26, if hasMultiplier then 0.61 else 1), 20)
+        value.Font = Enum.Font.GothamBold
+        value.TextColor3 = accent
+        value.TextXAlignment = if hasMultiplier then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
+        labels[name] = {Title = title, Value = value}
+        if hasMultiplier then
+            local income = resultText(card, "IncomeCaption", UDim2.fromScale(0.70, 0), UDim2.fromScale(0.30, 0.39), 12)
+            income.TextXAlignment = Enum.TextXAlignment.Right
+            income.TextColor3 = Color3.fromRGB(190, 202, 218)
+            local multiplier = resultText(card, "Multiplier", UDim2.fromScale(0.74, 0.39), UDim2.fromScale(0.26, 0.61), 19)
+            multiplier.Font = Enum.Font.GothamBold
+            multiplier.TextXAlignment = Enum.TextXAlignment.Right
+            multiplier.TextColor3 = IncomeGreen
+            labels[name].Income, labels[name].Multiplier = income, multiplier
+        end
+    end
+end
+
+--- 用本轮剑胚属性和当前锻造等级预估一级成品的秒收益，不包含玩家加成。
+function View:RefreshSummary()
+    local labels = self._summaryLabels
+    local mutation = Sword.GetMutation(self._mutationId)
+    local forgeLevel = WorkshopRules.GetLevel(self._owner:GetTable(Fields.UpgradeWorkshop).forge)
+    local quality = Sword.GetStartingQuality(forgeLevel)
+    labels.BlankName.Text = Text.TrSource(_G.ItemConfig.Display[Sword.BlankItemId].Name)
+    local incomeHeading = Text.Tr(TranslationTexts.Income)
+    labels.Mutation.Title.Text = Text.Tr(TranslationTexts.Mutation)
+    labels.Mutation.Value.Text = Text.TrSource(mutation.MutationName)
+    labels.Mutation.Income.Text = incomeHeading
+    labels.Mutation.Multiplier.Text = Text.Tr(TranslationTexts.IncomeMultiplier, {
+        value = Utility.NumberToText(mutation.mutationMultiplier),
+    })
+    labels.Size.Title.Text = Text.Tr(TranslationTexts.Size)
+    labels.Size.Value.Text = Text.Tr(TranslationTexts.SizeValue, {
+        name = Text.Tr(TierNames[self._finalTier]), size = self._sizePercent,
+    })
+    labels.Size.Income.Text = incomeHeading
+    labels.Size.Multiplier.Text = Text.Tr(TranslationTexts.IncomeMultiplier, {
+        value = Utility.NumberToText(Rules.GetSizeIncomeMultiplier(self._sizePercent)),
+    })
+    labels.StartingQuality.Title.Text = Text.Tr(TranslationTexts.StartingQuality)
+    labels.StartingQuality.Value.Text = tostring(quality)
+    labels.LuckLevel.Title.Text = Text.Tr(TranslationTexts.LuckLevel)
+    labels.LuckLevel.Value.Text = Text.Tr(TranslationTexts.LuckValue, {level = self._blankLuckLevel})
+    local income = Sword.GetIncome({
+        Quality = quality, Level = 1, MutationId = self._mutationId, SizePercent = self._sizePercent,
+    })
+    labels.EstimatedIncome.Text = Text.Tr(TranslationTexts.EstimatedIncome, {value = Utility.NumberToText(income)})
+end
+
 --- 仅在结果页显示领取和未达上限的付费入口；等待回执时不允许重复操作。
 function View:RefreshAction()
     local result = self._state == "Result"
     local showActions = result or self._state == "Claiming" or self._state == "Boosting"
     local cost = {value = Utility.NumberToText(Rules.MaxSizeDiamondCost)}
     self._hint.Visible = self._state == "Timing" or self._state == "Failed" or (result and self._boostError ~= nil)
-    self._hint.Position = UDim2.fromScale(0.5, if self._boostError then 0.72 else 0.94)
+    self._hint.Position = UDim2.fromScale(0.5, 0.94)
     self._hint.Text = Text.Tr(self._boostError or (if self._state == "Failed" then TranslationTexts.Failed else TranslationTexts.Judge), cost)
-    self._action.Text = Text.Tr(TranslationTexts.Claim)
+    self._actionCaption.Text = Text.Tr(TranslationTexts.Claim)
     self._action.Visible, self._action.Interactable = showActions, result
-    self._boost.Text = Text.Tr(TranslationTexts.MaxSize, cost)
+    self._boostCaption.Text = Text.Tr(TranslationTexts.MaxSizeHeading)
+    self._boostPrice.Text = cost.value
     self._boost.Visible, self._boost.Interactable = showActions and self._sizePercent < Rules.MaxSizePercent, result
+    if showActions then
+        self:RefreshSummary()
+    end
+    self._summary.Visible = showActions
     if self._shownTier then
         self._tier.Text = Text.Tr(TierNames[self._shownTier])
     end
@@ -470,7 +661,44 @@ function View:PlayResult(sizePercent, fromPercent, fromScale)
     self:RefreshAction()
 end
 
---- 控制一次成功演出的阶段、黑边和体型面板。
+--- 将结算操作放在视口底部，窄屏将按钮移至铭牌下方，并把可用区域交给镜头。
+--- @param opened number 本轮已经打开的秒数。
+function View:UpdateResultScene(opened)
+    local screenSize = self._screen.AbsoluteSize
+    if screenSize.X <= 24 or screenSize.Y <= 80 then
+        return
+    end
+    local screenOrigin = self._screen.AbsolutePosition
+    local width = math.min(screenSize.X * 0.94, 780)
+    local compact = width < 540
+    local height = math.min(screenSize.Y * (if compact then 0.33 else 0.32), if compact then 188 else 138)
+    local dockTop = screenSize.Y - 12 - height
+    self._dock.Position = UDim2.new(0.5, 0, 1, -12)
+    self._dock.Size = UDim2.fromOffset(width, height)
+    local showBoost = self._boost.Visible
+    if compact then
+        self._summary.Size = UDim2.fromScale(1, 0.72)
+        self._boost.Position, self._boost.Size = UDim2.fromScale(0, 0.77), UDim2.fromScale(0.49, 0.23)
+        self._action.Position = UDim2.fromScale(if showBoost then 0.51 else 0, 0.77)
+        self._action.Size = UDim2.fromScale(if showBoost then 0.49 else 1, 0.23)
+    else
+        self._summary.Size = UDim2.fromScale(0.68, 1)
+        self._boost.Position, self._boost.Size = UDim2.fromScale(0.70, 0.08), UDim2.fromScale(0.30, 0.38)
+        self._action.Position = UDim2.fromScale(0.70, if showBoost then 0.54 else 0.31)
+        self._action.Size = UDim2.fromScale(0.30, 0.38)
+    end
+    local bottom = dockTop - 12
+    if self._hint.Visible then
+        self._hint.Position = UDim2.new(0.5, 0, 0, bottom)
+        bottom -= screenSize.Y * self._hint.Size.Y.Scale + 6
+    end
+    local top = math.max(12, screenSize.Y * 0.13)
+    local safeArea = Rect.new(screenOrigin + Vector2.new(12, top),
+        screenOrigin + Vector2.new(screenSize.X - 12, bottom))
+    self._scene:Update(opened, Scene.Movie.Duration, self._sizePercent / 100, 0, self._finalTier, safeArea)
+end
+
+--- 控制一次成功演出的阶段和黑边，退场后切换到剑胚汇总。
 --- @param now number 当前本地演出时间。
 --- @param opened number 本轮已经打开的秒数。
 function View:UpdateCinema(now, opened)
@@ -495,10 +723,13 @@ function View:UpdateCinema(now, opened)
         self._impact = true
         self._scene:Impact(self._finalTier)
     end
-    self._scene:Update(opened, elapsed, preview * percent / 100, cinema, self._finalTier)
     if elapsed >= movie.Duration then
+        self._result.Visible = false
         self._state = "Result"
         self:RefreshAction()
+        self:UpdateResultScene(opened)
+    else
+        self._scene:Update(opened, elapsed, preview * percent / 100, cinema, self._finalTier)
     end
 end
 
@@ -520,7 +751,7 @@ function View:Update()
     if self._state == "Cinema" then
         self:UpdateCinema(now, opened)
     elseif self._state == "Result" or self._state == "Claiming" or self._state == "Boosting" then
-        self._scene:Update(opened, Scene.Movie.Duration, self._sizePercent / 100, 0, self._finalTier)
+        self:UpdateResultScene(opened)
     else
         self._previewScale = 0.82 + 0.18 * math.clamp(opened / 0.8, 0, 1)
         self._scene:Update(opened, nil, self._previewScale, 0, nil)
@@ -534,6 +765,7 @@ function View:Close(notify)
         FX.Network:SendMsgToServer("C2S_ResolveSmelt", self._roundId, self._roundToken, false)
     end
     self._roundId, self._roundToken, self._state = nil, nil, nil
+    self._mutationId, self._blankLuckLevel = nil, nil
     self._successSound:Stop()
     self._screen.Enabled = false
     self._matte.Enabled = false

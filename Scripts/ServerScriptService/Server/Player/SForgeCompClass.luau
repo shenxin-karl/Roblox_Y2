@@ -51,7 +51,7 @@ function Comp:PlaceEquippedBlank()
     local forgeLevel = WorkshopRules.GetLevel(self:GetTableView(Fields.UpgradeWorkshop).forge)
     local data = {Active = true, Finished = false, MutationId = traits.MutationId,
         blankLuckLevel = traits.blankLuckLevel, SizePercent = traits.SizePercent, forgeLevel = forgeLevel,
-        Quality = math.max(1, forgeLevel - 4), HammerCount = 0}
+        Quality = Rules.GetStartingQuality(forgeLevel), HammerCount = 0}
     data.RoundId = HttpService:GenerateGUID(false)
     data.BlankId = item.extraData.BlankId
     data.MakerUserId = item.extraData.BlankMakerUserId
