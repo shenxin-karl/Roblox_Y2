@@ -16,6 +16,7 @@ for _, column in ipairs(Numerical.mutationCurves.columns) do
     end
 end
 
+--- 绑定抓取详情页的语言刷新和键盘操作。
 function Comp:OnReady()
     Comp.Super.OnReady(self)
     self:Hide()
@@ -36,8 +37,8 @@ function Comp:OnReady()
             return
         end
         if input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter then
-            self:ActivateResultAction(if state.detail then "Continue" else "Keep")
-        elseif input.KeyCode == Enum.KeyCode.X and not state.detail then
+            self:ActivateResultAction("Keep")
+        elseif input.KeyCode == Enum.KeyCode.X then
             self:ActivateResultAction("Discard")
         end
     end))
@@ -51,6 +52,8 @@ function Comp:CloseCatch()
 end
 
 --- 从当前座椅的权威抓取状态刷新结果；图片沿用对应背包道具的图标。
+--- @param claw Model 当前座椅的钩爪。
+--- @param canDiscard boolean 当前是否允许丢弃。
 function Comp:UpdateCatch(claw, canDiscard)
     local catchId = claw:GetAttribute("PendingCatch")
     local carried = catchId and claw:FindFirstChild("CarriedRock")
@@ -62,7 +65,6 @@ function Comp:UpdateCatch(claw, canDiscard)
         return
     end
 
-    local detail = claw:GetAttribute("KeptCatch") == catchId
     local state = self.State
     if not state or state.catchId ~= catchId then
         local hasMutation = rock.MutationId ~= "Normal"
@@ -74,7 +76,7 @@ function Comp:UpdateCatch(claw, canDiscard)
         local multiplier = SwordRules.GetMutation(rock.MutationId).mutationMultiplier
         self.State = {
             catchId = catchId, name = item.Name, mutation = if hasMutation then rock.MutationName else nil,
-            grade = grade, image = item.IconId, detail = detail, canDiscard = canDiscard,
+            grade = grade, image = item.IconId, canDiscard = canDiscard,
             keyboardShortcuts = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse,
             multiplierText = "×" .. GameUtility.NumberToText(multiplier),
             chanceDenominator = if chance and chance > 0 then math.round(1 / chance) else nil,
@@ -85,16 +87,19 @@ function Comp:UpdateCatch(claw, canDiscard)
         return
     end
 
-    if state.detail ~= detail or (self._requestUntil and os.clock() >= self._requestUntil) then
+    if self._requestUntil and os.clock() >= self._requestUntil then
         self._requestUntil = nil
     end
     local pending = self._requestUntil ~= nil
-    if state.detail ~= detail or state.pending ~= pending or state.canDiscard ~= canDiscard then
-        state.detail, state.pending, state.canDiscard = detail, pending, canDiscard
+    if state.pending ~= pending or state.canDiscard ~= canDiscard then
+        state.pending, state.canDiscard = pending, canDiscard
         self:RefreshUI()
     end
 end
 
+--- 只提交当前抓取的选择；等待服务端清除抓取状态或超时后再允许操作。
+--- @param action string 保留或丢弃。
+--- @param payload table 包含当前抓取编号。
 function Comp:OnUIAction(action, payload)
     local state = self.State
     if not state or state.catchId ~= payload.catchId or state.pending
@@ -104,9 +109,7 @@ function Comp:OnUIAction(action, payload)
     self._requestUntil = os.clock() + 2
     state.pending = true
     self:RefreshUI()
-    if action ~= "Continue" then
-        self:RequireComponent("CSoundComp"):PlayMiningClawSound(action)
-    end
+    self:RequireComponent("CSoundComp"):PlayMiningClawSound(action)
     FX.Network:SendMsgToServer("C2S_ChooseMiningOre", state.catchId, action)
 end
 

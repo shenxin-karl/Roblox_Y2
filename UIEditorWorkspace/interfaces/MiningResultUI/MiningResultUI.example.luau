@@ -6,19 +6,15 @@ function Preview:OnReady()
     self.State = {
         catchId = "preview", name = "Astral Iron Ore", mutation = "Astral", grade = 6,
         image = "rbxassetid://106401756309045", keyboardShortcuts = true,
-        multiplierText = "×8", chanceDenominator = 98, detail = false, canDiscard = true, pending = false,
+        multiplierText = "×8", chanceDenominator = 98, canDiscard = true, pending = false,
     }
     self:BindUIData()
     self:Show()
 end
 
-function Preview:OnUIAction(action)
-    if action == "Keep" then
-        self.State.detail = true
-        self:RefreshUI()
-    else
-        self:Hide()
-    end
+--- 模拟收到任一结算动作后关闭详情窗口。
+function Preview:OnUIAction()
+    self:Hide()
 end
 
 return Preview

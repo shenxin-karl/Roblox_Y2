@@ -25,6 +25,17 @@ end
 
 --- 注册钻石购买、福利领取和矿区导航，保留福利组件返回的领取结果及原因。
 function Service.Init()
+    FX.Network:RegClientMsgCallback("C2S_TransferSlotSword", function(userId, slotId, hadSword, placementId)
+        if type(slotId) ~= "number" or slotId <= 0 or slotId % 1 ~= 0 or type(hadSword) ~= "boolean"
+            or (placementId ~= nil and not IsWeaponTarget(slotId, placementId)) then
+            return
+        end
+        local player = FS.PlayerManager:GetPlayerObject(userId)
+        local slots = player and player:GetComponent("SSlotSwordComp")
+        if slots then
+            slots:Transfer(slotId, hadSword, placementId)
+        end
+    end)
     Register("C2S_MaxUpgradeSlotSword", function(userId, slotId)
         local player = FS.PlayerManager:GetPlayerObject(userId)
         local slots = player and player:GetComponent("SSlotSwordComp")

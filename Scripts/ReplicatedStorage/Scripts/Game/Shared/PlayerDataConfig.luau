@@ -44,8 +44,12 @@ return {
     },
     WelfareData = {
         Type = "table", Key = "WelfareData",
-        DefVal = {Day = -1, DailyClaimDay = -1, SignInDay = 0, OnlineSeconds = 0,
-            OnlineClaims = {}, SignInClaims = {}, Passes = {}},
+        DefVal = {Day = -1, DailyClaimDay = -1, OnlineSeconds = 0, OnlineClaims = {}, Passes = {}},
+        KVTable = PlayerKVEnum.ePlayerData, Sync = true,
+    },
+    -- 旧签到发放的是另一组奖励，新试玩的七格从实际领取起算。
+    SevenDaySignIn = {
+        Type = "table", Key = "SevenDaySignIn", DefVal = {ClaimedCount = 0, LastClaimDay = -1},
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
     WelfareTasks = {

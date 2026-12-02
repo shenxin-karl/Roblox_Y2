@@ -203,7 +203,7 @@ return {
         [1001] = {
             Id = 1001,
             Name = [[Iron Ore]],
-            Desc = [[Smelt ore into a mold at the furnace in your base.]],
+            Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://81125854851367]],
             DisplayModelId = nil
@@ -211,7 +211,7 @@ return {
         [1002] = {
             Id = 1002,
             Name = [[Mold]],
-            Desc = [[Forge this mold at a forge station before placing the finished weapon in your base.]],
+            Desc = [[Forge into a sword at the forge.]],
             Quality = 1,
             IconId = [[rbxasset://Textures/Sword128.png]],
             DisplayModelId = [[Sword]]
@@ -219,7 +219,7 @@ return {
         [1003] = {
             Id = 1003,
             Name = [[Forged Iron Sword]],
-            Desc = [[A finished sword. Place it in an unlocked base slot to earn coins.]],
+            Desc = [[Place in an unlocked base slot to earn coins.]],
             Quality = 1,
             IconId = [[rbxasset://Textures/Sword128.png]],
             DisplayModelId = [[Sword]]
@@ -227,7 +227,7 @@ return {
         [1102] = {
             Id = 1102,
             Name = [[Frost Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://90713160846536]],
             DisplayModelId = nil
@@ -235,7 +235,7 @@ return {
         [1103] = {
             Id = 1103,
             Name = [[Inferno Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://121420696492616]],
             DisplayModelId = nil
@@ -243,7 +243,7 @@ return {
         [1104] = {
             Id = 1104,
             Name = [[Storm Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://103998604666974]],
             DisplayModelId = nil
@@ -251,7 +251,7 @@ return {
         [1105] = {
             Id = 1105,
             Name = [[Astral Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://106401756309045]],
             DisplayModelId = nil
@@ -259,7 +259,7 @@ return {
         [1106] = {
             Id = 1106,
             Name = [[Silver Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://137910941329271]],
             DisplayModelId = nil
@@ -267,7 +267,7 @@ return {
         [1107] = {
             Id = 1107,
             Name = [[Gold Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://97727630190912]],
             DisplayModelId = nil
@@ -275,7 +275,7 @@ return {
         [1108] = {
             Id = 1108,
             Name = [[Diamond Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://95658855389733]],
             DisplayModelId = nil
@@ -283,7 +283,7 @@ return {
         [1109] = {
             Id = 1109,
             Name = [[Rainbow Iron Ore]],
-            Desc = [[Smelt this ore into a raw sword with the same mutation.]],
+            Desc = [[Smelt into a mold with the same mutation.]],
             Quality = 1,
             IconId = [[rbxassetid://75540199938714]],
             DisplayModelId = nil
@@ -291,7 +291,7 @@ return {
         [1201] = {
             Id = 1201,
             Name = [[10-Minute Income Card]],
-            Desc = [[Use to collect 10 minutes of your current base income.]],
+            Desc = [[Claim 10 minutes of base income.]],
             Quality = 1,
             IconId = [[rbxassetid://98355345456698]],
             DisplayModelId = nil
@@ -299,7 +299,7 @@ return {
         [1202] = {
             Id = 1202,
             Name = [[30-Minute Income Card]],
-            Desc = [[Use to collect 30 minutes of your current base income.]],
+            Desc = [[Claim 30 minutes of base income.]],
             Quality = 1,
             IconId = [[rbxassetid://123514860179147]],
             DisplayModelId = nil
@@ -307,7 +307,7 @@ return {
         [1301] = {
             Id = 1301,
             Name = [[Silver Mutation Stone]],
-            Desc = [[Changes a forged weapon's mutation to Silver.]],
+            Desc = [[Set forged sword mutation to Silver.]],
             Quality = 1,
             IconId = [[rbxassetid://85648539250241]],
             DisplayModelId = nil
@@ -315,7 +315,7 @@ return {
         [1302] = {
             Id = 1302,
             Name = [[Gold Mutation Stone]],
-            Desc = [[Changes a forged weapon's mutation to Gold.]],
+            Desc = [[Set forged sword mutation to Gold.]],
             Quality = 1,
             IconId = [[rbxassetid://131845221291707]],
             DisplayModelId = nil
@@ -323,7 +323,7 @@ return {
         [1303] = {
             Id = 1303,
             Name = [[Frost Mutation Stone]],
-            Desc = [[Changes a forged weapon's mutation to Frost.]],
+            Desc = [[Set forged sword mutation to Frost.]],
             Quality = 1,
             IconId = [[rbxassetid://89620960090242]],
             DisplayModelId = nil
@@ -331,7 +331,7 @@ return {
         [1304] = {
             Id = 1304,
             Name = [[Inferno Mutation Stone]],
-            Desc = [[Changes a forged weapon's mutation to Inferno.]],
+            Desc = [[Set forged sword mutation to Inferno.]],
             Quality = 1,
             IconId = [[rbxassetid://84441068160642]],
             DisplayModelId = nil
@@ -339,7 +339,7 @@ return {
         [1305] = {
             Id = 1305,
             Name = [[Astral Mutation Stone]],
-            Desc = [[Changes a forged weapon's mutation to Astral.]],
+            Desc = [[Set forged sword mutation to Astral.]],
             Quality = 1,
             IconId = [[rbxassetid://127662661942024]],
             DisplayModelId = nil
@@ -347,7 +347,7 @@ return {
         [1306] = {
             Id = 1306,
             Name = [[Diamond Mutation Stone]],
-            Desc = [[Changes a forged weapon's mutation to Diamond.]],
+            Desc = [[Set forged sword mutation to Diamond.]],
             Quality = 1,
             IconId = [[rbxassetid://92607755765167]],
             DisplayModelId = nil
@@ -355,7 +355,7 @@ return {
         [1307] = {
             Id = 1307,
             Name = [[Rainbow Mutation Stone]],
-            Desc = [[Changes a forged weapon's mutation to Rainbow.]],
+            Desc = [[Set forged sword mutation to Rainbow.]],
             Quality = 1,
             IconId = [[rbxassetid://108283185650211]],
             DisplayModelId = nil

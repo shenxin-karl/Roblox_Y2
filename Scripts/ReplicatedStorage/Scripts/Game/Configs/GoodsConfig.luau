@@ -79,6 +79,33 @@ return {
             Price = 980,
             NumberArray = nil,
             KVTable = nil
+        },
+        [202] = {
+            GemGoodsId = 202,
+            BuyHandler = [[RecoverSword]],
+            BuyLimit = nil,
+            Desc = [[Recover your failed forge attempt.]],
+            Price = 88,
+            NumberArray = nil,
+            KVTable = nil
+        },
+        [203] = {
+            GemGoodsId = 203,
+            BuyHandler = [[MaxSmeltSize]],
+            BuyLimit = nil,
+            Desc = [[Increase this mold to maximum size.]],
+            Price = 90,
+            NumberArray = nil,
+            KVTable = nil
+        },
+        [204] = {
+            GemGoodsId = 204,
+            BuyHandler = [[WeaponLock]],
+            BuyLimit = nil,
+            Desc = [[Lock a weapon to protect it from theft.]],
+            Price = 180,
+            NumberArray = nil,
+            KVTable = nil
         }
     },
     GoodsItemData = {}

@@ -18,7 +18,11 @@ return {
         OfflineMaxSeconds = 7200,
         GiftDistance = 15,
         SwordIncomeCoefficient = 1.2,
-        OfflineDoubleClaimDiamondCost = 380
+        OfflineDoubleClaimDiamondCost = 380,
+        DailyFreeGiftCount = 2,
+        GiftDiamondCost = 5,
+        FriendIncomeBonusPerPlayer = 0.25,
+        FriendIncomeBonusMaxPlayers = 4
     },
     BaseSlotData = {
         [1] = {

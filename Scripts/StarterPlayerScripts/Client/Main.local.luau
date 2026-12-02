@@ -4,6 +4,7 @@ require(ReplicatedStorage:WaitForChild("Scripts"):WaitForChild("GameInit"))
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local PlayerClass = require(script.Parent.Player.CPlayerObjectClass)
+FXLoader:Require(script.Parent, "UI.CInteractionUICompClass")
 FXLoader:Require(script.Parent, "Player.CBaseCompClass")
 FXLoader:Require(script.Parent, "Player.CForgeCompClass")
 FXLoader:Require(script.Parent, "Player.CSlotSwordCompClass")
@@ -31,6 +32,7 @@ end
 FC.PlayerObject = PlayerClass.New(Players.LocalPlayer.UserId)
 
 -- 在此添加项目客户端组件；UI 子类提供自己的原生节点和模板。
+FC.PlayerObject:AddComponent("CInteractionUICompClass")
 FC.PlayerObject:AddComponent("CBaseCompClass")
 FC.PlayerObject:AddComponent("CForgeResultCompClass")
 FC.PlayerObject:AddComponent("CMiningResultCompClass")

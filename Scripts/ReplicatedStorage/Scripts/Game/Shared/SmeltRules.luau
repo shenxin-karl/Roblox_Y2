@@ -1,7 +1,7 @@
 -- 熔炉判定区按体型从小到大排列，指针在两端折返。
 local Rules = {
     SweepSeconds = 2,
-    MaxSizeDiamondCost = 90,
+    MaxSizeDiamondCost = _G.GoodsConfig.GemGoodsData[203].Price,
     Zones = {
         {Weight = 55, MinSize = 100, MaxSize = 149},
         {Weight = 28, MinSize = 150, MaxSize = 199},

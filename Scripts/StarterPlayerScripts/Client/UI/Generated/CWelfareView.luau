@@ -94,11 +94,12 @@ require(script.Parent.CUIView)
   无需覆写 Render 或手动重复调用 OnReady；业务类覆写生命周期时须保留父调用。
 
 【五、必需/可选覆写与动作】
-  必需 GetRewardDisplay(reward: Reward) -> { name: string, icon: string }。
-    name 为奖励名称原文；icon 只能 "Coin" | "Gem" | "Egg"，表示设计图标类别，
+  必需 GetRewardDisplay(reward: Reward) -> { name: string | TextDefinition, icon: string }。
+    配置名称传原文，脚本声明的名称传 Text.Define 生成的 Key/Source 定义。
+    icon 只能 "Coin" | "Gem" | "Egg"，表示设计图标类别，
     不是 Roblox 资源地址。例如 Currency/Gold -> { name="Cash", icon="Coin" }。
     游戏按 type/id 查询真实配置；查询缺失应明确报错，不返回上一奖励结果。
-  可选 FormatReward(name: string, amount: number) -> string。
+  可选 FormatReward(name: string | TextDefinition, amount: number) -> string。
     默认返回已翻译的 名称 ×数量，保留原始数量；覆写也须返回最终展示文本。
     Coin 使用独立钱图标与金额节点，任务另有数量节点，不全部由此方法控制。
   必需 OnUIAction(action: string, payload: table)，无返回值；默认报错。
@@ -467,13 +468,13 @@ function CWelfareView:GetRewardDisplay(reward)
     error("Welfare integration must implement GetRewardDisplay")
 end
 
--- 可选覆写的数量显示格式，不修改原始奖励数据；name 为配置原文，返回已翻译文本。
--- @param name string 奖励名称
+-- 可选覆写的奖励显示格式，不修改原始奖励数据，返回已翻译文本。
+-- @param name string | table 配置原文或脚本文案定义
 -- @param amount number 原始数量
 -- @return string 显示文本
 function CWelfareView:FormatReward(name, amount)
     return Text.Tr(TranslationTexts.RewardAmount, {
-        name = Text.TrSource(name),
+        name = if type(name) == "table" then Text.Tr(name) else Text.TrSource(name),
         amount = self:FormatNumber(amount),
     })
 end

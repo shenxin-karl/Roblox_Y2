@@ -42,10 +42,14 @@ end
 --- @return table 奖励组件可发放的单条奖励。
 function Component:ResolveReward(reward)
     if reward.type == "Blank" then
-        local furnace = Workshop.GetLevel(self:GetTableView(Fields.UpgradeWorkshop).smelt)
-        local offset = reward.id == "Lucky Sword Blank" and 2 or Randomizer:NextInteger(-1, 1)
-        return {Type = "Item", ItemId = SwordRules.BlankItemId, Count = reward.amount,
-            ExtraData = {MutationId = "Normal", blankLuckLevel = math.max(1, furnace + offset)}}
+        local upgrades = self:GetTableView(Fields.UpgradeWorkshop)
+        local level = Workshop.GetLevel(upgrades[reward.levelSource])
+        local offset = reward.luckOffset
+        if not offset then
+            offset = Randomizer:NextInteger(reward.luckOffsetMin, reward.luckOffsetMax)
+        end
+        return {Type = "Item", ItemId = reward.id, Count = reward.amount,
+            ExtraData = {MutationId = "Normal", blankLuckLevel = math.max(1, level + offset)}}
     elseif reward.type == "Item" then
         return {Type = "Item", ItemId = reward.id, Count = reward.amount}
     end
@@ -82,7 +86,6 @@ function Component:UpdateClock(now)
     end
     if newDay then
         data.Day = day
-        data.SignInDay = math.min(data.SignInDay + 1, 7)
         data.OnlineSeconds = 0
         data.OnlineClaims = {}
     end
@@ -108,6 +111,26 @@ function Component:OnPlayerLogout()
     end
 end
 
+--- 校验当天唯一可领的格子，将奖励与进度一起提交。
+--- @param id string 客户端请求的签到格 ID。
+--- @param day number 服务端计算的 UTC 日序号。
+--- @return boolean 是否已发奖并记录签到。
+--- @return string? 重复领取时返回 AlreadyClaimed。
+function Component:ClaimSignIn(id, day)
+    local data = self:GetTable(Fields.SevenDaySignIn)
+    local item = Rules.GetClaimableSignIn(data, day)
+    if not item or item.id ~= id then
+        return false, (data.LastClaimDay == day or data.ClaimedCount >= #Rules.SignInItems) and "AlreadyClaimed" or nil
+    end
+    local reward = self:ResolveReward(item.reward)
+    data.ClaimedCount = item.day
+    data.LastClaimDay = day
+    return self:GetPlayerObject():RunDataTransaction(function()
+        return self:RequireComponent("FSRewardComp"):AddRewards({reward})
+            and self:SetTable(Fields.SevenDaySignIn, data)
+    end)
+end
+
 --- 服务端按稳定奖励 ID 判断领取资格，并单独标记已结算的重复领取。
 --- @param kind any diamonds、signin、online 或 task。
 --- @param id any 配置内的奖励 ID。
@@ -118,7 +141,11 @@ function Component:Claim(kind, id)
         return false
     end
     local player = self:GetPlayerObject()
-    self:UpdateClock(os.time())
+    local now = os.time()
+    self:UpdateClock(now)
+    if kind == "signin" then
+        return self:ClaimSignIn(id, Rules.GetDay(now))
+    end
     local data = self:GetTable(Fields.WelfareData)
     local tasks = self:GetTable(Fields.WelfareTasks)
     local reward
@@ -135,8 +162,8 @@ function Component:Claim(kind, id)
                 pass.LastClaimDay = data.Day
             end
         end
-    elseif kind == "online" or kind == "signin" or kind == "task" then
-        local claims = kind == "online" and data.OnlineClaims or (kind == "signin" and data.SignInClaims or tasks.Claims)
+    elseif kind == "online" or kind == "task" then
+        local claims = kind == "online" and data.OnlineClaims or tasks.Claims
         if claims[id] and (kind ~= "task" or tasks.Day == data.Day) then
             return false, "AlreadyClaimed"
         end
@@ -147,7 +174,6 @@ function Component:Claim(kind, id)
             for itemIndex, item in ipairs(group.items) do
                 if item.id == id then
                     if (kind == "online" and data.OnlineSeconds >= item.minutes * 60)
-                        or (kind == "signin" and data.SignInDay >= item.day)
                         or (kind == "task" and Rules.GetTaskProgress(tasks, data.Day, id) >= item.target) then
                         reward = self:ResolveReward(item.reward)
                         claims[id] = true

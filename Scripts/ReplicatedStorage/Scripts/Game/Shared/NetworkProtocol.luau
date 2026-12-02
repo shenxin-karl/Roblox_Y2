@@ -63,6 +63,8 @@ return {
         "C2S_ResolveSmelt",
         -- 单向(roundId: number, token: string)：将尚未领取的本轮体型升至上限。
         "C2S_MaxSmeltSize",
+        -- 单向(slotId: 正整数, hadSword: boolean, placementId: string?)；服务端仅处理本人范围内且状态仍匹配的槽位。
+        "C2S_TransferSlotSword",
     },
     -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。

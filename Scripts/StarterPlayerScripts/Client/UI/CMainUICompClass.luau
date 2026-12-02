@@ -55,10 +55,32 @@ function Component:OnReady()
     end))
     self._itemDescription = FCItemDescription.New()
     self._itemDescription.Root.Parent = ActionButton.GetWorldLayer()
+    self._itemDescription.Root.AnchorPoint = Vector2.new(1, 0)
     for index, property in ipairs({"AbsolutePosition", "AbsoluteSize"}) do
         self:TrackConnection(self._topNav:GetPropertyChangedSignal(property):Connect(function()
             self:PositionItemDescription()
         end))
+    end
+    local playerGui = self._rootNode.Parent.Parent
+    --- 监听运行时创建的引导说明，给提示移动和换行留下空间。
+    --- @param screen Instance PlayerGui 的直属界面。
+    local function BindTutorialInstruction(screen)
+        if screen.Name ~= "TutorialGuideUI" then
+            return
+        end
+        local instruction = FXLoader:Here(screen, "Instruction")
+        self._tutorialInstruction = instruction
+        for index, property in ipairs({"AbsolutePosition", "AbsoluteSize", "Visible"}) do
+            self:TrackConnection(instruction:GetPropertyChangedSignal(property):Connect(function()
+                self:PositionItemDescription()
+            end))
+        end
+        self:PositionItemDescription()
+    end
+    self:TrackConnection(playerGui.ChildAdded:Connect(BindTutorialInstruction))
+    local tutorialScreen = playerGui:FindFirstChild("TutorialGuideUI")
+    if tutorialScreen then
+        BindTutorialInstruction(tutorialScreen)
     end
     self:PositionItemDescription()
     self._itemDescriptionScale = Instance.new("UIScale")
@@ -187,12 +209,19 @@ function Component:BindMoneyMultiplierButton()
     self:TrackConnection(FC.Localization.Changed:Connect(RefreshOffer))
 end
 
---- 道具说明贴在顶部导航下方，并随安全区域与导航缩放一起移动。
+--- 道具说明靠安全区域右上角，有可见引导时避开引导文字的下边缘。
 function Component:PositionItemDescription()
     local description = self._itemDescription.Root
-    local top = self._topNav.AbsolutePosition.Y - description.Parent.AbsolutePosition.Y
-    local bottom = top + self._topNav.AbsoluteSize.Y
-    description.Position = UDim2.new(0.5, 0, 0, math.max(0, bottom) + 12)
+    local originY = description.Parent.AbsolutePosition.Y
+    local bottom = self._topNav.AbsolutePosition.Y + self._topNav.AbsoluteSize.Y
+    if self._gmButton then
+        bottom = math.max(bottom, self._gmButton.AbsolutePosition.Y + self._gmButton.AbsoluteSize.Y)
+    end
+    local instruction = self._tutorialInstruction
+    if instruction and instruction.Parent and instruction.Visible then
+        bottom = math.max(bottom, instruction.AbsolutePosition.Y + instruction.AbsoluteSize.Y)
+    end
+    description.Position = UDim2.new(1, -16, 0, math.max(0, bottom - originY) + 12)
 end
 
 --- 复用 Y1 主界面右上角 GM 入口的外观；与 HUD 同级，锻造时仍可打开。

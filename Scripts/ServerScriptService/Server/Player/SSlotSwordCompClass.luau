@@ -196,7 +196,7 @@ function Comp:CreateSlotPanels(parent, top, floorPart)
     return sign, collect
 end
 
---- 为解锁槽位创建近距离放置或卸下交互，实际触发仍核对引擎提供的玩家身份。
+--- 为解锁槽位创建放置或收回的原生范围标记。
 --- @param slotId number 场景槽位编号。
 --- @param slot table 已解锁的场景槽位。
 --- @param base table 本人的基地会话。
@@ -212,16 +212,16 @@ function Comp:CreatePrompt(slotId, slot, base)
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = "SlotWeapon"
     prompt.ActionText, prompt.ObjectText, prompt.AutoLocalize = "", "", false
-    prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.35, 5, false
+    prompt.Style = Enum.ProximityPromptStyle.Custom
+    prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+    prompt.ClickablePrompt = false
+    prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.Unknown, Enum.KeyCode.Unknown
+    prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 5, false
+    prompt:SetAttribute("ScreenInteraction", true)
     prompt:SetAttribute("OwnerUserId", self:GetPlayerId())
     prompt:SetAttribute("SlotId", slotId)
     prompt.Parent = anchor
-    local connection = prompt.Triggered:Connect(function(player)
-        if player == self:GetPlayerNode() then
-            self:Transfer(slotId)
-        end
-    end)
-    self._prompts[slotId] = {Prompt = prompt, Anchor = anchor, Connection = connection}
+    self._prompts[slotId] = {Prompt = prompt, Anchor = anchor}
     CollectionService:AddTag(prompt, "BaseWeaponPrompt")
 end
 
@@ -246,7 +246,6 @@ function Comp:RefreshSlots()
     local data = self:GetTable(Fields.BaseData)
     for slotId, entry in pairs(self._prompts) do
         if not data.UnlockedSlots[tostring(slotId)] then
-            entry.Connection:Disconnect()
             entry.Anchor:Destroy()
             self._prompts[slotId] = nil
         end
@@ -273,17 +272,23 @@ function Comp:RefreshSlots()
 end
 
 --- 服务端按本人槽位和距离裁定转移，完成后提示武器去向。
---- @param slotId number 固定在服务端交互回调中的槽位编号。
-function Comp:Transfer(slotId)
+--- @param slotId number 本人基地的目标槽位。
+--- @param hadSword boolean 玩家执行操作时目标槽位是否已有武器。
+--- @param placementId string? 玩家看到的入槽标识；旧档的武器可能没有此字段。
+function Comp:Transfer(slotId, hadSword, placementId)
     local entry = self._prompts[slotId]
-    if not entry or not self:IsNear(entry.Anchor, 6)
+    if not entry or not self:IsNear(entry.Anchor, 6, entry.Prompt.MaxActivationDistance)
         or os.clock() - self._lastTransfer < 0.5 then
+        return
+    end
+    local sword = self:GetSword(slotId)
+    if (sword ~= nil) ~= hadSword or (sword and sword.PlacementId or nil) ~= placementId then
         return
     end
     self._lastTransfer = os.clock()
     self:Accrue()
     local reward = self:RequireComponent("FSRewardComp")
-    local sword = self:GetSword(slotId)
+    sword = self:GetSword(slotId)
     if sword then
         local traits = Rules.GetTraits(sword)
         if not traits then
@@ -334,8 +339,9 @@ end
 --- 按实际根节点距离判定，不能靠客户端提交位置或替其他玩家触发。
 --- @param part BasePart 服务端持有的交互锚点。
 --- @param horizontalMargin number 交互面的水平扩展距离。
+--- @param radius number? 场景交互额外要求的球形距离。
 --- @return boolean 本人存活角色是否靠近该面。
-function Comp:IsNear(part, horizontalMargin)
+function Comp:IsNear(part, horizontalMargin, radius)
     local player = self:GetPlayerNode()
     local character = player and player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -347,6 +353,7 @@ function Comp:IsNear(part, horizontalMargin)
     return math.abs(offset.X) <= part.Size.X / 2 + horizontalMargin
         and math.abs(offset.Z) <= part.Size.Z / 2 + horizontalMargin
         and math.abs(offset.Y) <= 5
+        and (radius == nil or offset.Magnitude <= radius)
 end
 
 --- 踩槽位绿键时提交单槽收益，只有这个入口能完成首次领取引导。
@@ -660,7 +667,6 @@ function Comp:OnPlayerLogout()
         view.Model:Destroy()
     end
     for slotId, entry in pairs(self._prompts) do
-        entry.Connection:Disconnect()
         entry.Anchor:Destroy()
     end
     table.clear(self._displays)

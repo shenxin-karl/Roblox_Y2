@@ -1,11 +1,14 @@
 -- 存档档位 1 对应原有的 2 倍收益，后续各档沿用 Y2 收益曲线。
 local FX = _G.FX
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
+local Common = _G.GameConfig.CommonConfig
 local Rules = {MaxTier = 8}
 
---- 沿用 Y1：同服好友每人增加 0.25 倍，最多计 4 人；好友状态未就绪时不加成。
+--- 按玩法表配置计算同服好友加成；好友状态未就绪时不加成。
+--- @param friendCount number? 当前同服好友数。
+--- @return number 好友提供的额外收益倍率。
 function Rules.GetFriendBonus(friendCount)
-    return math.min(friendCount or 0, 4) * 0.25
+    return math.min(friendCount or 0, Common.FriendIncomeBonusMaxPlayers) * Common.FriendIncomeBonusPerPlayer
 end
 
 --- 取当前槽位收益倍率，最高 256 倍。

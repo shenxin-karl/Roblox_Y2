@@ -1,7 +1,6 @@
 -- 槽位剑展示：复用服务端的显示面与公开属性，客户端不计算金币或推测升级结果。
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
@@ -20,8 +19,7 @@ local TranslationTexts = Text.Define("SlotSword", {
     MaxUpgrade = "Max Upgrade",
     Collected = "${value}",
     Place = "Place Equipped Sword",
-    Remove = "Retrieve Sword",
-    Slot = "Sword Slot {slot:int}",
+    Remove = "Recall Weapon",
     CollectAll = "Collect All Earnings",
     BuyCollectAll = "Buy for {value} Diamonds",
     CollectAllUnlocked = "Permanently Unlocked",
@@ -38,6 +36,7 @@ end
 function Comp:OnReady()
     self._views = {}
     self._prompts = {}
+    self._interactions = self:RequireComponent("CInteractionUI")
     self._buttonRayParams = RaycastParams.new()
     self._buttonRayParams.FilterType = Enum.RaycastFilterType.Exclude
     self._buttonRayParams.RespectCanCollide = true
@@ -73,23 +72,17 @@ function Comp:OnReady()
         end
     end))
     self:TrackConnection(CollectionService:GetInstanceAddedSignal("BaseWeaponPrompt"):Connect(function(prompt)
-        self._prompts[prompt] = true
-        self:RefreshPrompts()
+        self:TrackSlotPrompt(prompt)
     end))
     self:TrackConnection(CollectionService:GetInstanceRemovedSignal("BaseWeaponPrompt"):Connect(function(prompt)
-        local maxUpgrade = self._prompts[prompt]
-        if maxUpgrade and maxUpgrade ~= true then
-            maxUpgrade:Destroy()
-        end
-        self._prompts[prompt] = nil
+        self:RemoveSlotPrompt(prompt)
     end))
     for index, prompt in ipairs(CollectionService:GetTagged("BaseWeaponPrompt")) do
-        self._prompts[prompt] = true
+        self:TrackSlotPrompt(prompt)
     end
     self:WatchDataChanged(_G.PlayerDataConfig.BaseData, function()
         self:RefreshPrompts()
     end)
-    self:RefreshPrompts()
     for index, display in ipairs(CollectionService:GetTagged("SlotSwordDisplay")) do
         self:TrackDisplay(display)
     end
@@ -98,42 +91,69 @@ function Comp:OnReady()
     end))
 end
 
---- 一键升级与卸下武器共用位置和显示距离，但只在本人槽位有武器时启用。
+--- @param ownerId number 槽位所属玩家。
+--- @param slotId number 基地内的槽位编号。
+--- @return string 统一归组摆放、收回、升满及锁定操作。
+local function GetSlotTarget(ownerId, slotId)
+    return string.format("SwordSlot:%d:%d", ownerId, slotId)
+end
+
+--- 登记本人槽位的摆放、收回及升满操作，继续沿用原生触发。
+--- @param prompt ProximityPrompt 服务端创建的摆放或收回提示。
+function Comp:TrackSlotPrompt(prompt)
+    local ownerId = prompt:GetAttribute("OwnerUserId")
+    if ownerId ~= self:GetPlayerId() then
+        prompt.Enabled = false
+        return
+    end
+    if self._prompts[prompt] then
+        return
+    end
+    local slotId = prompt:GetAttribute("SlotId")
+    local targetId = GetSlotTarget(ownerId, slotId)
+    local upgrade = Instance.new("ProximityPrompt")
+    upgrade.Name = "MaxUpgradePrompt"
+    upgrade.MaxActivationDistance = prompt.MaxActivationDistance
+    upgrade.RequiresLineOfSight = prompt.RequiresLineOfSight
+    upgrade.Enabled = false
+    self._interactions:Register(prompt, targetId, "Transfer", 30, Enum.KeyCode.E, function(state)
+        FX.Network:SendMsgToServer("C2S_TransferSlotSword", slotId, state ~= false,
+            if type(state) == "string" then state else nil)
+    end, Enum.KeyCode.ButtonX, prompt.Parent)
+    self._interactions:Register(upgrade, targetId, "MaxUpgrade", 10, Enum.KeyCode.F, function()
+        self:RequireComponent("CSoundComp"):PlayUpgradeClick()
+        FX.Network:SendMsgToServer("C2S_MaxUpgradeSlotSword", slotId)
+    end, Enum.KeyCode.ButtonY)
+    upgrade.Parent = prompt.Parent
+    self._prompts[prompt] = upgrade
+    self:RefreshPrompts()
+end
+
+--- 清理槽位流出客户端时的登记和本地升级提示。
+--- @param prompt ProximityPrompt 已移出的摆放或收回提示。
+function Comp:RemoveSlotPrompt(prompt)
+    local upgrade = self._prompts[prompt]
+    if upgrade then
+        self._interactions:Unregister(prompt)
+        self._interactions:Unregister(upgrade)
+        upgrade:Destroy()
+        self._prompts[prompt] = nil
+    end
+end
+
+--- 按已同步的槽位数据刷新操作文字和可见性。
 function Comp:RefreshPrompts()
     local data = self:GetTable(_G.PlayerDataConfig.BaseData)
-    for prompt, maxUpgrade in pairs(self._prompts) do
-        local slotId = prompt:GetAttribute("SlotId")
-        prompt.Enabled = prompt:GetAttribute("OwnerUserId") == self:GetPlayerId()
-            and data.UnlockedSlots[tostring(slotId)] == true
-        if prompt.Enabled then
-            local hasSword = data.SlotData[tostring(slotId)] ~= nil
-            prompt.ActionText = Text.Tr(hasSword and TranslationTexts.Remove or TranslationTexts.Place)
-            prompt.ObjectText = Text.Tr(TranslationTexts.Slot, {slot = slotId})
-            if maxUpgrade == true and prompt.Parent then
-                local upgradePrompt = Instance.new("ProximityPrompt")
-                upgradePrompt.Name = "MaxUpgradePrompt"
-                upgradePrompt.KeyboardKeyCode = Enum.KeyCode.F
-                upgradePrompt.MaxActivationDistance = prompt.MaxActivationDistance
-                upgradePrompt.RequiresLineOfSight = prompt.RequiresLineOfSight
-                upgradePrompt.AutoLocalize = false
-                upgradePrompt.Enabled = false
-                upgradePrompt.Triggered:Connect(function()
-                    if upgradePrompt.Enabled and not UserInputService:GetFocusedTextBox() then
-                        self:RequireComponent("CSoundComp"):PlayUpgradeClick()
-                        FX.Network:SendMsgToServer("C2S_MaxUpgradeSlotSword", slotId)
-                    end
-                end)
-                upgradePrompt.Parent = prompt.Parent
-                maxUpgrade = upgradePrompt
-                self._prompts[prompt] = maxUpgrade
-            end
-            if maxUpgrade ~= true then
-                maxUpgrade.ActionText = Text.Tr(TranslationTexts.MaxUpgrade)
-                maxUpgrade.Enabled = hasSword
-            end
-        elseif maxUpgrade ~= true then
-            maxUpgrade.Enabled = false
-        end
+    for prompt, upgrade in pairs(self._prompts) do
+        local key = tostring(prompt:GetAttribute("SlotId"))
+        local unlocked = data.UnlockedSlots[key] == true
+        local sword = data.SlotData[key]
+        local state = if sword then sword.PlacementId or true else false
+        self._interactions:SetState(prompt, Text.Tr(sword and TranslationTexts.Remove or TranslationTexts.Place),
+            unlocked, unlocked, state)
+        local canUpgrade = unlocked and sword ~= nil
+        self._interactions:SetState(upgrade, Text.Tr(TranslationTexts.MaxUpgrade), canUpgrade, canUpgrade,
+            sword and sword.PlacementId)
     end
 end
 
@@ -473,9 +493,8 @@ function Comp:BuildView(display)
         return
     end
     view.Sign, view.Upgrade = self:CreateSurface(sign, Enum.NormalId.Front, true)
-    local commercePrompt, commerceConnection = WeaponCommerce.Attach(self, display, sign)
-    view.CommercePrompt = commercePrompt
-    table.insert(view.Connections, commerceConnection)
+    local targetId = GetSlotTarget(display:GetAttribute("OwnerUserId"), display:GetAttribute("SlotId"))
+    view.CommercePrompt = WeaponCommerce.Attach(self, display, sign, targetId)
     view.Collect, view.Amount = self:CreateSurface(collect, Enum.NormalId.Top, false)
     view.Sign.LightInfluence, view.Collect.LightInfluence = 0, 0
     view.Upgrade.Size = UDim2.fromScale(0.98, 0.93)
@@ -609,6 +628,7 @@ function Comp:RemoveDisplay(display)
         connection:Disconnect()
     end
     if view.CommercePrompt then
+        self._interactions:Unregister(view.CommercePrompt)
         view.CommercePrompt:Destroy()
     end
     if view.AnimationTarget then
@@ -630,10 +650,8 @@ end
 
 --- 销毁本组件拥有的界面与连接，不接管玩家的其他 UI。
 function Comp:Dtor()
-    for prompt, maxUpgrade in pairs(self._prompts or {}) do
-        if maxUpgrade ~= true then
-            maxUpgrade:Destroy()
-        end
+    for prompt in pairs(self._prompts or {}) do
+        self:RemoveSlotPrompt(prompt)
     end
     for display in pairs(self._views or {}) do
         self:RemoveDisplay(display)

@@ -349,17 +349,15 @@ function Comp:UpdateMiningTutorial(view, pending, started)
     local focus
     if pending then
         -- 结果界面在本帧稍后更新，等状态就绪后再选择按钮。
-        local state = self._resultView.State
-        if state then
-            focus = if state.detail then self._resultView.ContinueBtn else self._resultView.KeepBtn
+        if self._resultView.State then
+            focus = self._resultView.KeepBtn
         end
     elseif stage then
         focus = self._controls[if stage == "Aim" then "Fire" else stage]
     end
     if focus and focus.Visible and focus.Interactable and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
         and GuiService.SelectedObject ~= focus
-        and (not pending or focus ~= self._resultView.KeepBtn
-            or GuiService.SelectedObject ~= self._resultView.DiscardBtn) then
+        and (not pending or GuiService.SelectedObject ~= self._resultView.DiscardBtn) then
         GuiService.SelectedObject = focus
     end
 end
@@ -376,11 +374,7 @@ function Comp:GetMiningTutorialFocus()
         end
         return if view.TutorialShot then "MiningRetry" else "MiningAim", self._fireButton
     elseif stage == "Keep" then
-        local state = self._resultView.State
-        if state then
-            if state.detail then
-                return "MiningContinue", self._resultView.ContinueBtn
-            end
+        if self._resultView.State then
             return "MiningKeep", self._resultView.KeepBtn
         end
     elseif stage then

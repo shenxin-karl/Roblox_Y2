@@ -185,7 +185,7 @@ function Manager:RegMiningMsg()
         local player = self:GetPlayerObject(userId)
         local mining = player and player:GetComponent("SMiningComp")
         if mining and mining:IsMiningActive() and type(catchId) == "string"
-            and (action == "Keep" or action == "Discard" or action == "Continue") then
+            and (action == "Keep" or action == "Discard") then
             local character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
             if character and not humanoid.PlatformStand then
                 _G.SMiningManager:ChooseOre(mining, humanoid, catchId, action)

@@ -8,7 +8,7 @@ local DiamondPack = {}
 local WeeklyDiamondPass = {}
 local CollectAllIncome = {}
 local WeaponLock = {}
-local WeaponLockPrice = 180
+local WeaponLockPrice = _G.GoodsConfig.GemGoodsData[204].Price
 local weaponLockQuotes = setmetatable({}, {__mode = "k"})
 
 --- 校验商品中必填的正整数发货参数。

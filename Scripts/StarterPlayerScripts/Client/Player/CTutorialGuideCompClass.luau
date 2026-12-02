@@ -23,8 +23,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     MiningAim = "Aim at a rock with the arrows, then press Fire.",
     MiningReeling = "Wait for the claw to return.",
     MiningRetry = "The claw came back empty. Adjust your aim and press Fire again.",
-    MiningKeep = "You caught some ore! Select Keep to see its details.",
-    MiningContinue = "Select Continue to carry the ore back to your base.",
+    MiningKeep = "Select Keep to carry the ore back to your base.",
     Carry = "Carry the ore out of the quarry and back to your base.",
     Smelt = "Use your furnace to make a mold ({ore:int}/{oreNeeded:int} ore).",
     Forge = "Equip your mold and put it on your workbench.",
@@ -426,14 +425,18 @@ function Guide:UpdateActionFocus()
             local mining = self:GetComponent("CMiningComp")
             self._miningFocusText, button = mining:GetMiningTutorialFocus()
             if self._miningFocusText == "MiningAim" or self._miningFocusText == "MiningRetry"
-                or self._miningFocusText == "MiningKeep" or self._miningFocusText == "MiningContinue" then
+                or self._miningFocusText == "MiningKeep" then
                 useMask = false
             end
         end
     elseif not button and self._focusGuideTarget == target then
         local anchor = self._focusWorldTarget
         if anchor and anchor:IsDescendantOf(workspace) then
-            if not useMask or kind == "Upgrade" or kind == "Collect" or kind == "LuckCollect" then
+            local slotPrompt = (kind == "Place" or kind == "Replace") and anchor:FindFirstChild("SlotWeapon")
+            if slotPrompt and slotPrompt:GetAttribute("ScreenInteraction") then
+                local interactions = self:RequireComponent("CInteractionUI")
+                button = interactions:GetButton(slotPrompt)
+            elseif not useMask or kind == "Upgrade" or kind == "Collect" or kind == "LuckCollect" then
                 local camera = workspace.CurrentCamera
                 local position = anchor:GetPivot().Position
                 local inRange = if collecting then self:IsInsideBase(root)

@@ -24,15 +24,23 @@ function ActionButton.GetWorldLayer()
     return worldLayer
 end
 
---- 以人物投影为锚点，按主界面参考分辨率缩放按钮组，并把它限制在可用区域内。
-local function Layout()
-    local playerGui = worldLayer.Parent.Parent
+--- @param playerGui PlayerGui 本地玩家的界面容器。
+--- @return boolean 是否有弹窗需要屏蔽世界交互。
+function ActionButton.IsBlockedByPopup(playerGui)
     for index, name in ipairs(PopupNames) do
         local popup = playerGui:FindFirstChild(name)
         if popup and popup:IsA("ScreenGui") and popup.Enabled then
-            worldLayer.Visible = false
-            return
+            return true
         end
+    end
+    return false
+end
+
+--- 以人物投影为锚点，按主界面参考分辨率缩放按钮组，并把它限制在可用区域内。
+local function Layout()
+    if ActionButton.IsBlockedByPopup(worldLayer.Parent.Parent) then
+        worldLayer.Visible = false
+        return
     end
     worldLayer.Visible = true
     local size = worldLayer.AbsoluteSize

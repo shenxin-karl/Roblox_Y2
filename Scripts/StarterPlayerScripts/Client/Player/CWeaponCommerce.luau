@@ -80,22 +80,20 @@ local function OpenQuote(component, display, priceQuote, own, slotId, placementI
     end)
 end
 
---- 在组件自有的槽位展示上创建本地提示，原有升级和放置按键不变。
+--- 将锁定、解锁和偷取归入对应槽位的屏幕操作列表。
 --- @param component table 本地槽位组件。
 --- @param display Model 服务端复制的武器展示。
 --- @param anchor BasePart 现有升级牌交互面。
+--- @param targetId string 对应槽位的交互目标标识。
 --- @return ProximityPrompt 本组件销毁的本地提示。
---- @return RBXScriptConnection 需随槽位展示断开的连接。
-function Commerce.Attach(component, display, anchor)
+function Commerce.Attach(component, display, anchor, targetId)
+    local interactions = component:RequireComponent("CInteractionUI")
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = "WeaponCommercePrompt"
-    prompt.KeyboardKeyCode = Enum.KeyCode.H
-    prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.AutoLocalize = 6, false, false
+    prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 6, false
     prompt.Enabled = false
-    prompt.Parent = anchor
-    local busy = false
-    local connection = prompt.Triggered:Connect(function()
-        if busy or not prompt.Enabled then
+    interactions:Register(prompt, targetId, "Commerce", 20, Enum.KeyCode.H, function()
+        if prompt:GetAttribute("InteractionBusy") or not prompt.Enabled then
             return
         end
         local ownerId = display:GetAttribute("OwnerUserId")
@@ -103,7 +101,8 @@ function Commerce.Attach(component, display, anchor)
         local placementId = display:GetAttribute("PlacementId")
         local own = ownerId == component:GetPlayerId()
         local unlock = own and display:GetAttribute("Locked") == true
-        busy = true
+        prompt:SetAttribute("InteractionBusy", true)
+        Commerce.Render(component, display, prompt)
         local ok, result, quote
         if own then
             ok, result, quote = pcall(FX.Network.InvokeServer, FX.Network, "C2S_WeaponLock",
@@ -112,8 +111,12 @@ function Commerce.Attach(component, display, anchor)
             ok, result, quote = pcall(FX.Network.InvokeServer, FX.Network,
                 "C2S_WeaponStealQuote", ownerId, slotId, placementId)
         end
-        busy = false
-        if not component:GetOwner() or prompt.Parent ~= anchor or display:GetAttribute("PlacementId") ~= placementId then
+        if not component:GetOwner() or prompt.Parent ~= anchor then
+            return
+        end
+        prompt:SetAttribute("InteractionBusy", false)
+        Commerce.Render(component, display, prompt)
+        if display:GetAttribute("PlacementId") ~= placementId then
             return
         end
         if ok and result == "Quoted" then
@@ -121,8 +124,9 @@ function Commerce.Attach(component, display, anchor)
         else
             ShowResult(component, if ok then result else "Unavailable")
         end
-    end)
-    return prompt, connection
+    end, Enum.KeyCode.ButtonB)
+    prompt.Parent = anchor
+    return prompt
 end
 
 --- 只为可操作的武器显示提示；他人的上锁武器保持不可选。
@@ -134,11 +138,11 @@ function Commerce.Render(component, display, prompt)
     local own = ownerId == component:GetPlayerId()
     local locked = display:GetAttribute("Locked") == true
     local action = if not own then TranslationTexts.Steal elseif locked then TranslationTexts.Unlock else TranslationTexts.Lock
-    local weapon = _G.GameConfig.WeaponData[display:GetAttribute("Quality")]
-    prompt.ActionText = Text.Tr(action)
-    prompt.ObjectText = if weapon then Text.TrSource(weapon.Name) else Text.Tr(TranslationTexts.Weapon)
-    prompt.Enabled = ownerId ~= nil and display:GetAttribute("HasSword") == true
-        and display:GetAttribute("PlacementId") ~= nil and (own or not locked)
+    local placementId = display:GetAttribute("PlacementId")
+    local visible = ownerId ~= nil and display:GetAttribute("HasSword") == true
+        and placementId ~= nil and (own or not locked)
+    local interactable = visible and not prompt:GetAttribute("InteractionBusy")
+    component:RequireComponent("CInteractionUI"):SetState(prompt, Text.Tr(action), visible, interactable, placementId)
 end
 
 return Commerce
