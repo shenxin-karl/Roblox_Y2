@@ -448,11 +448,9 @@ function View:RefreshText()
     self._labels.Result.TextSize = showGain and 32 or self._resultTextSize
     local probabilities
     if data and data.Active and not data.Finished then
-        if Players.LocalPlayer:GetAttribute("GMGuaranteedForge") == true then
-            probabilities = {success = 100, unchanged = 0, broken = 0, destroy = 0}
-        else
-            probabilities = Rules.GetForgeProbabilities(data.blankLuckLevel, data.forgeLevel, data.Quality)
-        end
+        local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
+            or Players.LocalPlayer:GetAttribute("GMGuaranteedForge") == true
+        probabilities = Rules.GetForgeProbabilities(data.blankLuckLevel, data.forgeLevel, data.Quality, guaranteed)
     end
     local offset = 0
     for index, name in ipairs(OutcomeNames) do

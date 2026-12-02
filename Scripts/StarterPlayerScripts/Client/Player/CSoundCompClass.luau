@@ -1,4 +1,4 @@
--- 项目音效：界面点击、到账提示及锻造锤击、结果的分层播放。
+-- 项目声音：背景音乐、界面点击、到账提示及锻造音效。
 local ContentProvider = game:GetService("ContentProvider")
 local FX = _G.FX
 local FXLoader = FX.Loader
@@ -32,6 +32,15 @@ local MiningClawSounds = {
 
 ---@class CSoundCompClass: FCSoundCompClass
 local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
+
+--- 提供默认背景音乐歌单，由框架按顺序循环播放。
+--- @return table 背景音乐资源及音量列表。
+function CSoundCompClass:GetBGMSoundIdList()
+    return {
+        {bgmId = "rbxassetid://131819988986268", volume = 0.2}, -- Moikey - Marble Zone
+        {bgmId = "rbxassetid://9045766074", volume = 0.2}, -- Juice Music - The Four Seasons - Spring (a)
+    }
+end
 
 --- 预先绑定锤声、钩爪声和升级点击音，播放时不切换资源。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。

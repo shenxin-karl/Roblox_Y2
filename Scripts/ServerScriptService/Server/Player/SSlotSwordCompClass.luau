@@ -196,7 +196,7 @@ function Comp:CreateSlotPanels(parent, top, floorPart)
     return sign, collect
 end
 
---- 为解锁槽位创建放置或收回的原生范围标记。
+--- 为解锁槽位创建原生范围标记，使用与客户端交互栏一致的保留键避免拦截鼠标。
 --- @param slotId number 场景槽位编号。
 --- @param slot table 已解锁的场景槽位。
 --- @param base table 本人的基地会话。
@@ -215,7 +215,7 @@ function Comp:CreatePrompt(slotId, slot, base)
     prompt.Style = Enum.ProximityPromptStyle.Custom
     prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
     prompt.ClickablePrompt = false
-    prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.Unknown, Enum.KeyCode.Unknown
+    prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.F13, Enum.KeyCode.ButtonL3
     prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 5, false
     prompt:SetAttribute("ScreenInteraction", true)
     prompt:SetAttribute("OwnerUserId", self:GetPlayerId())
@@ -430,7 +430,7 @@ function Comp:GetNearbyUpgradePrice()
     return price
 end
 
---- 单级沿用升级牌入口；一键升级与卸下武器共用本人槽位的交互锚点。
+--- 校验升级范围并原子扣费，达成引导里程碑时使用该步骤的成功反馈。
 --- @param slotId any 客户端请求的槽位编号。
 --- @param maxAffordable boolean? 是否用当前金币升到买得起的最高等级。
 function Comp:Upgrade(slotId, maxAffordable)
@@ -480,11 +480,18 @@ function Comp:Upgrade(slotId, maxAffordable)
         return
     end
     local costs = if total > 0 then {{Type = "Money", Currency = "Money", Count = total}} else {}
+    local reached = self:GetTableView(Fields.TutorialProgress).Reached
+    local firstUpgrade, secondUpgrade = reached["9"], reached["13"]
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
         {{Type = "SlotSwordUpgrade", SlotId = slotId, ExpectedLevel = sword.Level, TargetLevel = targetLevel}})
     if success then
         self:Publish()
-        player:ShowLocalizedTips(TranslationTexts.UpgradeSuccess, {level = targetLevel})
+        local progress = self:GetTableView(Fields.TutorialProgress)
+        local guideFeedback = not progress.Hidden
+            and (progress.Reached["9"] ~= firstUpgrade or progress.Reached["13"] ~= secondUpgrade)
+        if not guideFeedback then
+            player:ShowLocalizedTips(TranslationTexts.UpgradeSuccess, {level = targetLevel})
+        end
     else
         player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
     end

@@ -150,7 +150,7 @@ function UI:OnReady()
     screen.Parent = playerGui
 end
 
---- 将原生提示用作范围检测；业务只从选中的按钮回调。
+--- 将原生提示用作范围检测；保留键避免 Unknown 吞掉鼠标，业务快捷键只由交互栏处理。
 --- @param prompt ProximityPrompt 由调用方持有的范围检测提示。
 --- @param targetId string 交互对象的稳定 ID，同一对象的所有操作共用。
 --- @param actionId string 对象内唯一的操作 ID。
@@ -163,8 +163,8 @@ function UI:Register(prompt, targetId, actionId, priority, key, callback, gamepa
     prompt.Style = Enum.ProximityPromptStyle.Custom
     prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
     prompt.ClickablePrompt = false
-    prompt.KeyboardKeyCode = Enum.KeyCode.Unknown
-    prompt.GamepadKeyCode = Enum.KeyCode.Unknown
+    prompt.KeyboardKeyCode = Enum.KeyCode.F13
+    prompt.GamepadKeyCode = Enum.KeyCode.ButtonL3
     prompt:SetAttribute("ScreenInteraction", true)
     self._actions[prompt] = {
         Prompt = prompt,
@@ -397,7 +397,12 @@ function UI:_CreateRow(index)
     end))
     self:TrackConnection(button.Activated:Connect(function(input)
         local action = row.Action
-        if action and row.PressedInput == input and row.PressedAction == action
+        local pressedInput = row.PressedInput
+        -- 鼠标按下和激活按左键类型匹配，触屏仍按对象区分不同手指。
+        local samePress = pressedInput and (pressedInput == input
+            or (pressedInput.UserInputType == Enum.UserInputType.MouseButton1
+                and input.UserInputType == Enum.UserInputType.MouseButton1))
+        if action and samePress and row.PressedAction == action
             and row.PressedRevision == action.Revision then
             row.PressedInput, row.PressedAction = nil, nil
             self:_Activate(action)
@@ -561,6 +566,7 @@ function UI:_Refresh()
             row.PressedInput, row.PressedAction = nil, nil
         end
         row.Action = action
+        row.DisplayedRevision = action.Revision
         row.Button.Interactable = action.Interactable
         ApplyRowStyle(row)
         row.Title.Text = action.Text
@@ -588,14 +594,14 @@ function UI:_Refresh()
     self:_SetVisible(#actions > 0)
 end
 
---- 供新手引导定位当前正在屏幕上显示的目标按钮。
+--- 供新手引导定位已按当前业务状态显示的操作，避免聚焦还未刷新文案的复用行。
 --- @param prompt ProximityPrompt 引导目标的原生提示。
 --- @return TextButton? 当前列表内该提示对应的按钮。
 function UI:GetButton(prompt)
     local action = self._actions[prompt]
-    if action and self._shown[prompt] and action.Interactable then
+    if self._visible and action and self._shown[prompt] and prompt.Enabled and action.Interactable then
         for index, row in ipairs(self._rows) do
-            if row.Action == action then
+            if row.Action == action and row.DisplayedRevision == action.Revision and row.Frame.Visible then
                 return row.Button
             end
         end

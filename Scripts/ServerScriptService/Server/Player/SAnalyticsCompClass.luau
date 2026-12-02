@@ -7,15 +7,9 @@ local Tutorial = FX.Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfi
 local Sword = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Mining = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
-local Paid = FX.Loader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
-local GameUtility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
-local Text = FX.Text
-local TranslationTexts = Text.Define("TutorialResult", {
-    UpgradeIncome = "Weapon income increased from ${before}/s to ${after}/s.",
-})
 local Comp = FX.Class("SAnalyticsCompClass", "FSPlayerCompClass")
 local Version = tostring(game.PlaceVersion)
-local MilestoneNotices = {"6", "7", "18"}
+local MilestoneNotices = {"6", "8", "9", "10", "11", "12", "13", "18"}
 
 --- 返回业务组件协作名。
 --- @return string 组件名。
@@ -23,7 +17,7 @@ function Comp:GetCompName()
     return "SAnalyticsComp"
 end
 
---- 开始本次统计会话；为已满级熔炉的既有玩家恢复引导，不计入新玩家漏斗。
+--- 开始本次统计会话；只将新版首次到访的玩家纳入新手漏斗。
 function Comp:StartSession()
     self._session = HttpService:GenerateGUID(false)
     local player = self:GetPlayerObject()
@@ -31,27 +25,17 @@ function Comp:StartSession()
     if not progress.FirstAt then
         progress.FirstAt = os.time()
         progress.FirstSession = self._session
-        progress.IsNew = not player:HasStoredData(Fields.BaseData)
+        if not player:HasStoredData(Fields.BaseData) then
+            progress.FunnelVersion = Tutorial.Version
+        end
         progress.Reached["1"] = progress.FirstAt
-        local slots = self:GetTableView(Fields.BaseData).UnlockedSlots
-        for key, unlocked in slots do
-            local slot = tonumber(key)
-            if unlocked and slot > Tutorial.InitialSlots and (not progress.FirstSlot or slot < progress.FirstSlot) then
-                progress.FirstSlot, progress.FirstUnlockAt = slot, progress.FirstAt
-            end
-        end
         self:SetTable(Fields.TutorialProgress, progress)
-        if progress.IsNew then
+        if progress.FunnelVersion then
             self:Event("FirstJoin", progress.FirstAt)
-            self:SendFunnel(progress, 1)
         end
-    end
-    if not progress.IsNew and not progress.Reached["10"]
-        and self:GetTableView(Fields.UpgradeWorkshop).smelt >= Workshop.GetMaxLevel("smelt") then
-        progress.Reached["10"] = os.time()
-        self:SetTable(Fields.TutorialProgress, progress)
     end
     self._tutorialSession = progress.FirstSession
+    self:SendTutorialFunnels(progress, os.time())
     --- 只从已提交的进度差异读取槽位事件和首次达成的里程碑。
     --- @param current table 新进度。
     --- @param previous table 原进度。
@@ -60,9 +44,27 @@ function Comp:StartSession()
             task.defer(function()
                 if self._session and current.FirstSession == self._tutorialSession then
                     if not current.Hidden then
+                        local playerId = self:GetPlayerId()
+                        if current.FirstMoldLuck ~= nil and previous.FirstMoldLuck == nil then
+                            FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "FirstMold")
+                        elseif current.Reached.SecondMold and not previous.Reached.SecondMold then
+                            FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "SecondMold")
+                            if current.SecondMoldLuck > current.FirstMoldLuck then
+                                FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "ImprovedMold")
+                            end
+                        end
+                        if current.Reached.SecondPlaced and not previous.Reached.SecondPlaced then
+                            FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "SecondPlaced")
+                        elseif current.Reached["11"] and not current.Reached["18"]
+                            and current.Placements ~= previous.Placements then
+                            local count = self:CountStarterWeapons(current, self:GetTableView(Fields.BaseData))
+                            if count >= 3 and count <= Tutorial.InitialSlots then
+                                FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "PlacementCount", count)
+                            end
+                        end
                         for index, step in ipairs(MilestoneNotices) do
                             if current.Reached[step] and not previous.Reached[step] then
-                                FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_TutorialMilestone", step)
+                                FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", step)
                             end
                         end
                     end
@@ -79,17 +81,32 @@ end
 --- GM 清档后在当前玩家会话重新开始引导，避免重复计入首登漏斗。
 function Comp:RestartTutorial()
     self._target, self._shownStep, self._justCompleted, self._noSlot = nil, nil, nil, nil
-    self._attempted, self._offlineStep, self._offlineVariant = nil, nil, nil
+    self._nextFunnelReport, self._offlineStep, self._offlineVariant = nil, nil, nil
     self._guideRevision = (self._guideRevision or 0) + 1
     local now = os.time()
     local progress = table.clone(Fields.TutorialProgress.DefVal)
     progress.FirstAt = now
     progress.FirstSession = HttpService:GenerateGUID(false)
-    progress.IsNew = false
     progress.Reached = {["1"] = now}
     self._tutorialSession = progress.FirstSession
     self:SetTable(Fields.TutorialProgress, progress)
     self:OnUpdate(now)
+end
+
+--- 只在矿场服务端确认操作结果后记入首轮或解锁后的采矿链路。
+--- @param action string 已完成的采矿动作。
+function Comp:MarkMiningAction(action)
+    local progress = self:GetTableView(Fields.TutorialProgress)
+    if progress.Reached["18"] then
+        return
+    end
+    local key = if progress.Reached["11"] then "FollowUp" .. action
+        elseif action == "Ore" then "3" else "First" .. action
+    if not progress.Reached[key] then
+        local snapshot = self:GetTable(Fields.TutorialProgress)
+        snapshot.Reached[key] = os.time()
+        self:SetTable(Fields.TutorialProgress, snapshot)
+    end
 end
 
 --- 原始事件携带本次会话与版本；数值默认是发生时间。
@@ -106,7 +123,7 @@ end
 
 --- 按实际发生时刻记录事件，并保存首次满足的里程碑。
 --- @param name string 稳定的事件名。
---- @param step number? 主漏斗节点。
+--- @param step (number|string)? 已完成的引导里程碑。
 --- @param detail string? 具体结果。
 function Comp:Record(name, step, detail)
     self:Event(name, nil, detail)
@@ -126,11 +143,34 @@ function Comp:IsComplete()
     return self:GetTableView(Fields.TutorialProgress).Reached["18"] ~= nil
 end
 
---- 剑胚被锻造台成功接收才算开锻。
+--- 只在模具实际交付后记录前两个模具及其幸运值。
+--- @param blank table 实际入包的模具。
+--- @return boolean 本次交付是否有引导反馈。
+function Comp:MoldDelivered(blank)
+    self:Event("BlankSmelted", nil, blank.BlankId)
+    local progress = self:GetTable(Fields.TutorialProgress)
+    if progress.SecondMoldLuck ~= nil or progress.Reached["18"] then
+        return false
+    end
+    progress.Reached["4"] = progress.Reached["4"] or os.time()
+    if progress.FirstMoldLuck == nil then
+        progress.FirstMoldLuck = blank.blankLuckLevel
+    else
+        progress.SecondMoldLuck = blank.blankLuckLevel
+        progress.Reached.SecondMold = os.time()
+    end
+    return self:SetTable(Fields.TutorialProgress, progress) and self._session ~= nil and not progress.Hidden
+end
+
+--- 自制模具被锻造台接收才推进对应轮次的教程漏斗。
 --- @param data table 已提交的锻造状态。
 function Comp:ForgeStarted(data)
-    local step = data.MakerUserId == self:GetPlayerId() and 5 or nil
-    self:Record("ForgeStarted", step, (data.BlankId or "GiftOrLegacy") .. "/" .. data.RoundId)
+    local step
+    if data.MakerUserId == self:GetPlayerId() then
+        local crafted = self:GetTableView(Fields.TutorialProgress).Crafted
+        step = if crafted == 0 then 5 elseif crafted == 1 then "SecondForge" else nil
+    end
+    self:Record("ForgeStarted", step, (data.BlankId or "Gift") .. "/" .. data.RoundId)
     if data.AfterTutorial then
         self:Event("PostTutorialForgeStarted", nil, data.RoundId)
         self:AdvancePostTutorial(2, "开始新一轮锻造", data.RoundId)
@@ -138,15 +178,16 @@ function Comp:ForgeStarted(data)
     self:AdvanceOffline("再次开始锻造", 4)
 end
 
---- 一轮只在成品实际进包后计数；旧存档及赠胚保留原有玩法但不计自制。
+--- 一轮只在本人制作的成品实际进包后计数。
 --- @param data table 刚刚交付的锻造状态。
+--- @return boolean? 本次交付是否有引导反馈。
 function Comp:ForgeDelivered(data)
-    self:Event("WeaponDelivered", nil, (data.RoundId or "Legacy") .. "/" .. data.FinishMode)
+    self:Event("WeaponDelivered", nil, data.RoundId .. "/" .. data.FinishMode)
     if data.AfterTutorial then
         self:Event("PostTutorialWeaponDelivered", nil, data.RoundId)
         self:AdvancePostTutorial(3, "获得新武器", data.RoundId)
     end
-    if not data.RoundId or data.MakerUserId ~= self:GetPlayerId() then
+    if data.MakerUserId ~= self:GetPlayerId() then
         return
     end
     local progress = self:GetTable(Fields.TutorialProgress)
@@ -165,7 +206,7 @@ function Comp:ForgeDelivered(data)
     elseif index <= 6 then
         progress.Reached[tostring(index + 11)] = os.time()
     end
-    self:SetTable(Fields.TutorialProgress, progress)
+    return self:SetTable(Fields.TutorialProgress, progress) and index <= 2 and not progress.Hidden
 end
 
 --- 分开记录熔炉、锻造和收益倍率的金币升级。
@@ -213,19 +254,6 @@ function Comp:ObserveSlotResults(current, previous)
         if previous.Reached["18"] then
             self:FirstPostUpgrade("weapon")
         end
-        local sword = self:GetTableView(Fields.BaseData).SlotData[tostring(result.Slot)]
-        if result.SelfMade and previous.Upgrades == 0 and sword
-            and sword.ForgeRoundId == result.Round and sword.Level == result.To then
-            local after = self:GetTable(Fields.BaseData).SlotData[tostring(result.Slot)]
-            local before = table.clone(after)
-            before.Level = result.From
-            local multiplier = Workshop.GetMultiplier(self:GetTableView(Fields.UpgradeWorkshop).income)
-                * Paid.GetMultiplier(self:GetNumber(Fields.PaidMultiplierTier))
-            self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.UpgradeIncome, {
-                before = GameUtility.NumberToText(Sword.GetIncome(before) * multiplier),
-                after = GameUtility.NumberToText(Sword.GetIncome(after) * multiplier),
-            })
-        end
     end
     if current.LastUnlock and (current.Unlocks or 0) > (previous.Unlocks or 0) then
         self:Event("SlotUnlocked", current.LastUnlock.At, tostring(current.LastUnlock.Slot))
@@ -250,34 +278,60 @@ function Comp:AdvancePostTutorial(step, label, round)
     self:NamedFunnel("Y2_AfterTutorial", progress.FirstSession, step, label, progress.PostVariant)
 end
 
---- 发送已连续满足的步骤，避免平台把跳过的条件自动算成完成。
---- @param progress table 本次可编辑的进度。
---- @param last number 当前连续达到的最高节点。
-function Comp:SendFunnel(progress, last)
+--- 首日、首次会话和后续引导各自按连续步骤上报，避免平台自动补齐未完成的步骤。
+--- @param progress table 当前可编辑的引导进度。
+--- @param now number 当前服务器 Unix 秒。
+function Comp:SendTutorialFunnels(progress, now)
+    if progress.FunnelVersion ~= Tutorial.Version or now < (self._nextFunnelReport or 0) then
+        return
+    end
     local player = self:GetPlayerNode()
     local fields = {Tutorial.Version, Version, "Carry"}
-    local latest = progress.FirstAt
-    for step = 1, last do
-        local previous = latest
-        latest = math.max(latest, progress.Reached[tostring(step)])
-        if latest - progress.FirstAt <= 86400 and step > progress.Reported
-            and FS.AnalyticsManager:Onboarding(player, step, Tutorial.Funnel[step], fields) then
-            progress.Reported = step
-            if step > 1 then
-                FS.AnalyticsManager:Custom(player, "Y2_OnboardingStepSeconds", latest - previous,
-                    {Tutorial.Version .. "/" .. Version, tostring(step), "First24Hours"})
+    local changed = false
+    --- 将完成时间换算成连续漏斗中的步骤耗时，并从上次成功上报的位置继续。
+    --- @param steps table 按顺序排列的里程碑和步骤名。
+    --- @param reportedKey string 对应漏斗的已上报进度字段。
+    --- @param funnelName string? 命名漏斗；首日漏斗使用平台新手入口。
+    local function Send(steps, reportedKey, funnelName)
+        local latest = progress.FirstAt
+        for step, milestone in ipairs(steps) do
+            local reachedAt = progress.Reached[milestone[1]]
+            if not reachedAt then
+                break
             end
-        end
-        if self._session == progress.FirstSession and step > progress.SessionReported
-            and self:NamedFunnel("Y2_FirstSession", progress.FirstSession, step, Tutorial.Funnel[step], "Carry") then
-            progress.SessionReported = step
-            if step > 1 then
+            local previous = latest
+            latest = math.max(latest, reachedAt)
+            if not funnelName and latest - progress.FirstAt > 86400 then
+                break
+            end
+            if step <= progress[reportedKey] then
+                continue
+            end
+            local sent = if funnelName
+                then self:NamedFunnel(funnelName, progress.FirstSession, step, milestone[2], "Carry")
+                else FS.AnalyticsManager:Onboarding(player, step, milestone[2], fields)
+            if not sent then
+                self._nextFunnelReport = now + 30
+                break
+            end
+            progress[reportedKey], changed = step, true
+            if step > 1 and reportedKey ~= "FollowUpReported" then
+                local window = if funnelName then "FirstSession" else "First24Hours"
                 FS.AnalyticsManager:Custom(player, "Y2_OnboardingStepSeconds", latest - previous,
-                    {Tutorial.Version .. "/" .. Version, tostring(step), "FirstSession"})
+                    {Tutorial.Version .. "/" .. Version, tostring(step), window})
             end
         end
     end
-    self:SetTable(Fields.TutorialProgress, progress)
+    Send(Tutorial.Funnel, "Reported")
+    if self._session == progress.FirstSession then
+        Send(Tutorial.Funnel, "SessionReported", "Y2_FirstSession_V2")
+    end
+    Send(Tutorial.FollowUpFunnel, "FollowUpReported", "Y2_TutorialFollowUp_V2")
+    if changed then
+        self:SetTableFields(Fields.TutorialProgress, {
+            Reported = progress.Reported, SessionReported = progress.SessionReported, FollowUpReported = progress.FollowUpReported,
+        })
+    end
 end
 
 --- 一个命名漏斗在同一会话或尝试内顺序上报。
@@ -388,7 +442,7 @@ function Comp:CountStarterWeapons(progress, base)
     return count
 end
 
---- 计算下一处玩法目标与实际价格；恢复时重新读取背包、锻造台和基地。
+--- 计算下一处玩法目标与实际价格；已扣矿的待领剑胚仍属于熔炼阶段。
 --- @param progress table 已提交的进度。
 --- @param base table 当前基地数据。
 --- @param count number 六个目标槽内的当前自制武器数。
@@ -403,7 +457,7 @@ function Comp:SelectTarget(progress, base, count)
     end
     local step = (not hit["3"] or not hit["4"]) and 1 or not hit["6"] and 3 or not hit["7"] and 4
         or not hit["8"] and not hit["11"] and 5
-        or not hit["9"] and 6 or not hit["10"] and 7 or not hit["11"] and 8 or not progress.SecondPlaced and 9
+        or not hit["9"] and 6 or not hit["10"] and 7 or not hit["11"] and 8 or not hit.SecondPlaced and 9
         or not hit["13"] and 10 or count < Tutorial.InitialSlots and 11 or 12
     if step >= 9 and progress.Hidden then
         return {type = "Hidden", step = step}
@@ -441,7 +495,7 @@ function Comp:SelectTarget(progress, base, count)
                 replace = id
             end
         end
-        if unlocked and sword then
+        if unlocked and sword and sword.StoredMoney > 0 then
             totalMoney += sword.StoredMoney
             if not incomeSlot or sword.StoredMoney > highestIncome or (sword.StoredMoney == highestIncome and id < incomeSlot) then
                 highestIncome, incomeSlot = sword.StoredMoney, id
@@ -470,7 +524,11 @@ function Comp:SelectTarget(progress, base, count)
     end
     local collectSlot = firstWeaponSlot or selfMadeSlot
     if step == 5 and collectSlot then
-        target.type, target.slot = "Collect", collectSlot
+        if base.SlotData[tostring(collectSlot)].StoredMoney > 0 then
+            target.type, target.slot = "Collect", collectSlot
+        else
+            target.type = "None"
+        end
     elseif (step == 6 or step == 10) and upgrade then
         target.type, target.slot = "Upgrade", upgrade
         SetPrice(Sword.GetUpgradePrice(base.SlotData[tostring(upgrade)].Level))
@@ -497,28 +555,32 @@ function Comp:SelectTarget(progress, base, count)
         if target.slot then
             SetPrice(_G.GameConfig.BaseSlotData[target.slot].UnlockPrice)
         end
-    elseif weapon and step ~= 1 and step ~= 3 and (step ~= 9 or second) then
+    elseif weapon and step ~= 1 and step ~= 3 and (step ~= 9 or second or progress.SecondPlaced) then
         target.slot = slot or replace
         target.type = slot and "Place" or replace and "Replace" or "NoSlot"
+        target.newSlot = slot ~= nil and slot == progress.FirstSlot
     elseif forge.Active then
         target.type = forge.Finished and "Pending" or "Forge"
         target.inForge = self:GetNumber(Fields.ForgeStation) > 0
     elseif blank then
         target.type = "Forge"
-    elseif ore and (step ~= 1 or hit["3"]) then
-        target.type = "Smelt"
-        if step == 1 then
-            target.step = 2
-        end
-    elseif character and character:GetAttribute(Mining.CarryAttribute) then
-        target.type = "Carry"
     else
-        target.type = (hit["3"] or step > 1) and "NeedOre" or "Mine"
+        local pendingSmelt = self:GetTableView(Fields.PendingSmelt).BlankId ~= nil
+        if pendingSmelt or (ore and (step ~= 1 or hit["3"])) then
+            target.type = if pendingSmelt then "SmeltPending" else "Smelt"
+            if step == 1 then
+                target.step = 2
+            end
+        elseif character and character:GetAttribute(Mining.CarryAttribute) then
+            target.type = "Carry"
+        else
+            target.type = (hit["3"] or step > 1) and "NeedOre" or "Mine"
+        end
     end
     return target
 end
 
---- 每秒用当前条件刷新；时间戳保留真实顺序，漏斗只提交连续前缀。
+--- 每秒刷新首轮完成状态和实际摆放数，后续漏斗使用槽内自制武器数。
 --- @param now number 当前服务器 Unix 秒。
 function Comp:OnUpdate(now)
     if not self._session then
@@ -548,6 +610,17 @@ function Comp:OnUpdate(now)
         self:Event("FirstRoundComplete", now, tostring(progress.FirstSlot))
     end
     local count = self:CountStarterWeapons(progress, base)
+    if hit["11"] then
+        if progress.SecondPlaced and count >= 2 and not hit.SecondPlaced then
+            hit.SecondPlaced, changed = now, true
+        end
+        for placed = 3, math.min(count, 5) do
+            local key = "Placed" .. placed
+            if not hit[key] then
+                hit[key], changed = now, true
+            end
+        end
+    end
     if hit["11"] and hit["13"] and hit["17"] and not hit["18"] and count == Tutorial.InitialSlots + 1 then
         hit["18"], changed = now, true
         self._justCompleted = true
@@ -558,20 +631,13 @@ function Comp:OnUpdate(now)
     if changed then
         self:SetTable(Fields.TutorialProgress, progress)
     end
-    local last = 0
-    while hit[tostring(last + 1)] do
-        last += 1
-    end
-    if progress.IsNew and last > (self._attempted or 1) then
-        self._attempted = last
-        self:SendFunnel(progress, last)
-    end
+    self:SendTutorialFunnels(progress, now)
     local target = self:SelectTarget(progress, base, count)
     local previous = self._target
     if previous and target.type == previous.type and target.step == previous.step and target.slot == previous.slot
         and target.count == previous.count and target.price == previous.price and target.short == previous.short
         and target.pending == previous.pending and target.inForge == previous.inForge
-        and target.firstUnlock == previous.firstUnlock then
+        and target.firstUnlock == previous.firstUnlock and target.newSlot == previous.newSlot then
         return
     end
     self._target = target

@@ -57,6 +57,8 @@ function Comp:PlaceEquippedBlank()
     data.MakerUserId = item.extraData.BlankMakerUserId
     local analytics = self:RequireComponent("SAnalyticsComp")
     data.AfterTutorial = analytics:IsComplete()
+    data.TutorialFirstWeapon = data.MakerUserId == self:GetPlayerId()
+        and not self:GetTableView(Fields.TutorialProgress).Reached["6"] or nil
     items[tostring(grid)] = nil
     local success = self:GetPlayerObject():RunDataTransaction(function()
         return self:SetTable(Fields.Inventory, items) and self:SetTable(Fields.ForgeData, data)
@@ -79,10 +81,12 @@ function Comp:ResolveStrike()
         if not data.Active or data.Finished then
             return
         end
-        local probabilities = Rules.GetForgeProbabilities(data.blankLuckLevel, data.forgeLevel, data.Quality)
+        local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
+            or self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true
+        local probabilities = Rules.GetForgeProbabilities(data.blankLuckLevel, data.forgeLevel, data.Quality, guaranteed)
         local roll = self._random:NextNumber(0, 100)
         data.HammerCount += 1
-        if self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true or roll < probabilities.success then
+        if guaranteed or roll < probabilities.success then
             data.Quality += 1
             data.Outcome = "Success"
             data.Finished = data.Quality >= data.forgeLevel + 4
@@ -97,6 +101,9 @@ function Comp:ResolveStrike()
         end
         if not self:SetTable(Fields.ForgeData, data) then
             return
+        end
+        if data.TutorialFirstWeapon and data.HammerCount == 1 then
+            self:RequireComponent("SAnalyticsComp"):Record("FirstStrike", "FirstStrike")
         end
         self:RequireComponent("SWelfareComp"):AdvanceTask("hammer")
         return data
@@ -222,14 +229,15 @@ function Comp:FinishSword(showResult)
             self:Release()
         end
     end
-    if showResult then
-        player:ShowLocalizedTips(success and TranslationTexts.Success or TranslationTexts.Failed)
-    end
     local analytics = self:RequireComponent("SAnalyticsComp")
+    local guideFeedback
     if success then
-        analytics:ForgeDelivered(data)
+        guideFeedback = analytics:ForgeDelivered(data)
     elseif firstAttempt then
         analytics:Record("WeaponPending", nil, data.RoundId)
+    end
+    if showResult and not guideFeedback then
+        player:ShowLocalizedTips(success and TranslationTexts.Success or TranslationTexts.Failed)
     end
     return success
 end
@@ -272,7 +280,7 @@ function Comp:Teleport(character, humanoid, target)
     humanoid.RootPart.AssemblyAngularVelocity = Vector3.zero
 end
 
---- 先确认台位再放入手持剑胚；已有进度或待修复武器可以直接进入。
+--- 先确认台位再放入手持模具；已有进度或待修复武器可以直接进入。
 function Comp:Enter()
     local character, humanoid = self:GetLivingCharacter()
     if not character or os.clock() - self._lastRequest < Settings.RequestCooldown then
@@ -299,14 +307,6 @@ function Comp:Enter()
     if not data.Active and not data.RecoveryId and not self:PlaceEquippedBlank() then
         self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.NeedBlank)
         return
-    end
-    -- 旧版本在背包满时会留下没有恢复标识的待出炉破损武器。
-    if data.Active and data.Outcome == "Broken" and not data.RecoveryId then
-        local broken = self:GetTable(Fields.ForgeData)
-        broken.RecoveryId = HttpService:GenerateGUID(false)
-        if not self:SetTable(Fields.ForgeData, broken) then
-            return
-        end
     end
     self._station = station
     self._deathConnection = humanoid.Died:Connect(function()

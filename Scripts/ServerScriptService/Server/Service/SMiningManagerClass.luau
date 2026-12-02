@@ -351,6 +351,7 @@ function Manager:CastClaw(mining, humanoid, target)
     claw.Model:SetAttribute("ShotReturnAt", nil)
     claw.Model:SetAttribute("ShotTarget", position)
     claw.Model:SetAttribute("ShotStarted", started)
+    mining:RequireComponent("SAnalyticsComp"):MarkMiningAction("Fire")
 end
 
 --- 扫描本帧走过的水平线段，取最先进入的矿石判定圈，避免高速出爪跳过矿石。
@@ -495,7 +496,9 @@ function Manager:ChooseOre(mining, humanoid, catchId, action)
         seatWeld:Destroy()
     end
     humanoid.Sit = false
-    mining:GetPlayerObject():ShowLocalizedTips(TranslationTexts.CarryHome)
+    local player = mining:GetPlayerObject()
+    player:RequireComponent("SAnalyticsComp"):MarkMiningAction("Keep")
+    player:ShowLocalizedTips(TranslationTexts.CarryHome)
 end
 
 --- 玩家进自家基地才交付并装备矿石；死亡、离服或换角色时归还轮盘。
@@ -563,7 +566,9 @@ function Manager:UpdateCarried(now)
         if deliveredOreId then
             local player = mining:GetPlayerObject()
             player:RequireComponent("FSInventoryComp"):EquipReceivedItem(deliveredOreId, humanoid)
-            player:RequireComponent("SAnalyticsComp"):Record("OrePicked", 3, "Carry")
+            local analytics = player:RequireComponent("SAnalyticsComp")
+            analytics:MarkMiningAction("Ore")
+            analytics:Event("OrePicked", nil, "Carry")
             player:ShowLocalizedTips(TranslationTexts.OreDeposited)
         else
             self:ReturnRock(carry.Rock)
@@ -592,6 +597,10 @@ function Manager:UpdateClaws(now)
         end
         if not claw and humanoid then
             self._claws[seat] = self:CreateClaw(seat, humanoid)
+            local playerObject = _G.SPlayerObjectManager:GetPlayerObject(player.UserId)
+            if playerObject then
+                playerObject:RequireComponent("SAnalyticsComp"):MarkMiningAction("Seat")
+            end
             continue
         end
         local shot = claw and claw.Shot
@@ -652,6 +661,7 @@ function Manager:UpdateClaws(now)
             if shot.Rock then
                 shot.Pending = true
                 claw.Model:SetAttribute("PendingCatch", HttpService:GenerateGUID(false))
+                shot.Mining:RequireComponent("SAnalyticsComp"):MarkMiningAction("Catch")
             else
                 claw.Shot = nil
                 claw.Model:SetAttribute("ShotStarted", nil)
@@ -846,7 +856,7 @@ end
 --- 入包与删除待领记录同批提交，主动和自动发放共用一条路径。
 --- @param player table 当前服务端玩家对象。
 --- @param manual boolean 主动领取失败时需要提示。
---- @return string? 实际提交到背包的剑胚标识。
+--- @return table? 实际提交到背包的模具数据。
 function Manager:DeliverSmelt(player, manual)
     local blank = player:GetTable(Fields.PendingSmelt)
     if not blank.BlankId then
@@ -868,16 +878,17 @@ function Manager:DeliverSmelt(player, manual)
         end
         return nil
     end
-    return blank.BlankId
+    return blank
 end
 
---- 只能在实际入包后推进任务和统计；不装备剑胚。
+--- 模具实际入包后推进任务，首两个模具优先使用引导反馈。
 --- @param player table 当前服务端玩家对象。
---- @param blankId string 实际入包的剑胚标识。
-function Manager:ReportSmeltDelivery(player, blankId)
+--- @param blank table 实际入包的模具数据。
+function Manager:ReportSmeltDelivery(player, blank)
     player:RequireComponent("SWelfareComp"):AdvanceTask("smelt")
-    player:RequireComponent("SAnalyticsComp"):Record("BlankSmelted", 4, blankId)
-    player:ShowLocalizedTips(TranslationTexts.Success)
+    if not player:RequireComponent("SAnalyticsComp"):MoldDelivered(blank) then
+        player:ShowLocalizedTips(TranslationTexts.Success)
+    end
 end
 
 --- 有上一把待入包时，不发起新的耗料判定。

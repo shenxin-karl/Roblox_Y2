@@ -69,7 +69,7 @@ return {
     -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。
     -- S2C_OfflineIncomeResult(requestId: number, success: boolean, insufficientDiamonds: boolean)。
-    -- S2C_TutorialMilestone(step: string)：服务端首次确认的里程碑，只用于客户端提示。
+    -- S2C_TutorialMilestone(step: string, count: number?)：服务端确认的里程碑和可选摆放数量。
     -- S2C_SmeltStarted(roundId: number, token: string, origin: number)。
     -- S2C_SmeltResult(roundId: number, sizePercent: number?, mutationId: string?, blankLuckLevel: number?)。
     -- 成功时附带已保存的剑胚词条；无体型表示判定失败。

@@ -363,16 +363,24 @@ function Comp:UpdateMiningTutorial(view, pending, started)
 end
 
 --- 引导界面使用真实操作按钮的位置，抓空时保留瞄准步骤。
+--- @param firstRound boolean 是否需要逐项教学。
 --- @return string? 当前提示文案键。
 --- @return GuiButton? 当前需高亮的真实按钮。
-function Comp:GetMiningTutorialFocus()
+function Comp:GetMiningTutorialFocus(firstRound)
     local view = self._miningView
+    if not firstRound then
+        if view and view.Claw:GetAttribute("PendingCatch") and self._resultView.State then
+            return "MiningCaughtAgain"
+        end
+        return nil
+    end
     local stage = view and view.TutorialStage
     if stage == "Aim" then
         if view.Claw:GetAttribute("ShotStarted") then
             return "MiningReeling"
         end
-        return if view.TutorialShot then "MiningRetry" else "MiningAim", self._fireButton
+        local button = self._fireButton
+        return if view.TutorialShot then "MiningRetry" else "MiningAim", if button.Interactable then button else nil
     elseif stage == "Keep" then
         if self._resultView.State then
             return "MiningKeep", self._resultView.KeepBtn

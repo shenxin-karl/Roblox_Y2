@@ -120,8 +120,12 @@ end
 --- @param blankLuckLevel number 剑胚幸运等级 W。
 --- @param forgeLevel number 开始打造时的锻造等级 P。
 --- @param quality number 当前品质 Q，范围 max(1, P-4) 到 P+3。
+--- @param guaranteed boolean? 当前是否为保证成功的首轮引导锤击或调试锤击。
 --- @return table success、unchanged、broken、destroy 四项百分比。
-function Rules.GetForgeProbabilities(blankLuckLevel, forgeLevel, quality)
+function Rules.GetForgeProbabilities(blankLuckLevel, forgeLevel, quality, guaranteed)
+    if guaranteed then
+        return {success = 100, unchanged = 0, broken = 0, destroy = 0}
+    end
     local index = quality - forgeLevel + 5
     local success = ({94, 93, 91, 88, 70, 50, 30, 10})[index]
     local unchanged = ({5, 5, 5, 5, 5, 15, 25, 40})[index]

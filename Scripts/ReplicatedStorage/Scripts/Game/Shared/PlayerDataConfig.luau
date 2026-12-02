@@ -118,7 +118,7 @@ return {
     },
     TutorialProgress = {
         Type = "table", Key = "TutorialProgress",
-        DefVal = {Reached = {}, Crafted = 0, Upgrades = 0, Reported = 0, SessionReported = 0},
+        DefVal = {Reached = {}, Crafted = 0, Reported = 0, SessionReported = 0, FollowUpReported = 0},
         KVTable = PlayerKVEnum.ePlayerData, Sync = false,
     },
     Guide = {

@@ -178,7 +178,8 @@ function Comp:TryDeliverSmelt(manual)
     local player = self:GetPlayerObject()
     local manager = _G.SMiningManager
     local delivery = self._smeltDelivery
-    local blankId = manager:DeliverSmelt(player, manual)
+    local blank = manager:DeliverSmelt(player, manual)
+    local blankId = blank and blank.BlankId
     if blankId then
         self._smeltDelivery = nil
         self:SetTable(Fields.SmeltDelivery, {BlankId = blankId})
@@ -187,7 +188,7 @@ function Comp:TryDeliverSmelt(manual)
         FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltDelivery", delivery and delivery.Id or 0, blankId)
     end
     if blankId then
-        manager:ReportSmeltDelivery(player, blankId)
+        manager:ReportSmeltDelivery(player, blank)
     end
     return blankId ~= nil
 end

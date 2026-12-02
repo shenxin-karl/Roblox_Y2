@@ -52,7 +52,7 @@ function Comp:GetCompName()
     return "CForgeComp"
 end
 
---- 结果页优先引导收下武器，其余阶段沿用锤击、出炉和离开按钮。
+--- 按实际交付状态区分出炉、关闭结果和离开，损毁恢复页保留原有交互。
 --- @return GuiButton? 当前步骤的操作按钮。
 --- @return string? 当前步骤说明的文案键。
 --- @return number? 当前目标所在的结果页层级。
@@ -61,16 +61,18 @@ function Comp:GetTutorialFocus()
         return nil
     end
     local resultView = self:RequireComponent("CForgeResultComp")
+    local data = self:GetTable(Fields.ForgeData)
     if resultView:IsOpen() then
         local collectButton, resultDisplayOrder = resultView:GetTutorialFocus()
         if collectButton then
-            return collectButton, "ForgeCollect", resultDisplayOrder
+            return collectButton, data.Active and "ForgeCollect" or "ForgeDismissResult", resultDisplayOrder
         end
         return nil
     end
-    local data = self:GetTable(Fields.ForgeData)
     if not data.Active then
         return self._view.LeaveButton, "ForgeLeave"
+    elseif data.DeliveryAttempted then
+        return self._view.GreatStrikeButton, "ForgePending"
     elseif not data.Finished and data.HammerCount == 0 then
         return self._view.StrikeButton, "ForgeStrike"
     end

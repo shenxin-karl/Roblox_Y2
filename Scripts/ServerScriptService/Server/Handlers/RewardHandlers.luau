@@ -82,7 +82,7 @@ return {
         tables.BaseData = data
         return true
     end,
-    --- 只改变剑自身等级；费用和新等级由奖励框架共同预检后提交。
+    --- 扣费和等级共同提交；再次升级必须是摆出两把自制武器后的一笔独立操作。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 服务端固定的升级前等级和可选目标等级。
     --- @param tables table 本次交易待提交的字段快照。
@@ -107,9 +107,9 @@ return {
                 To = sword.Level, Slot = entry.SlotId, At = os.time(),
                 SelfMade = Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId())}
             if progress.LastUpgrade.SelfMade then
-                progress.Upgrades += levelsGained
-                progress.Reached["9"] = progress.Reached["9"] or progress.LastUpgrade.At
-                if progress.Upgrades >= 2 then
+                if not progress.Reached["9"] then
+                    progress.Reached["9"] = progress.LastUpgrade.At
+                elseif progress.Reached.SecondPlaced then
                     progress.Reached["13"] = progress.Reached["13"] or progress.LastUpgrade.At
                 end
             end

@@ -378,7 +378,7 @@ function Comp:CreateSlotPrompt(slotId, slot)
     end))
 end
 
---- 服务端校验解锁资格，按余额或实际扣费结果反馈。
+--- 校验解锁资格并按实际结果反馈，首轮目标槽位解锁后使用引导祝贺。
 --- @param slotId number 由展示台交互回调固定的全局槽位编号。
 --- @return boolean 是否成功解锁所选展示台。
 function Comp:UnlockSlot(slotId)
@@ -410,10 +410,14 @@ function Comp:UnlockSlot(slotId)
         end
         costs = {{Type = "Money", Currency = "Money", Count = config.UnlockPrice}}
     end
+    local guideTarget = self:GetTableView(Fields.Guide).target
+    local guidedUnlock = guideTarget.type == "Unlock" and guideTarget.firstUnlock and guideTarget.slot == slotId
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
         {{Type = "BaseSlotUnlock", SlotId = slotId}})
-    playerObject:ShowLocalizedTips(success and TranslationTexts.SlotUnlocked or TranslationTexts.SlotUnlockFailed,
-        success and {slot = slotId} or nil)
+    if not success or not guidedUnlock then
+        playerObject:ShowLocalizedTips(success and TranslationTexts.SlotUnlocked or TranslationTexts.SlotUnlockFailed,
+            success and {slot = slotId} or nil)
+    end
     return success
 end
 

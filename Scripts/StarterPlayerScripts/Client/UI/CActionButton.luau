@@ -24,12 +24,14 @@ function ActionButton.GetWorldLayer()
     return worldLayer
 end
 
+--- 挡住世界交互的弹窗可被当前正在引导的界面单独豁免。
 --- @param playerGui PlayerGui 本地玩家的界面容器。
+--- @param allowedPopup string? 当前步骤需要操作的弹窗名称。
 --- @return boolean 是否有弹窗需要屏蔽世界交互。
-function ActionButton.IsBlockedByPopup(playerGui)
+function ActionButton.IsBlockedByPopup(playerGui, allowedPopup)
     for index, name in ipairs(PopupNames) do
         local popup = playerGui:FindFirstChild(name)
-        if popup and popup:IsA("ScreenGui") and popup.Enabled then
+        if name ~= allowedPopup and popup and popup:IsA("ScreenGui") and popup.Enabled then
             return true
         end
     end
