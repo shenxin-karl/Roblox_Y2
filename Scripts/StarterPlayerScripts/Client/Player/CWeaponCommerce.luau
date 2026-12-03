@@ -2,6 +2,7 @@
 local FX = _G.FX
 local Text = FX.Text
 local DiamondPurchase = FX.Loader:Require(script.Parent.Parent, "UI.CDiamondPurchase")
+local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local TranslationTexts = Text.Define("WeaponCommerce", {
     Steal = "Steal Weapon",
     Lock = "Lock Weapon",
@@ -129,7 +130,7 @@ function Commerce.Attach(component, display, anchor, targetId)
     return prompt
 end
 
---- 只为可操作的武器显示提示；他人的上锁武器保持不可选。
+--- 他人的武器位于安全槽位或已上锁时隐藏偷取提示。
 --- @param component table 本地槽位组件。
 --- @param display Model 当前武器展示。
 --- @param prompt ProximityPrompt 本组件创建的提示。
@@ -139,8 +140,9 @@ function Commerce.Render(component, display, prompt)
     local locked = display:GetAttribute("Locked") == true
     local action = if not own then TranslationTexts.Steal elseif locked then TranslationTexts.Unlock else TranslationTexts.Lock
     local placementId = display:GetAttribute("PlacementId")
+    local safeSlot = Rules.IsSafeSlot(display:GetAttribute("SlotId"))
     local visible = ownerId ~= nil and display:GetAttribute("HasSword") == true
-        and placementId ~= nil and (own or not locked)
+        and placementId ~= nil and (own or (not locked and not safeSlot))
     local interactable = visible and not prompt:GetAttribute("InteractionBusy")
     component:RequireComponent("CInteractionUI"):SetState(prompt, Text.Tr(action), visible, interactable, placementId)
 end

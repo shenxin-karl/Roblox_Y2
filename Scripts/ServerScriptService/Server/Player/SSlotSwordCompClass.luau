@@ -103,7 +103,7 @@ function Comp:CreateAnchor(source, name, display)
     return part
 end
 
---- 克隆成品剑外观和变异光环，并为每个占用槽位发布独立的收益与升级属性。
+--- 克隆成品剑外观和变异光环，并发布基地、槽位、收益和升级属性。
 --- @param slotId number 已解锁且放有成品剑的槽位编号。
 --- @param slot table 管理器持有的场景槽位。
 --- @param base table 本次会话的基地。
@@ -115,6 +115,7 @@ function Comp:CreateDisplay(slotId, slot, base, floorPart)
     display.Name = "SlotSword" .. slotId
     display.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
     display:SetAttribute("OwnerUserId", self:GetPlayerId())
+    display:SetAttribute("BaseId", base.Id)
     display:SetAttribute("SlotId", slotId)
     local swordData = self:GetSword(slotId)
     display:SetAttribute("PlacementId", swordData.PlacementId or HttpService:GenerateGUID(false))
@@ -196,7 +197,7 @@ function Comp:CreateSlotPanels(parent, top, floorPart)
     return sign, collect
 end
 
---- 为解锁槽位创建原生范围标记，使用与客户端交互栏一致的保留键避免拦截鼠标。
+--- 为解锁槽位创建原生范围标记，按基地和槽位与客户端说明按钮归组。
 --- @param slotId number 场景槽位编号。
 --- @param slot table 已解锁的场景槽位。
 --- @param base table 本人的基地会话。
@@ -219,6 +220,7 @@ function Comp:CreatePrompt(slotId, slot, base)
     prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 5, false
     prompt:SetAttribute("ScreenInteraction", true)
     prompt:SetAttribute("OwnerUserId", self:GetPlayerId())
+    prompt:SetAttribute("BaseId", base.Id)
     prompt:SetAttribute("SlotId", slotId)
     prompt.Parent = anchor
     self._prompts[slotId] = {Prompt = prompt, Anchor = anchor}
@@ -430,11 +432,31 @@ function Comp:GetNearbyUpgradePrice()
     return price
 end
 
---- 校验升级范围并原子扣费，达成引导里程碑时使用该步骤的成功反馈。
+--- 计算指定级数内可升级到的等级和累计金币费用，碰到等级上限时提前结束。
+--- @param level number 当前武器等级。
+--- @param upgradeCount number 最多要提升的等级数。
+--- @return number 可达到的目标等级。
+--- @return number 目标等级对应的累计升级费用。
+local function GetUpgradeTarget(level, upgradeCount)
+    local targetLevel, total = level, 0
+    for step = 1, upgradeCount do
+        if Rules.GetUpgradePrice(targetLevel + 1) >= math.huge then
+            break
+        end
+        total += Rules.GetUpgradePrice(targetLevel)
+        targetLevel += 1
+    end
+    return targetLevel, total
+end
+
+--- 校验单级或十级升级费用并原子提交，达成引导里程碑时使用成功反馈。
 --- @param slotId any 客户端请求的槽位编号。
---- @param maxAffordable boolean? 是否用当前金币升到买得起的最高等级。
-function Comp:Upgrade(slotId, maxAffordable)
+--- @param upgradeCount number 服务端协议限定的升级级数，允许1级或最多10级。
+function Comp:Upgrade(slotId, upgradeCount)
     if type(slotId) ~= "number" or slotId % 1 ~= 0 then
+        return
+    end
+    if upgradeCount ~= 1 and upgradeCount ~= 10 then
         return
     end
     if not self._active or not self._displays[slotId] or os.clock() - self._lastUpgrade < 0.4 then
@@ -446,10 +468,6 @@ function Comp:Upgrade(slotId, maxAffordable)
     if not humanoid or not humanoid.RootPart or humanoid.Health <= 0 then
         return
     end
-    local entry = self._prompts[slotId]
-    if maxAffordable and (not entry or not self:IsNear(entry.Anchor, 6)) then
-        return
-    end
     self._lastUpgrade = os.clock()
     self:Accrue()
     local sword = self:GetSword(slotId)
@@ -458,25 +476,18 @@ function Comp:Upgrade(slotId, maxAffordable)
         player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
         return
     end
-    local nextLevel = sword.Level + 1
-    if Rules.GetUpgradePrice(nextLevel) >= math.huge then
+    local targetLevel, total = GetUpgradeTarget(sword.Level, upgradeCount)
+    if targetLevel == sword.Level then
         player:ShowLocalizedTips(TranslationTexts.MaxLevel)
         return
     end
     local balance = self:GetNumber(Fields.Money)
-    local targetLevel, total = nextLevel, Rules.GetUpgradePrice(sword.Level)
-    if maxAffordable then
-        targetLevel, total = Rules.GetAffordableUpgrade(sword.Level, balance)
-        if not targetLevel then
-            player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
-            return
-        end
-    elseif playerNode:GetAttribute("GMFreeUpgrades") == true then
+    if playerNode:GetAttribute("GMFreeUpgrades") == true then
         total = 0
     end
-    if targetLevel == sword.Level or total > balance then
+    if total > balance then
         player:ShowLocalizedTips(TranslationTexts.NotEnoughCash,
-            {value = GameUtility.NumberToText(Rules.GetUpgradePrice(sword.Level))})
+            {value = GameUtility.NumberToText(total)})
         return
     end
     local costs = if total > 0 then {{Type = "Money", Currency = "Money", Count = total}} else {}
@@ -514,6 +525,7 @@ function Comp:Publish()
         local display = view.Model
         display:SetAttribute("HasSword", sword ~= nil)
         if sword then
+            local targetLevel, upgradeTenPrice = GetUpgradeTarget(sword.Level, 10)
             if sword.PlacementId then
                 display:SetAttribute("PlacementId", sword.PlacementId)
             end
@@ -521,6 +533,7 @@ function Comp:Publish()
             display:SetAttribute("Level", sword.Level)
             display:SetAttribute("Income", Rules.GetIncome(sword) * incomeMultiplier)
             display:SetAttribute("UpgradePrice", Rules.GetUpgradePrice(sword.Level))
+            display:SetAttribute("UpgradeTenPrice", if targetLevel > sword.Level then upgradeTenPrice else nil)
             display:SetAttribute("StoredMoney", sword.StoredMoney)
             display:SetAttribute("Quality", sword.Quality)
         end

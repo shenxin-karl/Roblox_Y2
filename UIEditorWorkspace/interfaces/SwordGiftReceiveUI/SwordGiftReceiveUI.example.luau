@@ -1,18 +1,30 @@
 local FX = _G.FX
-local CSwordGiftReceivePreview = FX.Class("CSwordGiftReceivePreview", "CSwordGiftReceiveView")
+local Preview = FX.Class("CSwordGiftReceivePreview", "CSwordGiftReceiveView")
 
--- 初始化本次运行的模拟数据。
--- @param owner table 编辑器提供的组件宿主，传递给父类
-function CSwordGiftReceivePreview:Ctor(owner)
-    CSwordGiftReceivePreview.Super.Ctor(self, owner)
-    self.Config = {}
-    self.State = {}
+--- 绑定节点后展示一次模拟赠送。
+function Preview:OnReady()
+    Preview.Super.OnReady(self)
+    self.State = {
+        id = "offer-token",
+        playerName = "Luna",
+        itemName = "Mold",
+        mutationName = "Frost",
+        luckLevel = 5,
+        icon = "",
+    }
+    self:BindUIData()
+    self:Show()
 end
 
--- 处理展示层动作；只更新模拟数据，再调用 RefreshUI。
--- @param action string 动作名称
--- @param payload table 动作必要参数，例如稳定奖励 ID
-function CSwordGiftReceivePreview:OnUIAction(action, payload)
+--- 核对动作和身份，再消费当前模拟赠送。
+--- @param action string 确认或取消。
+--- @param payload table 当前赠送的稳定 ID。
+function Preview:OnUIAction(action, payload)
+    assert(action == "Accept" or action == "Decline")
+    assert(self.State and payload.id == self.State.id)
+    self.State = nil
+    self:RefreshUI()
+    self:Hide()
 end
 
-return CSwordGiftReceivePreview
+return Preview

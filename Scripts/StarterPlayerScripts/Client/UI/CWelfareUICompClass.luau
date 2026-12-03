@@ -6,6 +6,7 @@ local Fields = _G.PlayerDataConfig
 local Welfare = Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local Forge = Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
+local NotificationBadge = Loader:RequireFromParent(script, "CNotificationBadge")
 Loader:RequireFromParent(script, "Generated.CWelfareView")
 local Component = FX.Class("CWelfareUICompClass", "CWelfareView")
 local Text = FX.Text
@@ -25,6 +26,7 @@ local TranslationTexts = Text.Define("Y2Welfare", {
 function Component:OnReady()
     Component.Super.OnReady(self)
     self:Hide()
+    self._rewardBadge = NotificationBadge.Create(Loader:PlayerGui("Main.HUD.SideNav.Shop"))
     for index, field in ipairs({Fields.WelfareData, Fields.WelfareTasks, Fields.SevenDaySignIn}) do
         self:WatchDataChanged(field, function()
             self:UpdateWelfare()
@@ -63,6 +65,7 @@ function Component:UpdateWelfare()
     }
     local amount = data.Day >= 0 and Welfare.GetDailyAmount(data) or 0
     local diamondStatus = data.Day < 0 and "Locked" or (amount > 0 and "Claimable" or "Claimed")
+    local hasClaimable = diamondStatus == "Claimable"
     local onlineMinutes = data.OnlineSeconds / 60
     local entries = {}
     for index, group in ipairs(Welfare.Groups) do
@@ -76,14 +79,17 @@ function Component:UpdateWelfare()
                 or (kind == "signin" and signInItem == item)
                 or (kind == "task" and current >= item.target)
             local claimed = if kind == "signin" then item.day <= signIn.ClaimedCount else claims[item.id]
+            local status = claimed and "Claimed" or (ready and "Claimable" or "Locked")
             groupEntries[item.id] = {
-                status = claimed and "Claimed" or (ready and "Claimable" or "Locked"),
+                status = status,
                 current = current,
             }
+            hasClaimable = hasClaimable or status == "Claimable"
         end
     end
     self.State = {diamonds = {amount = amount, status = diamondStatus},
         onlineMinutes = onlineMinutes, signInDay = signInItem and signInItem.day or signIn.ClaimedCount, entries = entries}
+    self._rewardBadge.Visible = hasClaimable
     self:RefreshUI()
     self:UpdateSignInPrompt()
 end
@@ -247,8 +253,11 @@ function Component:OnUIAction(action, payload)
     end)
 end
 
---- 清理本人基地签到入口和工作台引导。
+--- 清理主界面徽标、本人基地签到入口和工作台引导。
 function Component:Dtor()
+    if self._rewardBadge then
+        self._rewardBadge:Destroy()
+    end
     if self._signInAttachment then
         self._signInAttachment:Destroy()
     end

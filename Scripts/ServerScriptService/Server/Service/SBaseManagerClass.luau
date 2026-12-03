@@ -3,6 +3,7 @@ local FX = _G.FX
 local CollectionService = game:GetService("CollectionService")
 local FXLoader = FX.Loader
 local Rules = _G.GameConfig.CommonConfig
+local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Manager = FX.Class("SBaseManagerClass")
 
 --- 运行时关闭整层投影，避免方块编辑器重新导出后恢复模板中的阴影设置。
@@ -15,19 +16,30 @@ local function DisableShadows(model)
     end
 end
 
---- 缓存原始碰撞属性；透明预览只由客户端处理。
+--- 安全槽位使用方块编辑器制作的展台，并缓存各槽位的原始碰撞属性。
 --- @param model Model 单层基地。
 --- @param assetFloor number 模板使用的槽位名称前缀，底层为 1，上层为 2。
 --- @param floorIndex number 实际场景楼层。
 --- @param baseId number 所属基地编号，供客户端筛选本人基地。
+--- @param safeDisplay Model? 方块编辑器同步的安全展台模板。
 --- @return table 按全局槽位编号索引的碰撞缓存。
-local function CacheSlots(model, assetFloor, floorIndex, baseId)
+local function CacheSlots(model, assetFloor, floorIndex, baseId, safeDisplay)
     local layout = FXLoader:Here(model, "DisplayLayout")
     local slots = {}
     for sideIndex, side in ipairs({"Left", "Right"}) do
         for index = 1, 5 do
             local slotId = (floorIndex - 1) * Rules.BaseSlotsPerFloor + (sideIndex - 1) * 5 + index
             local slotModel = FXLoader:Here(layout, string.format("F%d%s%d", assetFloor, side, index))
+            if safeDisplay and SwordRules.IsSafeSlot(slotId) then
+                local original = FXLoader:Here(slotModel, "StandardDisplay")
+                local originalTop = FXLoader:Here(original, "DisplayTop")
+                local replacement = safeDisplay:Clone()
+                local replacementTop = FXLoader:Here(replacement, "DisplayTop")
+                replacement:PivotTo(originalTop.CFrame * replacementTop.CFrame:ToObjectSpace(replacement:GetPivot()))
+                DisableShadows(replacement)
+                original:Destroy()
+                replacement.Parent = slotModel
+            end
             local nodes = {}
             for nodeIndex, node in ipairs(slotModel:GetDescendants()) do
                 if node:IsA("BasePart") then
@@ -50,6 +62,7 @@ end
 function Manager:Ctor()
     assert(Rules.BaseSlotsPerFloor == 10, "基地模板每层必须配置 10 个槽位")
     self._bases, self._owners = {}, {}
+    self._safeDisplay = FXLoader:Find(FXLoader:Shared("Assets.BlockMeshs"), "SafeDisplay.StandardDisplay")
     self._upperTemplate = FXLoader:Shared("Assets.BlockMeshs.BaseUpper.BaseUpper")
     self._upperFloor = FXLoader:Here(self._upperTemplate, "Architecture.UpperFloor")
     local templateLowerFloor = FXLoader:Shared("Assets.BlockMeshs.BaseLower.BaseLower.Architecture.LowerFloor")
@@ -77,7 +90,7 @@ function Manager:Ctor()
         DisableShadows(lower)
         local floor = {
             Model = lower, Part = FXLoader:Here(lower, "Architecture.LowerFloor"),
-            Ring = FXLoader:Here(lower, "TeleportRing"), Slots = CacheSlots(lower, 1, 1, id),
+            Ring = FXLoader:Here(lower, "TeleportRing"), Slots = CacheSlots(lower, 1, 1, id, self._safeDisplay),
         }
         self._bases[id] = {
             Id = id, OwnerUserId = 0, UnlockedSlotCount = 0, FloorCount = 1, Floors = {[1] = floor},
@@ -133,7 +146,7 @@ function Manager:CreateUpperFloor(base, floorIndex)
     DisableShadows(model)
     local floor = {
         Model = model, Part = FXLoader:Here(model, "Architecture.UpperFloor"), Ring = ring,
-        Slots = CacheSlots(model, 2, floorIndex, base.Id),
+        Slots = CacheSlots(model, 2, floorIndex, base.Id, self._safeDisplay),
     }
     self:SetUnlockedSlots(floor, {})
     model:SetAttribute("FloorIndex", floorIndex)

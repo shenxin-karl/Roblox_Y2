@@ -9,14 +9,17 @@ local ModelAnimation = FXLoader:Require(script.Parent.Parent, "CModelAnimation")
 local MoneyRain = FXLoader:Require(script.Parent.Parent, "UI.CMoneyRain")
 local WeaponCommerce = FXLoader:RequireFromParent(script, "CWeaponCommerce")
 local CollectAllGoods = _G.GoodsConfig.GemGoodsData[201]
-local UpgradeColors = ColorSequence.new(Color3.fromRGB(255, 244, 135), Color3.fromRGB(255, 144, 24))
-local PressedColors = ColorSequence.new(Color3.fromRGB(214, 170, 61), Color3.fromRGB(204, 92, 12))
+local UpgradeRepeatInterval = 0.5
+local UpgradeColors = ColorSequence.new(Color3.fromRGB(81, 255, 67), Color3.fromRGB(12, 217, 30))
+local PressedColors = ColorSequence.new(Color3.fromRGB(48, 206, 42), Color3.fromRGB(7, 162, 19))
+local UpgradeTenColors = ColorSequence.new(Color3.fromRGB(255, 84, 235), Color3.fromRGB(214, 0, 221))
+local PressedUpgradeTenColors = ColorSequence.new(Color3.fromRGB(206, 52, 190), Color3.fromRGB(160, 0, 167))
 local CollectColors = ColorSequence.new(Color3.fromRGB(146, 255, 210), Color3.fromRGB(1, 242, 83))
 local Ink = Color3.fromRGB(18, 10, 27)
 local TranslationTexts = Text.Define("SlotSword", {
     Income = "Sword\n${value} per second",
-    Upgrade = "Level {level:int} > Level {nextLevel:int}",
-    MaxUpgrade = "Max Upgrade",
+    Upgrade = "Level {level:int}",
+    UpgradeTen = "+10",
     Collected = "${value}",
     Place = "Place Equipped Sword",
     Remove = "Recall Weapon",
@@ -91,14 +94,14 @@ function Comp:OnReady()
     end))
 end
 
---- @param ownerId number 槽位所属玩家。
+--- @param baseId number 槽位所在的地图基地编号。
 --- @param slotId number 基地内的槽位编号。
---- @return string 统一归组摆放、收回、升满及锁定操作。
-local function GetSlotTarget(ownerId, slotId)
-    return string.format("SwordSlot:%d:%d", ownerId, slotId)
+--- @return string 同一槽位的摆放、收回、锁定和说明操作分组。
+local function GetSlotTarget(baseId, slotId)
+    return string.format("SwordSlot:%d:%d", baseId, slotId)
 end
 
---- 登记本人槽位的摆放、收回及升满操作，继续沿用原生触发。
+--- 登记本人槽位的摆放和收回操作，升级统一通过牌面按钮完成。
 --- @param prompt ProximityPrompt 服务端创建的摆放或收回提示。
 function Comp:TrackSlotPrompt(prompt)
     local ownerId = prompt:GetAttribute("OwnerUserId")
@@ -110,33 +113,20 @@ function Comp:TrackSlotPrompt(prompt)
         return
     end
     local slotId = prompt:GetAttribute("SlotId")
-    local targetId = GetSlotTarget(ownerId, slotId)
-    local upgrade = Instance.new("ProximityPrompt")
-    upgrade.Name = "MaxUpgradePrompt"
-    upgrade.MaxActivationDistance = prompt.MaxActivationDistance
-    upgrade.RequiresLineOfSight = prompt.RequiresLineOfSight
-    upgrade.Enabled = false
+    local targetId = GetSlotTarget(prompt:GetAttribute("BaseId"), slotId)
     self._interactions:Register(prompt, targetId, "Transfer", 30, Enum.KeyCode.E, function(state)
         FX.Network:SendMsgToServer("C2S_TransferSlotSword", slotId, state ~= false,
             if type(state) == "string" then state else nil)
     end, Enum.KeyCode.ButtonX, prompt.Parent)
-    self._interactions:Register(upgrade, targetId, "MaxUpgrade", 10, Enum.KeyCode.F, function()
-        self:RequireComponent("CSoundComp"):PlayUpgradeClick()
-        FX.Network:SendMsgToServer("C2S_MaxUpgradeSlotSword", slotId)
-    end, Enum.KeyCode.ButtonY)
-    upgrade.Parent = prompt.Parent
-    self._prompts[prompt] = upgrade
+    self._prompts[prompt] = true
     self:RefreshPrompts()
 end
 
---- 清理槽位流出客户端时的登记和本地升级提示。
+--- 清理槽位提示在客户端流出时的交互登记。
 --- @param prompt ProximityPrompt 已移出的摆放或收回提示。
 function Comp:RemoveSlotPrompt(prompt)
-    local upgrade = self._prompts[prompt]
-    if upgrade then
+    if self._prompts[prompt] then
         self._interactions:Unregister(prompt)
-        self._interactions:Unregister(upgrade)
-        upgrade:Destroy()
         self._prompts[prompt] = nil
     end
 end
@@ -144,16 +134,13 @@ end
 --- 按已同步的槽位数据刷新操作文字和可见性。
 function Comp:RefreshPrompts()
     local data = self:GetTable(_G.PlayerDataConfig.BaseData)
-    for prompt, upgrade in pairs(self._prompts) do
+    for prompt in pairs(self._prompts) do
         local key = tostring(prompt:GetAttribute("SlotId"))
         local unlocked = data.UnlockedSlots[key] == true
         local sword = data.SlotData[key]
         local state = if sword then sword.PlacementId or true else false
         self._interactions:SetState(prompt, Text.Tr(sword and TranslationTexts.Remove or TranslationTexts.Place),
             unlocked, unlocked, state)
-        local canUpgrade = unlocked and sword ~= nil
-        self._interactions:SetState(upgrade, Text.Tr(TranslationTexts.MaxUpgrade), canUpgrade, canUpgrade,
-            sword and sword.PlacementId)
     end
 end
 
@@ -236,16 +223,20 @@ function Comp:UpdateAnimations(deltaTime)
                 view.PurchasePrompted = nil
             end
         end
-        if view.NextUpgradeAt and now >= view.NextUpgradeAt then
-            if view.Sign.Enabled and view.Upgrade.Interactable
-                and view.Upgrade.GuiState == Enum.GuiState.Press
-                and display:GetAttribute("OwnerUserId") == playerId then
-                view.RepeatedUpgrade = true
-                view.NextUpgradeAt = now + 0.5
-                self:RequireComponent("CSoundComp"):PlayUpgradeClick()
-                FX.Network:SendMsgToServer("C2S_UpgradeSlotSword", display:GetAttribute("SlotId"))
-            else
-                view.NextUpgradeAt = nil
+        if view.UpgradeButtons then
+            for index, upgrade in ipairs(view.UpgradeButtons) do
+                if upgrade.NextRepeatAt and now >= upgrade.NextRepeatAt then
+                    if view.Sign.Enabled and upgrade.Button.Interactable
+                        and upgrade.Button.GuiState == Enum.GuiState.Press
+                        and display:GetAttribute("OwnerUserId") == playerId then
+                        upgrade.Repeated = true
+                        upgrade.NextRepeatAt = now + UpgradeRepeatInterval
+                        self:RequireComponent("CSoundComp"):PlayUpgradeClick()
+                        FX.Network:SendMsgToServer(upgrade.Message, display:GetAttribute("SlotId"))
+                    else
+                        upgrade.NextRepeatAt = nil
+                    end
+                end
             end
         end
         if view.CollectArea and (view.AnimationTarget or (hit and display:GetAttribute("OwnerUserId") == playerId)) then
@@ -393,7 +384,7 @@ function Comp:CreateUpgradeArrow(parent)
     for layer = 1, 2 do
         local isFill = layer == 2
         local radius = isFill and 36 or 48
-        local color = isFill and Color3.fromRGB(255, 241, 44) or Ink
+        local color = isFill and Color3.fromRGB(30, 220, 255) or Ink
         local shaft = Instance.new("Frame")
         shaft.AnchorPoint = Vector2.new(0.5, 0)
         shaft.Position = UDim2.new(0.5, 0, 0, 38)
@@ -493,18 +484,43 @@ function Comp:BuildView(display)
         return
     end
     view.Sign, view.Upgrade = self:CreateSurface(sign, Enum.NormalId.Front, true)
-    local targetId = GetSlotTarget(display:GetAttribute("OwnerUserId"), display:GetAttribute("SlotId"))
+    local targetId = GetSlotTarget(display:GetAttribute("BaseId"), display:GetAttribute("SlotId"))
     view.CommercePrompt = WeaponCommerce.Attach(self, display, sign, targetId)
     view.Collect, view.Amount = self:CreateSurface(collect, Enum.NormalId.Top, false)
     view.Sign.LightInfluence, view.Collect.LightInfluence = 0, 0
-    view.Upgrade.Size = UDim2.fromScale(0.98, 0.93)
+    view.Upgrade.Position = UDim2.fromScale(0.33, 0.5)
+    view.Upgrade.Size = UDim2.fromScale(0.65, 0.93)
     view.Upgrade.AutoButtonColor = false
     local upgradeGradient = self:CreatePlate(view.Upgrade, UpgradeColors)
+    upgradeGradient.Parent.UIStroke.Color = Ink
     self:CreateUpgradeArrow(view.Upgrade)
-    view.Price = self:CreateSignText(view.Upgrade, "Price", UDim2.fromScale(0.25, 0.07),
-        UDim2.fromScale(0.7, 0.5), Color3.fromRGB(102, 255, 17))
-    view.Levels = self:CreateSignText(view.Upgrade, "Levels", UDim2.fromScale(0.25, 0.61),
-        UDim2.fromScale(0.7, 0.28), Color3.fromRGB(9, 232, 255))
+    view.Price = self:CreateSignText(view.Upgrade, "Price", UDim2.fromScale(0.28, 0.07),
+        UDim2.fromScale(0.68, 0.5), Color3.new(1, 1, 1))
+    view.Levels = self:CreateSignText(view.Upgrade, "Levels", UDim2.fromScale(0.28, 0.61),
+        UDim2.fromScale(0.68, 0.28), Color3.new(1, 1, 1))
+    local upgradeTen = Instance.new("TextButton")
+    upgradeTen.Name = "UpgradeTen"
+    upgradeTen.AutoLocalize = false
+    upgradeTen.Text = ""
+    upgradeTen.TextScaled = true
+    upgradeTen.TextColor3 = Color3.new(1, 1, 1)
+    upgradeTen.TextStrokeTransparency = 1
+    upgradeTen.Font = Enum.Font.GothamBlack
+    upgradeTen.AnchorPoint = Vector2.new(0.5, 0.5)
+    upgradeTen.Position = UDim2.fromScale(0.83, 0.5)
+    upgradeTen.Size = UDim2.fromScale(0.30, 0.93)
+    upgradeTen.BackgroundTransparency = 1
+    upgradeTen.ZIndex = 2
+    upgradeTen.Parent = view.Sign
+    upgradeTen:SetAttribute("UsesOwnClickSound", true)
+    local upgradeTenTextStroke = Instance.new("UIStroke")
+    upgradeTenTextStroke.Color = Ink
+    upgradeTenTextStroke.Thickness = 5
+    upgradeTenTextStroke.LineJoinMode = Enum.LineJoinMode.Round
+    upgradeTenTextStroke.Parent = upgradeTen
+    local upgradeTenGradient = self:CreatePlate(upgradeTen, UpgradeTenColors)
+    upgradeTenGradient.Parent.UIStroke.Color = Ink
+    view.UpgradeTen = upgradeTen
     local canvas = view.Collect.CanvasSize
     view.Amount.Size = UDim2.fromOffset(canvas.Y * 0.78, canvas.X * 0.57)
     self:CreatePlate(view.Amount, CollectColors, UDim2.fromOffset(canvas.Y - 10, canvas.X - 10))
@@ -515,20 +531,35 @@ function Comp:BuildView(display)
     amountOutline.Thickness = 7
     amountOutline.LineJoinMode = Enum.LineJoinMode.Round
     amountOutline.Parent = view.Amount
-    table.insert(view.Connections, view.Upgrade:GetPropertyChangedSignal("GuiState"):Connect(function()
-        local pressed = view.Upgrade.GuiState == Enum.GuiState.Press
-        upgradeGradient.Color = pressed and PressedColors or UpgradeColors
-        if pressed then
-            view.RepeatedUpgrade = false
-            view.NextUpgradeAt = os.clock() + 0.5
-            if view.Sign.Enabled and view.Upgrade.Interactable
-                and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
-                self:RequireComponent("CSoundComp"):PlayUpgradeClick()
+    view.UpgradeButtons = {
+        {Button = view.Upgrade, Gradient = upgradeGradient, Colors = UpgradeColors,
+            PressedColors = PressedColors, Message = "C2S_UpgradeSlotSword"},
+        {Button = upgradeTen, Gradient = upgradeTenGradient, Colors = UpgradeTenColors,
+            PressedColors = PressedUpgradeTenColors, Message = "C2S_UpgradeSlotSwordTen"},
+    }
+    for index, upgrade in ipairs(view.UpgradeButtons) do
+        local button = upgrade.Button
+        table.insert(view.Connections, button:GetPropertyChangedSignal("GuiState"):Connect(function()
+            local pressed = button.GuiState == Enum.GuiState.Press
+            upgrade.Gradient.Color = if pressed then upgrade.PressedColors else upgrade.Colors
+            if pressed then
+                upgrade.Repeated = false
+                upgrade.NextRepeatAt = os.clock() + UpgradeRepeatInterval
+                if view.Sign.Enabled and button.Interactable
+                    and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
+                    self:RequireComponent("CSoundComp"):PlayUpgradeClick()
+                end
+            else
+                upgrade.NextRepeatAt = nil
             end
-        else
-            view.NextUpgradeAt = nil
-        end
-    end))
+        end))
+        table.insert(view.Connections, button.Activated:Connect(function()
+            -- 长按已发过升级请求时，松手不再额外发一次。
+            if not upgrade.Repeated and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
+                FX.Network:SendMsgToServer(upgrade.Message, display:GetAttribute("SlotId"))
+            end
+        end))
+    end
     view.CollectArea = collect
     local anchor = Instance.new("Part")
     anchor.Name = "IncomeUIAnchor"
@@ -559,12 +590,6 @@ function Comp:BuildView(display)
     outline.Thickness = 6
     outline.LineJoinMode = Enum.LineJoinMode.Round
     outline.Parent = view.Income
-    table.insert(view.Connections, view.Upgrade.Activated:Connect(function()
-        -- 长按已发送升级请求时，松手不再额外升级一次；短按仍通过 Activated 处理。
-        if not view.RepeatedUpgrade and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
-            FX.Network:SendMsgToServer("C2S_UpgradeSlotSword", display:GetAttribute("SlotId"))
-        end
-    end))
     self:Render(display)
 end
 
@@ -592,6 +617,7 @@ function Comp:Render(display)
     end
     local level, income = display:GetAttribute("Level"), display:GetAttribute("Income")
     local price, stored = display:GetAttribute("UpgradePrice"), display:GetAttribute("StoredMoney")
+    local upgradeTenPrice = display:GetAttribute("UpgradeTenPrice")
     if not view or not view.IncomeGui then
         return
     end
@@ -600,19 +626,23 @@ function Comp:Render(display)
         and level ~= nil and income ~= nil and price ~= nil and stored ~= nil
     view.Sign.Enabled, view.Collect.Enabled, view.IncomeGui.Enabled = ready, ready, ready
     local isOwner = display:GetAttribute("OwnerUserId") == self:GetPlayerId()
+    if isOwner and self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true then
+        price, upgradeTenPrice = 0, 0
+    end
     view.Sign.MaxDistance = isOwner and 0 or 80
     view.Sign.Active = isOwner and ready
     view.Upgrade.Active = isOwner
     view.Upgrade.Interactable = isOwner and ready
+    view.UpgradeTen.Active = isOwner
+    view.UpgradeTen.Visible = upgradeTenPrice ~= nil
+    view.UpgradeTen.Interactable = isOwner and ready and upgradeTenPrice ~= nil
+    if upgradeTenPrice ~= nil then
+        view.UpgradeTen.Text = Text.Tr(TranslationTexts.UpgradeTen)
+    end
     if ready then
-        if isOwner and self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true then
-            price = 0
-        end
         view.Income.Text = Text.Tr(TranslationTexts.Income, {value = GameUtility.NumberToText(income)})
         view.Price.Text = Text.Tr(TranslationTexts.Collected, {value = GameUtility.NumberToText(price)})
-        view.Levels.Text = Text.Tr(TranslationTexts.Upgrade, {
-            level = level, nextLevel = level + 1,
-        })
+        view.Levels.Text = Text.Tr(TranslationTexts.Upgrade, {level = level})
         view.Amount.Text = Text.Tr(TranslationTexts.Collected, {value = GameUtility.NumberToText(stored)})
     end
 end

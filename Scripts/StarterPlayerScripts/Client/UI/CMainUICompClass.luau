@@ -29,7 +29,7 @@ function Component:GetCompName()
     return "CMainUIComp"
 end
 
---- 绑定 Studio 主界面、余额、传送与升级工坊入口，装备说明沿用现有展示。
+--- 绑定 Studio 主界面、余额、传送、工坊与交易入口，装备说明沿用现有展示。
 function Component:OnReady()
     self._rootNode = FXLoader:PlayerGui("Main.HUD")
     self._topNav = FXLoader:Here(self._rootNode, "TopNav")
@@ -53,6 +53,10 @@ function Component:OnReady()
     self:TrackConnection(FXLoader:Here(self._rootNode, "SideNav.Upgrade").Activated:Connect(function()
         self:GetOwner():RequireComponent("CUpgradeWorkshopUICompClass"):Show()
     end))
+    self:TrackConnection(FXLoader:Here(self._sideNav, "Trade").Activated:Connect(function()
+        self:GetOwner():RequireComponent("CTradeUICompClass"):SetListVisible(true)
+    end))
+    self:BindTradeInvitePopup()
     self._itemDescription = FCItemDescription.New()
     self._itemDescription.Root.Parent = ActionButton.GetWorldLayer()
     self._itemDescription.Root.AnchorPoint = Vector2.new(1, 0)
@@ -96,6 +100,42 @@ function Component:OnReady()
         self:BindCharacterTools(character)
     end
     self:Show()
+end
+
+--- 收到服务端邀请时显示发起者，匹配的关闭回执到达后才隐藏。
+function Component:BindTradeInvitePopup()
+    local popup = FXLoader:Here(self._rootNode, "TradeInvitePopup")
+    self._tradeInviteScale = FXLoader:Here(popup, "ResponsiveScale")
+    local requester = FXLoader:Here(popup, "RequesterName")
+    local accept = FXLoader:Here(popup, "AcceptButton")
+    local decline = FXLoader:Here(popup, "DeclineButton")
+    local inviteToken
+    local pending = false
+
+    FX.Network:RegServerMsgCallback("S2C_TradeInviteReceived", function(token, requesterName)
+        inviteToken = token
+        pending = false
+        accept.Interactable, decline.Interactable = true, true
+        requester.Text = requesterName
+        popup.Visible = true
+    end)
+    FX.Network:RegServerMsgCallback("S2C_TradeInviteClosed", function(token)
+        if inviteToken == token then
+            inviteToken = nil
+            popup.Visible = false
+        end
+    end)
+
+    for index, button in ipairs({accept, decline}) do
+        self:TrackConnection(button.Activated:Connect(function()
+            if not inviteToken or pending then
+                return
+            end
+            pending = true
+            accept.Interactable, decline.Interactable = false, false
+            FX.Network:SendMsgToServer("C2S_ReplyTradeInvite", inviteToken, button == accept)
+        end))
+    end
 end
 
 --- 绑定 Studio 的好友加成条，右侧加号打开好友邀请。
@@ -193,7 +233,7 @@ function Component:PositionItemDescription()
     local description = self._itemDescription.Root
     local originY = description.Parent.AbsolutePosition.Y
     local bottom = self._topNav.AbsolutePosition.Y + self._topNav.AbsoluteSize.Y
-    description.Position = UDim2.new(1, -16, 0, math.max(0, bottom - originY) + 12)
+    description.Position = UDim2.new(1, -16, 0, math.max(0, bottom - originY) + 4)
 end
 
 --- 提供当前显示的道具说明，供引导文字按实际范围避让。
@@ -245,6 +285,7 @@ function Component:RefreshLayout()
     end
     FXLoader:Here(self._rootNode, "Wallet").Position = UDim2.new(0, 16 * scale, 1, -24 * scale)
     self._itemDescriptionScale.Scale = scale
+    self._tradeInviteScale.Scale = scale
 
     local defaultSidePosition = self._sideNavDefaultPosition
     local deviceArea = GuiService:GetInsetArea(Enum.ScreenInsets.DeviceSafeInsets)
@@ -370,8 +411,14 @@ function Component:RefreshSelectedTool()
         self._itemDescription:Hide()
         return
     end
+    local item = ItemConfig.Data[itemId]
+    local extraDataDefaults = ItemConfig.ExtraDataSchema[item.Type]
     local description = Text.TrSource(ItemConfig.Display[itemId].Desc)
-    local mutationId, blankLuckLevel = tool:GetAttribute("MutationId"), tool:GetAttribute("blankLuckLevel")
+    local mutationId = tool:GetAttribute("MutationId") or (extraDataDefaults and extraDataDefaults.MutationId)
+    local blankLuckLevel = tool:GetAttribute("blankLuckLevel")
+    if blankLuckLevel == nil and item.Type == "SwordBlank" then
+        blankLuckLevel = extraDataDefaults and extraDataDefaults.blankLuckLevel
+    end
     if mutationId and blankLuckLevel ~= nil then
         description = Text.Tr(TranslationTexts.Traits, {
             description = description,
@@ -440,8 +487,10 @@ function Component:BindCharacterTools(character)
     end
 end
 
---- 清理自建界面节点和装备监听，仅隐藏 Studio 提供的 HUD 模板副本。
+--- 清理自建界面节点、装备监听和交易回执，仅隐藏 Studio 提供的 HUD 模板副本。
 function Component:Dtor()
+    FX.Network:UnRegServerMsgCallback("S2C_TradeInviteReceived")
+    FX.Network:UnRegServerMsgCallback("S2C_TradeInviteClosed")
     if self._gmButton then
         self._gmButton:Destroy()
     end

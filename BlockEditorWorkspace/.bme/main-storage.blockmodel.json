@@ -106,6 +106,33 @@
         "kind": "project",
         "projectGuid": "963ea175-7af0-478f-b4d8-8a2905aae95a"
       }
+    },
+    {
+      "id": "prefab-node-8a4f2bb5-6138-4e4d-b7d7-f8817e7a7c10",
+      "name": "SafeDisplay",
+      "parentId": "main-storage-root",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "28a41c71-cbf9-4e31-bf6f-3e570d5bd9af"
+      }
     }
   ],
   "prefabFolders": [],
@@ -122,6 +149,10 @@
     {
       "projectGuid": "963ea175-7af0-478f-b4d8-8a2905aae95a",
       "name": "BaseUpperNew"
+    },
+    {
+      "projectGuid": "28a41c71-cbf9-4e31-bf6f-3e570d5bd9af",
+      "name": "安全展台"
     }
   ]
 }

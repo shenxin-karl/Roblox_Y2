@@ -1,6 +1,7 @@
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FXLoader:RequireShared("Scripts.Framework.Shared.Core.FXText")
+local TextPrompt = FXLoader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local UI = FX.Class("CCommonUICompClass", "FCCommonUICompClass")
 
 --- 接入通用浮窗与道具名称翻译，不预设玩法联动。
@@ -48,6 +49,24 @@ function UI:ShowTips(message, duration)
     self.Tips.Line2.Size = UDim2.new(1, 0, 0, 2 * scale)
     self.Tips.Line2.Position = UDim2.new(0, 0, 1, -2 * scale)
     UI.Super.ShowTips(self, message, duration)
+end
+
+--- 沿用通用提示的翻译和显隐，附加项目已有的彩色扫光。
+--- @param definition table 本地化提示定义。
+function UI:ShowColorfulLocalizedTips(definition)
+    self:ShowLocalizedTips(definition)
+    -- 边缘淡化放在整组，给文字标签留出彩色渐变。
+    self._tipLabel.EdgeFade.Parent = self._tipGroup
+    self._tipTextEffect = TextPrompt.AttachGradient(self._tipLabel)
+end
+
+--- 提示替换、淡出结束或组件销毁时，先断开彩色文字动画。
+function UI:_ClearTip()
+    if self._tipTextEffect then
+        self._tipTextEffect:Destroy()
+        self._tipTextEffect = nil
+    end
+    UI.Super._ClearTip(self)
 end
 
 --- 弹窗保存文案定义以便刷新；其余沿用框架文本和回调参数。

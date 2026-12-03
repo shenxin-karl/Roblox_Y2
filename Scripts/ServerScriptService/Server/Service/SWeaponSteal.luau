@@ -3,6 +3,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 local FX, FS = _G.FX, _G.FS
+local Text = FX.Text
 local Fields = _G.PlayerDataConfig
 local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Config = FX.Loader:Require(script.Parent.Parent, "Config.StorageConfig")
@@ -11,7 +12,7 @@ local store = not useMemory and DataStoreService:GetDataStore(Config.DataStoreNa
 local journal = {}
 local quotes = setmetatable({}, {__mode = "k"})
 local Transfer = {}
-local TranslationTexts = FX.Text.Define("WeaponStealResult", {
+local TranslationTexts = Text.Define("WeaponStealResult", {
     Purchased = "The weapon was added to your backpack.",
     Cancelled = "The weapon purchase was cancelled. No Diamonds were spent.",
     BackpackFull = "Your backpack is full. No Diamonds were spent.",
@@ -79,13 +80,16 @@ local function BothOnline(trade)
         and storage:IsSessionActive(trade.OwnerId, trade.OwnerSession)
 end
 
---- 验证准入条件：原主和买家是不同的同服有效会话，买家仍在目标展台附近。
+--- 报价及成交前共用准入校验，拒绝安全槽位并核对双方会话和买家距离。
 --- @param buyer table 已认证的买家。
 --- @param ownerId number 目标基地所有者。
 --- @param slotId number 槽位编号。
 --- @param placementId string 报价所绑定的入槽标识。
 --- @return table?, table?, string? 当前原主、武器、原主档案会话。
 local function Target(buyer, ownerId, slotId, placementId)
+    if Rules.IsSafeSlot(slotId) then
+        return nil
+    end
     if ownerId == buyer:GetPlayerId() or not FS.PlayerKVDataManager:GetSessionToken(buyer:GetPlayerId()) then
         return nil
     end

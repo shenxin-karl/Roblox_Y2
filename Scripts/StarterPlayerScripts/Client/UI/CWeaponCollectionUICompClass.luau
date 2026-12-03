@@ -4,6 +4,7 @@ local Loader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local Weapons = _G.GameConfig.WeaponData
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
+local NotificationBadge = Loader:RequireFromParent(script, "CNotificationBadge")
 Loader:RequireFromParent(script, "Generated.CCollectionView")
 local Component = FX.Class("CWeaponCollectionUICompClass", "CCollectionView")
 local Text = FX.Text
@@ -16,6 +17,8 @@ local TranslationTexts = Text.Define("WeaponCollection", {
 function Component:OnReady()
     Component.Super.OnReady(self)
     self:Hide()
+    local indexButton = Loader:PlayerGui("Main.HUD.SideNav.Index")
+    self._rewardBadge = NotificationBadge.Create(indexButton)
 
     local qualities = {}
     for quality, weapon in pairs(Weapons) do
@@ -35,7 +38,7 @@ function Component:OnReady()
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self:RefreshUI()
     end))
-    self:TrackConnection(Loader:PlayerGui("Main.HUD.SideNav.Index").Activated:Connect(function()
+    self:TrackConnection(indexButton.Activated:Connect(function()
         self:Show()
     end))
 end
@@ -50,7 +53,19 @@ function Component:UpdateCollection()
         entries[item.id] = {status = status}
     end
     self.State = {entries = entries}
+    self:RefreshRewardBadge()
     self:RefreshUI()
+end
+
+--- 只提示已解锁、尚未领取且有有效金币奖励的图鉴条目。
+function Component:RefreshRewardBadge()
+    for index, item in ipairs(self.Config.items) do
+        if item.cashReward > 0 and item.cashReward % 1 == 0 and self.State.entries[item.id].status == "Claimable" then
+            self._rewardBadge.Visible = true
+            return
+        end
+    end
+    self._rewardBadge.Visible = false
 end
 
 --- 沿用游戏统一的金币显示单位。
@@ -85,10 +100,19 @@ function Component:OnUIAction(action, payload)
     local entry = self.State.entries[weaponId]
     if ok and claimed then
         entry.status = "Claimed"
+        self:RefreshRewardBadge()
         self:RefreshUI()
     elseif entry.status == "Claimable" then
         commonUI:ShowLocalizedTips(TranslationTexts.ClaimFailed)
     end
+end
+
+--- 释放图鉴入口的徽标，界面订阅由父类清理。
+function Component:Dtor()
+    if self._rewardBadge then
+        self._rewardBadge:Destroy()
+    end
+    Component.Super.Dtor(self)
 end
 
 return Component

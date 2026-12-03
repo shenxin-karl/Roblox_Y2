@@ -53,6 +53,7 @@ function Comp:GetCompName()
 end
 
 --- 按实际交付状态区分出炉、关闭结果和离开，损毁恢复页保留原有交互。
+--- 「完成锻造」只在第一把自制武器的教学中提示。
 --- @return GuiButton? 当前步骤的操作按钮。
 --- @return string? 当前步骤说明的文案键。
 --- @return number? 当前目标所在的结果页层级。
@@ -76,7 +77,10 @@ function Comp:GetTutorialFocus()
     elseif not data.Finished and data.HammerCount == 0 then
         return self._view.StrikeButton, "ForgeStrike"
     end
-    return self._view.GreatStrikeButton, "ForgeFinish"
+    if data.TutorialFirstWeapon then
+        return self._view.GreatStrikeButton, "ForgeFinish"
+    end
+    return nil
 end
 
 --- 引导开关在台位开启时贴在木牌上。

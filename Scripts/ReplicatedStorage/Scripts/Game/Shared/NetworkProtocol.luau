@@ -10,8 +10,8 @@ return {
         "C2S_LeaveForge",
         -- 提交本人槽位编号，等级、费用与所属玩家均由服务端确定。
         "C2S_UpgradeSlotSword",
-        -- 单向(slotId: number)：仅升级本人卸下武器交互范围内的对应槽位，金额和等级由服务端计算。
-        "C2S_MaxUpgradeSlotSword",
+        -- 单向(slotId: number)：提升本人对应槽位武器最多10级，金币费用由服务端计算。
+        "C2S_UpgradeSlotSwordTen",
         -- 在本人已占用的锻造台消耗一个剑胚，配方由服务端确定。
         "C2S_ForgeSword",
         "C2S_FinishSword",
@@ -20,6 +20,10 @@ return {
         "C2S_ClaimOfflineIncome",
         "C2S_OfferRawSword",
         "C2S_ReplyRawSword",
+        -- 单向(targetId: integer)：向一位同服玩家发送交易邀请。
+        "C2S_SendTradeInvite",
+        -- 单向(token: string, accepted: boolean)：只有收到该邀请的玩家可以答复。
+        "C2S_ReplyTradeInvite",
         -- 无参数；开始本人炉台的体型判定。
         "C2S_SmeltSword",
         -- 单向(roundId: number, token: string, displayedAt: number)：回传轮次凭证与定格帧的同步时间。
@@ -75,7 +79,10 @@ return {
     -- 成功时附带已保存的剑胚词条；无体型表示判定失败。
     -- S2C_SmeltDelivery(roundId: number, blankId: string?)；无标识表示主动领取未入包，0 表示跨会话补发。
     -- S2C_MaxSmeltSizeResult(roundId: number, sizePercent: number?, insufficientDiamonds: boolean?)。
+    -- S2C_TradeInviteReceived(token: string, requesterName: string)。
+    -- S2C_TradeInviteClosed(token: string)：对应邀请已答复、超时或发起者离服。
     ServerMsgID = {"S2C_ForgeSwordResult", "S2C_UpgradeWorkshopResult", "S2C_RawSwordOffer",
         "S2C_OfflineIncomeResult", "S2C_ForgeRecoveryInsufficientDiamonds", "S2C_TutorialMilestone",
-        "S2C_SmeltStarted", "S2C_SmeltResult", "S2C_SmeltDelivery", "S2C_MaxSmeltSizeResult"},
+        "S2C_SmeltStarted", "S2C_SmeltResult", "S2C_SmeltDelivery", "S2C_MaxSmeltSizeResult",
+        "S2C_TradeInviteReceived", "S2C_TradeInviteClosed"},
 }

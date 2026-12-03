@@ -4,6 +4,7 @@ local FXLoader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local Rules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
+local NotificationBadge = FXLoader:RequireFromParent(script, "CNotificationBadge")
 FXLoader:RequireFromParent(script, "Generated.CUpgradeWorkshopView")
 local Text = FX.Text
 local TranslationTexts = Text.Define("UpgradeWorkshopFeedback", {
@@ -24,6 +25,7 @@ end
 --- 绑定导出按钮并刷新一次，界面保持关闭，等待侧栏入口打开。
 function Component:OnReady()
     Component.Super.OnReady(self)
+    self._upgradeBadge = NotificationBadge.Create(FXLoader:PlayerGui("Main.HUD.SideNav.Upgrade"))
     self:BindUIData()
     self:Hide()
 end
@@ -59,10 +61,13 @@ function Component:UpdateState()
     local money = self:GetNumber(Fields.Money)
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
     local entries = {}
+    local hasUpgrade = false
     for upgradeId in pairs(Rules.BasePrices) do
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
         local price = (maxed or free) and 0 or Rules.GetPrice(upgradeId, level)
+        local canUpgrade = not maxed and money >= price
+        hasUpgrade = hasUpgrade or canUpgrade
         entries[upgradeId] = {
             level = Rules.GetLevel(level),
             currentValue = upgradeId == "income" and "×" .. GameUtility.NumberToText(Rules.GetMultiplier(level))
@@ -70,11 +75,12 @@ function Component:UpdateState()
             nextValue = maxed and "" or (upgradeId == "income" and "×" .. GameUtility.NumberToText(Rules.GetMultiplier(level + 1))
                 or tostring(Rules.GetLevel(level + 1))),
             price = price,
-            canUpgrade = not maxed and money >= price,
+            canUpgrade = canUpgrade,
             maxed = maxed,
         }
     end
     self.State = {entries = entries}
+    self._upgradeBadge.Visible = hasUpgrade
     self:RefreshUI()
 end
 
@@ -105,8 +111,11 @@ function Component:OnUIAction(action, payload)
     FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.level - 1)
 end
 
---- 移除本组件持有的结果回调，其余订阅由父类释放。
+--- 移除主界面徽标和升级结果回调，其余订阅由父类释放。
 function Component:Dtor()
+    if self._upgradeBadge then
+        self._upgradeBadge:Destroy()
+    end
     FX.Network:UnRegServerMsgCallback("S2C_UpgradeWorkshopResult")
     Component.Super.Dtor(self)
 end

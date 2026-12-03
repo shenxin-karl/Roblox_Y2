@@ -1,21 +1,26 @@
--- 基地客户端只展示本人解锁提示与透明预览；不创建楼层，不扣费，不决定传送目标。
+-- 基地客户端处理槽位说明、本人解锁提示和透明预览。
 local CollectionService = game:GetService("CollectionService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
+local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Fields = _G.PlayerDataConfig
 local Comp = FX.Class("CBaseCompClass", "FCPlayerCompClass")
 local TranslationTexts = Text.Define("BaseInteraction", {
     UnlockSlot = "Unlock Sword Slot {slot:int}",
+    Info = "Info",
+    SafeSlotInfo = "Safe slot: Weapons placed here cannot be stolen by other players.",
 })
 
---- 复用原生交互与框架数据订阅，支持晚复制到客户端的基地提示。
+--- 复用通用交互栏和框架数据订阅，支持流式加载及翻译刷新。
 --- @param owner table 当前客户端玩家对象。
 function Comp:Ctor(owner)
     Comp.Super.Ctor(self, owner)
     self._prompts = {}
     self._slots = {}
+    self._safeSlotPrompts = {}
+    self._interactions = self:RequireComponent("CInteractionUI")
     self:TrackConnection(CollectionService:GetInstanceAddedSignal("BaseDisplaySlot"):Connect(function(slot)
         self:TrackSlot(slot)
     end))
@@ -53,6 +58,9 @@ function Comp:Ctor(owner)
     --- 语言改变时只重译文案，不改变购买资格或服务器进度。
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self:RefreshPrompts()
+        for slot, prompt in pairs(self._safeSlotPrompts) do
+            self._interactions:SetState(prompt, Text.Tr(TranslationTexts.Info), true, true)
+        end
     end))
 end
 
@@ -85,16 +93,52 @@ function Comp:RefreshPrompts()
     end
 end
 
---- 登记展示台，并覆盖流式加载或晚复制的后代节点。
+--- 登记展示台，补齐晚复制的说明按钮和透明预览。
 --- @param slot Model 服务端标记的展示台。
 function Comp:TrackSlot(slot)
     if self._slots[slot] then
         return
     end
     self._slots[slot] = slot.DescendantAdded:Connect(function()
+        self:RefreshSafeSlotPrompt(slot)
         self:RefreshSlot(slot)
     end)
+    self:RefreshSafeSlotPrompt(slot)
     self:RefreshSlot(slot)
+end
+
+--- 在安全展台流送到客户端后登记说明；说明与该槽位的其他操作共同显示。
+--- @param slot Model 服务端标记的基地槽位。
+function Comp:RefreshSafeSlotPrompt(slot)
+    local slotId = slot:GetAttribute("SlotId")
+    if not SwordRules.IsSafeSlot(slotId) then
+        return
+    end
+    local top = FXLoader:Find(slot, "StandardDisplay.DisplayTop")
+    local baseId = slot:GetAttribute("BaseId")
+    if not top or not baseId then
+        return
+    end
+    local previous = self._safeSlotPrompts[slot]
+    if previous then
+        if previous.Parent == top then
+            return
+        end
+        previous:Destroy()
+    end
+
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.Name = "SafeSlotInfo"
+    prompt.MaxActivationDistance = 6
+    prompt.RequiresLineOfSight = false
+    prompt.AutoLocalize = false
+    local targetId = string.format("SwordSlot:%d:%d", baseId, slotId)
+    self._interactions:Register(prompt, targetId, "SafeSlotInfo", 40, Enum.KeyCode.F, function()
+        self:RequireComponent("CCommonUICompClass"):ShowColorfulLocalizedTips(TranslationTexts.SafeSlotInfo)
+    end, Enum.KeyCode.ButtonY)
+    self._interactions:SetState(prompt, Text.Tr(TranslationTexts.Info), true, true)
+    self._safeSlotPrompts[slot] = prompt
+    prompt.Parent = top
 end
 
 --- 只让本人基地的未解锁展示台半透明，其他展示台保持模板原样。
@@ -119,9 +163,14 @@ function Comp:RefreshSlots()
     end
 end
 
---- 展示台流出或移除时释放监听并恢复本地显示。
+--- 展示台流出或移除时释放说明按钮、监听和本地预览。
 --- @param slot Model 不再跟踪的展示台。
 function Comp:RemoveSlot(slot)
+    local prompt = self._safeSlotPrompts[slot]
+    if prompt then
+        self._safeSlotPrompts[slot] = nil
+        prompt:Destroy()
+    end
     local connection = self._slots[slot]
     if connection then
         connection:Disconnect()

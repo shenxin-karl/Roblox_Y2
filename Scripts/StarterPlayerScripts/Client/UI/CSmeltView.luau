@@ -22,13 +22,13 @@ local TranslationTexts = Text.Define("SmeltTiming", {
     MaxSizeHeading = "Max multiplier",
     NotEnoughDiamonds = "You need {value} Diamonds.",
     MaxSizeFailed = "Could not upgrade the multiplier. Try again.",
-    Mutation = "Mutation",
-    Size = "Size",
+    Mutation = "Mold Mutation",
+    Size = "Mold Size",
     Income = "Income",
     SizeValue = "{name} ({size:int}%)",
     IncomeMultiplier = "×{value}",
-    StartingQuality = "Starting quality",
-    LuckLevel = "Luck level",
+    StartingQuality = "Starting Quality",
+    LuckLevel = "Mold Luck",
     LuckValue = "Lv. {level:int}",
     EstimatedIncome = "Estimated income: ${value}/s",
     Normal = "Normal",
@@ -578,13 +578,6 @@ function View:Open(roundId, token, origin)
             guide.Enabled = false
         end
     end
-    -- 引导会逐帧更新 ScreenGui.Enabled；只挂起它创建的遮罩画布。
-    local actionFocus = self._playerGui:FindFirstChild("TutorialActionFocus")
-    local guideCanvas = actionFocus and actionFocus:FindFirstChild("MaskCanvas")
-    if guideCanvas and guideCanvas:IsA("GuiObject") then
-        self._guideCanvas, self._guideCanvasWasVisible = guideCanvas, guideCanvas.Visible
-        guideCanvas.Visible = false
-    end
     self._promptsWereEnabled = ProximityPromptService.Enabled
     self._hud.Enabled, self._hotbar.Enabled, ProximityPromptService.Enabled = false, false, false
     self._openedAt, self._previewScale, self._state = os.clock(), 0.82, "Timing"
@@ -777,10 +770,6 @@ function View:Close(notify)
             guide.Enabled = enabled
         end
         self._hiddenGuides = nil
-        if self._guideCanvas then
-            self._guideCanvas.Visible = self._guideCanvasWasVisible
-            self._guideCanvas = nil
-        end
         ProximityPromptService.Enabled = self._promptsWereEnabled
     end
 end

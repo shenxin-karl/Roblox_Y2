@@ -203,7 +203,17 @@ function Manager:RegSlotSwordMsg()
         local player = self:GetPlayerObject(userId)
         local sword = player and player:GetComponent("SSlotSwordComp")
         if sword then
-            sword:Upgrade(slotId)
+            sword:Upgrade(slotId, 1)
+        end
+    end)
+    --- 只转发认证请求者的免费十级升级，由组件核验等级上限并原子提交。
+    --- @param userId number 引擎认证的请求者 ID。
+    --- @param slotId any 客户端提交的目标槽位，由玩家组件复核。
+    FX.Network:RegClientMsgCallback("C2S_UpgradeSlotSwordTen", function(userId, slotId)
+        local player = self:GetPlayerObject(userId)
+        local sword = player and player:GetComponent("SSlotSwordComp")
+        if sword then
+            sword:Upgrade(slotId, 10)
         end
     end)
 end

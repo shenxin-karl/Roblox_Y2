@@ -37,5 +37,6 @@ local ManagerClass = require(Player.SPlayerObjectManagerClass)
 _G.SPlayerObjectManager = ManagerClass.New()
 
 FXLoader:Require(script.Parent, "Service.SCommerceService").Init()
+FXLoader:Require(script.Parent, "Service.STradeInviteService").Init()
 local PurchaseReceiptService = FXLoader:Require(script.Parent, "Service.SPurchaseReceiptService")
 PurchaseReceiptService.Init()

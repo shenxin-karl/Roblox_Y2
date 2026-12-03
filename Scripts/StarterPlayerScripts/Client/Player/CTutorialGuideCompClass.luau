@@ -75,7 +75,9 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
 })
 local Guide = FX.Class("CTutorialGuideCompClass", "FCTutorialGuideCompClass")
 local Yellow = Color3.fromRGB(255, 215, 60)
-local HandSize = 44
+local HandSize = 55
+local HandBobDistance = 8
+local HandBobPeriod = 0.8
 local HandTipOffset = Vector2.new(-0.15, -0.43) * HandSize
 local MilestoneTexts = {
     FirstMold = TranslationTexts.FirstMold,
@@ -414,19 +416,21 @@ function Guide:ShowActionFocus(position, size)
     self._actionOutline.Size = UDim2.fromOffset(right - left, bottom - top)
 end
 
---- 将素材的指尖对准按钮边缘或地面操作点，靠近屏幕边缘时调整指向。
+--- 让指尖沿朝向轻轻往返，靠近屏幕边缘时为动作留出空间。
 --- @param position Vector2 目标左上角在提示层内的位置。
 --- @param size Vector2 目标在提示层中的尺寸。
 function Guide:ShowActionArrow(position, size)
     local viewport = self._actionCanvas.AbsoluteSize
     local low = position:Max(Vector2.zero):Min(viewport)
     local high = (position + size):Max(low):Min(viewport)
-    local margin = HandSize / 2 + 2
+    local margin = HandSize / 2 + 2 + HandBobDistance
     local below = low.Y < margin + HandTipOffset.Magnitude and viewport.Y - high.Y > low.Y
     local tip = Vector2.new((low.X + high.X) / 2, if below then high.Y else low.Y)
     local centerX = math.clamp(tip.X, margin, math.max(margin, viewport.X - margin))
     local aim = Vector2.new(tip.X - centerX, if below then -HandTipOffset.Magnitude else HandTipOffset.Magnitude)
-    local center = tip - aim.Unit * HandTipOffset.Magnitude
+    local phase = os.clock() % HandBobPeriod / HandBobPeriod
+    local retreat = HandBobDistance * (1 - math.cos(phase * 2 * math.pi)) / 2
+    local center = tip - aim.Unit * (HandTipOffset.Magnitude + retreat)
     self._actionArrow.Position = UDim2.fromOffset(center.X, center.Y)
     self._actionArrow.Rotation = math.deg(math.atan2(aim.Y, aim.X) - math.atan2(HandTipOffset.Y, HandTipOffset.X))
 end
@@ -460,7 +464,7 @@ function Guide:FindPromptFocus(root, target)
     return position
 end
 
---- 熔炼判定和领取期间暂停引导；熔炉幸运步骤可以继续指向工坊弹窗内的操作。
+--- 熔炼期间暂停场景引导和里程碑；熔炉幸运步骤允许引导工坊弹窗内的操作。
 --- @param target table? 服务端同步的当前引导目标。
 --- @return boolean 当前引导是否被无关弹窗挡住。
 function Guide:IsBlockedByPopup(target)
@@ -474,18 +478,31 @@ function Guide:IsBlockedByPopup(target)
 end
 
 --- 按帧跟随当前操作；无关弹窗出现时立即收起屏幕和世界提示。
---- 升级牌和收款点即使处于遮罩内，也用手指指向实际交互位置。
+--- 首次熔炼只在领取可用时指向按钮；炉运升级的高亮同时显示手指。
 function Guide:UpdateActionFocus()
     self._miningFocusText = nil
     local target = self._guideTarget
     local leavingForge = self._focusGuideTarget == target and self._focusForgeLeave
     if self:IsBlockedByPopup(target) or (self._notice.Visible and not leavingForge) then
         self._instructionGui.Enabled = false
-        self._actionFocusGui.Enabled = false
         self._highlight.Adornee = nil
         self:HideGuideArrow()
+        if target and target.step == 2 and (target.type == "Smelt" or target.type == "SmeltPending") then
+            local smelt = self._gui.Parent:FindFirstChild("SmeltTiming")
+            local claim = smelt and smelt.Enabled and Loader:Find(smelt, "ResultDock.Claim")
+            if claim and claim.Visible and claim.Interactable and claim.AbsoluteSize.X > 0 then
+                self._actionMask.Visible = false
+                self._actionArrow.Visible = true
+                self:ShowActionArrow(claim.AbsolutePosition - self._actionCanvas.AbsolutePosition, claim.AbsoluteSize)
+                self._actionFocusGui.DisplayOrder = smelt.DisplayOrder + 1
+                self._actionFocusGui.Enabled = true
+                return
+            end
+        end
+        self._actionFocusGui.Enabled = false
         return
     end
+    self._actionFocusGui.DisplayOrder = self._forgeFocusDisplayOrder or self._actionFocusDisplayOrder
     local character = self:GetPlayerCharacter()
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.Health > 0 and humanoid.RootPart
@@ -560,13 +577,14 @@ function Guide:UpdateActionFocus()
         return
     end
     self._actionMask.Visible = useMask
-    self._actionArrow.Visible = not useMask or (pointAtWorldTarget and center ~= nil)
+    local showHand = not useMask or kind == "Luck" or (pointAtWorldTarget and center ~= nil)
+    self._actionArrow.Visible = showHand
     if useMask then
         self:ShowActionFocus(position, size)
     end
     if pointAtWorldTarget and center then
         self:ShowActionArrow(center, Vector2.zero)
-    elseif not useMask then
+    elseif showHand then
         self:ShowActionArrow(position, size)
     end
     self._actionFocusGui.Enabled = true
@@ -751,7 +769,7 @@ function Guide:Refresh()
     if forge and self._instruction.Visible then
         forgeButton, forgeKey, resultDisplayOrder = forge:GetTutorialFocus()
     end
-    self._actionFocusGui.DisplayOrder = resultDisplayOrder and resultDisplayOrder + 1 or self._actionFocusDisplayOrder
+    self._forgeFocusDisplayOrder = resultDisplayOrder and resultDisplayOrder + 1
     self._instructionGui.DisplayOrder = resultDisplayOrder and resultDisplayOrder + 2 or self._instructionDisplayOrder
     local board = self._toggle.Visible and forge and forge:GetTutorialToggleParent()
     local toggleParent = board or self._toggleNav

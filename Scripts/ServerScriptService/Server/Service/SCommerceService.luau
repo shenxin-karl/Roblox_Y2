@@ -36,13 +36,6 @@ function Service.Init()
             slots:Transfer(slotId, hadSword, placementId)
         end
     end)
-    Register("C2S_MaxUpgradeSlotSword", function(userId, slotId)
-        local player = FS.PlayerManager:GetPlayerObject(userId)
-        local slots = player and player:GetComponent("SSlotSwordComp")
-        if slots then
-            slots:Upgrade(slotId, true)
-        end
-    end)
     Register("C2S_WeaponStealQuote", function(userId, ownerId, slotId, placementId)
         local player = FS.PlayerManager:GetPlayerObject(userId)
         if player and type(ownerId) == "number" and ownerId % 1 == 0 and IsWeaponTarget(slotId, placementId) then

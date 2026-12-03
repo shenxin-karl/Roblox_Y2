@@ -134,7 +134,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Luna",
+                  "Text": "",
                   "TextColor3": "#FFFFFF",
                   "TextScaled": false,
                   "TextSize": 22,
@@ -436,6 +436,60 @@
                       "Visible": true,
                       "ZIndex": 7
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "ImageLabel",
+                    "id": "c9c409f4-5cc4-4ef8-a7f1-c865c5d6b2dd",
+                    "name": "ItemIconImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Image": "",
+                      "ImageColor3": "#ffffff",
+                      "ImageTransparency": 0,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 6,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 6,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "ScaleType": "Fit",
+                      "Size": {
+                        "x": {
+                          "offset": 82,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 82,
+                          "scale": 0
+                        }
+                      },
+                      "TileSize": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 1
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 1
+                        }
+                      },
+                      "Visible": false,
+                      "ZIndex": 9
+                    }
                   }
                 ],
                 "className": "Frame",
@@ -513,7 +567,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Frost Sword Blank",
+                  "Text": "",
                   "TextColor3": "#FFFFFF",
                   "TextScaled": false,
                   "TextSize": 28,
@@ -651,7 +705,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Frost",
+                  "Text": "",
                   "TextColor3": "#A8DFFF",
                   "TextScaled": false,
                   "TextSize": 21,
@@ -749,7 +803,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Lv. 5",
+                  "Text": "",
                   "TextColor3": "#FFDA79",
                   "TextScaled": false,
                   "TextSize": 21,
@@ -810,7 +864,7 @@
                 "x": 0,
                 "y": 0
               },
-              "AutoLocalize": true,
+              "AutoLocalize": false,
               "BackgroundColor3": "#ffffff",
               "BackgroundTransparency": 1,
               "ClipsDescendants": false,
@@ -837,7 +891,7 @@
                   "scale": 0
                 }
               },
-              "Text": "The sword blank moves to their backpack when they accept.",
+              "Text": "",
               "TextColor3": "#D6DDDA",
               "TextScaled": false,
               "TextSize": 16,
@@ -1682,7 +1736,7 @@
                     "x": 0,
                     "y": 0
                   },
-                  "AutoLocalize": true,
+                  "AutoLocalize": false,
                   "BackgroundColor3": "#ffffff",
                   "BackgroundTransparency": 1,
                   "ClipsDescendants": false,
