@@ -13,6 +13,7 @@
 
 - `StarterPlayerScripts/Client/UI/Generated/` 及其子目录只读，禁止手工修改；对应界面的导出节点、隐藏原型及 View 管理的展示行为归 UIEditor 管理，结构或展示改动须回源。修改 UI 节点前按 [UI 归属与接入规则](.agents/skills/roblox-external-tools/references/ui-integration.md) 确认范围，不把所有 `StarterGui` 节点一概视为托管节点。
 - `ReplicatedStorage/Scripts/Game/Configs/` 及自定义导出目录中的生成配置只读；按来源回源：XLSX 配置通过 GameKit 配置 MCP 检查、保存后导出；`NumericalConfig.luau` 从 `../SimulatorWorkspace/Data/config.json` 经模拟器校验、导出。来源不明先确认，失败时不临时修补生成文件。
+- 新增或修改功能时，奖励内容（道具或货币 ID、数量）、掉落概率、价格、任务目标等需要独立调整的策划数据，默认复用对应的源配置表或配置项，校验并导出后由业务代码按配置键读取。业务代码负责资格判断、结算和发放等行为，不把策划数据硬编码成脚本常量、内联表或缺失配置时的兜底值。交付前核对导出产物包含所需配置，且业务入口实际读取该配置。
 - 不一次性读取 `ReplicatedStorage/Scripts/Game/Configs/` 或 `ReplicatedStorage/Scripts/Game/Shared/` 整个目录；先用 `rg` 定位，再读取最小必要片段。
 - 普通项目开发通过现有 Provider、回调或项目子类接入框架；只有用户明确要求框架维护或迁移时，才修改授权范围内的框架实现。
 - 玩家存档仅经公开接口访问，禁止绕过 PlayerKV 封装获取或修改底层 DB、原始表和会话内部状态；接口细则见框架 skill。
