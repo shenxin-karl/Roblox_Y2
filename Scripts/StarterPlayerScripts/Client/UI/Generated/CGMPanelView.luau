@@ -5,7 +5,8 @@ require(script.Parent.CUIView)
 【Config】oreOptions：按显示顺序排列的 {id: number, name: string}；blankQualityMax：剑胚品质上限。
 【State】freeUpgrades、guaranteedForge、resetPending、grantPending：必填布尔值。
 【动作】GiveOre {id, quantity}、GiveBlank {quality, quantity} 只在二级菜单确认后派发。
-SetFreeUpgrades/SetGuaranteedForge {enabled}；其余原命令发送 {}。
+GiveDiamonds {quantity} 同样在二级菜单确认后派发。
+SetFreeUpgrades/SetGuaranteedForge {enabled}；其他快捷命令发送 {}。
 【接入】先准备 Config/State，再调用父 OnReady，首次展示前 RefreshUI 或 BindUIData。
 实现 OnUIAction(action, payload)；可实现 OnInvalidInput(action) 提示无效输入。
 发放请求期间设置 grantPending 并刷新，回执后清除；成功或失败均保留当前表单。
@@ -15,9 +16,10 @@ local FXLoader = FX.Loader
 local View = FX.Class("CGMPanelView", "CUIView")
 View.ScreenGuiName = "GMPanelUI"
 
+local DiamondQuantityMax = 2147483647
 local Actions = {
     "SetFreeUpgrades", "SetGuaranteedForge", "GiveBlank", "GiveOre", "GiveSword",
-    "GiveLevelOneSword", "PrepareUpgrade", "BreakSword", "RefreshAllOres", "ResetData",
+    "GiveDiamonds", "GiveLevelOneSword", "PrepareUpgrade", "BreakSword", "RefreshAllOres", "ResetData",
 }
 
 --- 读取必填的正整数，并限制在该字段的有效范围内。
@@ -43,6 +45,7 @@ function View:OnReady()
     self._qualityHint = FXLoader:Here(self._grant, "QualityHintTxt")
     self._quantity = FXLoader:Here(self._grant, "QuantityInput")
     self._submit = FXLoader:Here(self._grant, "SubmitBtn")
+    self._diamondsButton = FXLoader:Here(self._main, "GiveDiamondsBtn")
     self._resetButton = FXLoader:Here(self._main, "ResetDataBtn")
     self._freeText = FXLoader:Here(self._main, "SetFreeUpgradesBtn.ButtonTxt")
     self._forgeText = FXLoader:Here(self._main, "SetGuaranteedForgeBtn.ButtonTxt")
@@ -89,18 +92,22 @@ function View:Render(state)
     local action = self._grantAction
     local isOre = action == "GiveOre"
     local isBlank = action == "GiveBlank"
+    local isDiamonds = action == "GiveDiamonds"
     self._main.Visible = action == nil
     self._grant.Visible = action ~= nil
     self._oreOptions.Visible = isOre
     self._quality.Visible = isBlank
     self._qualityHint.Visible = isBlank
-    self._heading.Text = if isOre then "发放矿石 · 选择矿石类型" else "发放剑胚"
+    self._heading.Text = if isOre then "发放矿石 · 选择矿石类型"
+        elseif isDiamonds then "获得钻石" else "发放剑胚"
     self._qualityHint.Text = string.format("品质（幸运等级）范围：1–%d", self:GetUIConfig().blankQualityMax)
     for oreId, button in pairs(self._oreButtons) do
         button.BackgroundColor3 = if oreId == self._selectedOre then Color3.fromRGB(103, 237, 20)
             else Color3.fromRGB(99, 128, 121)
     end
-    self:SetButtonEnabled(self._submit, not state.grantPending and (isBlank or (isOre and self._selectedOre ~= nil)))
+    self:SetButtonEnabled(self._submit,
+        not state.grantPending and (isBlank or isDiamonds or (isOre and self._selectedOre ~= nil)))
+    self:SetButtonEnabled(self._diamondsButton, not state.grantPending)
     self:SetButtonEnabled(self._resetButton, not state.resetPending)
     self._freeText.Text = state.freeUpgrades and "开启" or "关闭"
     self._forgeText.Text = state.guaranteedForge and "开启" or "关闭"
@@ -110,10 +117,12 @@ end
 --- @param action string 命令名。
 function View:ExecuteCommand(action)
     local state = self:GetUIState()
-    if action == "GiveOre" or action == "GiveBlank" then
+    if action == "GiveOre" or action == "GiveBlank" or action == "GiveDiamonds" then
         self._grantAction = action
         self._selectedOre = nil
-        self._quantity.Text = ""
+        local isDiamonds = action == "GiveDiamonds"
+        self._quantity.PlaceholderText = if isDiamonds then "钻石数量" else "数量（1–100）"
+        self._quantity.Text = if isDiamonds then "100" else "10"
         self._quality.Text = ""
         self:RefreshUI()
     elseif action == "SetFreeUpgrades" then
@@ -131,7 +140,15 @@ function View:SubmitGrant()
     if not action or self:GetUIState().grantPending then
         return
     end
-    local quantity = ReadInteger(self._quantity.Text, 100)
+    local quantityText = self._quantity.Text
+    local isDiamonds = action == "GiveDiamonds"
+    local maximum = if isDiamonds then DiamondQuantityMax else 100
+    local defaultQuantity = if isDiamonds then 100 else 10
+    local quantity = if quantityText:match("^%s*$") then defaultQuantity else ReadInteger(quantityText, maximum)
+    if isDiamonds and quantity then
+        self:EmitUIAction(action, {quantity = quantity})
+        return
+    end
     if action == "GiveOre" and quantity and self._selectedOre then
         self:EmitUIAction(action, {id = self._selectedOre, quantity = quantity})
         return

@@ -14,6 +14,7 @@ local quotes = setmetatable({}, {__mode = "k"})
 local Transfer = {}
 local TranslationTexts = Text.Define("WeaponStealResult", {
     Purchased = "The weapon was added to your backpack.",
+    Stolen = "Your weapon was stolen.",
     Cancelled = "The weapon purchase was cancelled. No Diamonds were spent.",
     BackpackFull = "Your backpack is full. No Diamonds were spent.",
     InsufficientDiamonds = "You do not have enough Diamonds.",
@@ -366,7 +367,7 @@ local function ResumeBuyer(buyer, session)
     end
 end
 
---- 原主先保存不可取用的暂存武器，再允许买家入包；拒绝时只恢复到保留的原槽。
+--- 原主先保存暂存武器；成交结算后提示被偷，撤销时恢复到原槽。
 --- @param owner table 本次档案会话的原主。
 --- @param session string 工作开始时的会话。
 local function ResumeOwner(owner, session)
@@ -398,10 +399,13 @@ local function ResumeOwner(owner, session)
     local data = owner:GetTable(Fields.WeaponSteal)
     data.Escrow = nil
     if state == "Purchased" or state == "Committed" then
-        owner:RunDataTransaction(function()
+        local settled = owner:RunDataTransaction(function()
             return owner:SetTable(Fields.WeaponSteal, data)
                 and (escrow.Sword.StoredMoney == 0 or owner:AddNumber(Fields.Money, escrow.Sword.StoredMoney))
         end)
+        if settled then
+            owner:ShowLocalizedTips(TranslationTexts.Stolen)
+        end
     else
         local base = owner:GetTable(Fields.BaseData)
         if base.SlotData[escrow.SlotKey] then

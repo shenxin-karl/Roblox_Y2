@@ -37,7 +37,11 @@ function Preview:OnUIAction(action, payload)
     elseif action == "SetGuaranteedForge" then
         self.State.guaranteedForge = payload.enabled
     end
-    print("GM action: " .. action)
+    if action == "GiveOre" or action == "GiveBlank" or action == "GiveDiamonds" then
+        print(string.format("GM action: %s, quantity: %d", action, payload.quantity))
+    else
+        print("GM action: " .. action)
+    end
     self:RefreshUI()
 end
 

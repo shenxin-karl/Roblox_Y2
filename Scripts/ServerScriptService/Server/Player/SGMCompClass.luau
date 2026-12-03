@@ -136,6 +136,15 @@ function Component:RequestGameplay(action, payload)
     if action == "GiveBlank" or action == "GiveOre" or action == "GiveSword" or action == "GiveLevelOneSword" then
         return self:GrantItem(action, payload)
     end
+    if action == "GiveDiamonds" then
+        if not IsPositiveInteger(payload.quantity, 2147483647) then
+            return {success = false, key = TranslationTexts.InvalidGrant}
+        end
+        local success = self:RequireComponent("FSRewardComp"):AddRewards({
+            {Type = "Money", Currency = "Diamonds", Count = payload.quantity},
+        })
+        return {success = success, key = success and TranslationTexts.Success or TranslationTexts.Unknown}
+    end
     if action == "PrepareUpgrade" then
         local cost = self:RequireComponent("SSlotSwordComp"):GetNearbyUpgradePrice()
         if not cost then

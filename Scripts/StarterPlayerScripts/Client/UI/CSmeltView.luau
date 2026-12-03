@@ -133,7 +133,7 @@ local function resultButton(dock, name, face, edge, border)
     return button
 end
 
---- 创建判定和出胚共用的本地界面，并提前加载仅供成功过场播放的音效。
+--- 创建判定和出胚共用的本地界面，并提前加载指针与成功过场音效。
 --- @param owner table 客户端矿场组件，用于读取本人基地和角色。
 --- @return table 管理由此方法创建的 GUI 和监听。
 function View.New(owner)
@@ -155,6 +155,13 @@ function View.New(owner)
     successSound.SoundId = "rbxassetid://99275779388543"
     successSound.Parent = screen
     self._successSound = successSound
+
+    local pointerSound = Instance.new("Sound")
+    pointerSound.Name = "SmeltPointerMove"
+    pointerSound.SoundId = "rbxassetid://109021412869428"
+    pointerSound.Looped = true
+    pointerSound.Parent = screen
+    self._pointerSound = pointerSound
 
     local matte = Instance.new("ScreenGui")
     matte.Name = "SmeltLetterbox"
@@ -403,7 +410,7 @@ function View.New(owner)
     end)
     screen.Parent = playerGui
     task.defer(function()
-        ContentProvider:PreloadAsync({successSound})
+        ContentProvider:PreloadAsync({successSound, pointerSound})
     end)
     return self
 end
@@ -555,7 +562,7 @@ function View:GetHearth()
     return nil, nil
 end
 
---- 收到本轮起点即开放判定输入，不等待镜头进场。
+--- 收到本轮起点即开放判定输入，在指针开始往返时播放循环音效。
 --- @param roundId number 服务端轮次。
 --- @param token string 本轮一次性凭证。
 --- @param origin number 扫条的同步时间原点。
@@ -588,6 +595,7 @@ function View:Open(roundId, token, origin)
     self:ShowPointerAt(workspace:GetServerTimeNow(), false)
     self:RefreshAction()
     self._screen.Enabled = true
+    self._pointerSound:Play()
 end
 
 --- 矿区通知不要盖住炉内正在显示的判定或领取提示。
@@ -614,11 +622,12 @@ function View:ShowPointerAt(displayedAt, locked)
     end
 end
 
---- 立即定格已渲染的指针；成功演出只由本轮服务端回执触发。
+--- 立即定格已渲染的指针并停止移动音效，等待本轮服务端回执。
 function View:Judge()
     local displayedAt = self._displayedAt
     self._state = "Judging"
     self:ShowPointerAt(displayedAt, true)
+    self._pointerSound:Stop()
     self:RefreshAction()
     FX.Network:SendMsgToServer("C2S_FinishSmelt", self._roundId, self._roundToken, displayedAt)
 end
@@ -751,7 +760,7 @@ function View:Update()
     end
 end
 
---- 停止过场音效，并还原本轮临时接管的界面、提示系统及镜头。
+--- 停止本轮指针和过场音效，并还原临时接管的界面、提示系统及镜头。
 --- @param notify boolean 是否通知服务端离开；入包回执关闭时不再发请求。
 function View:Close(notify)
     if notify and self._roundId then
@@ -759,6 +768,7 @@ function View:Close(notify)
     end
     self._roundId, self._roundToken, self._state = nil, nil, nil
     self._mutationId, self._blankLuckLevel = nil, nil
+    self._pointerSound:Stop()
     self._successSound:Stop()
     self._screen.Enabled = false
     self._matte.Enabled = false

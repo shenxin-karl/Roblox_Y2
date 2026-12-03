@@ -70,6 +70,7 @@ end
 function Component:OnInvalidInput(action)
     local message = if action == "GiveBlank"
         then string.format("品质须为 1–%d 的整数，数量须为 1–100 的整数。", self.Config.blankQualityMax)
+        elseif action == "GiveDiamonds" then "钻石数量须为 1–2,147,483,647 的整数。"
         else "请选择矿石类型，并输入 1–100 的整数数量。"
     self:GetPlayerObject():RequireComponent("FCCommonUIComp"):ShowTips(message)
 end
@@ -78,7 +79,7 @@ end
 --- @param action string View 发出的稳定命令名。
 --- @param payload table View 读取的表单或开关参数。
 function Component:OnUIAction(action, payload)
-    if action == "GiveBlank" or action == "GiveOre" then
+    if action == "GiveBlank" or action == "GiveOre" or action == "GiveDiamonds" then
         if self.State.grantPending then
             return
         end
