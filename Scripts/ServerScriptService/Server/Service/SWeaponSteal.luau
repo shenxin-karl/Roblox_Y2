@@ -21,7 +21,7 @@ local TranslationTexts = Text.Define("WeaponStealResult", {
     DeliveryFailed = "The weapon could not be delivered. No Diamonds were spent.",
 })
 
---- 按成品自身等级报价；中间四档为联调价，发布前须确认。
+--- 按成品武器自身等级计算正式偷取价格。
 --- @param level number 已校验的武器等级。
 --- @return number 单次钻石价格。
 local function Price(level)

@@ -7,6 +7,8 @@ local TranslationTexts = Text.Define("WeaponCommerce", {
     Steal = "Steal Weapon",
     Lock = "Lock Weapon",
     Unlock = "Unlock Weapon",
+    UnlockQuestion = "Unlock this weapon for free?",
+    UnlockNotice = "Other players can steal unlocked weapons in regular slots.",
     StealDescription = "Move this weapon into your backpack. Its accumulated earnings stay with the original owner.",
     LockDescription = "Prevent other players from stealing this weapon until you unlock it.",
     Weapon = "Weapon",
@@ -81,6 +83,39 @@ local function OpenQuote(component, display, priceQuote, own, slotId, placementI
     end)
 end
 
+--- 仅在玩家确认后解锁仍在原槽的武器，取消时不发送请求。
+--- @param component table 本地槽位组件。
+--- @param display Model 选中的武器展示。
+--- @param prompt ProximityPrompt 当前武器的交互提示。
+--- @param slotId number 点击时的槽位编号。
+--- @param placementId string 点击时的入槽标识。
+local function ConfirmUnlock(component, display, prompt, slotId, placementId)
+    component:RequireComponent("ConfirmDialogUIComp"):Open({
+        title = TranslationTexts.Unlock,
+        message = TranslationTexts.UnlockQuestion,
+        notice = TranslationTexts.UnlockNotice,
+    }, function()
+        if not component:GetOwner() or not prompt.Parent or prompt:GetAttribute("InteractionBusy")
+            or display:GetAttribute("PlacementId") ~= placementId or display:GetAttribute("SlotId") ~= slotId
+            or display:GetAttribute("OwnerUserId") ~= component:GetPlayerId()
+            or display:GetAttribute("Locked") ~= true then
+            return
+        end
+        prompt:SetAttribute("InteractionBusy", true)
+        Commerce.Render(component, display, prompt)
+        local ok, result = pcall(FX.Network.InvokeServer, FX.Network, "C2S_WeaponLock",
+            "Unlock", slotId, placementId)
+        if not component:GetOwner() or not prompt.Parent then
+            return
+        end
+        prompt:SetAttribute("InteractionBusy", false)
+        Commerce.Render(component, display, prompt)
+        if display:GetAttribute("PlacementId") == placementId then
+            ShowResult(component, if ok then result else "Unavailable")
+        end
+    end)
+end
+
 --- 将锁定、解锁和偷取归入对应槽位的屏幕操作列表。
 --- @param component table 本地槽位组件。
 --- @param display Model 服务端复制的武器展示。
@@ -101,13 +136,16 @@ function Commerce.Attach(component, display, anchor, targetId)
         local slotId = display:GetAttribute("SlotId")
         local placementId = display:GetAttribute("PlacementId")
         local own = ownerId == component:GetPlayerId()
-        local unlock = own and display:GetAttribute("Locked") == true
+        if own and display:GetAttribute("Locked") == true then
+            ConfirmUnlock(component, display, prompt, slotId, placementId)
+            return
+        end
         prompt:SetAttribute("InteractionBusy", true)
         Commerce.Render(component, display, prompt)
         local ok, result, quote
         if own then
             ok, result, quote = pcall(FX.Network.InvokeServer, FX.Network, "C2S_WeaponLock",
-                if unlock then "Unlock" else "Quote", slotId, placementId)
+                "Quote", slotId, placementId)
         else
             ok, result, quote = pcall(FX.Network.InvokeServer, FX.Network,
                 "C2S_WeaponStealQuote", ownerId, slotId, placementId)

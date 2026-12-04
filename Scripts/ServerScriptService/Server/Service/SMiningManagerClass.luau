@@ -21,6 +21,7 @@ local Text = FX.Text
 local TranslationTexts = Text.Define("FurnaceSmelt", {
     Success = "Smelting successful: you received a mold.",
     NeedOre = "You need one ore in your backpack to smelt a mold.",
+    EquipOre = "Equip an ore before using the furnace.",
     BackpackFull = "Your backpack is full. Make room for the mold and try again.",
     TooFar = "Move closer to your furnace to smelt the ore.",
     Failed = "Smelting failed. Please try again.",
@@ -794,7 +795,7 @@ function Manager:GetSmeltHearth(player, humanoid)
     return nil
 end
 
---- 优先选手持矿石，其余按原矿石顺序从背包选择。
+--- 只允许使用当前手持的矿石开启熔炼。
 --- @param player table 当前服务端玩家对象。
 --- @param humanoid Humanoid 已校验存活的当前角色。
 --- @return table? 选定的矿石配置。
@@ -810,16 +811,8 @@ function Manager:PrepareSmelt(player, humanoid)
     local held = items[inventory:GetEquippedGrid()]
     local ore = held and self._oreTypes[held.itemId]
     if not ore then
-        for _, item in pairs(items) do
-            local candidate = self._oreTypes[item.itemId]
-            if candidate and (not ore or candidate.Id < ore.Id) then
-                ore = candidate
-            end
-        end
-    end
-    if not ore then
         player:RequireComponent("SAnalyticsComp"):Record("MissingOre")
-        player:ShowLocalizedTips(TranslationTexts.NeedOre)
+        player:ShowLocalizedTips(TranslationTexts.EquipOre)
         return
     end
     return ore, hearth

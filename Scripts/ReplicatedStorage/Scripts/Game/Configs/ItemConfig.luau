@@ -307,7 +307,7 @@ return {
         [1301] = {
             Id = 1301,
             Name = [[Silver Mutation Stone]],
-            Desc = [[Set forged sword mutation to Silver.]],
+            Desc = [[Set forged sword mutation to Silver (×1.5 income multiplier).]],
             Quality = 1,
             IconId = [[rbxassetid://85648539250241]],
             DisplayModelId = nil
@@ -315,7 +315,7 @@ return {
         [1302] = {
             Id = 1302,
             Name = [[Gold Mutation Stone]],
-            Desc = [[Set forged sword mutation to Gold.]],
+            Desc = [[Set forged sword mutation to Gold (×2 income multiplier).]],
             Quality = 1,
             IconId = [[rbxassetid://131845221291707]],
             DisplayModelId = nil
@@ -323,7 +323,7 @@ return {
         [1303] = {
             Id = 1303,
             Name = [[Frost Mutation Stone]],
-            Desc = [[Set forged sword mutation to Frost.]],
+            Desc = [[Set forged sword mutation to Frost (×3 income multiplier).]],
             Quality = 1,
             IconId = [[rbxassetid://89620960090242]],
             DisplayModelId = nil
@@ -331,7 +331,7 @@ return {
         [1304] = {
             Id = 1304,
             Name = [[Inferno Mutation Stone]],
-            Desc = [[Set forged sword mutation to Inferno.]],
+            Desc = [[Set forged sword mutation to Inferno (×5 income multiplier).]],
             Quality = 1,
             IconId = [[rbxassetid://84441068160642]],
             DisplayModelId = nil
@@ -339,7 +339,7 @@ return {
         [1305] = {
             Id = 1305,
             Name = [[Astral Mutation Stone]],
-            Desc = [[Set forged sword mutation to Astral.]],
+            Desc = [[Set forged sword mutation to Astral (×8 income multiplier).]],
             Quality = 1,
             IconId = [[rbxassetid://127662661942024]],
             DisplayModelId = nil
@@ -347,7 +347,7 @@ return {
         [1306] = {
             Id = 1306,
             Name = [[Diamond Mutation Stone]],
-            Desc = [[Set forged sword mutation to Diamond.]],
+            Desc = [[Set forged sword mutation to Diamond (×15 income multiplier).]],
             Quality = 1,
             IconId = [[rbxassetid://92607755765167]],
             DisplayModelId = nil
@@ -355,7 +355,7 @@ return {
         [1307] = {
             Id = 1307,
             Name = [[Rainbow Mutation Stone]],
-            Desc = [[Set forged sword mutation to Rainbow.]],
+            Desc = [[Set forged sword mutation to Rainbow (×20 income multiplier).]],
             Quality = 1,
             IconId = [[rbxassetid://108283185650211]],
             DisplayModelId = nil

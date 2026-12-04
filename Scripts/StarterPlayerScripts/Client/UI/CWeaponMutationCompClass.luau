@@ -11,6 +11,9 @@ local Text = FX.Text
 local TranslationTexts = Text.Define("WeaponMutationGame", {
     Failed = "Could not mutate the weapon. Check the materials and try again.",
     SameMutation = "This weapon already has that mutation. No stone was used.",
+    ConfirmMutation = "Confirm Mutation",
+    UseMutationStone = "Use this mutation stone?",
+    IncomeDecrease = "The weapon's base income per second will decrease.",
 })
 
 --- 初始化可独立刷新的界面状态。
@@ -76,6 +79,10 @@ function Comp:RefreshPreview()
         return
     end
     state.preview = {
+        beforeMutationId = mutationId,
+        afterMutationId = target.MutationId,
+        beforeIncome = beforeIncome,
+        afterIncome = afterIncome,
         beforeMutationName = current.MutationName,
         afterMutationName = target.MutationName,
         beforeIncomePerSecond = Utility.NumberToText(beforeIncome),
@@ -141,7 +148,7 @@ function Comp:OnHide()
     self.State.preview = nil
 end
 
---- 选材可随时调整；只在选材未变更时展示服务端确认的结果。
+--- 选材可随时调整；预览收益下降时先要求玩家二次确认。
 --- @param action string 生成 View 转发的动作名。
 --- @param payload table 当前操作的物品标识。
 function Comp:OnUIAction(action, payload)
@@ -165,48 +172,92 @@ function Comp:OnUIAction(action, payload)
         self:RefreshMaterials()
     elseif action == "Mutate" then
         local weapon, stone = state.weapon, state.stone
-        if not weapon or not stone or weapon.id ~= payload.weaponId or stone.id ~= payload.stoneId then
+        if self._mutating or not weapon or not stone or weapon.id ~= payload.weaponId or stone.id ~= payload.stoneId then
             return
         end
-        local selectionVersion = self._selectionVersion
-        if state.error then
-            state.error = nil
+        self:RefreshPreview()
+        local preview = state.preview
+        if not preview or preview.sameMutation then
             self:RefreshUI()
-        end
-        local ok, result, reason = pcall(FX.Network.InvokeServer, FX.Network, "C2S_MutateWeapon",
-            weapon.grid, stone.grid, weapon.tool, stone.tool)
-        if not self.State or selectionVersion ~= self._selectionVersion or state.result then
             return
         end
-        if ok and result then
-            state.error = nil
-            local display = _G.GameConfig.WeaponData[result.quality]
-            local beforeMutationIcon, afterMutation
-            for grade, mutation in pairs(_G.GameConfig.MiningRockData) do
-                if mutation.MutationName == result.beforeMutationName then
-                    beforeMutationIcon = mutation.IconId
-                end
-                if mutation.MutationName == result.afterMutationName then
-                    afterMutation = mutation
-                end
-            end
-            state.result = {
-                weapon = {id = weapon.id, name = display.Name, icon = display.IconId},
-                beforeMutationName = result.beforeMutationName,
-                afterMutationName = result.afterMutationName,
-                beforeMutationIcon = beforeMutationIcon,
-                afterMutationIcon = afterMutation and afterMutation.IconId,
-                afterMutationId = afterMutation and afterMutation.MutationId,
-                beforeIncomePerSecond = Utility.NumberToText(result.beforeIncome),
-                afterIncomePerSecond = Utility.NumberToText(result.afterIncome),
-            }
-            state.weapon, state.stone = nil, nil
-        else
-            local message = if reason == "SameMutation" then TranslationTexts.SameMutation else TranslationTexts.Failed
-            state.error = message.Source
+        if not preview.incomeDecreases then
+            self:_SubmitMutation(weapon, stone)
+            return
         end
-        self:RefreshMaterials()
+        self:RefreshUI()
+        local selectionVersion = self._selectionVersion
+        self:GetOwner():RequireComponent("ConfirmDialogUIComp"):Open({
+            title = TranslationTexts.ConfirmMutation,
+            message = TranslationTexts.UseMutationStone,
+            notice = TranslationTexts.IncomeDecrease,
+        }, function()
+            if not self.State or not self._opened or selectionVersion ~= self._selectionVersion then
+                return
+            end
+            self:RefreshMaterials()
+            local currentWeapon, currentStone, currentPreview = state.weapon, state.stone, state.preview
+            if currentWeapon and currentWeapon.grid == weapon.grid and currentWeapon.tool == weapon.tool
+                and currentStone and currentStone.grid == stone.grid and currentStone.tool == stone.tool
+                and currentPreview and currentPreview.incomeDecreases
+                and currentPreview.beforeMutationId == preview.beforeMutationId
+                and currentPreview.afterMutationId == preview.afterMutationId
+                and currentPreview.beforeIncome == preview.beforeIncome
+                and currentPreview.afterIncome == preview.afterIncome then
+                self:_SubmitMutation(currentWeapon, currentStone)
+            end
+        end)
     end
+end
+
+--- 提交一次经确认的变异，并仅在选材未重新操作时展示服务端回执。
+--- @param weapon table 当前确认的武器所在格及 Tool。
+--- @param stone table 当前确认的变异石所在格及 Tool。
+function Comp:_SubmitMutation(weapon, stone)
+    if self._mutating then
+        return
+    end
+    local state = self.State
+    local selectionVersion = self._selectionVersion
+    self._mutating = true
+    if state.error then
+        state.error = nil
+        self:RefreshUI()
+    end
+    local ok, result, reason = pcall(FX.Network.InvokeServer, FX.Network, "C2S_MutateWeapon",
+        weapon.grid, stone.grid, weapon.tool, stone.tool)
+    self._mutating = false
+    if not self.State or selectionVersion ~= self._selectionVersion or state.result then
+        return
+    end
+    if ok and result then
+        state.error = nil
+        local display = _G.GameConfig.WeaponData[result.quality]
+        local beforeMutationIcon, afterMutation
+        for grade, mutation in pairs(_G.GameConfig.MiningRockData) do
+            if mutation.MutationName == result.beforeMutationName then
+                beforeMutationIcon = mutation.IconId
+            end
+            if mutation.MutationName == result.afterMutationName then
+                afterMutation = mutation
+            end
+        end
+        state.result = {
+            weapon = {id = weapon.id, name = display.Name, icon = display.IconId},
+            beforeMutationName = result.beforeMutationName,
+            afterMutationName = result.afterMutationName,
+            beforeMutationIcon = beforeMutationIcon,
+            afterMutationIcon = afterMutation and afterMutation.IconId,
+            afterMutationId = afterMutation and afterMutation.MutationId,
+            beforeIncomePerSecond = Utility.NumberToText(result.beforeIncome),
+            afterIncomePerSecond = Utility.NumberToText(result.afterIncome),
+        }
+        state.weapon, state.stone = nil, nil
+    else
+        local message = if reason == "SameMutation" then TranslationTexts.SameMutation else TranslationTexts.Failed
+        state.error = message.Source
+    end
+    self:RefreshMaterials()
 end
 
 --- 使可能晚到的请求回执失效。

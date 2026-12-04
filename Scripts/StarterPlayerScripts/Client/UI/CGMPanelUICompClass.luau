@@ -4,7 +4,9 @@ local FXLoader = FX.Loader
 local Text = FX.Text
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local TranslationTexts = Text.Define("GMPanel", {
-    ConfirmReset = "Reset your own save data? Your currency, inventory, and gameplay progress will be reset. This cannot be undone.",
+    ResetTitle = "Reset Save Data",
+    ConfirmReset = "Reset your own save data?",
+    ResetNotice = "Your currency, inventory, and gameplay progress will be reset. This cannot be undone.",
 })
 -- GM 面板固定显示中文；服务端仍返回原有文案键，供其他入口继续使用。
 local CommandMessages = {
@@ -99,21 +101,22 @@ function Component:OnUIAction(action, payload)
     if self.State.resetPending then
         return
     end
-    self:GetOwner():RequireComponent("FCCommonUIComp"):ShowConfirm({
-        DescKey = TranslationTexts.ConfirmReset,
-        ConfirmCB = function()
-            if not self:GetOwner() or self.State.resetPending then
-                return
-            end
-            self.State.resetPending = true
+    self:GetOwner():RequireComponent("ConfirmDialogUIComp"):Open({
+        title = TranslationTexts.ResetTitle,
+        message = TranslationTexts.ConfirmReset,
+        notice = TranslationTexts.ResetNotice,
+    }, function()
+        if not self:GetOwner() or self.State.resetPending then
+            return
+        end
+        self.State.resetPending = true
+        self:RefreshUI()
+        self:SendCommand(action, payload)
+        if self:GetOwner() then
+            self.State.resetPending = false
             self:RefreshUI()
-            self:SendCommand(action, payload)
-            if self:GetOwner() then
-                self.State.resetPending = false
-                self:RefreshUI()
-            end
-        end,
-    })
+        end
+    end)
 end
 
 --- 发送已提交的命令，并以服务端回执展示操作结果。
