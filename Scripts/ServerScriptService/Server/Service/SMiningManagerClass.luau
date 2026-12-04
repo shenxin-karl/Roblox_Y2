@@ -853,7 +853,7 @@ function Manager:Smelt(player, ore, sizePercent)
     return blankId
 end
 
---- 入包与删除待领记录同批提交，主动和自动发放共用一条路径。
+--- 快捷栏已满时用新模具换下最后一格道具，入包和换位成功后才装备。
 --- @param player table 当前服务端玩家对象。
 --- @param manual boolean 主动领取失败时需要提示。
 --- @return table? 实际提交到背包的模具数据。
@@ -871,12 +871,30 @@ function Manager:DeliverSmelt(player, manual)
         return nil
     end
     if not player:RunDataTransaction(function()
-        return inventory:AddItem(item) and player:SetTable(Fields.PendingSmelt, {})
+        if not inventory:AddItem(item) then
+            return false
+        end
+        local lastShortcut = inventory:GetShortcutCapacity()
+        if lastShortcut > 0 then
+            for grid, entry in pairs(inventory:GetData()) do
+                if grid > lastShortcut and entry.extraData and entry.extraData.BlankId == blank.BlankId then
+                    if not inventory:SwapGridData(lastShortcut, grid) then
+                        return false
+                    end
+                    break
+                end
+            end
+        end
+        return player:SetTable(Fields.PendingSmelt, {})
     end) then
         if manual then
             player:ShowLocalizedTips(TranslationTexts.Failed)
         end
         return nil
+    end
+    local character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
+    if character then
+        inventory:EquipReceivedItem(Config.SwordBlankItemId, humanoid, "BlankId", blank.BlankId)
     end
     return blank
 end

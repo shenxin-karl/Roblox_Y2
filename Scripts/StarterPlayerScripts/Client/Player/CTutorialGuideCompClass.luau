@@ -371,7 +371,7 @@ function Guide:IsFirstMiningStep()
     return target ~= nil and target.step == 1 and target.type == "Mine"
 end
 
---- 首把剑的制作、摆放、领取和升级直到首次解锁槽位都使用遮罩，后续轮次只显示箭头。
+--- 首轮步骤和首次解锁允许聚焦高亮，屏幕遮罩由当前操作决定。
 --- @param target table 服务端同步的当前引导目标。
 --- @return boolean 是否需要压暗目标四周。
 function Guide:UsesActionMask(target)
@@ -521,7 +521,7 @@ function Guide:UpdateActionFocus()
     local kind = target.type
     local collecting = kind == "Collect" or kind == "LuckCollect"
     local pointAtWorldTarget = kind == "Upgrade" or collecting
-    local useMask = self:UsesActionMask(target)
+    local useMask = not pointAtWorldTarget and self:UsesActionMask(target)
     if not button and (kind == "Mine" or kind == "NeedOre") and not character:GetAttribute(Mining.CarryAttribute) then
         local seat = humanoid.SeatPart
         if not seat then
@@ -547,7 +547,7 @@ function Guide:UpdateActionFocus()
                 button = interactions:GetButton(slotPrompt)
             end
             -- 目标操作尚未出现在按钮栏时，首轮保留槽位高亮，后续用手指指向槽位。
-            if not button and (not useMask or pointAtWorldTarget) then
+            if not button and not useMask then
                 local camera = workspace.CurrentCamera
                 local position = anchor:GetPivot().Position
                 local inRange = if collecting then self:IsInsideBase(root)
@@ -577,7 +577,7 @@ function Guide:UpdateActionFocus()
         return
     end
     self._actionMask.Visible = useMask
-    local showHand = not useMask or kind == "Luck" or (pointAtWorldTarget and center ~= nil)
+    local showHand = not useMask or kind == "Luck"
     self._actionArrow.Visible = showHand
     if useMask then
         self:ShowActionFocus(position, size)

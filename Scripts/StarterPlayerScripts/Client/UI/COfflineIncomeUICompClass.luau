@@ -43,7 +43,6 @@ function Component:BindUIData()
             DiamondPurchase.CloseConfirmation(DoubleClaimItemId)
             self:Hide()
             MoneyRain.Play()
-            self:RequireComponent("CWelfareUICompClass"):PromptSecondSignIn()
             return
         end
         if requestId ~= self._requestId or self:GetTable(Fields.OfflineIncome).Pending <= 0 then

@@ -1,11 +1,9 @@
 -- 福利中心只展示同步档案；每日、签到和在线奖励由服务端领取。
-local Debris = game:GetService("Debris")
 local FX, FC = _G.FX, _G.FC
 local Loader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local Welfare = Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
-local Forge = Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local NotificationBadge = Loader:RequireFromParent(script, "CNotificationBadge")
 Loader:RequireFromParent(script, "Generated.CWelfareView")
 local Component = FX.Class("CWelfareUICompClass", "CWelfareView")
@@ -15,11 +13,6 @@ local TranslationTexts = Text.Define("Y2Welfare", {
     SignIn = "Sign In",
     HighLuckMold = "High-Luck Mold",
     FirstPlacement = "Your second sign-in gives you a high-luck mold. Can you forge a better weapon?",
-    SecondSignInReady = "Your high-luck mold is ready to claim!",
-    MoldReceived = "You received a high-luck mold. Take it to your workbench to forge a weapon.",
-    GoToWorkbench = "Go to Workbench",
-    FindWorkbench = "Find the workbench in your personal workshop.",
-    Later = "Later",
 })
 
 --- 绑定生成按钮与档案订阅，初次加入时保持隐藏。
@@ -146,51 +139,6 @@ function Component:ShowSignIn()
     self:RefreshUI()
 end
 
---- 离线收益成功到账后，只提醒本次可领的第二格。
-function Component:PromptSecondSignIn()
-    local day = Welfare.GetDay(workspace:GetServerTimeNow())
-    local item = Welfare.GetClaimableSignIn(self:GetTable(Fields.SevenDaySignIn), day)
-    if not item or item.day ~= 2 then
-        return
-    end
-    self:RequireComponent("CCommonUICompClass"):ShowConfirm({
-        DescKey = TranslationTexts.SecondSignInReady,
-        ConfirmKey = TranslationTexts.SignIn,
-        CancelKey = TranslationTexts.Later,
-        ConfirmCB = function()
-            self:ShowSignIn()
-        end,
-    })
-end
-
---- 幸运剑胚实际到账后提供工作台引导。
-function Component:PromptWorkbench()
-    local ui = self:RequireComponent("CCommonUICompClass")
-    ui:ShowConfirm({
-        DescKey = TranslationTexts.MoldReceived,
-        ConfirmKey = TranslationTexts.GoToWorkbench,
-        CancelKey = TranslationTexts.Later,
-        ConfirmCB = function()
-            self:Hide()
-            local workshop = Forge.FindPersonalWorkshop(self:GetNumber(Fields.BaseId))
-            local workbench = workshop and workshop:FindFirstChild("ForgeTable")
-            if workbench then
-                if self._workbenchHighlight then
-                    self._workbenchHighlight:Destroy()
-                end
-                local highlight = Instance.new("Highlight")
-                highlight.Adornee = workbench
-                highlight.FillTransparency = 0.75
-                highlight.OutlineColor = Color3.fromRGB(255, 214, 100)
-                highlight.Parent = workbench
-                self._workbenchHighlight = highlight
-                Debris:AddItem(highlight, 10)
-            end
-            ui:ShowLocalizedTips(TranslationTexts.FindWorkbench)
-        end,
-    })
-end
-
 --- 使用 View 的奖励原型；模具显示名独立于发奖 ID。
 --- @param reward table 福利规则中定义的奖励。
 --- @return table View 所需的名称、图标类别和可选道具图。
@@ -241,9 +189,6 @@ function Component:OnUIAction(action, payload)
             self._signInRequest = nil
         end
         local owner = self:GetOwner()
-        if owner and ok and claimed and kind == "signin" and id == Welfare.SignInItems[2].id then
-            self:PromptWorkbench()
-        end
         if owner and (not ok or (not claimed and reason ~= "AlreadyClaimed")) then
             local current = kind == "diamonds" and self.State.diamonds or self.State.entries[kind][id]
             if current.status == "Claimable" then
@@ -253,16 +198,13 @@ function Component:OnUIAction(action, payload)
     end)
 end
 
---- 清理主界面徽标、本人基地签到入口和工作台引导。
+--- 清理主界面徽标和本人基地签到入口。
 function Component:Dtor()
     if self._rewardBadge then
         self._rewardBadge:Destroy()
     end
     if self._signInAttachment then
         self._signInAttachment:Destroy()
-    end
-    if self._workbenchHighlight then
-        self._workbenchHighlight:Destroy()
     end
     Component.Super.Dtor(self)
 end
