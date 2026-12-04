@@ -3,6 +3,9 @@ local Players = game:GetService("Players")
 require(ReplicatedStorage:WaitForChild("Scripts"):WaitForChild("GameInit"))
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
+local LoadingClass = FXLoader:Require(script.Parent, "UI.CForgeLoadingUICompClass")
+local loading = LoadingClass.New()
+task.defer(loading.OpenDuringStartup, loading)
 local PlayerClass = require(script.Parent.Player.CPlayerObjectClass)
 FXLoader:Require(script.Parent, "UI.CInteractionUICompClass")
 FXLoader:Require(script.Parent, "Player.CBaseCompClass")
@@ -63,4 +66,6 @@ FC.PlayerObject:AddComponent("CInventoryCompClass")
 if isDeveloper then
     FC.PlayerObject:AddComponent("CGMPanelUICompClass")
 end
+loading:OnComponentsLoaded()
 FC.WaitServerReady()
+loading:Finish()

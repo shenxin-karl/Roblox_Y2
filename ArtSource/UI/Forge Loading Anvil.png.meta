@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "469426e515da45ad9e2fd3f5d32f14c0",
+  "kind": "Image",
+  "tags": [
+    "ForgeLoadingUI",
+    "Foreground"
+  ],
+  "uploads": [
+    {
+      "ownerType": "user",
+      "ownerId": "2563885143",
+      "sha256": "a1784d0375d56e884b3dc6e970eb96d14f9eddfe46bfb3975b2efc3fb95b4a18",
+      "assetType": "Image",
+      "assetId": "97477835426523",
+      "uploadedAt": "2026-12-04T11:44:31.806082+00:00",
+      "grantedUniverseId": "10773636924"
+    }
+  ]
+}
