@@ -118,22 +118,29 @@ export function calculateSwordLevelMultiplier(curves: CurveGroupValue, level: nu
 
 export type ForgeProbabilities = { success: number; unchanged: number; broken: number; destroy: number };
 
+export const MAX_FORGE_STEP = 8;
+
+/** 将从 0 开始的升级次数和本轮打造进度换算为成品品质。 */
+export function calculateForgeQuality(forgeUpgradeLevel: number, forgeStep: number): number {
+  return Math.max(1, forgeUpgradeLevel + forgeStep);
+}
+
 /**
- * 按锻造设计计算单锤概率（百分数）。P 为当前锻造等级，W 为原料幸运；
- * 允许敲击的当前品质为 P-4～P+3；达到 P+4 后停止，好坏料修正冲 +1～+4 的成功和破损率。
+ * 按剑胚幸运等级、锻造升级次数和当前进度计算下一锤的四项百分比。
+ * +8 已满档，无下一锤；幸运只修正从 +4～+7 往上冲档的成功和破损率。
  */
-export function calculateForgeProbabilities(weaponLuck: number, forgingLevel: number, quality: number): ForgeProbabilities {
-  const offset = quality - forgingLevel;
-  if (!Number.isInteger(weaponLuck) || weaponLuck < 1 || !Number.isInteger(forgingLevel) || forgingLevel < 1 ||
-      !Number.isInteger(offset) || offset < -4 || offset > 3) {
-    throw new RangeError("原料幸运和锻造等级须为正整数，当前品质须在 P-4～P+3 范围内");
+export function calculateForgeProbabilities(blankLuckLevel: number, forgeUpgradeLevel: number, forgeStep: number): ForgeProbabilities | null {
+  if (!Number.isInteger(blankLuckLevel) || blankLuckLevel < 1 || !Number.isInteger(forgeUpgradeLevel) || forgeUpgradeLevel < 0 ||
+      !Number.isInteger(forgeStep) || forgeStep < 0 || forgeStep > MAX_FORGE_STEP) {
+    throw new RangeError("剑胚幸运须为正整数，锻造升级次数须为非负整数，打造进度须为 +0～+8");
   }
-  const baseSuccess = [94, 93, 91, 88, 70, 50, 30, 10][offset + 4];
-  const unchanged = [5, 5, 5, 5, 5, 15, 25, 40][offset + 4];
-  const destroy = [0, 0, 0, 0, 3, 5, 10, 15][offset + 4];
+  if (forgeStep === MAX_FORGE_STEP) return null;
+  const baseSuccess = [95, 85, 80, 75, 65, 55, 30, 12][forgeStep];
+  const unchanged = [5, 12, 15, 18, 25, 10, 15, 20][forgeStep];
+  const destroy = [0, 0, 0, 0, 0, 3, 7, 10][forgeStep];
   let success = baseSuccess;
-  if (offset >= 0) {
-    const difference = Math.max(-10, Math.min(10, weaponLuck - forgingLevel));
+  if (forgeStep >= 4) {
+    const difference = Math.max(-10, Math.min(10, blankLuckLevel - (forgeUpgradeLevel + 1)));
     success = difference > 0
       ? Math.min(baseSuccess * (1 + 0.2 * difference), 100 - unchanged - destroy)
       : baseSuccess * (1 + 0.05 * difference);

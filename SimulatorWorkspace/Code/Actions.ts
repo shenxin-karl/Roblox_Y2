@@ -1,6 +1,6 @@
 import { BaseAction } from "@game-simulator/framework";
 import type { BaseActionOptions, CurveValue, MacroActionBlocker } from "@game-simulator/framework";
-import { calculateBaseIncome, calculateForgeProbabilities, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSmeltingLuckDistribution, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
+import { MAX_FORGE_STEP, calculateBaseIncome, calculateForgeProbabilities, calculateForgeQuality, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSmeltingLuckDistribution, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { ForgeResultState, MiningOreState, SlotState, State, SwordState } from "./State";
 
@@ -86,8 +86,8 @@ function getBestForgeOre(ores: readonly MiningOreState[]): MiningOreState | unde
       ? ore : best, undefined);
 }
 
-/** 按默认 +1 品质预估置换收益；当前无矿时按普通矿石预估。 */
-export function isSwordReplacementRecommended(config: ProjectConfig, state: State, slot: SlotState): boolean {
+/** 按目标进度预估置换收益；当前无矿时按普通矿石预估。 */
+export function isSwordReplacementRecommended(config: ProjectConfig, state: State, slot: SlotState, targetStep = state.forgeTargetOffset): boolean {
   if (!slot.unlocked || slot.swordId === null) {
     return slot.unlocked;
   }
@@ -95,7 +95,7 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
   if (!equipped) {
     return false;
   }
-  const targetQuality = state.playerUpgradeLevels.forging + 1;
+  const targetQuality = calculateForgeQuality(state.playerUpgradeLevels.forging - 1, targetStep);
   const mutationId = getBestForgeOre(state.miningOres)?.mutationId ?? 1;
   return calculateSwordBaseIncome(config, { quality: targetQuality, mutationId, sizePercent: config.smeltingSizePercent })
     > calculateSwordBaseIncome(config, equipped);
@@ -115,10 +115,10 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     });
   }
 
-  private getTargetOffset(): number {
+  private getTargetStep(): number {
     const slotId = this.payload?.slotId;
     if (slotId === undefined) {
-      return 1;
+      return 2;
     }
     return this.state.pendingReplacements.find((request) => request.slotId === slotId)?.targetOffset
       ?? this.state.forgeTargetOffset;
@@ -133,9 +133,9 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       if (!slot.unlocked) {
         return { kind: "slotLocked", reason: "槽位尚未解锁" };
       }
-      const targetOffset = this.getTargetOffset();
-      if (!Number.isInteger(targetOffset) || targetOffset < 1 || targetOffset > 4) {
-        return { kind: "invalidForgeTarget", reason: "置换目标须为 +1～+4" };
+      const targetStep = this.getTargetStep();
+      if (!Number.isInteger(targetStep) || targetStep < 0 || targetStep > MAX_FORGE_STEP) {
+        return { kind: "invalidForgeTarget", reason: `置换目标须为 +0～+${MAX_FORGE_STEP}` };
       }
     }
     if (!this.payload?.finishOnLogout && this.state.oreCollectElapsedSeconds < this.config.oreCollectInterval) {
@@ -188,16 +188,17 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       }
     }
     const forgingLevel = this.state.playerUpgradeLevels.forging;
-    const targetOffset = this.getTargetOffset();
-    let quality = Math.max(1, forgingLevel - 4);
+    const forgeUpgradeLevel = forgingLevel - 1;
+    const targetStep = this.getTargetStep();
+    let forgeStep = 0;
     let hammerCount = 0;
     let outcome: ForgeResultState["outcome"] = "targetReached";
-    while (quality < forgingLevel + targetOffset) {
-      const probabilities = calculateForgeProbabilities(materialLuck, forgingLevel, quality);
+    while (forgeStep < targetStep) {
+      const probabilities = calculateForgeProbabilities(materialLuck, forgeUpgradeLevel, forgeStep)!;
       const roll = this.rng.randomFloat01() * 100;
       hammerCount += 1;
       if (roll < probabilities.success) {
-        quality += 1;
+        forgeStep += 1;
       } else if (roll < probabilities.success + probabilities.unchanged) {
         continue;
       } else if (roll < probabilities.success + probabilities.unchanged + probabilities.broken) {
@@ -209,6 +210,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       }
     }
 
+    const quality = calculateForgeQuality(forgeUpgradeLevel, forgeStep);
     this.state.miningOres.splice(this.state.miningOres.indexOf(ore), 1);
     this.state.oreCollectElapsedSeconds = 0;
     let swordId: number | null = null;
@@ -238,7 +240,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     this.state.currentSwordId = swordId;
     this.state.lastForgeResult = {
       oreId: ore.id, mutationId: ore.mutationId, sizePercent, materialLuck, playerLuck: forgingLevel, quality,
-      hammerCount, outcome, swordId, slotId,
+      forgeStep, hammerCount, outcome, swordId, slotId,
     };
     return true;
   }
@@ -307,8 +309,8 @@ export class SetForgeTargetAction extends BaseAction<SetForgeTargetPayload, Stat
 
   GetBlocker(): MacroActionBlocker | null {
     const offset = this.payload?.offset;
-    if (offset === undefined || !Number.isInteger(offset) || offset < 1 || offset > 4) {
-      return { kind: "invalidForgeTarget", reason: "置换目标须为 +1～+4" };
+    if (offset === undefined || !Number.isInteger(offset) || offset < 0 || offset > MAX_FORGE_STEP) {
+      return { kind: "invalidForgeTarget", reason: `置换目标须为 +0～+${MAX_FORGE_STEP}` };
     }
     if (this.state.forgeTargetOffset === offset) {
       return { kind: "forgeTargetSelected", reason: "已选中该目标" };
@@ -346,11 +348,11 @@ export class QueueSwordReplacementAction extends BaseAction<QueueSwordReplacemen
       return { kind: "replacementQueued", reason: "该槽位已加入置换队列" };
     }
     const targetOffset = this.payload?.targetOffset ?? this.state.forgeTargetOffset;
-    if (!Number.isInteger(targetOffset) || targetOffset < 1 || targetOffset > 4) {
-      return { kind: "invalidForgeTarget", reason: "置换目标须为 +1～+4" };
+    if (!Number.isInteger(targetOffset) || targetOffset < 0 || targetOffset > MAX_FORGE_STEP) {
+      return { kind: "invalidForgeTarget", reason: `置换目标须为 +0～+${MAX_FORGE_STEP}` };
     }
-    if (!isSwordReplacementRecommended(this.config, this.state, slot)) {
-      return { kind: "swordBaseIncomeNotHigher", reason: "默认打造的基础收益未超过当前武器" };
+    if (!isSwordReplacementRecommended(this.config, this.state, slot, targetOffset)) {
+      return { kind: "swordBaseIncomeNotHigher", reason: "目标进度的预估基础收益未超过当前武器" };
     }
     return null;
   }

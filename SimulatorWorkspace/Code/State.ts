@@ -15,6 +15,7 @@ export type ForgeResultState = {
   materialLuck: number;
   playerLuck: number;
   quality: number;
+  forgeStep?: number;
   hammerCount: number;
   outcome: "targetReached" | "broken" | "destroyed";
   swordId: number | null;
@@ -94,7 +95,7 @@ export class State extends BaseState<StateValues> {
       "miningOres[].mutationId": "变异 ID",
       miningRefreshElapsedSeconds: "矿石刷新已过秒数",
       oreCollectElapsedSeconds: "打造取矿冷却已过秒数",
-      forgeTargetOffset: "一键置换目标品质偏移",
+      forgeTargetOffset: "一键置换目标打造进度",
       playerUpgradeLevels: "玩家升级等级",
       "playerUpgradeLevels.smelting": "熔炼幸运等级",
       "playerUpgradeLevels.forging": "武器锻造等级",
@@ -103,21 +104,22 @@ export class State extends BaseState<StateValues> {
       "swords[].id": "武器 ID",
       "swords[].mutationId": "继承变异 ID",
       "swords[].sizePercent": "继承体型（%）",
-      "swords[].luck": "原料幸运 W",
-      "swords[].playerLuck": "打造时的 P（现取锻造等级）",
-      "swords[].quality": "武器品质 Q",
+      "swords[].luck": "剑胚幸运等级",
+      "swords[].playerLuck": "打造时的锻造等级",
+      "swords[].quality": "武器品质",
       "swords[].level": "成品武器等级",
       currentSwordId: "当前展示武器 ID",
       lastForgeResult: "最近一次打造",
       pendingReplacements: "待置换队列",
       "pendingReplacements[].slotId": "槽位",
-      "pendingReplacements[].targetOffset": "置换目标偏移",
+      "pendingReplacements[].targetOffset": "置换目标打造进度",
       "lastForgeResult.oreId": "消耗矿石 ID",
       "lastForgeResult.mutationId": "继承变异 ID",
       "lastForgeResult.sizePercent": "熔炉出炉体型（%）",
-      "lastForgeResult.materialLuck": "原料幸运 W",
-      "lastForgeResult.playerLuck": "打造时的 P（现取锻造等级）",
-      "lastForgeResult.quality": "结束品质 Q",
+      "lastForgeResult.materialLuck": "剑胚幸运等级",
+      "lastForgeResult.playerLuck": "打造时的锻造等级",
+      "lastForgeResult.quality": "结束品质",
+      "lastForgeResult.forgeStep": "结束时的打造进度",
       "lastForgeResult.hammerCount": "敲击次数",
       "lastForgeResult.outcome": "出炉结果",
       "lastForgeResult.swordId": "成品武器 ID",
@@ -166,6 +168,8 @@ export class State extends BaseState<StateValues> {
     this.pendingReplacements = pendingReplacements.filter((request) => request.slotId <= SLOT_COUNT)
       .map((request) => ({ ...request }));
     this.playerUpgradeLevels = { ...values.playerUpgradeLevels };
+    const forgeMaxLevel = (this.config as ProjectConfig).forgingUpgradeCurves.input.max ?? Infinity;
+    this.playerUpgradeLevels.forging = Math.min(this.playerUpgradeLevels.forging, forgeMaxLevel);
     this.forgeTargetOffset = values.forgeTargetOffset;
   }
 

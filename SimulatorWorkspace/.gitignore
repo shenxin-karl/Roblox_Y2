@@ -2,6 +2,7 @@
 !/.gitignore
 !/simulator.project.json
 !/Code/
+!/GameplayCode/
 !/Docs/
 !/Data/
 /Data/*

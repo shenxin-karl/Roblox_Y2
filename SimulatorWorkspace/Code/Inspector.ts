@@ -4,7 +4,7 @@ import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
 import type { Game } from "./Game";
 import { QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetForgeTargetAction, UnlockSlotAction } from "./Actions";
-import { calculateSlotUnlockPrice, calculateSwordQualityIncome, calculateSwordUpgradePlan } from "./Formulas";
+import { MAX_FORGE_STEP, calculateSlotUnlockPrice, calculateSwordQualityIncome, calculateSwordUpgradePlan } from "./Formulas";
 
 export class SlotInspector extends BaseInspector<ProjectConfig, State> {
   BuildEditorUI({ selection }: { selection: InspectorSelection | null }): void {
@@ -37,9 +37,9 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       Height: 40,
       Text: "解锁 (W)",
     });
-    const targetButtons = [1, 2, 3, 4].map((offset, index) => {
+    const targetButtons = Array.from({ length: MAX_FORGE_STEP + 1 }, (_, offset) => {
       const button = new UIButton(this.UIRoot, {
-        Name: `ForgeTarget${offset}`, X: 24 + index * 66, Y: 216, Width: 54, Height: 36,
+        Name: `ForgeTarget${offset}`, X: 24 + offset % 5 * 51, Y: 196 + Math.floor(offset / 5) * 36, Width: 46, Height: 32,
         Text: `+${offset}`,
       });
       button.OnClick = () => {

@@ -403,7 +403,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 32
+      "max": 29
     },
     "columns": [
       {
@@ -431,7 +431,7 @@
         "xLabel": "当前等级",
         "sampleRange": {
           "min": 1,
-          "max": 32,
+          "max": 29,
           "step": 1
         },
         "columns": {
