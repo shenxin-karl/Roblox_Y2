@@ -5,24 +5,24 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 36,
+      max = 30,
     },
     formula = {
       kind = "Power",
       base = 0,
       multiplier = {
         kind = "constant",
-        value = 100,
+        value = 1000,
       },
       power = {
         kind = "constant",
-        value = 1,
+        value = 3,
       },
       rounding = "floor",
     },
   },
   miningRefreshInterval = 300,
-  miningSpawnCount = 20,
+  miningSpawnCount = 10,
   mutationCurves = {
     input = {
       rounding = "none",
@@ -112,7 +112,7 @@ return {
       },
     },
   },
-  oreCollectInterval = 30,
+  oreCollectInterval = 15,
   smeltingLuckWeightCurve = {
     kind = "curve",
     input = {
@@ -174,31 +174,31 @@ return {
       {
         key = "upgradeCost",
         formula = {
-          kind = "Power",
+          kind = "BaseExp",
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 25,
+            value = 10,
           },
           power = {
             kind = "constant",
-            value = 1,
+            value = 1.2,
           },
-          rounding = "floor",
+          rounding = "none",
         },
       },
       {
         key = "levelMultiplier",
         formula = {
-          kind = "Power",
-          base = 0.5,
+          kind = "BaseExp",
+          base = -0.08,
           multiplier = {
             kind = "constant",
-            value = 0.5,
+            value = 1,
           },
           power = {
             kind = "constant",
-            value = 1,
+            value = 1.08,
           },
           rounding = "none",
         },
@@ -219,7 +219,7 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 100,
+            value = 1000,
           },
           power = {
             kind = "constant",
@@ -234,7 +234,7 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 32,
+      max = 29,
     },
     columns = {
       {
@@ -244,7 +244,7 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 100,
+            value = 1000,
           },
           power = {
             kind = "constant",
@@ -269,7 +269,7 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 100,
+            value = 1000,
           },
           power = {
             kind = "constant",
@@ -282,10 +282,10 @@ return {
         key = "effect",
         formula = {
           kind = "Power",
-          base = 0.9,
+          base = 0.5,
           multiplier = {
             kind = "constant",
-            value = 0.1,
+            value = 0.5,
           },
           power = {
             kind = "constant",
@@ -301,29 +301,29 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 36,
+      max = 48,
     },
     formula = {
       kind = "BaseExp",
       base = 0,
       multiplier = {
         kind = "constant",
-        value = 1,
+        value = 20,
       },
       power = {
         kind = "constant",
-        value = 1.2,
+        value = 1.35,
       },
-      rounding = "none",
+      rounding = "round",
     },
   },
-  initialDiamonds = 0,
-  initialPaidMultiplierTier = 1,
-  dailyDiamondReward = 28,
+  initialDiamonds = 35,
+  initialPaidMultiplierTier = 0,
+  dailyDiamondReward = 18,
   paidMultiplierCurves = {
     input = {
       rounding = "none",
-      min = 1,
+      min = 0,
       max = 11,
     },
     columns = {
@@ -351,6 +351,12 @@ return {
           multiplier = {
             kind = "linear",
             ranges = {
+              {
+                fromInput = 0,
+                toInput = 0,
+                fromValue = 0,
+                toValue = 0,
+              },
               {
                 fromInput = 1,
                 toInput = 1,
@@ -428,4 +434,183 @@ return {
       },
     },
   },
+  trainingCurves = {
+    input = {
+      rounding = "none",
+      min = 0,
+    },
+    columns = {
+      {
+        key = "xpRequired",
+        formula = {
+          kind = "Power",
+          base = 2,
+          multiplier = {
+            kind = "constant",
+            value = 0.1,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "floor",
+        },
+      },
+      {
+        key = "power",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "constant",
+            value = 10,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "round",
+        },
+      },
+    },
+  },
+  barbellCurves = {
+    input = {
+      rounding = "none",
+      min = 1,
+    },
+    columns = {
+      {
+        key = "upgradeCost",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "constant",
+            value = 25,
+          },
+          power = {
+            kind = "constant",
+            value = 2,
+          },
+          rounding = "round",
+        },
+      },
+      {
+        key = "xpMultiplier",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "constant",
+            value = 1,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "none",
+        },
+      },
+    },
+  },
+  mineGateCurves = {
+    input = {
+      rounding = "none",
+      min = 1,
+      max = 20,
+    },
+    columns = {
+      {
+        key = "requiredLevel",
+        formula = {
+          kind = "Power",
+          base = -10,
+          multiplier = {
+            kind = "constant",
+            value = 10,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "round",
+        },
+      },
+      {
+        key = "requiredRebirths",
+        formula = {
+          kind = "Power",
+          base = -0.5,
+          multiplier = {
+            kind = "constant",
+            value = 0.5,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "floor",
+        },
+      },
+    },
+  },
+  rebirthCurves = {
+    input = {
+      rounding = "none",
+      min = 0,
+      max = 10,
+    },
+    columns = {
+      {
+        key = "requiredLevel",
+        formula = {
+          kind = "Power",
+          base = 10,
+          multiplier = {
+            kind = "constant",
+            value = 20,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "round",
+        },
+      },
+      {
+        key = "requiredMine",
+        formula = {
+          kind = "Power",
+          base = 2,
+          multiplier = {
+            kind = "constant",
+            value = 2,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "round",
+        },
+      },
+      {
+        key = "xpMultiplier",
+        formula = {
+          kind = "Power",
+          base = 1,
+          multiplier = {
+            kind = "constant",
+            value = 0.5,
+          },
+          power = {
+            kind = "constant",
+            value = 1,
+          },
+          rounding = "none",
+        },
+      },
+    },
+  },
+  mineRefillSeconds = 6,
 }
