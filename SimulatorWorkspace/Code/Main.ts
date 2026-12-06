@@ -6,10 +6,14 @@ import { SlotInspector } from "./Inspector";
 import { State } from "./State";
 import { ProjectWorkbenches } from "./Workbenches";
 
-export type ConfigValues = Omit<typeof configValues, "paidMultiplierCurves" | "mutationCurves"> & {
+export type ConfigValues = Omit<typeof configValues, "paidMultiplierCurves" | "mutationCurves" | "strengthUpgradeCurves" | "mineGateCurves"> & {
+  strengthUpgradeCurves: CurveGroupValue;
+  mineGateCurves: CurveGroupValue;
   initialUnlockedSlotCount: NumberConfigValue;
   miningRefreshInterval: NumberConfigValue;
   miningSpawnCount: NumberConfigValue;
+  mineRefillSeconds: NumberConfigValue;
+  mineHitSeconds: NumberConfigValue;
   mutationCurves: CurveGroupValue;
   oreCollectInterval: NumberConfigValue;
   smeltingSizePercent: NumberConfigValue;

@@ -1,55 +1,81 @@
-import { FreeCamera, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, UniversalCamera, Vector3 } from "@babylonjs/core";
 import {
   cameraModes, createBarbarianAvatar, createCameraController, createCharacterController, createGameplayRuntime,
   type CameraMode, type GameplayHost,
 } from "@game-simulator/gameplay";
+import { createProjectAudio } from "./Audio";
 import { ProjectBaseline } from "./Baseline";
 import { ProjectGm } from "./Gm";
 import { buildHud } from "./Hud";
-import { MAX_FORGE_STEP, forgeProbabilities, forgeQuality, hammerSeconds, mutations, readRules, upgrades, type Upgrade } from "./Rules";
-import { spawnPosition, State, type Blank, type Weapon } from "./State";
-import { aimDirection, buildWorld, furnace, hitOre, hookRange, seats, slots, workbench } from "./World";
+import { blankInventoryItem, oreInventoryItem, weaponInventoryItem } from "./Inventory";
+import { centerLane, createRailGaps, crossesGap, railLanes } from "./Rail";
+import { MAX_FORGE_STEP, forgeProbabilities, forgeQuality, hammerSeconds, mutationLabel, mutations, readRules, type PlayerUpgradeKind } from "./Rules";
+import { spawnPosition, State, type MineSpot } from "./State";
+import { stageLength } from "./Stages";
+import { baseStation, buildWorld, createTrack, furnace, isInMine, isInOreArea, knockbackLanding, slots, upgradeStand, workbench } from "./World";
 
-type Mode = "walk" | "mine" | "smelt" | "forge" | "slot" | "upgrades";
-type ClawPhase = "aim" | "out" | "back" | "result";
+type Mode = "walk" | "upgrades" | "smelt" | "forge" | "slot";
 
-const upgradeNames = { smelting: "熔炉幸运", forging: "锻造等级", income: "金币收益" };
 const hammerFeedback = {
-  success: "敲击成功，品质 +1。", unchanged: "品质维持不变。", broken: "破损出炉，仍可领取成品。",
+  success: "敲击成功，打造进度 +1。", unchanged: "打造进度维持不变。", broken: "破损出炉，仍可领取成品。",
   destroyed: "这次敲击使武器损毁。", max: "达到最高品质，自动出炉！",
 };
 const formatCoins = (amount: number) => Math.floor(amount).toLocaleString("en-US");
 const slotInteractionDistance = 1.85;
+const upgradeInteractionDistance = 3.2;
+const furnaceInteractionDistance = 3;
+const mineInteractionDistance = 2.1;
+const walkSpeed = 7.2;
+const stationStopDistance = 2.2;
+const laneChangeSpeed = 15;
+const cartKeys = new Set(["KeyW", "KeyS", "ArrowUp", "ArrowDown"]);
+const laneKeys = new Map([["KeyA", -1], ["ArrowLeft", -1], ["KeyD", 1], ["ArrowRight", 1]]);
+const upgradeOptions = [
+  { kind: "income", label: "收益倍率" },
+  { kind: "forging", label: "锻造" },
+  { kind: "strength", label: "矿车力量" },
+  { kind: "speed", label: "矿车速度" },
+] as const satisfies readonly { kind: PlayerUpgradeKind; label: string }[];
 
 export async function createProject(container: HTMLElement, host?: GameplayHost) {
   const state = new State(await readRules(host));
+  const { mineLevel, upgrades } = state.rules;
   const runtime = createGameplayRuntime(container);
   const { canvas, scene, inventory, interactions, settings } = runtime;
-  const world = buildWorld(scene, state.rules.mutationIncome);
+  const playSound = createProjectAudio(scene);
+  const { mineCapacity } = state.rules;
+  const track = createTrack(mineCapacity, state.rules.mineCount);
+  const world = buildWorld(scene, state.rules, track);
+  const stations = [baseStation, ...track.stages.map(({ station }) => station)];
+  type Stage = typeof track.stages[number];
   const spawn = Vector3.FromArray(spawnPosition);
   const player = createCharacterController(scene, canvas, spawn);
   const avatar = await createBarbarianAvatar(scene);
   const cameras = createCameraController(scene, canvas);
-  let walkCamera = scene.activeCamera;
-  const mineCamera = new FreeCamera("钩爪机视角", Vector3.Zero(), scene);
-  mineCamera.fov = 0.84;
   const focus = () => canvas.focus({ preventScroll: true });
   const hud = buildHud(scene, focus);
 
   let mode: Mode = "walk";
   let previousCamera: CameraMode = "third-person";
-  let activeSeat = -1;
   let activeSlot = 0;
-  let clawPhase: ClawPhase = "aim";
-  let yaw = 0;
-  let shotDistance = 0;
-  let turn = 0;
   let time = 0;
   let hammerTime = 0;
+  let alternateHammer = false;
+  let mining: { stage: number; index: number; elapsed: number; batchAt: number } | null = null;
   let notice = "";
   let noticeUntil = 0;
-  let holdingLeft = false;
-  let holdingRight = false;
+  let cartZ = baseStation.z;
+  let cartLane = centerLane;
+  let cartX = railLanes[centerLane];
+  let fallTime: number | null = null;
+  let railSpeed = state.rules.cartSpeed(state.data.speedLevel);
+  let railGaps = createRailGaps(track.stages.length, railSpeed);
+  world.updateRails(railGaps);
+  let riding = false;
+  let returning = false;
+  let blockedStage = 0;
+  const heldCartKeys = new Set<string>();
+  let knockback: { start: Vector3; end: Vector3; elapsed: number; duration: number } | null = null;
 
   function notify(message: string, log = false) {
     notice = message;
@@ -61,9 +87,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     if (camera !== "first-person") previousCamera = camera;
     cameras.setMode(camera, player.yaw);
     cameras.update(player.position);
-    if (scene.activeCamera !== mineCamera) walkCamera = scene.activeCamera;
-    if (mode === "mine") scene.activeCamera = mineCamera;
-    avatar.root.setEnabled(camera !== "first-person" || mode === "mine");
+    avatar.root.setEnabled(camera !== "first-person");
   }
   settings.bindFirstPerson({
     getEnabled: () => cameras.mode === "first-person",
@@ -71,17 +95,12 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   });
 
   function refreshInventory(select?: number) {
-    const { carried, blanks, weapons } = state.data;
-    function item(entry: Blank | Weapon) {
-      const detail = { 变异: mutations[entry.mutation].name, 体型: `${entry.size}%` };
-      return "quality" in entry
-        ? { id: String(entry.id), name: `武器 · 品质 ${entry.quality}`, attributes: { ...detail, 品质: entry.quality, 等级: entry.level, 破损: entry.broken } }
-        : { id: String(entry.id), name: "剑胚", attributes: { ...detail, 幸运等级: entry.luck } };
-    }
+    const { ores, blanks, weapons } = state.data;
+    const { mutationIncome } = state.rules;
     inventory.setItems([
-      ...(carried ? [{ id: String(carried.id), name: `${mutations[carried.mutation].name}矿石`, description: "把矿石送到个人基地的熔炉。" }] : []),
-      ...blanks.map(item),
-      ...weapons.map(item),
+      ...ores.map((ore) => oreInventoryItem(ore, mutationIncome[ore.mutation])),
+      ...blanks.map((blank) => blankInventoryItem(blank, mutationIncome[blank.mutation])),
+      ...weapons.map((weapon) => weaponInventoryItem(weapon, state.income(weapon), mutationIncome[weapon.mutation])),
     ]);
     if (select !== undefined) inventory.select(String(select));
   }
@@ -92,72 +111,212 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
 
   function switchMode(next: Mode) {
     mode = next;
-    player.setMovementEnabled(next === "walk" || next === "slot" || next === "upgrades");
-    interactions.setPromptsEnabled(next === "walk");
-    holdingLeft = holdingRight = false;
-    if (next === "walk") {
-      activeSeat = -1;
-      scene.activeCamera = walkCamera;
-      setCamera(cameras.mode);
-    }
+    mining = null;
+    player.setMovementEnabled(next !== "forge" && !riding && !knockback);
+    interactions.setPromptsEnabled(next === "walk" && !riding && !knockback);
     focus();
   }
 
-  function enterMine(index: number) {
-    if (state.data.carried) {
-      notify("先把手上的矿石送去熔炉。");
-      return;
-    }
-    activeSeat = index;
-    clawPhase = state.data.hooked ? "result" : "aim";
-    shotDistance = yaw = 0;
-    const seat = seats[index];
-    const heading = aimDirection(seat, 0);
-    player.teleport(new Vector3(seat.x, 0.23, seat.z), Math.atan2(heading.x, heading.z));
-    mineCamera.position.set(seat.x * 0.93, 21, seat.z * 0.93);
-    mineCamera.setTarget(new Vector3(seat.x * 0.07, 0, seat.z * 0.07));
-    switchMode("mine");
-    setCamera(cameras.mode);
-  }
-
   function leave() {
-    if (mode === "mine") {
-      if (clawPhase !== "aim") return;
-      const seat = seats[activeSeat];
-      player.teleport(seat.scale(1.22), player.yaw);
-    }
     if (mode === "forge" && hammerTime > 0) return;
     switchMode("walk");
   }
 
-  function rotate(amount: number) {
-    if (clawPhase === "aim") yaw = Math.max(-0.83, Math.min(0.83, yaw + amount));
+  function teleportForward(position: Vector3) {
+    player.teleport(position, 0);
+    const camera = scene.activeCamera;
+    if (camera instanceof ArcRotateCamera) {
+      camera.alpha = -Math.PI / 2;
+    } else if (camera instanceof UniversalCamera) {
+      camera.rotation.set(0, 0, 0);
+    }
+    cameras.update(player.position);
   }
 
-  function fire() {
-    if (clawPhase !== "aim" || state.data.carried || state.data.hooked) return;
-    shotDistance = 0;
-    clawPhase = "out";
+  function stationAtCart() {
+    return stations.find(({ z }, index) => index <= state.data.openedThrough && Math.abs(cartZ - z) <= stationStopDistance);
   }
 
-  function keep() {
-    if (!state.keepOre()) return;
-    const ore = state.data.carried!;
-    refreshInventory(ore.id);
-    clawPhase = "aim";
-    leave();
-    notify(`保留了${mutations[ore.mutation].name}矿石。带回个人基地的熔炉。`, true);
+  function boardCart(station: Vector3) {
+    if (stationAtCart() !== station) return;
+    cartZ = station.z;
+    riding = true;
+    blockedStage = 0;
+    switchMode("walk");
+    teleportForward(new Vector3(cartX, 0.51, cartZ));
   }
 
-  function discard() {
-    state.discardOre();
-    clawPhase = "aim";
-    notify("已放弃这块矿石，可以继续抓矿。");
+  function dismountCart() {
+    const station = stationAtCart();
+    if (!riding || returning || fallTime !== null || !station) return;
+    cartZ = station.z;
+    cartX = railLanes[cartLane];
+    riding = false;
+    heldCartKeys.clear();
+    if (station === baseStation) {
+      returnToBase(baseStation);
+    } else {
+      switchMode("walk");
+      player.teleport(station);
+    }
+  }
+
+  function startReturn() {
+    if (!riding || returning || fallTime !== null || cartZ <= baseStation.z) return;
+    returning = true;
+    blockedStage = 0;
+    heldCartKeys.clear();
+    focus();
+  }
+
+  function driveCart(dt: number) {
+    if (fallTime !== null) {
+      fallTime += dt;
+      if (fallTime >= 0.8) {
+        respawnAfterFall();
+      } else {
+        player.teleport(new Vector3(cartX, 0.51 - 13 * fallTime ** 2, cartZ), 0);
+      }
+      return;
+    }
+
+    let direction = returning ? -1 : Number(heldCartKeys.has("KeyW") || heldCartKeys.has("ArrowUp"))
+      - Number(heldCartKeys.has("KeyS") || heldCartKeys.has("ArrowDown"));
+    const speed = railSpeed;
+    if (returning) {
+      const gap = railGaps.filter(({ start, end }) => start <= cartZ && end >= cartZ - speed * 0.65).at(-1);
+      if (gap?.lane === cartLane) cartLane = cartLane === centerLane ? centerLane + 1 : centerLane;
+      if (gap && Math.abs(railLanes[cartLane] - cartX) > 0.05) direction = 0;
+    }
+    const laneStep = laneChangeSpeed * dt;
+    const nextX = cartX + Math.max(-laneStep, Math.min(laneStep, railLanes[cartLane] - cartX));
+    let next = Math.max(baseStation.z, Math.min(track.end - 1.4, cartZ + direction * speed * dt));
+    if (direction < 0) blockedStage = 0;
+    if (direction > 0) {
+      for (const { gate, number } of track.stages) {
+        const stopAt = gate.z - 1.55;
+        if (number <= state.data.openedThrough || next < stopAt) continue;
+        if (state.openGate(number)) {
+          playSound("stone");
+          notify("撞开第 " + number + " 矿区的矿石门。", true);
+        } else {
+          next = stopAt;
+          if (blockedStage !== number) notify("矿车力量不足 · 矿石门需要 " + mineLevel(number) + " 级。");
+          blockedStage = number;
+        }
+        break;
+      }
+    }
+    if (returning && next === baseStation.z) {
+      returnToBase(baseStation);
+      return;
+    }
+    if (railGaps.some((gap) => crossesGap(gap, cartX, cartZ, nextX, next))) {
+      state.data.carriedOre = null;
+      heldCartKeys.clear();
+      fallTime = 0;
+      notify("矿车掉进了断轨！");
+    }
+    cartX = nextX;
+    cartZ = next;
+    player.teleport(new Vector3(cartX, 0.51, cartZ), 0);
+  }
+
+  const cartInput = new AbortController();
+  const inputOptions = { signal: cartInput.signal };
+  canvas.addEventListener("keydown", (event) => {
+    const laneDirection = laneKeys.get(event.code);
+    if (!riding || (!cartKeys.has(event.code) && laneDirection === undefined && event.code !== "KeyE")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (returning || fallTime !== null) return;
+    if (event.code === "KeyE") {
+      if (!event.repeat) dismountCart();
+    } else if (laneDirection !== undefined) {
+      if (!event.repeat) cartLane = Math.max(0, Math.min(railLanes.length - 1, cartLane + laneDirection));
+    } else {
+      heldCartKeys.add(event.code);
+    }
+  }, { ...inputOptions, capture: true });
+  window.addEventListener("keyup", (event) => heldCartKeys.delete(event.code), inputOptions);
+  window.addEventListener("blur", () => heldCartKeys.clear(), inputOptions);
+  canvas.addEventListener("blur", () => heldCartKeys.clear(), inputOptions);
+  scene.onDisposeObservable.addOnce(() => cartInput.abort());
+
+  function returnToBase(arrival = spawn) {
+    riding = false;
+    returning = false;
+    fallTime = null;
+    knockback = null;
+    cartZ = baseStation.z;
+    cartLane = centerLane;
+    cartX = railLanes[centerLane];
+    blockedStage = 0;
+    heldCartKeys.clear();
+    switchMode("walk");
+    teleportForward(arrival);
+    const ore = state.deliverOre();
+    if (ore) {
+      playSound("collect");
+      refreshInventory(ore.id);
+      notify(`已带回 ${ore.stage} 级${mutations[ore.mutation].name}矿石。`, true);
+    }
+  }
+
+  function respawnAfterFall() {
+    state.data.carriedOre = null;
+    returnToBase();
+    notify("坠落身亡，已在基地重生。", true);
+  }
+
+  function updateKnockback(dt: number) {
+    if (!knockback) return 0;
+    knockback.elapsed += dt;
+    const { start, end, elapsed, duration } = knockback;
+    const progress = Math.min(1, elapsed / duration);
+    const position = Vector3.Lerp(start, end, progress * (2 - progress));
+    position.y = start.y * (1 - progress) + 4 * 2.15 * progress * (1 - progress);
+    player.teleport(position);
+    if (progress === 1) {
+      knockback = null;
+      switchMode("walk");
+    }
+    return Math.sin(Math.PI * progress);
+  }
+
+  function startMining(stage: number, index: number) {
+    if (state.data.carriedOre || (mining?.stage === stage && mining.index === index)) return;
+    mining = { stage, index, elapsed: 0, batchAt: state.data.mineRefreshAt };
+  }
+
+  function updateMining(dt: number, now: number, mine: Stage | undefined) {
+    const target = mining;
+    if (!target) return;
+    if (mode !== "walk" || !mine || target.stage !== mine.number || target.batchAt !== state.data.mineRefreshAt ||
+        Vector3.DistanceSquared(player.position, mine.orePositions[target.index]) > mineInteractionDistance ** 2) {
+      mining = null;
+      return;
+    }
+    target.elapsed += dt;
+    while (target.elapsed + 1e-9 >= state.rules.mineHitSeconds) {
+      target.elapsed -= state.rules.mineHitSeconds;
+      const health = state.hitOre(target.stage, target.index, now);
+      if (health === undefined) {
+        mining = null;
+        return;
+      }
+      playSound(health === 0 ? "forgeDamage" : "stone");
+      if (health === 0) {
+        mining = null;
+        notify("矿石已碎，带回基地后会存入背包。", true);
+        return;
+      }
+    }
   }
 
   function openSmelt() {
-    if (!state.data.smelting && !state.data.carried) {
-      notify("先从矿场带回一块矿石。");
+    if (!state.data.smelting && !state.data.ores.length) {
+      notify("先采集一块矿石带回基地。");
       return;
     }
     switchMode("smelt");
@@ -177,7 +336,10 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   }
 
   const close = { label: "离开", run: leave };
-  const smelt = { label: "出炉 · 锁定体型", run: () => state.lockSmelting() };
+  const smelt = { label: "出炉 · 锁定体型", run: () => {
+    state.lockSmelting();
+    if (state.data.smelting?.result) playSound("smelt");
+  } };
   const claimBlank = {
     label: "领取剑胚",
     run: () => {
@@ -185,7 +347,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       if (!blank) return;
       refreshInventory(blank.id);
       leave();
-      notify(`剑胚入包 · 幸运 ${blank.luck} · 体型 ${blank.size}%`, true);
+      notify(`剑胚入包 · ${blank.stage} 级 · 体型 ${blank.size}%`, true);
     },
   };
   const claimWeapon = {
@@ -193,17 +355,68 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     run: () => {
       const weapon = state.claimWeapon();
       if (!weapon) return;
+      playSound("equip");
       refreshInventory(weapon.id);
       leave();
       notify(`拿到品质 ${weapon.quality} 的武器，可以摆进基地槽位。`, true);
     },
   };
 
-  seats.forEach((point, index) => interactions.addPrompt({
-    position: point, actionText: "坐下", objectText: `钩爪机 ${index + 1}`, maxActivationDistance: 2.7,
-    onTriggered: () => enterMine(index),
+  interactions.addPrompt({
+    position: upgradeStand, actionText: "查看", objectText: "玩家升级", maxActivationDistance: upgradeInteractionDistance,
+    onTriggered: () => switchMode("upgrades"),
+  });
+  interactions.addZone({
+    position: upgradeStand, radius: upgradeInteractionDistance,
+    onExit: () => { if (mode === "upgrades") leave(); },
+  });
+
+  const stationPrompts = stations.map((station) => interactions.addPrompt({
+    position: station, actionText: "乘坐", objectText: "矿车", maxActivationDistance: 3,
+    onTriggered: () => boardCart(station),
   }));
-  interactions.addPrompt({ position: furnace, actionText: "使用", objectText: "熔炉", maxActivationDistance: 3.0, onTriggered: openSmelt });
+  const dropPrompts: { id: number; prompt: ReturnType<typeof interactions.addPrompt> }[] = [];
+
+  function updateDropPrompts(mine: Stage | undefined) {
+    const drops = mine ? state.data.droppedOres.filter(({ position }) => isInMine(mine.mine, Vector3.FromArray(position))) : [];
+    if (drops.length === dropPrompts.length && drops.every(({ ore }, index) => ore.id === dropPrompts[index].id)) return;
+    for (const { prompt } of dropPrompts) prompt.dispose();
+    dropPrompts.length = 0;
+    for (const { ore, position } of drops) {
+      dropPrompts.push({ id: ore.id, prompt: interactions.addPrompt({
+        position: Vector3.FromArray(position), actionText: "拾取", objectText: "掉落的矿石", maxActivationDistance: mineInteractionDistance,
+        onTriggered: () => {
+          if (state.pickUpDroppedOre(ore.id)) {
+            mining = null;
+            playSound("collect");
+          }
+        },
+      }) });
+    }
+  }
+  let activeSpots: readonly MineSpot[] | undefined;
+  let orePrompts: ReturnType<typeof interactions.addPrompt>[] = [];
+
+  function updateOrePrompts(stage: Stage | undefined) {
+    const spots = stage && state.data.mines[stage.number - 1];
+    if (spots === activeSpots) return;
+    activeSpots = spots;
+    orePrompts.forEach((prompt) => prompt.dispose());
+    orePrompts = stage && spots ? spots.flatMap((spot, index) => "mutation" in spot ? [interactions.addPrompt({
+      position: stage.orePositions[index], actionText: "开采",
+      objectText: `矿${stage.number} · ${mutationLabel(spot.mutation, state.rules.mutationIncome[spot.mutation])}`,
+      maxActivationDistance: mineInteractionDistance, onTriggered: () => startMining(stage.number, index),
+    })] : []) : [];
+  }
+
+  interactions.addPrompt({
+    position: furnace, actionText: "使用", objectText: "熔炉", maxActivationDistance: furnaceInteractionDistance,
+    onTriggered: openSmelt,
+  });
+  interactions.addZone({
+    position: furnace, radius: furnaceInteractionDistance,
+    onExit: () => { if (mode === "smelt") leave(); },
+  });
   interactions.addPrompt({ position: workbench, actionText: "使用", objectText: "锻造台", maxActivationDistance: 3.0, onTriggered: openForge });
   slots.forEach((point, index) => {
     interactions.addPrompt({
@@ -220,65 +433,18 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     interactions.addZone({
       position: point.add(new Vector3(0, 0, 1.34)), radius: 0.67,
       onEnter: () => {
-        const amount = state.collect(index);
-        if (amount) notify(`收取金币 +${formatCoins(amount)}`, true);
+        collectSlotCoins(index);
       },
     });
   });
-  hud.bindUpgrades(() => switchMode("upgrades"));
+  hud.bindDismount(dismountCart);
+  hud.bindReturn(startReturn);
 
-  const keysDown = (event: KeyboardEvent) => {
-    if (mode !== "mine") return;
-    if (event.code === "ArrowLeft" || event.code === "KeyA") holdingLeft = true;
-    if (event.code === "ArrowRight" || event.code === "KeyD") holdingRight = true;
-    if (event.code === "Space") {
-      event.preventDefault();
-      if (!event.repeat) fire();
-    }
-  };
-  const keysUp = (event: KeyboardEvent) => {
-    if (event.code === "ArrowLeft" || event.code === "KeyA") holdingLeft = false;
-    if (event.code === "ArrowRight" || event.code === "KeyD") holdingRight = false;
-  };
-  canvas.addEventListener("keydown", keysDown);
-  window.addEventListener("keyup", keysUp);
-  const clearKeys = () => { holdingLeft = holdingRight = false; };
-  canvas.addEventListener("blur", clearKeys);
-  scene.onDisposeObservable.add(() => {
-    canvas.removeEventListener("keydown", keysDown);
-    window.removeEventListener("keyup", keysUp);
-    canvas.removeEventListener("blur", clearKeys);
-  });
-
-  function updateClaw(dt: number) {
-    const visible = mode === "mine";
-    const seat = seats[activeSeat];
-    const direction = visible ? aimDirection(seat, yaw) : Vector3.Forward();
-    const start = visible ? seat.add(new Vector3(0, 0.96, 0)) : Vector3.Zero();
-    if (visible && clawPhase === "aim") {
-      const offset = Number(holdingRight) - Number(holdingLeft);
-      if (offset) rotate(offset * 1.28 * dt);
-    } else if (visible && clawPhase === "out") {
-      const end = Math.min(hookRange, shotDistance + 13.8 * dt);
-      const hit = hitOre(state.data.ores, turn, start, direction, shotDistance, end);
-      shotDistance = hit.distance;
-      if (hit.ore) state.hook(hit.ore);
-      if (hit.ore || end === hookRange) clawPhase = "back";
-    } else if (visible && clawPhase === "back") {
-      const ore = state.data.hooked;
-      shotDistance = Math.max(0, shotDistance - (ore ? mutations[ore.mutation].speed : 14.5) * dt);
-      if (shotDistance === 0) {
-        clawPhase = ore ? "result" : "aim";
-        if (!ore) notify("抓空了，再瞄准一块矿石试试。");
-      }
-    }
-    world.updateClaw(activeSeat, start, visible ? aimDirection(seat, yaw) : direction, shotDistance, clawPhase === "aim");
-    const held = state.data.carried;
-    const caught = visible ? state.data.hooked : null;
-    const position = held
-      ? player.position.add(new Vector3(0.56, 1.06, 0))
-      : start.add(direction.scale(shotDistance + 0.42));
-    world.updatePayload(held ?? caught, position);
+  function collectSlotCoins(index: number) {
+    const amount = state.collect(index);
+    if (!amount) return;
+    playSound("collect");
+    notify(`收取金币 +${formatCoins(amount)}`, true);
   }
 
   function slotMenu() {
@@ -288,7 +454,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     if (!slot.unlocked) {
       const cost = state.rules.slotPrice(index + 1);
       return { title, text: `此槽位待解锁 · ${formatCoins(cost)} 金币`, choices: [
-        { label: "解锁槽位", disabled: state.data.coins < cost, run: () => { if (state.unlockSlot(index)) notify("已解锁槽位。", true); } },
+        { label: "解锁槽位", disabled: state.data.coins < cost, run: () => { if (state.unlockSlot(index)) { playSound("upgrade"); notify("已解锁槽位。", true); } } },
         close,
       ] };
     }
@@ -305,6 +471,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
         disabled: !carriedWeapon,
         run: () => {
           if (carriedWeapon && state.putWeapon(index, carriedWeapon.id)) {
+            playSound("equip");
             refreshInventory();
             notify("武器已入槽，正在产出金币。", true);
           }
@@ -313,38 +480,32 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       close,
       ...(weapon ? [
         { label: weapon.level >= state.rules.weaponMaxLevel ? "已满级" : `升级 · ${formatCoins(price)} 金币`, disabled: !canUpgrade,
-          run: () => { if (state.upgradeWeapon(index)) notify("武器升级，金币产出提高。", true); } },
+          run: () => { if (state.upgradeWeapon(index)) { playSound("upgrade"); notify("武器升级，金币产出提高。", true); } } },
         { label: "一键升级", disabled: !canUpgrade, run: () => {
           const levels = state.upgradeWeapon(index, true);
-          if (levels) notify(`武器升了 ${levels} 级，达到 ${weapon.level} 级。`, true);
+          if (levels) {
+            playSound("upgrade");
+            notify(`武器升了 ${levels} 级，达到 ${weapon.level} 级。`, true);
+          }
         } },
         { label: "取回武器", run: () => { if (state.removeWeapon(index)) refreshInventory(weapon.id); } },
       ] : []),
-      ...(slot.cash >= 1 ? [{ label: `收取 ${formatCoins(slot.cash)} 金币`, run: () => notify(`收取金币 +${formatCoins(state.collect(index))}`, true) }] : []),
+      ...(slot.cash >= 1 ? [{ label: `收取 ${formatCoins(slot.cash)} 金币`, run: () => collectSlotCoins(index) }] : []),
     ] };
   }
 
   function menu() {
     const data = state.data;
-    if (mode === "mine") {
-      const ore = data.hooked;
-      const text = clawPhase === "aim" ? "旋转钩爪，预判矿石经过虚线的时机"
-        : clawPhase === "result" && ore ? `抓到${mutations[ore.mutation].name}矿石 · 收益 ×${state.rules.mutationIncome[ore.mutation]}`
-        : clawPhase === "out" ? "钩爪发射中…" : ore ? "正在拉回矿石…" : "空爪收回中…";
-      return { title: "钩爪机", mine: true, text, choices: clawPhase === "aim" ? [
-        { label: "◀ 左转", run: () => rotate(-0.09) }, { label: "右转 ▶", run: () => rotate(0.09) },
-        { label: "发射 · 空格", run: fire }, close,
-      ] : clawPhase === "result" ? [{ label: "保留并离开", run: keep }, { label: "放弃", run: discard }] : [] };
-    }
     if (mode === "smelt") {
       const job = data.smelting;
       const result = job?.result;
+      const ore = selected(data.ores);
       return { title: "熔炉", text: result
-        ? `${mutations[result.mutation].name}剑胚 · 幸运 ${result.luck} · 体型 ${result.size}%`
+        ? `${mutations[result.mutation].name}剑胚 · ${result.stage} 级 · 体型 ${result.size}%`
         : job ? "在合适的位置出炉。越靠右，剑胚体型越大。"
-          : `矿石 · ${mutations[data.carried!.mutation].name} ｜ 熔炉等级 ${data.levels.smelting}`,
+          : ore ? `${ore.stage} 级${mutations[ore.mutation].name}矿石` : "背包没有矿石。",
         meter: job?.pointer, locked: Boolean(result),
-        choices: [result ? claimBlank : job ? smelt : { label: "放入矿石", run: () => { state.startSmelting(); refreshInventory(); } }, close] };
+        choices: [result ? claimBlank : job ? smelt : { label: "放入矿石", disabled: !ore, run: () => { if (ore && state.startSmelting(ore.id)) refreshInventory(); } }, close] };
     }
     if (mode === "forge") {
       const work = data.forging;
@@ -352,10 +513,10 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       if (result) return { title: result.broken ? "破损出炉" : "打造完成",
         text: `品质 ${result.quality} · ${mutations[result.mutation].name} · 体型 ${result.size}%`, choices: [claimWeapon, close] };
       if (work) {
-        const rate = forgeProbabilities(work.blank.luck, work.forgeUpgradeLevel, work.forgeStep)!;
+        const rate = forgeProbabilities(work.blank.stage, work.forgeUpgradeLevel, work.forgeStep, work.legacyDifference)!;
         const chances = `成功 ${+rate.success.toFixed(1)}% · 不变 ${rate.unchanged}% · 破损 ${+rate.broken.toFixed(1)}% · 消失 ${rate.destroy}%`;
-        const quality = forgeQuality(work.forgeUpgradeLevel, work.forgeStep);
-        const text = `打造 +${work.forgeStep} / +${MAX_FORGE_STEP} · 品质 ${quality} · 剑胚幸运 ${work.blank.luck}\n${chances}`;
+        const quality = forgeQuality(work.forgeUpgradeLevel, work.forgeStep, work.legacyOffset);
+        const text = `打造 +${work.forgeStep} / +${MAX_FORGE_STEP} · 品质 ${quality} · 剑胚 ${work.blank.stage} 级\n${chances}`;
         return { title: "锻造台", text, choices: [
           { label: hammerTime > 0 ? "正在敲打…" : "敲打", disabled: hammerTime > 0, run: beginHammer },
           { label: "完成武器", disabled: hammerTime > 0, run: () => state.finishForge() },
@@ -364,67 +525,139 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       }
       const blank = selected(data.blanks);
       return { title: "锻造台", text: blank
-        ? `${mutations[blank.mutation].name}剑胚 · 幸运 ${blank.luck} · 体型 ${blank.size}%`
+        ? `${mutations[blank.mutation].name}剑胚 · ${blank.stage} 级 · 体型 ${blank.size}%`
         : "回熔炉制成新的剑胚，就可以再次打造。",
         choices: [...(blank ? [{ label: "放入剑胚", run: () => { state.startForging(blank.id); refreshInventory(); } }] : []), close] };
     }
     if (mode === "slot") return slotMenu();
-    if (mode === "upgrades") return {
-      title: "工坊升级", text: `可用金币 ${formatCoins(data.coins)} · 升级影响下一件打造或基地收益`,
-      choices: [...upgrades.flatMap((kind: Upgrade) => {
-        const level = data.levels[kind];
-        const max = level >= state.rules.playerMax(kind);
-        const cost = max ? Infinity : state.rules.playerPrice(kind, level);
-        const disabled = !Number.isFinite(cost) || data.coins < cost;
-        return [
-          { label: `${upgradeNames[kind]} ${level}级 · ${max ? "已满级" : formatCoins(cost)}`, disabled,
-            run: () => { if (state.upgrade(kind)) notify(`${upgradeNames[kind]}升至 ${data.levels[kind]} 级。`, true); } },
-          { label: "一键升级", disabled,
-            run: () => { if (state.upgrade(kind, true)) notify(`${upgradeNames[kind]}升至 ${data.levels[kind]} 级。`, true); } },
-        ];
-      }), close],
-    };
+    if (mode === "upgrades") {
+      const levels = { income: data.incomeLevel, forging: data.forgingLevel, strength: data.strengthLevel, speed: data.speedLevel };
+      return {
+        title: "玩家升级",
+        text: `收益倍率 ×${state.rules.playerIncome(data.incomeLevel)} · 锻造 ${data.forgingLevel} 级\n矿车力量 ${data.strengthLevel} 级 · 速度 ${data.speedLevel}/${upgrades.speed.max} 级（${state.rules.cartSpeed(data.speedLevel).toFixed(1)} 单位/秒）`,
+        choices: [...upgradeOptions.map(({ kind, label }) => {
+          const level = levels[kind];
+          const { max, price } = upgrades[kind];
+          const full = level >= max;
+          const cost = full ? Infinity : price(level);
+          return {
+            label: full ? `${label}已满级` : `${label}升至 ${level + 1} 级 · ${formatCoins(cost)} 金币`,
+            disabled: full || data.coins < cost,
+            run: () => {
+              if (!state.upgradePlayer(kind)) return;
+              playSound("upgrade");
+              if (kind === "income") refreshInventory();
+              notify(`${label}升至 ${level + 1} 级。`, true);
+            },
+          };
+        }), close],
+      };
+    }
     return null;
   }
 
   const baseline = new ProjectBaseline(state.toJSON());
-  state.captureView = () => ({
-    position: player.position.asArray(), yaw: player.yaw, camera: cameras.mode,
-  });
+  state.captureView = () => {
+    if (fallTime !== null) return { position: spawn.asArray(), yaw: 0, camera: cameras.mode, cartZ: baseStation.z };
+    const station = riding ? stations.filter(({ z }) => z <= cartZ + stationStopDistance).at(-1) ?? baseStation : undefined;
+    return { position: (station ?? knockback?.end ?? player.position).asArray(), yaw: player.yaw, camera: cameras.mode, cartZ: station?.z ?? cartZ };
+  };
   state.onRestore = (view) => {
+    riding = false;
+    returning = false;
+    fallTime = null;
+    knockback = null;
+    blockedStage = 0;
+    heldCartKeys.clear();
+    cartZ = view.cartZ ?? baseStation.z;
+    cartLane = centerLane;
+    cartX = railLanes[centerLane];
     switchMode("walk");
     hammerTime = 0;
     noticeUntil = 0;
     player.teleport(Vector3.FromArray(view.position), view.yaw);
+    world.moveCart(cartX, cartZ);
     setCamera(cameraModes.find((item) => item === view.camera) ?? "third-person");
     refreshInventory();
   };
-  const gm = new ProjectGm({
-    refreshMine: () => { state.refreshMine(); notify("矿场已刷新。", true); },
-  });
+  const gm = new ProjectGm();
 
   function update(dt: number) {
     time += dt;
-    turn = (turn + dt * 0.29) % (Math.PI * 2);
-    state.tick(dt);
+    const now = Date.now();
+    state.tick(dt, now);
     const data = state.data;
+    const currentSpeed = state.rules.cartSpeed(data.speedLevel);
+    if (currentSpeed !== railSpeed) {
+      railSpeed = currentSpeed;
+      railGaps = createRailGaps(track.stages.length, railSpeed);
+      world.updateRails(railGaps);
+    }
     if (hammerTime > 0) {
       hammerTime = Math.max(0, hammerTime - dt);
       if (hammerTime === 0) {
         const result = state.hammer();
-        if (result) notify(hammerFeedback[result], true);
+        if (result) {
+          playSound(alternateHammer ? "hammerAlt" : "hammer");
+          alternateHammer = !alternateHammer;
+          if (result === "success" || result === "max") playSound("forgeSuccess");
+          if (result === "broken") playSound("forgeDamage");
+          if (result === "destroyed") playSound("forgeBreak");
+          notify(hammerFeedback[result], true);
+        }
       }
     }
-    player.setMoveSpeed(data.carried ? 4.2 : 7.2);
-    player.update(dt, cameras.forward());
-    if (player.position.y < -4) player.teleport(spawn);
+    const openThrough = Math.min(data.openedThrough, state.accessibleThrough());
+    if (openThrough !== data.openedThrough) {
+      data.openedThrough = openThrough;
+      returnToBase();
+    }
+    let knockbackPose = 0;
+    if (riding) {
+      driveCart(dt);
+    } else if (knockback) {
+      knockbackPose = updateKnockback(dt);
+    } else {
+      const speed = data.carriedOre ? walkSpeed * 0.6 : walkSpeed;
+      player.setMoveSpeed(speed);
+      player.update(dt, cameras.forward());
+      if (player.position.y < -4) respawnAfterFall();
+    }
+    world.moveCart(cartX, cartZ, fallTime === null ? 0 : -13 * fallTime ** 2);
+    const station = stationAtCart();
+    stationPrompts.forEach((prompt, index) => prompt.setEnabled(!riding && stations[index] === station));
+    const nearby = track.stages.find(({ station }) => Math.abs(player.position.z - station.z) < stageLength / 2);
+    const mine = !riding && nearby && nearby.number <= data.openedThrough && isInMine(nearby.mine, player.position) ? nearby : undefined;
+    const target = mine && !knockback && isInOreArea(mine.mine, player.position)
+      ? { stage: mine.number, position: player.position } : undefined;
+    const guard = world.updateGuards(time, dt, nearby?.number, target);
+    if (mine && guard && player.position.y < 1.65) {
+      const away = new Vector3(player.position.x - guard.x, 0, player.position.z - guard.z);
+      if (away.lengthSquared() <= 1.2 ** 2) {
+        const dropped = state.dropCarriedOre([player.position.x, 0, player.position.z]);
+        if (away.lengthSquared() < 0.001) away.x = -1;
+        const start = player.position.clone();
+        const end = knockbackLanding(mine.mine, start, away.normalize());
+        const duration = Math.min(0.72, 0.35 + Vector3.Distance(start, end) * 0.035);
+        knockback = { start, end, elapsed: 0, duration };
+        player.teleport(start, Math.atan2(-away.x, -away.z));
+        switchMode("walk");
+        notify(dropped ? "被守卫弹开，手上的矿石掉了。" : "被守卫弹开，取矿中断。");
+      }
+    }
     avatar.root.position.copyFrom(player.position);
-    avatar.root.rotation.y = player.yaw;
-    avatar.update(dt, player.motion);
-    if (mode !== "mine") cameras.update(player.position);
+    avatar.root.rotation.set(-0.48 * knockbackPose, player.yaw, 0.18 * knockbackPose);
+    avatar.update(dt, knockback || fallTime !== null ? "jump" : riding ? "idle" : player.motion);
+    cameras.update(player.position);
+    const canMine = mine && !knockback && isInOreArea(mine.mine, player.position);
+    updateMining(dt, now, canMine ? mine : undefined);
+    updateOrePrompts(!data.carriedOre && canMine ? mine : undefined);
+    updateDropPrompts(!data.carriedOre && canMine ? mine : undefined);
     interactions.update(player.position);
-    updateClaw(dt);
-    world.updateOre(data.ores, turn);
+    world.updateStages(data.openedThrough, data.mines);
+    world.updateDroppedOres(data.droppedOres);
+    world.updateOreLabels(player.position);
+    world.updateCarriedOre(player.position, data.carriedOre);
     const jobs = mode === "smelt" ? data.smelting?.result ?? (data.smelting ? { mutation: data.smelting.ore.mutation, size: 90 } : null)
       : data.forging?.blank ?? data.forged;
     world.updateWorkshop(mode === "smelt" ? furnace : workbench, jobs, hammerTime > 0 ? Math.sin(Math.PI * hammerTime / hammerSeconds) : 0);
@@ -436,14 +669,23 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     });
 
     world.updateSigns();
-    const seconds = Math.max(0, Math.ceil((data.refreshAt - Date.now()) / 1000));
-    const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    const keys = mode === "mine" ? "A / D 或方向键瞄准 · 空格发射"
+    const refreshSeconds = Math.max(0, Math.ceil((data.mineRefreshAt - now) / 1000));
+    const refreshTime = `${Math.floor(refreshSeconds / 60)}:${String(refreshSeconds % 60).padStart(2, "0")}`;
+    const keys = fallTime !== null ? "矿车坠落 · 即将重生"
+      : returning ? "返程中 · 矿车自动驶回基地"
+      : riding ? (station ? "W 前进 · A/D 换轨 · E 下车" : "W 前进 · A/D 换轨避开断轨")
+      : data.carriedOre ? "正在搬矿 · 到站搭乘矿车回基地"
+      : mining ? "正在开采 · 每 " + state.rules.mineHitSeconds + " 秒造成 " + (mineLevel(mining.stage) + 1) + " 点伤害"
+      : mine && activeSpots ? "矿石 " + activeSpots.filter((spot) => "mutation" in spot).length + "/" + mineCapacity + " · 刷新 " + refreshTime + " · E 开采"
       : mode === "walk" ? "WASD 移动 · 右键转视角 · E 交互"
-      : mode === "slot" ? "WASD 移动 · 离开槽位范围自动关闭" : "";
+      : mode !== "forge" ? "WASD 移动 · 离开交互范围自动关闭" : "";
+    const hint = riding && blockedStage && blockedStage > data.openedThrough
+      ? "矿车力量不足 · 矿石门需要 " + mineLevel(blockedStage) + " 级" : keys;
     hud.updateStatus(
-      `刷新 ${timer} · 剩 ${data.ores.length} 块 ｜ 金币 ${formatCoins(data.coins)}${totalIncome ? ` · ${formatCoins(totalIncome)}/秒` : ""}`,
-      keys, time < noticeUntil ? notice : "", mode === "walk");
+      "矿车力量 " + data.strengthLevel + " · 矿车速度 " + data.speedLevel + " · 锻造 " + data.forgingLevel + " · 收益 ×" + state.rules.playerIncome(data.incomeLevel)
+        + "\n已开放 " + data.openedThrough + " 个矿区 · 金币 " + formatCoins(data.coins) + (totalIncome ? " (+" + formatCoins(totalIncome) + "/秒)" : ""),
+      hint, time < noticeUntil ? notice : "", riding && !returning && fallTime === null && Boolean(station),
+      riding && !returning && fallTime === null && cartZ > baseStation.z);
     hud.updateMenu(menu());
   }
 

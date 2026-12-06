@@ -1,5 +1,5 @@
 import { WorkbenchSet, numberToText, sampleCurveGroupColumn, type CurveValue } from "@game-simulator/framework";
-import { calculatePlayerUpgradePrice, calculateSlotUnlockPrice } from "./Formulas";
+import { accessibleMine, calculateForgeQuality, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, MAX_FORGE_STEP, maxPlayerUpgradeLevel } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import { SLOT_COUNT } from "./State";
 
@@ -12,8 +12,8 @@ export class ProjectWorkbenches extends WorkbenchSet {
     const config = this.config as ProjectConfig;
     const upgrades = [
       { id: "income", label: "收益倍率", configKey: "incomeUpgradeCurves" },
-      { id: "forging", label: "武器锻造", configKey: "forgingUpgradeCurves" },
-      { id: "smelting", label: "熔炼幸运", configKey: "smeltingUpgradeCurves" },
+      { id: "forging", label: "锻造", configKey: "forgingUpgradeCurves" },
+      { id: "strength", label: "力量", configKey: "strengthUpgradeCurves" },
     ] as const;
     const upgradeInputs = upgrades.map(({ configKey }) => config[configKey].input);
     const slotInput = (config.slotUnlockCurve as CurveValue).input;
@@ -21,11 +21,20 @@ export class ProjectWorkbenches extends WorkbenchSet {
     return {
       variable: "level",
       rowLabel: "当前等级 / 槽位编号",
-      minRow: Math.min(slotInput.min ?? 1, ...upgradeInputs.map(({ min }) => min ?? 1)),
-      maxRow: Math.max(slotInput.max ?? SLOT_COUNT, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 32))),
+      minRow: 0,
+      maxRow: Math.max(slotInput.max ?? SLOT_COUNT, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 190))),
       step: 1,
       editors: [...upgrades, { id: "slotUnlock", label: "槽位解锁", configKey: "slotUnlockCurve" }],
       columns: [
+        {
+          id: "highestMine", label: "已开放矿区",
+          sample: (level: number) => level <= maxPlayerUpgradeLevel(config, "strength") ? accessibleMine(config, level) : "",
+        },
+        {
+          id: "qualityRange", label: "可锻造品质",
+          sample: (level: number) => level >= 1 && level <= maxPlayerUpgradeLevel(config, "forging")
+            ? `${calculateForgeQuality(level - 1, 0)}～${calculateForgeQuality(level - 1, MAX_FORGE_STEP)}` : "",
+        },
         ...upgrades.map(({ id, label, configKey }) => ({
           id: `${id}Cost`,
           label: `${label}升级费（金币）`,
@@ -33,11 +42,12 @@ export class ProjectWorkbenches extends WorkbenchSet {
           configTarget: { configKey, columnKey: "upgradeCost" },
           sample: (level: number) => {
             const curves = (this.config as ProjectConfig)[configKey];
-            const { min = 1, max = Infinity } = curves.input;
+            const min = curves.input.min ?? 1;
+            const max = maxPlayerUpgradeLevel(this.config as ProjectConfig, id);
             if (level < min || level > max) {
               return "";
             }
-            return level < max ? numberToText(calculatePlayerUpgradePrice(curves, level)) : "满级";
+            return level < max ? numberToText(calculatePlayerUpgradePrice(curves, level, id)) : "满级";
           },
         })),
         {

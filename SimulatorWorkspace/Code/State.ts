@@ -1,11 +1,11 @@
 import { State as BaseState, numberToText } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
-import { calculateBaseIncome, type PlayerUpgradeKind } from "./Formulas";
+import { accessibleMine, calculateBaseIncome, type PlayerUpgradeKind } from "./Formulas";
 
 export const SLOT_COUNT = 30;
 
 export type SlotState = { id: number; unlocked: boolean; swordId: number | null };
-export type MiningOreState = { id: number; mutationId: number };
+export type MiningOreState = { id: number; mutationId: number; stage?: number; bonus?: boolean; refillAt?: number };
 type ReplacementRequest = { slotId: number; targetOffset: number };
 export type SwordState = { id: number; mutationId: number; sizePercent?: number; luck: number; playerLuck: number; quality: number; level: number };
 export type ForgeResultState = {
@@ -23,6 +23,8 @@ export type ForgeResultState = {
 };
 
 export type StateValues = {
+  clearedMine: number;
+  selectedMine: number | null;
   money: number;
   slots: SlotState[];
   miningOres: MiningOreState[];
@@ -41,9 +43,18 @@ export type StateValues = {
   autoUnlockSlots: boolean;
 };
 
+type SavedState = Omit<StateValues, "playerUpgradeLevels" | "selectedMine" | "pendingReplacements"> & {
+  playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength"> & { strength?: number };
+  selectedMine?: number | null;
+  trainingLevel?: number;
+  rebirths?: number;
+} & ({ pendingReplacements: ReplacementRequest[] } | { pendingReplacementSlotIds: number[] });
+
 export class State extends BaseState<StateValues> {
   slots: SlotState[];
   money = 0;
+  selectedMine: number | null = null;
+  clearedMine = 0;
   miningOres: MiningOreState[] = [];
   miningRefreshElapsedSeconds = -1;
   oreCollectElapsedSeconds = 0;
@@ -51,7 +62,7 @@ export class State extends BaseState<StateValues> {
   currentSwordId: number | null = null;
   lastForgeResult: ForgeResultState | null = null;
   pendingReplacements: ReplacementRequest[] = [];
-  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { smelting: 1, forging: 1, income: 1 };
+  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 0, forging: 1, income: 1 };
   forgeTargetOffset = 1;
   diamonds: number;
   paidMultiplierTier: number;
@@ -75,11 +86,13 @@ export class State extends BaseState<StateValues> {
   }
 
   getSummary(): string {
-    return `金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，矿石：${this.miningOres.length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，新请求目标：+${this.forgeTargetOffset}，玩家升级：${this.playerUpgradeLevels.smelting}/${this.playerUpgradeLevels.forging}/${this.playerUpgradeLevels.income}`;
+    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.activeMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，新请求目标：+${this.forgeTargetOffset}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
   }
 
   getFieldDisplayNames(): Record<string, string> {
     return {
+      clearedMine: "已发首矿奖励至矿区", selectedMine: "指定采矿区",
+      "miningOres[].stage": "矿区等级",
       money: "金钱",
       diamonds: "当前钻石",
       paidMultiplierTier: "已购付费倍率档位",
@@ -94,17 +107,17 @@ export class State extends BaseState<StateValues> {
       "miningOres[].id": "矿石 ID",
       "miningOres[].mutationId": "变异 ID",
       miningRefreshElapsedSeconds: "矿石刷新已过秒数",
-      oreCollectElapsedSeconds: "打造取矿冷却已过秒数",
+      oreCollectElapsedSeconds: "造剑后经过时间（秒）",
       forgeTargetOffset: "一键置换目标打造进度",
       playerUpgradeLevels: "玩家升级等级",
-      "playerUpgradeLevels.smelting": "熔炼幸运等级",
+      "playerUpgradeLevels.strength": "力量等级",
       "playerUpgradeLevels.forging": "武器锻造等级",
       "playerUpgradeLevels.income": "收益倍率等级",
       swords: "全部成品武器",
       "swords[].id": "武器 ID",
       "swords[].mutationId": "继承变异 ID",
       "swords[].sizePercent": "继承体型（%）",
-      "swords[].luck": "剑胚幸运等级",
+      "swords[].luck": "剑胚材料等级",
       "swords[].playerLuck": "打造时的锻造等级",
       "swords[].quality": "武器品质",
       "swords[].level": "成品武器等级",
@@ -116,7 +129,7 @@ export class State extends BaseState<StateValues> {
       "lastForgeResult.oreId": "消耗矿石 ID",
       "lastForgeResult.mutationId": "继承变异 ID",
       "lastForgeResult.sizePercent": "熔炉出炉体型（%）",
-      "lastForgeResult.materialLuck": "剑胚幸运等级",
+      "lastForgeResult.materialLuck": "剑胚材料等级",
       "lastForgeResult.playerLuck": "打造时的锻造等级",
       "lastForgeResult.quality": "结束品质",
       "lastForgeResult.forgeStep": "结束时的打造进度",
@@ -129,6 +142,7 @@ export class State extends BaseState<StateValues> {
 
   toJSON(): StateValues {
     return {
+      clearedMine: this.clearedMine, selectedMine: this.selectedMine,
       money: this.money,
       diamonds: this.diamonds,
       paidMultiplierTier: this.paidMultiplierTier,
@@ -148,7 +162,9 @@ export class State extends BaseState<StateValues> {
     };
   }
 
-  loadJSON(values: StateValues | (Omit<StateValues, "pendingReplacements"> & { pendingReplacementSlotIds: number[] })): void {
+  loadJSON(values: SavedState): void {
+    this.clearedMine = values.clearedMine ?? 0;
+    this.selectedMine = values.selectedMine ?? null;
     this.money = values.money;
     this.diamonds = values.diamonds;
     this.paidMultiplierTier = values.paidMultiplierTier;
@@ -167,33 +183,71 @@ export class State extends BaseState<StateValues> {
       : values.pendingReplacementSlotIds.map((slotId) => ({ slotId, targetOffset: values.forgeTargetOffset }));
     this.pendingReplacements = pendingReplacements.filter((request) => request.slotId <= SLOT_COUNT)
       .map((request) => ({ ...request }));
-    this.playerUpgradeLevels = { ...values.playerUpgradeLevels };
-    const forgeMaxLevel = (this.config as ProjectConfig).forgingUpgradeCurves.input.max ?? Infinity;
-    this.playerUpgradeLevels.forging = Math.min(this.playerUpgradeLevels.forging, forgeMaxLevel);
+    const { strength, forging, income } = values.playerUpgradeLevels;
+    // Preserve the highest mine reached or eligible under the old gates.
+    const oldEligibleMine = Math.min(20, 1 + Math.floor((values.trainingLevel ?? 0) / 10), 2 * ((values.rebirths ?? 0) + 1));
+    this.playerUpgradeLevels = {
+      strength: strength ?? 15 * (Math.max(this.clearedMine, oldEligibleMine) - 1),
+      forging: strength === undefined && values.rebirths !== undefined ? values.rebirths + 1 : forging,
+      income,
+    };
     this.forgeTargetOffset = values.forgeTargetOffset;
   }
 
   advanceOneSecond(): void {
     const config = this.config as ProjectConfig;
     this.money += calculateBaseIncome(config, this.slots, this.swords, this.playerUpgradeLevels.income, this.paidMultiplierTier);
-    this.oreCollectElapsedSeconds = Math.min(this.oreCollectElapsedSeconds + 1, config.oreCollectInterval);
+    this.oreCollectElapsedSeconds += 1;
     this.miningRefreshElapsedSeconds += 1;
+    for (const ore of this.miningOres) {
+      if (ore.refillAt !== undefined && ore.refillAt <= this.miningRefreshElapsedSeconds) {
+        delete ore.refillAt;
+        ore.mutationId = 1;
+      }
+    }
     if (this.miningRefreshElapsedSeconds < config.miningRefreshInterval) {
       return;
     }
     this.refreshMiningOres();
   }
 
-  refreshMiningOres(): void {
+  highestMine(): number {
+    return accessibleMine(this.config as ProjectConfig, this.playerUpgradeLevels.strength);
+  }
+
+  activeMine(): number {
+    const highest = this.highestMine();
+    return this.selectedMine !== null && this.selectedMine <= highest ? this.selectedMine : highest;
+  }
+
+  availableOres(): MiningOreState[] {
+    const stage = this.activeMine();
+    return this.miningOres.filter(ore => ore.refillAt === undefined && (ore.stage ?? 1) === stage);
+  }
+
+  private rollMutation(): number {
     const config = this.config as ProjectConfig;
     const formula = config.mutationCurves.columns.find(column => column.key === "probability")?.formula;
-    if (formula?.kind !== "LotteryProbability") {
-      throw new Error("变异概率列需要使用抽奖概率公式");
+    if (formula?.kind !== "LotteryProbability") throw new Error("变异概率列需要使用抽奖概率公式");
+    return this.rng.sampleLotteryCurvePrize(formula.distribution);
+  }
+
+  rewardNewMines() {
+    const through = this.highestMine();
+    while (this.clearedMine < through) {
+      const stage = ++this.clearedMine;
+      this.miningOres.push({ id: -stage, stage, mutationId: this.rollMutation(), bonus: true });
     }
-    this.miningOres = Array.from({ length: config.miningSpawnCount }, (_, index) => ({
-      id: index + 1,
-      mutationId: this.rng.sampleLotteryCurvePrize(formula.distribution),
+  }
+
+  refreshMiningOres(): void {
+    const config = this.config as ProjectConfig;
+    const bonus = this.miningOres.filter(ore => ore.bonus);
+    this.miningOres = Array.from({ length: config.mineGateCurves.input.max! * config.miningSpawnCount }, (_, index) => ({
+      id: index + 1, stage: 1 + Math.floor(index / config.miningSpawnCount), mutationId: this.rollMutation(),
     }));
+    this.miningOres.push(...bonus);
+    this.rewardNewMines();
     this.miningRefreshElapsedSeconds = 0;
   }
 }

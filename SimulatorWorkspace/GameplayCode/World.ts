@@ -1,48 +1,66 @@
-import { Color3, Color4, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Scene } from "@babylonjs/core";
+import { Color3, Color4, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, Vector3, type Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture.js";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock.js";
-import { mutations } from "./Rules";
-import type { Ore, Weapon } from "./State";
+import { centerLane, railLanes, railLaneWidth, type RailGap } from "./Rail";
+import { mutationLabel, mutations, type Rules } from "./Rules";
+import { gateZ, mineSize, mineStartOffsetZ, mineStartX, oreAreaSize, safeWidth, stageLength } from "./Stages";
+import type { DroppedOre, MineSpot, Ore, Weapon } from "./State";
 
-export const seats = [
-  new Vector3(0, 0, -8.5), new Vector3(8.5, 0, 0),
-  new Vector3(0, 0, 8.5), new Vector3(-8.5, 0, 0),
-];
 export const furnace = new Vector3(-5.5, 0, -23.5);
 export const workbench = new Vector3(5.5, 0, -23.5);
 export const slots = Array.from({ length: 30 }, (_, index) => new Vector3((index % 10 - 4.5) * 3.05, 0, -31 - 6 * Math.floor(index / 10)));
-export const hookRange = 14.7;
-export const oreRadius = 0.49;
-const hookHeight = 0.96;
 
-export function oreCenter(ore: Ore, rotation: number) {
-  const angle = ore.angle + rotation;
-  return new Vector3(Math.sin(angle) * ore.radius, hookHeight, Math.cos(angle) * ore.radius);
+export const upgradeStand = new Vector3(-7, 0, -14);
+const trackStart = 14;
+const trackLeft = railLanes[0] - railLaneWidth / 2;
+const railRoadRight = railLanes[railLanes.length - 1] + railLaneWidth / 2;
+const trackRight = mineStartX + mineSize + 1;
+const guardPatrolSpeed = 3.5;
+const guardChaseSpeed = 4.8;
+const guardEdgeMargin = 0.72;
+const railX = railLanes[centerLane];
+export const baseStation = new Vector3(0, 0, trackStart);
+
+export const createTrack = (mineCapacity: number, mineCount: number) => {
+  const rows = Math.ceil(mineCapacity / 5);
+  return {
+    end: 19 + mineCount * stageLength + 5,
+    stages: Array.from({ length: mineCount }, (_, offset) => {
+      const z = gateZ(offset + 1);
+      const mine = new Vector3(mineStartX, 0, z + mineStartOffsetZ);
+      return {
+        number: offset + 1, gate: new Vector3(railX, 0, z), mine,
+        station: new Vector3(mine.x + safeWidth / 2, 0, mine.z + mineSize / 2),
+        orePositions: Array.from({ length: mineCapacity }, (_, spot) => new Vector3(
+          mine.x + safeWidth + (spot % 5 + 0.5) * oreAreaSize / 5, 0.52,
+          mine.z + safeWidth + (Math.floor(spot / 5) + 0.5) * oreAreaSize / rows,
+        )),
+      };
+    }),
+  };
+};
+
+export function isInMine(origin: Vector3, position: Vector3) {
+  return position.x >= origin.x && position.x <= origin.x + mineSize &&
+    position.z >= origin.z && position.z <= origin.z + mineSize;
 }
 
-export function aimDirection(seat: Vector3, offset: number) {
-  const angle = Math.atan2(-seat.x, -seat.z) + offset;
-  return new Vector3(Math.sin(angle), 0, Math.cos(angle));
+export function isInOreArea(origin: Vector3, position: Vector3) {
+  return position.x >= origin.x + safeWidth && position.x <= origin.x + safeWidth + oreAreaSize &&
+    position.z >= origin.z + safeWidth && position.z <= origin.z + safeWidth + oreAreaSize;
 }
 
-export function hitOre(ores: Ore[], rotation: number, start: Vector3, direction: Vector3, from: number, to: number) {
-  let closest: Ore | undefined;
-  let distance = to;
-  for (const ore of ores) {
-    const center = oreCenter(ore, rotation).subtractInPlace(start);
-    const along = Vector3.Dot(center, direction);
-    const across = center.x * direction.z - center.z * direction.x;
-    const overlap = oreRadius ** 2 - across ** 2;
-    if (overlap < 0 || along + Math.sqrt(overlap) < from) continue;
-    const entry = Math.max(from, along - Math.sqrt(overlap));
-    if (entry > distance) continue;
-    closest = ore;
-    distance = entry;
-  }
-  return { ore: closest, distance };
+export function knockbackLanding(origin: Vector3, position: Vector3, away: Vector3) {
+  const minX = origin.x + safeWidth;
+  const minZ = origin.z + safeWidth;
+  const exitX = away.x === 0 ? Infinity : (minX + (away.x > 0 ? oreAreaSize : 0) - position.x) / away.x;
+  const exitZ = away.z === 0 ? Infinity : (minZ + (away.z > 0 ? oreAreaSize : 0) - position.z) / away.z;
+  const travel = Math.min(exitX, exitZ) + safeWidth / 2;
+  return new Vector3(position.x + away.x * travel, 0, position.z + away.z * travel);
 }
 
-export function buildWorld(scene: Scene, mutationIncome: readonly number[]) {
+export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof createTrack>) {
+  const { mutationIncome, mineLevel } = rules;
   scene.clearColor = new Color4(0.085, 0.125, 0.18, 1);
   scene.ambientColor = Color3.FromHexString("#4D576C");
   const light = new HemisphericLight("sky", new Vector3(-0.6, 1, -0.5), scene);
@@ -93,11 +111,6 @@ export function buildWorld(scene: Scene, mutationIncome: readonly number[]) {
     signs.push(mesh);
   }
 
-  function oreLabel() {
-    return worldLabel("矿石信息", 1.55, 256, 64, 42, "#FFF1CB");
-  }
-
-  const oreText = mutations.map((_, tier) => `${tier + 1}级 · ×${mutationIncome[tier]}`);
   box("沙盘", 0, -0.32, -16, 46, 0.64, 70, "#29384A", true);
   box("个人基地", 0, -0.17, -33, 35, 0.4, 28, "#43586B", true);
   box("连接步道", 0, -0.12, -16, 7, 0.28, 9, "#43586B", true);
@@ -111,42 +124,97 @@ export function buildWorld(scene: Scene, mutationIncome: readonly number[]) {
     }
   }
 
-  const disk = MeshBuilder.CreateCylinder("转盘", { diameter: 12.8, height: 0.6, tessellation: 64 }, scene);
-  disk.position.y = 0.3;
-  disk.material = material("#455A66");
-  disk.checkCollisions = true;
-  const guard = MeshBuilder.CreateCylinder("矿场护栏碰撞", { diameter: 13.15, height: 3.6, tessellation: 48 }, scene);
-  guard.position.y = 1.8;
-  guard.checkCollisions = true;
-  guard.isVisible = false;
-  guard.isPickable = false;
 
-  const turntable = new TransformNode("矿盘", scene);
-  for (let index = 0; index < 32; index++) {
-    const angle = index * Math.PI / 16;
-    const tile = box("转盘边缘", Math.sin(angle) * 6.3, 0.64, Math.cos(angle) * 6.3, 0.21, 0.10, 0.46, index % 4 === 0 ? "#EAB05C" : "#66828A");
-    tile.rotation.y = angle;
-    tile.parent = turntable;
-  }
-  for (let index = 0; index < 8; index++) {
-    const angle = index * Math.PI / 4;
-    const spoke = box("转盘刻线", Math.sin(angle) * 3.1, 0.607, Math.cos(angle) * 3.1, 0.04, 0.015, 5.95, "#506873");
-    spoke.rotation.y = angle;
-    spoke.parent = turntable;
-  }
-  box("矿盘中心轴", 0, 0.73, 0, 1.05, 0.27, 1.05, "#697F91").parent = turntable;
-  sign("中央矿场", 0, 3.5, 7.5, 3.7, "#F5D38F");
+  box("玩家升级台", upgradeStand.x, 0.15, upgradeStand.z, 3.5, 0.3, 2.8, "#478B80", true);
+  sign("玩家升级", upgradeStand.x, 2.35, upgradeStand.z, 3.6, "#BDF7E3");
 
-  const seatedDecks = seats.map((seat, index) => {
-    const deck = box("钩爪机平台", seat.x, 0.11, seat.z, 2.85, 0.22, 2.35, "#4A7E81", true);
-    const heading = aimDirection(seat, 0);
-    deck.rotation.y = Math.atan2(heading.x, heading.z);
-    const post = seat.add(heading.scale(0.33));
-    const stand = box("钩爪机控制台", post.x, 0.53, post.z, 1.15, 0.65, 0.56, "#213943");
-    const console = box("钩爪机面板", post.x, 0.9, post.z, 1.28, 0.15, 0.58, "#77CBC0");
-    stand.rotation.y = console.rotation.y = deck.rotation.y;
-    sign(`钩爪机 ${index + 1}`, seat.x, 2.25, seat.z, 2.6, "#9EF2DD");
-    return console;
+  const accent = "#72DCCC";
+  const trackWidth = trackRight - trackLeft;
+  const trackCenter = (trackLeft + trackRight) / 2;
+  const length = track.end - trackStart + 2;
+  const middle = (track.end + trackStart - 2) / 2;
+  box("矿区通道", (railRoadRight + trackRight) / 2, -0.32, middle, trackRight - railRoadRight, 0.64, length, "#35495B", true);
+  for (const edge of [trackLeft, trackRight]) {
+    box("矿区护墙", edge, 2.7, (19 + track.end) / 2, 0.58, 5.4, track.end - 19, "#294153", true);
+  }
+  box("轨道安全护栏", trackCenter, 2.7, 19, trackWidth + 0.6, 5.4, 0.55, "#294153", true).isVisible = false;
+  box("终点护栏", trackCenter, 2.7, track.end, trackWidth + 0.6, 5.4, 0.55, "#294153", true);
+  let railMeshes: Mesh[] = [];
+  function updateRails(gaps: readonly RailGap[]) {
+    railMeshes.forEach((mesh) => mesh.dispose());
+    railMeshes = [];
+    railLanes.forEach((laneX, lane) => {
+      const sleepers: Mesh[] = [];
+      function railSegment(from: number, to: number) {
+        const middle = (from + to) / 2;
+        const length = to - from;
+        railMeshes.push(box("轨道路基", laneX, -0.32, middle, railLaneWidth, 0.64, length, "#35495B", true));
+        for (const x of [laneX - 0.7, laneX + 0.7]) {
+          railMeshes.push(box("矿车钢轨", x, 0.09, middle, 0.14, 0.16, length, "#A5B5C0"));
+        }
+        for (let z = from + 0.7; z < to - 0.35; z += 2.4) {
+          sleepers.push(box("轨枕", laneX, 0.04, z, 2.1, 0.08, 0.25, "#6F5242"));
+        }
+      }
+
+      let from = trackStart - 2;
+      for (const gap of gaps) {
+        if (gap.lane !== lane) continue;
+        railSegment(from, gap.start);
+        for (const edge of [gap.start - 0.13, gap.end + 0.13]) {
+          railMeshes.push(box("断轨警示", laneX, 0.1, edge, railLaneWidth - 0.1, 0.2, 0.26, "#F6A451"));
+        }
+        from = gap.end;
+      }
+      railSegment(from, track.end);
+      const merged = Mesh.MergeMeshes(sleepers);
+      if (merged) railMeshes.push(merged);
+    });
+  }
+  sign("基地 · 矿车站", baseStation.x, 2.6, baseStation.z, 5.5, accent);
+  const cart = box("矿车底板", railX, 0.35, baseStation.z, 1.64, 0.3, 2.25, "#544338");
+  for (const x of [-0.83, 0.83]) {
+    box("矿车挡板", x, 0.28, 0, 0.16, 0.5, 2.25, "#AB7949").parent = cart;
+    for (const z of [-0.72, 0.72]) box("矿车车轮", x, -0.15, z, 0.23, 0.35, 0.42, "#2C3036").parent = cart;
+  }
+  for (const z of [-1.05, 1.05]) box("矿车挡板", 0, 0.26, z, 1.65, 0.45, 0.16, "#AB7949").parent = cart;
+  const trackDisplays = track.stages.map(({ gate, mine, number, orePositions, station }) => {
+    const wall = box("矿石门 " + number, trackCenter, 2.6, gate.z, trackWidth, 5.6, 0.8, "#695147", true);
+    if (number > 1) sign("矿车力量 " + mineLevel(number) + " 级", railX, 5.9, gate.z, 6.4, "#FFF1CB");
+    const centerX = mine.x + mineSize / 2;
+    const centerZ = mine.z + mineSize / 2;
+    box("安全区地面", centerX, 0.025, centerZ, mineSize, 0.05, mineSize, "#387E75");
+    box("刷矿区边界", centerX, 0.035, centerZ, oreAreaSize + 0.28, 0.07, oreAreaSize + 0.28, "#D59A62");
+    box("刷矿区地面", centerX, 0.045, centerZ, oreAreaSize, 0.09, oreAreaSize, "#564539");
+    box("车站站台", (station.x + railRoadRight) / 2, 0.027, station.z, station.x - railRoadRight, 0.054, 4.6, "#65878A");
+    sign("第 " + number + " 站 · 安全区", station.x, 2.4, station.z + 2.4, 5.2, accent);
+    sign("刷矿区", centerX, 2.15, mine.z + safeWidth + 0.7, 4.6, "#FFB58A");
+
+    const guard = box("矿区守卫 " + number, centerX, 0.65, centerZ, 1.15, 1.30, 0.86, "#734048");
+    const head = box("守卫头部", 0, 0.74, 0.05, 0.89, 0.66, 0.77, "#A65655");
+    head.parent = guard;
+    for (const x of [-0.22, 0.22]) {
+      box("守卫眼睛", x, 0.79, 0.45, 0.17, 0.12, 0.08, "#F7BF69").parent = guard;
+    }
+    guard.setEnabled(false);
+    for (const [dx, dz, size] of [[7.8, 7, 0.8], [10, 12, 0.5], [19.5, 22, 0.75], [21.8, 13.5, 0.6]]) {
+      const stone = MeshBuilder.CreatePolyhedron("岩石", { type: 1, size }, scene);
+      stone.position.set(mine.x + dx, size * 0.23, mine.z + dz);
+      stone.scaling.set(1.15, 0.58, 0.87);
+      stone.rotation.y = dx;
+      stone.material = material("#82766B");
+      stone.isPickable = false;
+    }
+    const crystals = orePositions.map((position, spot) => {
+      const crystal = MeshBuilder.CreatePolyhedron(`矿石 ${number}-${spot + 1}`, { type: 1, size: 0.68 }, scene);
+      crystal.position.copyFrom(position);
+      crystal.scaling.y = 1.28;
+      crystal.rotation.set(0.12, spot * 0.8, 0.18);
+      crystal.isPickable = false;
+      crystal.setEnabled(false);
+      return crystal;
+    });
+    return { number, mine, wall, guard, crystals, maximumHealth: rules.oreHealth(number), visibleSpots: undefined as readonly MineSpot[] | undefined };
   });
 
   sign("个人基地", 0, 3.2, -25.5, 3.3, "#B1D9F5");
@@ -176,76 +244,111 @@ export function buildWorld(scene: Scene, mutationIncome: readonly number[]) {
   });
   sign("武器槽位", 0, 2.7, -29.5, 3.4, "#B1D9F5");
 
-  const ores = new Map<number, { mesh: Mesh; hud: ReturnType<typeof oreLabel> }>();
-  const payload = box("搬运或捕获的矿石", 0, 0, 0, 0.72, 0.72, 0.72, "#F9BD48");
-  const payloadHud = oreLabel();
   const preview = box("工坊展示方块", 0, 0, 0, 0.48, 0.72, 0.48, "#F9BD48");
-  const claw = box("爪头", 0, 0, 0, 0.4, 0.3, 0.52, "#ECF3FC");
-  for (const x of [-0.245, 0.245]) box("爪齿", x, 0, 0.21, 0.10, 0.28, 0.42, "#65DAC9").parent = claw;
-  const rope = box("缆绳", 0, 0, 0, 0.07, 0.07, 1, "#B9EFE2");
-  const aim = Array.from({ length: 25 }, () => box("瞄准虚线", 0, 0, 0, 0.06, 0.05, 0.21, "#F5DF8F"));
-
+  let blankHud: ReturnType<typeof worldLabel> | undefined;
+  const looseCrystals: Mesh[] = [];
+  const oreLabels: ReturnType<typeof worldLabel>[] = [];
+  const carriedCrystal = MeshBuilder.CreatePolyhedron("搬运中的矿石", { type: 1, size: 0.4 }, scene);
+  carriedCrystal.isPickable = false;
+  carriedCrystal.setEnabled(false);
   return {
-    updateOre(batch: Ore[], rotation: number) {
-      turntable.rotation.y = rotation;
-      const ids = new Set(batch.map(({ id }) => id));
-      for (const [id, { mesh, hud }] of ores) {
-        if (!ids.has(id)) {
-          mesh.dispose();
-          hud.gui.dispose();
-          hud.mesh.material?.dispose();
-          hud.mesh.dispose();
-          ores.delete(id);
+    updateRails,
+    moveCart(x: number, z: number, y = 0) {
+      cart.position.set(x, 0.35 + y, z);
+      cart.rotation.x = Math.max(-0.58, y * 0.24);
+    },
+    updateGuards(time: number, dt: number, nearbyStage: number | undefined, target?: { stage: number; position: Vector3 }) {
+      let activeGuard: Vector3 | undefined;
+      for (const { number, mine, guard } of trackDisplays) {
+        const nearby = nearbyStage !== undefined && Math.abs(number - nearbyStage) <= 2;
+        guard.setEnabled(nearby);
+        if (!nearby) continue;
+        const phase = time * 0.36 + number;
+        const halfSize = mineSize / 2;
+        const patrolRadius = oreAreaSize / 2 - 1.25;
+        const chase = target?.stage === number ? target.position : undefined;
+        const minX = mine.x + safeWidth + guardEdgeMargin;
+        const minZ = mine.z + safeWidth + guardEdgeMargin;
+        const maxX = mine.x + mineSize - safeWidth - guardEdgeMargin;
+        const maxZ = mine.z + mineSize - safeWidth - guardEdgeMargin;
+        const x = chase ? Math.max(minX, Math.min(maxX, chase.x)) : mine.x + halfSize + patrolRadius * Math.sin(phase);
+        const z = chase ? Math.max(minZ, Math.min(maxZ, chase.z)) : mine.z + halfSize + patrolRadius * Math.sin(phase * 0.73);
+        const dx = x - guard.position.x;
+        const dz = z - guard.position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance > 0.001) {
+          const fraction = Math.min(1, (chase ? guardChaseSpeed : guardPatrolSpeed) * dt / distance);
+          guard.position.x += dx * fraction;
+          guard.position.z += dz * fraction;
+          guard.rotation.y = Math.atan2(dx, dz);
         }
+        if (chase) activeGuard = guard.position;
       }
-      for (const ore of batch) {
-        let display = ores.get(ore.id);
-        if (!display) {
-          const mesh = box("矿石方块", 0, 0, 0, 0.68, 0.68, 0.68, mutations[ore.mutation].color);
-          display = { mesh, hud: oreLabel() };
-          ores.set(ore.id, display);
-        }
-        const { mesh, hud } = display;
+      return activeGuard;
+    },
+    updateDroppedOres(drops: readonly DroppedOre[]) {
+      drops.forEach(({ ore, position }, index) => {
+        const mesh = looseCrystals[index] ??= MeshBuilder.CreatePolyhedron("掉落矿石", { type: 1, size: 0.46 }, scene);
+        mesh.position.set(position[0], position[1] + 0.4, position[2]);
         mesh.material = material(mutations[ore.mutation].color);
-        mesh.position.copyFrom(oreCenter(ore, rotation));
-        mesh.rotation.y = ore.angle + rotation;
-        hud.mesh.position.copyFrom(mesh.position);
-        hud.mesh.position.y += 0.62;
-        hud.label.text = oreText[ore.mutation];
+        mesh.isPickable = false;
+        mesh.setEnabled(true);
+      });
+      for (let i = drops.length; i < looseCrystals.length; i++) looseCrystals[i].setEnabled(false);
+    },
+    updateStages(openThrough: number, mines: readonly MineSpot[][]) {
+      for (const display of trackDisplays) {
+        const { number, wall, crystals } = display;
+        const open = number <= openThrough;
+        wall.setEnabled(!open);
+        const spots = open ? mines[number - 1] : undefined;
+        if (spots === display.visibleSpots) continue;
+        display.visibleSpots = spots;
+        crystals.forEach((crystal, index) => {
+          const spot = spots?.[index];
+          const present = spot && "mutation" in spot;
+          crystal.setEnabled(Boolean(present));
+          if (present) crystal.material = material(mutations[spot.mutation].color);
+        });
       }
     },
-    updateClaw(seat: number, start: Vector3, direction: Vector3, distance: number, aiming: boolean) {
-      const visible = seat >= 0;
-      const angle = Math.atan2(direction.x, direction.z);
-      claw.setEnabled(visible);
-      rope.setEnabled(visible && distance > 0.05);
-      claw.position.copyFrom(start).addInPlace(direction.scale(distance));
-      claw.rotation.y = rope.rotation.y = angle;
-      rope.position.copyFrom(start).addInPlace(direction.scale(distance / 2));
-      rope.scaling.z = distance;
-      aim.forEach((dot, index) => {
-        dot.setEnabled(visible && aiming);
-        dot.position.copyFrom(start).addInPlace(direction.scale(0.5 + index * 0.56));
-        dot.rotation.y = angle;
-      });
-      seatedDecks.forEach((mesh, index) => { mesh.material = material(index === seat ? "#F9BD48" : "#77CBC0"); });
+    updateOreLabels(playerPosition: Vector3) {
+      let used = 0;
+      for (const { number, crystals, maximumHealth, visibleSpots } of trackDisplays) {
+        visibleSpots?.forEach((spot, index) => {
+          const { position } = crystals[index];
+          if (!("mutation" in spot) || Vector3.DistanceSquared(playerPosition, position) > 11 ** 2) return;
+          const hud = oreLabels[used] ??= worldLabel("矿石信息", 2.25, 384, 136, 38, "#FFF1CB");
+          hud.mesh.setEnabled(true);
+          hud.mesh.position.set(position.x, position.y + 1.05, position.z);
+          hud.label.text = `矿${number} · ${mutationLabel(spot.mutation, mutationIncome[spot.mutation])}\n血量 ${spot.health ?? maximumHealth}/${maximumHealth}`;
+          hud.label.color = spot.mutation === 0 ? "#FFF1CB" : mutations[spot.mutation].color;
+          used++;
+        });
+      }
+      for (let i = used; i < oreLabels.length; i++) oreLabels[i].mesh.setEnabled(false);
     },
-    updatePayload(ore: Ore | null, position: Vector3) {
-      payload.setEnabled(Boolean(ore));
-      payloadHud.mesh.setEnabled(Boolean(ore));
-      if (!ore) return;
-      payload.position.copyFrom(position);
-      payload.material = material(mutations[ore.mutation].color);
-      payloadHud.mesh.position.copyFrom(position);
-      payloadHud.mesh.position.y += 0.65;
-      payloadHud.label.text = oreText[ore.mutation];
+    updateCarriedOre(position: Vector3, ore: Ore | null) {
+      carriedCrystal.setEnabled(ore !== null);
+      if (ore) {
+        carriedCrystal.position.set(position.x, position.y + 2.55, position.z);
+        carriedCrystal.material = material(mutations[ore.mutation].color);
+      }
     },
-    updateWorkshop(point: Vector3, item: { mutation: number; size: number } | null, swing: number) {
+    updateWorkshop(point: Vector3, item: { mutation: number; size: number; stage?: number; quality?: number } | null, swing: number) {
       preview.setEnabled(item !== null);
       if (item) {
         preview.position.set(point.x, 1.35 + item.size * 0.004, point.z);
         preview.scaling.setAll(item.size / 100);
         preview.material = material(mutations[item.mutation].color);
+      }
+      if (item?.stage !== undefined && item.quality === undefined) {
+        const hud = blankHud ??= worldLabel("剑胚信息", 2.9, 448, 128, 37, "#FFF1CB");
+        hud.mesh.setEnabled(true);
+        hud.mesh.position.set(point.x, Math.max(3.65, preview.position.y + 0.36 * preview.scaling.y + 0.42), point.z);
+        hud.label.text = `${item.stage} 级剑胚\n体型 ${item.size}% · ${mutationLabel(item.mutation, mutationIncome[item.mutation])}`;
+      } else {
+        blankHud?.mesh.setEnabled(false);
       }
       hammer.position.y = 1.88 - 0.50 * swing;
       hammer.rotation.z = -1.22 * swing;

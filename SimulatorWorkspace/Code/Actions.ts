@@ -1,6 +1,6 @@
-import { BaseAction } from "@game-simulator/framework";
+import { BaseAction, sampleCurveGroupColumn } from "@game-simulator/framework";
 import type { BaseActionOptions, CurveValue, MacroActionBlocker } from "@game-simulator/framework";
-import { MAX_FORGE_STEP, calculateBaseIncome, calculateForgeProbabilities, calculateForgeQuality, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSmeltingLuckDistribution, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
+import { MAX_FORGE_STEP, calculateBaseIncome, calculateForgeProbabilities, calculateForgeQuality, calculateMiningSeconds, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, maxPlayerUpgradeLevel, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { ForgeResultState, MiningOreState, SlotState, State, SwordState } from "./State";
 
@@ -96,7 +96,7 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
     return false;
   }
   const targetQuality = calculateForgeQuality(state.playerUpgradeLevels.forging - 1, targetStep);
-  const mutationId = getBestForgeOre(state.miningOres)?.mutationId ?? 1;
+  const mutationId = getBestForgeOre(state.availableOres())?.mutationId ?? 1;
   return calculateSwordBaseIncome(config, { quality: targetQuality, mutationId, sizePercent: config.smeltingSizePercent })
     > calculateSwordBaseIncome(config, equipped);
 }
@@ -138,23 +138,17 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
         return { kind: "invalidForgeTarget", reason: `置换目标须为 +0～+${MAX_FORGE_STEP}` };
       }
     }
-    if (!this.payload?.finishOnLogout && this.state.oreCollectElapsedSeconds < this.config.oreCollectInterval) {
+    const cooldown = this.payload?.finishOnLogout ? 0 : this.config.oreCollectInterval;
+    if (this.state.oreCollectElapsedSeconds < cooldown) {
       return { kind: "collectCooldown", reason: "尚未到取矿时间" };
     }
-    const ore = getBestForgeOre(this.state.miningOres);
+    const ore = getBestForgeOre(this.state.availableOres());
     if (!ore) {
       return { kind: "oreNotFound", reason: "没有可获取的矿石" };
     }
-    const level = this.state.playerUpgradeLevels.smelting;
-    const forgingLevel = this.state.playerUpgradeLevels.forging;
-    if (!Number.isInteger(level) || level < 1 || !Number.isInteger(forgingLevel) || forgingLevel < 1) {
-      return { kind: "invalidLuck", reason: "熔炼和锻造等级须为正整数" };
-    }
-    const distribution = calculateSmeltingLuckDistribution(this.config.smeltingLuckWeightCurve, level);
-    const totalWeight = distribution.reduce((total, item) => total + item.weight, 0);
-    if (distribution.some((item) => !Number.isFinite(item.weight) || item.weight < 0) ||
-        !Number.isFinite(totalWeight) || totalWeight <= 0) {
-      return { kind: "invalidSmeltingWeights", reason: "熔炼权重须为非负有限数，且总权重大于零" };
+    const miningSeconds = calculateMiningSeconds(this.config, ore.stage ?? 1, this.state.playerUpgradeLevels.strength);
+    if (this.state.oreCollectElapsedSeconds < cooldown + miningSeconds) {
+      return { kind: "mining", reason: "矿石尚未击碎" };
     }
     return null;
   }
@@ -175,20 +169,11 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     if (this.GetBlocker()) {
       return false;
     }
-    const ore = getBestForgeOre(this.state.miningOres)!;
+    const ore = getBestForgeOre(this.state.availableOres())!;
     const sizePercent = this.config.smeltingSizePercent ?? 100;
-    const distribution = calculateSmeltingLuckDistribution(this.config.smeltingLuckWeightCurve, this.state.playerUpgradeLevels.smelting);
-    let rollWeight = this.rng.randomFloat01() * distribution.reduce((total, item) => total + item.weight, 0);
-    let materialLuck = distribution[distribution.length - 1].luck;
-    for (const item of distribution) {
-      rollWeight -= item.weight;
-      if (rollWeight < 0) {
-        materialLuck = item.luck;
-        break;
-      }
-    }
-    const forgingLevel = this.state.playerUpgradeLevels.forging;
-    const forgeUpgradeLevel = forgingLevel - 1;
+    const materialLuck = ore.stage ?? 1;
+    const forgeUpgradeLevel = this.state.playerUpgradeLevels.forging - 1;
+    const forgingLevel = forgeUpgradeLevel + 1;
     const targetStep = this.getTargetStep();
     let forgeStep = 0;
     let hammerCount = 0;
@@ -211,7 +196,8 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     }
 
     const quality = calculateForgeQuality(forgeUpgradeLevel, forgeStep);
-    this.state.miningOres.splice(this.state.miningOres.indexOf(ore), 1);
+    if (ore.bonus) this.state.miningOres.splice(this.state.miningOres.indexOf(ore), 1);
+    else ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
     this.state.oreCollectElapsedSeconds = 0;
     let swordId: number | null = null;
     let slotId: number | null = null;
@@ -555,7 +541,7 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
 
   GetBlocker(): MacroActionBlocker | null {
     const kind = this.payload?.kind;
-    if (kind !== "smelting" && kind !== "forging" && kind !== "income") {
+    if (kind !== "income" && kind !== "forging" && kind !== "strength") {
       return { kind: "upgradeNotFound", reason: "升级项不存在" };
     }
     const level = this.state.playerUpgradeLevels[kind];
@@ -563,19 +549,10 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
     if (!Number.isInteger(level) || level < (curves.input.min ?? 1) || level > (curves.input.max ?? Infinity)) {
       return { kind: "invalidUpgradeLevel", reason: "玩家升级等级不在曲线范围内" };
     }
-    if (level + 1 > (curves.input.max ?? Infinity)) {
+    if (level >= maxPlayerUpgradeLevel(this.config, kind)) {
       return { kind: "playerUpgradeMaxLevel", reason: "已满级" };
     }
-    const order = ["income", "forging", "smelting"] as const;
-    const levels = this.state.playerUpgradeLevels;
-    const eligible = order.filter((item) => levels[item] < (getPlayerUpgradeCurves(this.config, item).input.max ?? Infinity));
-    const roundLevel = Math.min(...eligible.map((item) => levels[item]));
-    const next = eligible.find((item) => levels[item] === roundLevel)!;
-    if (kind !== next) {
-      const titles = { income: "收益倍率", forging: "武器锻造", smelting: "熔炼幸运" };
-      return { kind: "playerUpgradeOrder", reason: `请先将${titles[next]}升至 ${roundLevel + 1} 级` };
-    }
-    if (this.state.money < calculatePlayerUpgradePrice(curves, level)) {
+    if (this.state.money < calculatePlayerUpgradePrice(curves, level, kind)) {
       return { kind: "moneyNotEnough", reason: "金钱不足" };
     }
     return null;
@@ -588,13 +565,36 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
     const kind = this.payload!.kind;
     const level = this.state.playerUpgradeLevels[kind];
     const curves = getPlayerUpgradeCurves(this.config, kind);
-    this.state.money -= calculatePlayerUpgradePrice(curves, level);
+    this.state.money -= calculatePlayerUpgradePrice(curves, level, kind);
     this.state.playerUpgradeLevels[kind] += 1;
+    if (kind === "strength") this.state.rewardNewMines();
     return true;
   }
 }
 
 BaseAction.register("upgradePlayer", (value) => new UpgradePlayerAction(value.payload?.kind as PlayerUpgradeKind, value));
+
+type SelectMinePayload = { mine: number | null };
+
+export class SelectMineAction extends BaseAction<SelectMinePayload, State, ProjectConfig> {
+  constructor(mine: number | null, options: Omit<BaseActionOptions<SelectMinePayload>, "type" | "payload"> = {}) {
+    super({ ...options, type: "selectMine", payload: { mine } });
+  }
+
+  GetBlocker(): MacroActionBlocker | null {
+    const mine = this.payload!.mine;
+    return mine === null || (Number.isInteger(mine) && mine >= 1 && mine <= this.state.highestMine())
+      ? null : { kind: "mineLocked", reason: "矿区未开放" };
+  }
+
+  Apply(): boolean {
+    if (this.GetBlocker()) return false;
+    this.state.selectedMine = this.payload!.mine;
+    return true;
+  }
+}
+
+BaseAction.register("selectMine", (value) => new SelectMineAction(value.payload!.mine as number | null, value));
 
 type OfflineIncomePayload = { offlineSeconds: number };
 
@@ -730,3 +730,17 @@ export class SetAutoUnlockSlotsAction extends BaseAction<AutoUnlockSlotsPayload,
 
 BaseAction.register("setAutoUnlockSlots", (value) =>
   new SetAutoUnlockSlotsAction(value.payload?.enabled as boolean, value));
+
+// Keep old timeline entries readable after retiring training and rebirth.
+class RetiredUpgradeAction extends BaseAction<Record<string, never>, State, ProjectConfig> {
+  GetBlocker(): MacroActionBlocker {
+    return { kind: "upgradeRetired", reason: "该升级已停用" };
+  }
+
+  Apply(): boolean {
+    return false;
+  }
+}
+
+BaseAction.register("upgradeBarbell", (value) => new RetiredUpgradeAction({ ...value, payload: undefined }));
+BaseAction.register("rebirth", (value) => new RetiredUpgradeAction({ ...value, payload: undefined }));

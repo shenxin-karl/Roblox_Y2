@@ -28,7 +28,7 @@
       "base": 0,
       "multiplier": {
         "kind": "constant",
-        "value": 1000
+        "value": 210
       },
       "power": {
         "kind": "constant",
@@ -53,7 +53,7 @@
   },
   "miningRefreshInterval": {
     "kind": "number",
-    "value": 180,
+    "value": 300,
     "editor": {
       "displayName": "矿石整批刷新间隔（秒）",
       "folder": "矿石刷新",
@@ -67,9 +67,9 @@
   },
   "miningSpawnCount": {
     "kind": "number",
-    "value": 20,
+    "value": 10,
     "editor": {
-      "displayName": "每批矿石数量",
+      "displayName": "每个矿区每批矿石数量",
       "folder": "矿石刷新",
       "display": {
         "kind": "number",
@@ -204,7 +204,7 @@
   },
   "smeltingSizePercent": {
     "kind": "number",
-    "value": 220,
+    "value": 160,
     "editor": {
       "displayName": "模拟熔炉出炉体型（%）",
       "folder": "手动打造",
@@ -302,11 +302,11 @@
           "base": 0,
           "multiplier": {
             "kind": "constant",
-            "value": 10
+            "value": 4.5
           },
           "power": {
             "kind": "constant",
-            "value": 1.2
+            "value": 1.28
           },
           "rounding": "none"
         }
@@ -315,14 +315,14 @@
         "key": "levelMultiplier",
         "formula": {
           "kind": "BaseExp",
-          "base": -0.08,
+          "base": -0.11,
           "multiplier": {
             "kind": "constant",
             "value": 1
           },
           "power": {
             "kind": "constant",
-            "value": 1.08
+            "value": 1.11
           },
           "rounding": "none"
         }
@@ -403,7 +403,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 29
+      "max": 11
     },
     "columns": [
       {
@@ -412,14 +412,75 @@
           "kind": "Power",
           "base": 0,
           "multiplier": {
-            "kind": "constant",
-            "value": 1000
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 403620,
+                "toValue": 403620
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 23870000,
+                "toValue": 23870000
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 340380000,
+                "toValue": 340380000
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 3986600000,
+                "toValue": 3986600000
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 30194000000,
+                "toValue": 30194000000
+              },
+              {
+                "fromInput": 6,
+                "toInput": 6,
+                "fromValue": 182900000000,
+                "toValue": 182900000000
+              },
+              {
+                "fromInput": 7,
+                "toInput": 7,
+                "fromValue": 843200000000,
+                "toValue": 843200000000
+              },
+              {
+                "fromInput": 8,
+                "toInput": 8,
+                "fromValue": 3038000000000,
+                "toValue": 3038000000000
+              },
+              {
+                "fromInput": 9,
+                "toInput": 9,
+                "fromValue": 12276000000000,
+                "toValue": 12276000000000
+              },
+              {
+                "fromInput": 10,
+                "toInput": 10,
+                "fromValue": 47802000000000,
+                "toValue": 47802000000000
+              }
+            ]
           },
           "power": {
             "kind": "constant",
-            "value": 2
+            "value": 0
           },
-          "rounding": "floor"
+          "rounding": "round"
         }
       }
     ],
@@ -431,7 +492,7 @@
         "xLabel": "当前等级",
         "sampleRange": {
           "min": 1,
-          "max": 29,
+          "max": 11,
           "step": 1
         },
         "columns": {
@@ -441,6 +502,29 @@
         }
       }
     }
+  },
+  "speedUpgradeCurves": {
+    "kind": "curveGroup",
+    "input": {
+      "key": "level",
+      "valueType": "number",
+      "rounding": "none",
+      "min": 0,
+      "max": 11
+    },
+    "columns": [
+      {
+        "key": "effect",
+        "formula": {
+          "kind": "Power",
+          "base": 12,
+          "multiplier": { "kind": "constant", "value": 1.2 },
+          "power": { "kind": "constant", "value": 1 },
+          "rounding": "none"
+        }
+      }
+    ],
+    "editor": { "displayName": "矿车速度升级" }
   },
   "incomeUpgradeCurves": {
     "kind": "curveGroup",
@@ -458,24 +542,103 @@
           "kind": "Power",
           "base": 0,
           "multiplier": {
-            "kind": "constant",
-            "value": 1000
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 247380,
+                "toValue": 247380
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 14630000,
+                "toValue": 14630000
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 208620000,
+                "toValue": 208620000
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 2443400000,
+                "toValue": 2443400000
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 18506000000,
+                "toValue": 18506000000
+              },
+              {
+                "fromInput": 6,
+                "toInput": 6,
+                "fromValue": 112100000000,
+                "toValue": 112100000000
+              },
+              {
+                "fromInput": 7,
+                "toInput": 7,
+                "fromValue": 516800000000,
+                "toValue": 516800000000
+              },
+              {
+                "fromInput": 8,
+                "toInput": 8,
+                "fromValue": 1862000000000,
+                "toValue": 1862000000000
+              },
+              {
+                "fromInput": 9,
+                "toInput": 9,
+                "fromValue": 7524000000000,
+                "toValue": 7524000000000
+              },
+              {
+                "fromInput": 10,
+                "toInput": 10,
+                "fromValue": 29298000000000,
+                "toValue": 29298000000000
+              },
+              {
+                "fromInput": 11,
+                "toInput": 16,
+                "fromValue": 36329520000000,
+                "toValue": 106504531336962
+              },
+              {
+                "fromInput": 17,
+                "toInput": 24,
+                "fromValue": 132065618857833,
+                "toValue": 595307791804983
+              },
+              {
+                "fromInput": 25,
+                "toInput": 32,
+                "fromValue": 738181661838179,
+                "toValue": 3327476892626210
+              }
+            ]
           },
           "power": {
             "kind": "constant",
-            "value": 2
+            "value": 0
           },
-          "rounding": "floor"
+          "rounding": "round"
         }
       },
       {
         "key": "effect",
         "formula": {
           "kind": "Power",
-          "base": 0.5,
+          "base": 0.75,
           "multiplier": {
             "kind": "constant",
-            "value": 0.5
+            "value": 0.25
           },
           "power": {
             "kind": "constant",
@@ -514,18 +677,18 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 36
+      "max": 48
     },
     "formula": {
       "kind": "BaseExp",
-      "base": -240,
+      "base": 0,
       "multiplier": {
         "kind": "constant",
-        "value": 200
+        "value": 20
       },
       "power": {
         "kind": "constant",
-        "value": 1.25
+        "value": 1.28
       },
       "rounding": "round"
     },
@@ -538,7 +701,7 @@
         "yLabel": "金币/秒",
         "sampleRange": {
           "min": 1,
-          "max": 36,
+          "max": 48,
           "step": 1
         }
       }
@@ -731,6 +894,215 @@
       "sessionsPerDay": 2,
       "onlineSeconds": 1800,
       "offlineSeconds": 7200
+    }
+  },
+  "strengthUpgradeCurves": {
+    "kind": "curveGroup",
+    "input": {
+      "key": "level",
+      "valueType": "number",
+      "rounding": "none",
+      "min": 0,
+      "max": 315
+    },
+    "columns": [
+      {
+        "key": "upgradeCost",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 30,
+                "fromValue": 42,
+                "toValue": 650
+              },
+              {
+                "fromInput": 31,
+                "toInput": 60,
+                "fromValue": 650,
+                "toValue": 160417
+              },
+              {
+                "fromInput": 61,
+                "toInput": 90,
+                "fromValue": 160417,
+                "toValue": 2287500
+              },
+              {
+                "fromInput": 91,
+                "toInput": 120,
+                "fromValue": 2287500,
+                "toValue": 26791667
+              },
+              {
+                "fromInput": 121,
+                "toInput": 150,
+                "fromValue": 26791667,
+                "toValue": 202916667
+              },
+              {
+                "fromInput": 151,
+                "toInput": 180,
+                "fromValue": 202916667,
+                "toValue": 1229166667
+              },
+              {
+                "fromInput": 181,
+                "toInput": 210,
+                "fromValue": 1229166667,
+                "toValue": 5666666667
+              },
+              {
+                "fromInput": 211,
+                "toInput": 240,
+                "fromValue": 5666666667,
+                "toValue": 20416666667
+              },
+              {
+                "fromInput": 241,
+                "toInput": 270,
+                "fromValue": 20416666667,
+                "toValue": 82500000000
+              },
+              {
+                "fromInput": 271,
+                "toInput": 300,
+                "fromValue": 82500000000,
+                "toValue": 321250000000
+              },
+              {
+                "fromInput": 301,
+                "toInput": 315,
+                "fromValue": 321250000000,
+                "toValue": 580000000000
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "round"
+        }
+      }
+    ],
+    "editor": {
+      "displayName": "力量升级价格",
+      "folder": "玩家升级",
+      "display": {
+        "kind": "curve",
+        "xLabel": "目标力量等级",
+        "sampleRange": {
+          "min": 1,
+          "max": 315,
+          "step": 1
+        },
+        "columns": {
+          "upgradeCost": {
+            "displayName": "升一级费用"
+          }
+        }
+      }
+    }
+  },
+  "mineGateCurves": {
+    "kind": "curveGroup",
+    "input": {
+      "key": "stage",
+      "valueType": "number",
+      "rounding": "none",
+      "min": 1,
+      "max": 22
+    },
+    "columns": [
+      {
+        "key": "requiredStrength",
+        "formula": {
+          "kind": "Power",
+          "base": -15,
+          "multiplier": {
+            "kind": "constant",
+            "value": 15
+          },
+          "power": {
+            "kind": "constant",
+            "value": 1
+          },
+          "rounding": "round"
+        }
+      },
+      {
+        "key": "oreHealth",
+        "input": {
+          "source": "column",
+          "key": "requiredStrength"
+        },
+        "formula": {
+          "kind": "Power",
+          "base": 3,
+          "multiplier": {
+            "kind": "constant",
+            "value": 3
+          },
+          "power": {
+            "kind": "constant",
+            "value": 1
+          },
+          "rounding": "round"
+        }
+      }
+    ],
+    "editor": {
+      "displayName": "矿区门槛与矿石血量",
+      "display": {
+        "kind": "curve",
+        "xLabel": "矿区编号",
+        "sampleRange": {
+          "min": 1,
+          "max": 22,
+          "step": 1
+        },
+        "columns": {
+          "requiredStrength": {
+            "displayName": "所需力量等级"
+          },
+          "oreHealth": {
+            "displayName": "矿石血量"
+          }
+        }
+      }
+    }
+  },
+  "mineHitSeconds": {
+    "kind": "number",
+    "value": 0.8,
+    "editor": {
+      "displayName": "采矿攻击间隔（秒）",
+      "folder": "矿石刷新",
+      "display": {
+        "kind": "number",
+        "control": "number",
+        "min": 0.1,
+        "step": 0.1
+      }
+    }
+  },
+  "mineRefillSeconds": {
+    "kind": "number",
+    "value": 6,
+    "editor": {
+      "displayName": "普通矿补位时间（秒）",
+      "folder": "矿石刷新",
+      "display": {
+        "kind": "number",
+        "control": "number",
+        "min": 1,
+        "step": 1
+      }
     }
   }
 }

@@ -3,25 +3,25 @@ import type { CurveGroupValue, CurveValue } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import type { SlotState, State, SwordState } from "./State";
 
-export type PlayerUpgradeKind = "smelting" | "forging" | "income";
-
-/** 五档使用0～4索引采样权重，对应幸运偏移-2～+2；低于最低幸运的产出统一为1。 */
-export function calculateSmeltingLuckDistribution(curve: CurveValue, level: number): { luck: number; weight: number }[] {
-  return [-2, -1, 0, 1, 2].map((offset) => ({
-    luck: Math.max(1, level + offset),
-    weight: sampleCurve(curve, offset + 2),
-  }));
-}
+export type PlayerUpgradeKind = "strength" | "forging" | "income";
 
 /** 按升级项读取费用曲线组；收益倍率升级额外包含效果列，不修改配置。 */
 export function getPlayerUpgradeCurves(config: ProjectConfig, kind: PlayerUpgradeKind): CurveGroupValue {
-  const keys = { smelting: "smeltingUpgradeCurves", forging: "forgingUpgradeCurves", income: "incomeUpgradeCurves" } as const;
+  const keys = { strength: "strengthUpgradeCurves", forging: "forgingUpgradeCurves", income: "incomeUpgradeCurves" } as const;
   return config[keys[kind]];
 }
 
-/** 以当前玩家升级等级采样升一级费用，调用方先检查目标等级边界。 */
-export function calculatePlayerUpgradePrice(curves: CurveGroupValue, level: number): number {
-  return sampleCurveGroupColumn(curves, "upgradeCost", level);
+/** 力量按目标等级计价，倍率和锻造保留当前等级计价。 */
+export function calculatePlayerUpgradePrice(curves: CurveGroupValue, level: number, kind: PlayerUpgradeKind): number {
+  return sampleCurveGroupColumn(curves, "upgradeCost", kind === "strength" ? level + 1 : level);
+}
+
+/** 锻造上限需要覆盖完整的 +0～+8 品质区间，返回界面显示等级。 */
+export function maxPlayerUpgradeLevel(config: ProjectConfig, kind: PlayerUpgradeKind): number {
+  const max = getPlayerUpgradeCurves(config, kind).input.max ?? Infinity;
+  if (kind !== "forging") return max;
+  const qualityCount = config.swordQualityIncomeCurve.input.max ?? Infinity;
+  return Math.min(max, Math.floor((qualityCount - MAX_FORGE_STEP) / 4) + 1);
 }
 
 /** 用当前收益等级查配置，返回玩家金币收益倍率。 */
@@ -51,9 +51,9 @@ export function calculateSwordQualityIncome(config: ProjectConfig, quality: numb
   return sampleCurve(config.swordQualityIncomeCurve, quality);
 }
 
-/** 按品质、变异和体型百分数计算基础秒收益，220% 体型对应 2.2 倍收益，缺失体型按 100% 计算。 */
+/** 按品质、变异和体型百分数计算基础秒收益，200% 体型对应 1.25 倍收益，缺失体型按 100% 计算。 */
 export function calculateSwordBaseIncome(config: ProjectConfig, { quality, mutationId, sizePercent = 100 }: Pick<SwordState, "quality" | "mutationId" | "sizePercent">): number {
-  const sizeIncomeMultiplier = sizePercent / 100;
+  const sizeIncomeMultiplier = 1 + (sizePercent - 100) / 400;
   return calculateSwordQualityIncome(config, quality)
     * sampleCurveGroupColumn(config.mutationCurves, "incomeMultiplier", mutationId)
     * sizeIncomeMultiplier;
@@ -122,17 +122,17 @@ export const MAX_FORGE_STEP = 8;
 
 /** 将从 0 开始的升级次数和本轮打造进度换算为成品品质。 */
 export function calculateForgeQuality(forgeUpgradeLevel: number, forgeStep: number): number {
-  return Math.max(1, forgeUpgradeLevel + forgeStep);
+  return Math.max(1, 4 * forgeUpgradeLevel + forgeStep);
 }
 
 /**
- * 按剑胚幸运等级、锻造升级次数和当前进度计算下一锤的四项百分比。
- * +8 已满档，无下一锤；幸运只修正从 +4～+7 往上冲档的成功和破损率。
+ * 按剑胚材料等级、锻造升级次数和当前进度计算下一锤的四项百分比。
+ * +8 已满档，无下一锤；材料等级只修正从 +4～+7 往上冲档的成功和破损率。
  */
 export function calculateForgeProbabilities(blankLuckLevel: number, forgeUpgradeLevel: number, forgeStep: number): ForgeProbabilities | null {
   if (!Number.isInteger(blankLuckLevel) || blankLuckLevel < 1 || !Number.isInteger(forgeUpgradeLevel) || forgeUpgradeLevel < 0 ||
       !Number.isInteger(forgeStep) || forgeStep < 0 || forgeStep > MAX_FORGE_STEP) {
-    throw new RangeError("剑胚幸运须为正整数，锻造升级次数须为非负整数，打造进度须为 +0～+8");
+    throw new RangeError("剑胚材料等级须为正整数，锻造升级次数须为非负整数，打造进度须为 +0～+8");
   }
   if (forgeStep === MAX_FORGE_STEP) return null;
   const baseSuccess = [95, 85, 80, 75, 65, 55, 30, 12][forgeStep];
@@ -140,10 +140,25 @@ export function calculateForgeProbabilities(blankLuckLevel: number, forgeUpgrade
   const destroy = [0, 0, 0, 0, 0, 3, 7, 10][forgeStep];
   let success = baseSuccess;
   if (forgeStep >= 4) {
-    const difference = Math.max(-10, Math.min(10, blankLuckLevel - (forgeUpgradeLevel + 1)));
+    const difference = Math.max(-10, Math.min(10, blankLuckLevel - (2 * forgeUpgradeLevel + 1)));
     success = difference > 0
       ? Math.min(baseSuccess * (1 + 0.2 * difference), 100 - unchanged - destroy)
       : baseSuccess * (1 + 0.05 * difference);
   }
   return { success, unchanged, broken: 100 - unchanged - destroy - success, destroy };
+}
+
+/** 将目标矿石的血量换算为击碎所需秒数，每击伤害为当前力量等级 +1。 */
+export function calculateMiningSeconds(config: ProjectConfig, stage: number, strength: number): number {
+  const health = sampleCurveGroupColumn(config.mineGateCurves, "oreHealth", stage);
+  return Math.ceil(health / (strength + 1)) * config.mineHitSeconds;
+}
+
+/** 根据力量等级，返回从第一矿区起连续满足门槛的最高矿区。 */
+export function accessibleMine(config: ProjectConfig, strength: number): number {
+  const gates = config.mineGateCurves;
+  let stage = 0;
+  while (stage < gates.input.max! &&
+      strength >= sampleCurveGroupColumn(gates, "requiredStrength", stage + 1)) stage++;
+  return stage;
 }

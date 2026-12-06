@@ -11,7 +11,7 @@ import { sizeBands } from "./Rules";
 type Choice = { label: string; run: () => void; disabled?: boolean };
 type Menu = {
   title: string; text: string; choices: Choice[];
-  mine?: boolean; meter?: number; locked?: boolean;
+  meter?: number; locked?: boolean;
 };
 
 export function buildHud(scene: Scene, focus: () => void) {
@@ -59,33 +59,40 @@ export function buildHud(scene: Scene, focus: () => void) {
     return item;
   }
 
-  const status = panel("矿场与基地状态", "352px", "60px");
+  const status = panel("世界与基地状态", "352px", "78px");
   status.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
   status.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
   status.left = "14px";
   status.top = "14px";
   status.isHitTestVisible = false;
-  const counters = label("矿场倒计时和金币", 14, "25px", accent);
+  const counters = label("玩家升级与金币", 14, "45px", accent);
   counters.top = "-11px";
   const hint = label("操作提示", 12, "23px", "#B4C9D9");
-  hint.top = "12px";
+  hint.top = "23px";
   status.addControl(counters);
   status.addControl(hint);
 
-  const openUpgrades = button("工坊升级");
-  openUpgrades.width = "83px";
-  openUpgrades.height = "29px";
-  openUpgrades.top = "86px";
-  openUpgrades.left = "14px";
-  openUpgrades.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-  openUpgrades.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-  openUpgrades.textBlock!.text = "工坊升级";
-  openUpgrades.background = "#295463";
-  hud.addControl(openUpgrades);
+  function statusButton(name: string) {
+    const item = button(name);
+    item.width = "132px";
+    item.height = "29px";
+    item.top = "100px";
+    item.left = "14px";
+    item.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+    item.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+    item.background = "#295463";
+    item.isVisible = false;
+    hud.addControl(item);
+    return item;
+  }
+  const cartButton = statusButton("下矿车");
+  cartButton.textBlock!.text = "下车 · E";
+  const returnButton = statusButton("矿车返程");
+  returnButton.textBlock!.text = "一键返程";
 
   const message = label("结果提示", 15, "27px", "#FFD382", true);
   message.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-  message.top = "119px";
+  message.top = "136px";
   message.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
   message.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
   message.left = "16px";
@@ -156,34 +163,39 @@ export function buildHud(scene: Scene, focus: () => void) {
     return { row, buttons };
   });
 
-  let onUpgrades = focus;
-  openUpgrades.onPointerClickObservable.add(({ buttonIndex }) => {
-    if (buttonIndex === 0) onUpgrades();
+  let onDismount = focus;
+  let onReturn = focus;
+  cartButton.onPointerClickObservable.add(({ buttonIndex }) => {
+    if (buttonIndex === 0) onDismount();
+  });
+  returnButton.onPointerClickObservable.add(({ buttonIndex }) => {
+    if (buttonIndex === 0) onReturn();
   });
 
   return {
-    bindUpgrades(action: () => void) { onUpgrades = action; },
-    updateStatus(totals: string, keys: string, notice: string, showUpgrades: boolean) {
+    bindDismount(action: () => void) { onDismount = action; },
+    bindReturn(action: () => void) { onReturn = action; },
+    updateStatus(totals: string, keys: string, notice: string, canDismount: boolean, canReturn: boolean) {
       const width = scene.getEngine().getRenderWidth(true);
       status.width = Math.min(352, Math.max(220, width - 28)) + "px";
       counters.text = totals;
       hint.text = keys;
       message.text = notice;
-      openUpgrades.isVisible = showUpgrades;
+      cartButton.isVisible = canDismount;
+      returnButton.isVisible = canReturn;
+      returnButton.left = canDismount ? "154px" : "14px";
     },
     updateMenu(menu: Menu | null) {
       modal.isVisible = menu !== null;
       choices = menu?.choices ?? [];
       if (!menu) return;
       const narrow = scene.getEngine().getRenderWidth(true) < 830;
-      modal.width = narrow ? "88%" : menu.mine ? "318px" : "402px";
+      modal.width = narrow ? "88%" : "402px";
       modal.left = narrow ? "0px" : "-16px";
-      modal.top = menu.mine || narrow ? "-68px" : "0px";
+      modal.top = narrow ? "-68px" : "0px";
       modal.horizontalAlignment = narrow ? Control.HORIZONTAL_ALIGNMENT_CENTER : Control.HORIZONTAL_ALIGNMENT_RIGHT;
-      modal.verticalAlignment = menu.mine || narrow ? Control.VERTICAL_ALIGNMENT_BOTTOM : Control.VERTICAL_ALIGNMENT_CENTER;
-      modal.height = `${32 + (menu.mine ? 29 : 74) + (menu.meter === undefined ? 0 : 25) + Math.ceil(choices.length / 2) * 39}px`;
-      info.height = menu.mine ? "29px" : "45px";
-      title.isVisible = !menu.mine;
+      modal.verticalAlignment = narrow ? Control.VERTICAL_ALIGNMENT_BOTTOM : Control.VERTICAL_ALIGNMENT_CENTER;
+      modal.height = `${106 + (menu.meter === undefined ? 0 : 25) + Math.ceil(choices.length / 2) * 39}px`;
       title.text = menu.title;
       info.text = menu.text;
       gauge.isVisible = menu.meter !== undefined;
