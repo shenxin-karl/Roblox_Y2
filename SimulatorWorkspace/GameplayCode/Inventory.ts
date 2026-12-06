@@ -1,11 +1,9 @@
 import { Container } from "@babylonjs/gui/2D/controls/container.js";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock.js";
 import type { GameplayInventoryItem } from "@game-simulator/gameplay";
+import { formatDisplayNumber } from "./DisplayNumber";
 import { mutationLabel } from "./Rules";
 import type { Blank, Ore, Weapon } from "./State";
-
-const fullIncome = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const compactIncome = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumSignificantDigits: 3 });
 
 export function oreInventoryItem(ore: Ore, multiplier: number): GameplayInventoryItem {
   const slotText = `矿${ore.stage}`;
@@ -15,7 +13,7 @@ export function oreInventoryItem(ore: Ore, multiplier: number): GameplayInventor
     name: `${slotText} · ${mutation}`,
     slotText,
     description: "在个人基地的熔炉制成剑胚。",
-    attributes: { 矿石等级: ore.stage, 变异: mutation },
+    attributes: { 矿石等级: formatDisplayNumber(ore.stage), 变异: mutation },
     createSlotContent: () => inventoryCard((label, width) => {
       label.fontSize = width >= 48 ? 12 : width >= 32 ? 10 : width >= 28 ? 8 : 7;
       label.text = width >= 48 ? `${slotText}\n${mutation}` : `${slotText}\n${mutation.replace(" ", "")}`;
@@ -25,12 +23,12 @@ export function oreInventoryItem(ore: Ore, multiplier: number): GameplayInventor
 
 export function blankInventoryItem(blank: Blank, multiplier: number): GameplayInventoryItem {
   const mutation = mutationLabel(blank.mutation, multiplier);
-  const size = `${blank.size}%`;
+  const size = `${formatDisplayNumber(blank.size)}%`;
   return {
     id: String(blank.id),
-    name: `${blank.stage} 级剑胚`,
+    name: `${formatDisplayNumber(blank.stage)} 级剑胚`,
     slotText: "剑胚",
-    attributes: { 体型: size, 变异: mutation, 等级: blank.stage },
+    attributes: { 体型: size, 变异: mutation, 等级: formatDisplayNumber(blank.stage) },
     createSlotContent: () => inventoryCard((label, width) => {
       label.fontSize = width >= 48 ? 12 : width >= 36 ? 10 : width >= 29 ? 8 : 7;
       label.text = width >= 48 ? `剑胚\n体型 ${size}\n${mutation}` : `剑胚\n${size}\n${mutation.replace(" ", "")}`;
@@ -56,26 +54,27 @@ function inventoryCard(layout: (label: TextBlock, width: number) => void) {
 
 export function weaponInventoryItem(weapon: Weapon, income: number, multiplier: number): GameplayInventoryItem {
   const mutation = mutationLabel(weapon.mutation, multiplier);
-  const size = `${weapon.size}%`;
-  const quality = `品质 ${weapon.quality}`;
-  const rate = `${compactIncome.format(income)}/秒`;
+  const size = `${formatDisplayNumber(weapon.size)}%`;
+  const qualityValue = formatDisplayNumber(weapon.quality);
+  const quality = `品质 ${qualityValue}`;
+  const rate = formatDisplayNumber(income);
 
   return {
     id: String(weapon.id),
     name: `武器 · ${quality}`,
-    slotText: `品${weapon.quality}`,
+    slotText: `品${qualityValue}`,
     attributes: {
-      品质: weapon.quality,
-      每秒收益: `${fullIncome.format(income)} 金币/秒`,
+      品质: qualityValue,
+      每秒收益: `${rate} 金币/秒`,
       变异: mutation,
       体型: size,
-      等级: weapon.level,
+      等级: formatDisplayNumber(weapon.level),
       破损: weapon.broken,
     },
     createSlotContent: () => inventoryCard((label, width) => {
       label.fontSize = width >= 60 ? 12 : width >= 36 ? 10 : 9;
-      label.text = width >= 46 ? `${quality}\n${rate}\n${mutation}\n体型 ${size}`
-        : width >= 32 ? `品${weapon.quality}\n${rate}` : `品${weapon.quality}`;
+      label.text = width >= 46 ? `${quality}\n${rate}/秒\n${mutation}\n体型 ${size}`
+        : width >= 32 ? `品${qualityValue}\n${rate}/秒` : `品${qualityValue}`;
     }),
   };
 }

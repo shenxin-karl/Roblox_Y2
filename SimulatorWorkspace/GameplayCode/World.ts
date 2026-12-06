@@ -1,6 +1,9 @@
 import { Color3, Color4, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, Vector3, type Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture.js";
+import { Control } from "@babylonjs/gui/2D/controls/control.js";
+import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel.js";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock.js";
+import { formatDisplayNumber } from "./DisplayNumber";
 import { centerLane, railLanes, railLaneWidth, type RailGap } from "./Rail";
 import { mutationLabel, mutations, type Rules } from "./Rules";
 import { gateZ, mineSize, mineStartOffsetZ, mineStartX, oreAreaSize, safeWidth, stageLength } from "./Stages";
@@ -89,19 +92,46 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
     return mesh;
   }
 
-  function worldLabel(name: string, width: number, textureWidth: number, textureHeight: number, fontSize: number, color: string) {
-    const mesh = MeshBuilder.CreatePlane(name, { width, height: width * textureHeight / textureWidth }, scene);
-    mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
-    mesh.isPickable = false;
-    const gui = AdvancedDynamicTexture.CreateForMesh(mesh, textureWidth, textureHeight, false);
+  function worldText(name: string, fontSize: number, color: string) {
     const label = new TextBlock(name);
     label.color = color;
     label.fontSize = fontSize;
     label.fontWeight = "bold";
     label.outlineColor = "#141B28";
     label.outlineWidth = 5;
+    return label;
+  }
+
+  function worldLabel(name: string, width: number, textureWidth: number, textureHeight: number, fontSize: number, color: string) {
+    const mesh = MeshBuilder.CreatePlane(name, { width, height: width * textureHeight / textureWidth }, scene);
+    mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    mesh.isPickable = false;
+    const gui = AdvancedDynamicTexture.CreateForMesh(mesh, textureWidth, textureHeight, false);
+    const label = worldText(name, fontSize, color);
     gui.addControl(label);
     return { mesh, gui, label };
+  }
+
+  function weaponHud() {
+    const { mesh, gui, label } = worldLabel("武器信息", 2.2, 512, 188, 40, "#FFF1CB");
+    label.top = "24px";
+
+    const stats = new StackPanel("武器属性");
+    stats.isVertical = false;
+    stats.height = "60px";
+    stats.top = "12px";
+    stats.spacing = 20;
+    stats.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+    gui.addControl(stats);
+
+    const quality = worldText("品质", 40, "#D6A6FF");
+    const level = worldText("等级", 40, "#9AEB95");
+    const size = worldText("体型", 40, "#FFE074");
+    for (const field of [quality, level, size]) {
+      field.resizeToFit = true;
+      stats.addControl(field);
+    }
+    return { mesh, label, quality, level, size };
   }
 
   function sign(name: string, x: number, y: number, z: number, width: number, color: string) {
@@ -180,7 +210,7 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
   for (const z of [-1.05, 1.05]) box("矿车挡板", 0, 0.26, z, 1.65, 0.45, 0.16, "#AB7949").parent = cart;
   const trackDisplays = track.stages.map(({ gate, mine, number, orePositions, station }) => {
     const wall = box("矿石门 " + number, trackCenter, 2.6, gate.z, trackWidth, 5.6, 0.8, "#695147", true);
-    if (number > 1) sign("矿车力量 " + mineLevel(number) + " 级", railX, 5.9, gate.z, 6.4, "#FFF1CB");
+    if (number > 1) sign("矿车力量 " + formatDisplayNumber(mineLevel(number)) + " 级", railX, 5.9, gate.z, 6.4, "#FFF1CB");
     const centerX = mine.x + mineSize / 2;
     const centerZ = mine.z + mineSize / 2;
     box("安全区地面", centerX, 0.025, centerZ, mineSize, 0.05, mineSize, "#387E75");
@@ -240,7 +270,7 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
     const top = box("展示槽位面板", point.x, 0.35, point.z, 1.92, 0.12, 1.37, "#728FA8");
     const item = box("成品方块", point.x, 1.0, point.z, 0.5, 0.66, 0.5, "#E9D19B");
     sign(`${index + 1}${index % 10 >= 8 ? " 安全" : ""}`, point.x, 0.85, point.z + 0.78, 1.05, "#E6F1FD");
-    return { pad, top, item, hud: null as ReturnType<typeof worldLabel> | null };
+    return { pad, top, item, hud: null as ReturnType<typeof weaponHud> | null };
   });
   sign("武器槽位", 0, 2.7, -29.5, 3.4, "#B1D9F5");
 
@@ -321,7 +351,7 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
           const hud = oreLabels[used] ??= worldLabel("矿石信息", 2.25, 384, 136, 38, "#FFF1CB");
           hud.mesh.setEnabled(true);
           hud.mesh.position.set(position.x, position.y + 1.05, position.z);
-          hud.label.text = `矿${number} · ${mutationLabel(spot.mutation, mutationIncome[spot.mutation])}\n血量 ${spot.health ?? maximumHealth}/${maximumHealth}`;
+          hud.label.text = `矿${number} · ${mutationLabel(spot.mutation, mutationIncome[spot.mutation])}\n血量 ${formatDisplayNumber(spot.health ?? maximumHealth)}/${formatDisplayNumber(maximumHealth)}`;
           hud.label.color = spot.mutation === 0 ? "#FFF1CB" : mutations[spot.mutation].color;
           used++;
         });
@@ -346,7 +376,7 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
         const hud = blankHud ??= worldLabel("剑胚信息", 2.9, 448, 128, 37, "#FFF1CB");
         hud.mesh.setEnabled(true);
         hud.mesh.position.set(point.x, Math.max(3.65, preview.position.y + 0.36 * preview.scaling.y + 0.42), point.z);
-        hud.label.text = `${item.stage} 级剑胚\n体型 ${item.size}% · ${mutationLabel(item.mutation, mutationIncome[item.mutation])}`;
+        hud.label.text = `${formatDisplayNumber(item.stage)} 级剑胚\n体型 ${formatDisplayNumber(item.size)}% · ${mutationLabel(item.mutation, mutationIncome[item.mutation])}`;
       } else {
         blankHud?.mesh.setEnabled(false);
       }
@@ -366,11 +396,17 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
       item.material = material(mutations[weapon.mutation].color);
       item.scaling.setAll(weapon.size / 100);
       item.position.y = 0.45 + 0.33 * item.scaling.y;
-      const hud = display.hud ??= worldLabel("武器信息", 2.5, 512, 160, 45, "#FFF1CB");
+      const hud = display.hud ??= weaponHud();
       hud.mesh.setEnabled(true);
       hud.mesh.position.copyFrom(item.position);
-      hud.mesh.position.y += 0.33 * item.scaling.y + 0.46;
-      hud.label.text = `品质 ${weapon.quality} · 等级 ${weapon.level}\n${income.toFixed(1)} 金币/秒`;
+      hud.mesh.position.y += 0.33 * item.scaling.y + 0.58;
+      hud.quality.text = `Q.${weapon.quality}`;
+      hud.level.text = `Lv.${weapon.level}`;
+      hud.size.text = `${weapon.size}%`;
+      hud.label.text = [
+        `${mutations[weapon.mutation].name} x ${mutationIncome[weapon.mutation]}`,
+        `${formatDisplayNumber(income)}/S`,
+      ].join("\n");
     },
     updateSigns() {
       const camera = scene.activeCamera?.position;

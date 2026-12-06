@@ -5,6 +5,7 @@ import {
 } from "@game-simulator/gameplay";
 import { createProjectAudio } from "./Audio";
 import { ProjectBaseline } from "./Baseline";
+import { formatCoinAmount, formatDisplayNumber } from "./DisplayNumber";
 import { ProjectGm } from "./Gm";
 import { buildHud } from "./Hud";
 import { blankInventoryItem, oreInventoryItem, weaponInventoryItem } from "./Inventory";
@@ -20,7 +21,6 @@ const hammerFeedback = {
   success: "敲击成功，打造进度 +1。", unchanged: "打造进度维持不变。", broken: "破损出炉，仍可领取成品。",
   destroyed: "这次敲击使武器损毁。", max: "达到最高品质，自动出炉！",
 };
-const formatCoins = (amount: number) => Math.floor(amount).toLocaleString("en-US");
 const slotInteractionDistance = 1.85;
 const upgradeInteractionDistance = 3.2;
 const furnaceInteractionDistance = 3;
@@ -201,7 +201,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
           notify("撞开第 " + number + " 矿区的矿石门。", true);
         } else {
           next = stopAt;
-          if (blockedStage !== number) notify("矿车力量不足 · 矿石门需要 " + mineLevel(number) + " 级。");
+          if (blockedStage !== number) notify("矿车力量不足 · 矿石门需要 " + formatDisplayNumber(mineLevel(number)) + " 级。");
           blockedStage = number;
         }
         break;
@@ -259,7 +259,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     if (ore) {
       playSound("collect");
       refreshInventory(ore.id);
-      notify(`已带回 ${ore.stage} 级${mutations[ore.mutation].name}矿石。`, true);
+      notify(`已带回 ${formatDisplayNumber(ore.stage)} 级${mutations[ore.mutation].name}矿石。`, true);
     }
   }
 
@@ -347,7 +347,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       if (!blank) return;
       refreshInventory(blank.id);
       leave();
-      notify(`剑胚入包 · ${blank.stage} 级 · 体型 ${blank.size}%`, true);
+      notify(`剑胚入包 · ${formatDisplayNumber(blank.stage)} 级 · 体型 ${formatDisplayNumber(blank.size)}%`, true);
     },
   };
   const claimWeapon = {
@@ -358,7 +358,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       playSound("equip");
       refreshInventory(weapon.id);
       leave();
-      notify(`拿到品质 ${weapon.quality} 的武器，可以摆进基地槽位。`, true);
+      notify(`拿到品质 ${formatDisplayNumber(weapon.quality)} 的武器，可以摆进基地槽位。`, true);
     },
   };
 
@@ -444,7 +444,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     const amount = state.collect(index);
     if (!amount) return;
     playSound("collect");
-    notify(`收取金币 +${formatCoins(amount)}`, true);
+    notify(`收取金币 +${formatCoinAmount(amount)}`, true);
   }
 
   function slotMenu() {
@@ -453,7 +453,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     const title = `武器槽位 ${index + 1}${index % 10 >= 8 ? " · 安全" : ""}`;
     if (!slot.unlocked) {
       const cost = state.rules.slotPrice(index + 1);
-      return { title, text: `此槽位待解锁 · ${formatCoins(cost)} 金币`, choices: [
+      return { title, text: `此槽位待解锁 · ${formatCoinAmount(cost)} 金币`, choices: [
         { label: "解锁槽位", disabled: state.data.coins < cost, run: () => { if (state.unlockSlot(index)) { playSound("upgrade"); notify("已解锁槽位。", true); } } },
         close,
       ] };
@@ -463,11 +463,11 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     const price = weapon ? state.weaponPrice(weapon) : Infinity;
     const canUpgrade = Number.isFinite(price) && state.data.coins >= price;
     const text = weapon
-      ? `品质 ${weapon.quality} · 等级 ${weapon.level} · ${state.income(weapon).toFixed(1)} 金币/秒\n待收 ${formatCoins(slot.cash)}`
+      ? `品质 ${formatDisplayNumber(weapon.quality)} · 等级 ${formatDisplayNumber(weapon.level)} · ${formatDisplayNumber(state.income(weapon))} 金币/秒\n待收 ${formatCoinAmount(Math.floor(slot.cash))}`
       : "将背包里的成品摆在这里，开始产出金币。";
     return { title, text, choices: [
       {
-        label: carriedWeapon ? `${weapon ? "换成" : "摆放"}品质 ${carriedWeapon.quality} 武器` : "背包没有成品",
+        label: carriedWeapon ? `${weapon ? "换成" : "摆放"}品质 ${formatDisplayNumber(carriedWeapon.quality)} 武器` : "背包没有成品",
         disabled: !carriedWeapon,
         run: () => {
           if (carriedWeapon && state.putWeapon(index, carriedWeapon.id)) {
@@ -479,18 +479,18 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       },
       close,
       ...(weapon ? [
-        { label: weapon.level >= state.rules.weaponMaxLevel ? "已满级" : `升级 · ${formatCoins(price)} 金币`, disabled: !canUpgrade,
+        { label: weapon.level >= state.rules.weaponMaxLevel ? "已满级" : `升级 · ${formatCoinAmount(price)} 金币`, disabled: !canUpgrade,
           run: () => { if (state.upgradeWeapon(index)) { playSound("upgrade"); notify("武器升级，金币产出提高。", true); } } },
         { label: "一键升级", disabled: !canUpgrade, run: () => {
           const levels = state.upgradeWeapon(index, true);
           if (levels) {
             playSound("upgrade");
-            notify(`武器升了 ${levels} 级，达到 ${weapon.level} 级。`, true);
+            notify(`武器升了 ${formatDisplayNumber(levels)} 级，达到 ${formatDisplayNumber(weapon.level)} 级。`, true);
           }
         } },
         { label: "取回武器", run: () => { if (state.removeWeapon(index)) refreshInventory(weapon.id); } },
       ] : []),
-      ...(slot.cash >= 1 ? [{ label: `收取 ${formatCoins(slot.cash)} 金币`, run: () => collectSlotCoins(index) }] : []),
+      ...(slot.cash >= 1 ? [{ label: `收取 ${formatCoinAmount(Math.floor(slot.cash))} 金币`, run: () => collectSlotCoins(index) }] : []),
     ] };
   }
 
@@ -501,9 +501,9 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       const result = job?.result;
       const ore = selected(data.ores);
       return { title: "熔炉", text: result
-        ? `${mutations[result.mutation].name}剑胚 · ${result.stage} 级 · 体型 ${result.size}%`
+        ? `${mutations[result.mutation].name}剑胚 · ${formatDisplayNumber(result.stage)} 级 · 体型 ${formatDisplayNumber(result.size)}%`
         : job ? "在合适的位置出炉。越靠右，剑胚体型越大。"
-          : ore ? `${ore.stage} 级${mutations[ore.mutation].name}矿石` : "背包没有矿石。",
+          : ore ? `${formatDisplayNumber(ore.stage)} 级${mutations[ore.mutation].name}矿石` : "背包没有矿石。",
         meter: job?.pointer, locked: Boolean(result),
         choices: [result ? claimBlank : job ? smelt : { label: "放入矿石", disabled: !ore, run: () => { if (ore && state.startSmelting(ore.id)) refreshInventory(); } }, close] };
     }
@@ -511,12 +511,12 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       const work = data.forging;
       const result = data.forged;
       if (result) return { title: result.broken ? "破损出炉" : "打造完成",
-        text: `品质 ${result.quality} · ${mutations[result.mutation].name} · 体型 ${result.size}%`, choices: [claimWeapon, close] };
+        text: `品质 ${formatDisplayNumber(result.quality)} · ${mutations[result.mutation].name} · 体型 ${formatDisplayNumber(result.size)}%`, choices: [claimWeapon, close] };
       if (work) {
         const rate = forgeProbabilities(work.blank.stage, work.forgeUpgradeLevel, work.forgeStep, work.legacyDifference)!;
-        const chances = `成功 ${+rate.success.toFixed(1)}% · 不变 ${rate.unchanged}% · 破损 ${+rate.broken.toFixed(1)}% · 消失 ${rate.destroy}%`;
+        const chances = `成功 ${formatDisplayNumber(rate.success)}% · 不变 ${formatDisplayNumber(rate.unchanged)}% · 破损 ${formatDisplayNumber(rate.broken)}% · 消失 ${formatDisplayNumber(rate.destroy)}%`;
         const quality = forgeQuality(work.forgeUpgradeLevel, work.forgeStep, work.legacyOffset);
-        const text = `打造 +${work.forgeStep} / +${MAX_FORGE_STEP} · 品质 ${quality} · 剑胚 ${work.blank.stage} 级\n${chances}`;
+        const text = `打造 +${formatDisplayNumber(work.forgeStep)} / +${formatDisplayNumber(MAX_FORGE_STEP)} · 品质 ${formatDisplayNumber(quality)} · 剑胚 ${formatDisplayNumber(work.blank.stage)} 级\n${chances}`;
         return { title: "锻造台", text, choices: [
           { label: hammerTime > 0 ? "正在敲打…" : "敲打", disabled: hammerTime > 0, run: beginHammer },
           { label: "完成武器", disabled: hammerTime > 0, run: () => state.finishForge() },
@@ -525,7 +525,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       }
       const blank = selected(data.blanks);
       return { title: "锻造台", text: blank
-        ? `${mutations[blank.mutation].name}剑胚 · ${blank.stage} 级 · 体型 ${blank.size}%`
+        ? `${mutations[blank.mutation].name}剑胚 · ${formatDisplayNumber(blank.stage)} 级 · 体型 ${formatDisplayNumber(blank.size)}%`
         : "回熔炉制成新的剑胚，就可以再次打造。",
         choices: [...(blank ? [{ label: "放入剑胚", run: () => { state.startForging(blank.id); refreshInventory(); } }] : []), close] };
     }
@@ -534,20 +534,20 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       const levels = { income: data.incomeLevel, forging: data.forgingLevel, strength: data.strengthLevel, speed: data.speedLevel };
       return {
         title: "玩家升级",
-        text: `收益倍率 ×${state.rules.playerIncome(data.incomeLevel)} · 锻造 ${data.forgingLevel} 级\n矿车力量 ${data.strengthLevel} 级 · 速度 ${data.speedLevel}/${upgrades.speed.max} 级（${state.rules.cartSpeed(data.speedLevel).toFixed(1)} 单位/秒）`,
+        text: `收益倍率 ×${formatDisplayNumber(state.rules.playerIncome(data.incomeLevel))} · 锻造 ${formatDisplayNumber(data.forgingLevel)} 级\n矿车力量 ${formatDisplayNumber(data.strengthLevel)} 级 · 速度 ${formatDisplayNumber(data.speedLevel)}/${formatDisplayNumber(upgrades.speed.max)} 级（${formatDisplayNumber(state.rules.cartSpeed(data.speedLevel))} 单位/秒）`,
         choices: [...upgradeOptions.map(({ kind, label }) => {
           const level = levels[kind];
           const { max, price } = upgrades[kind];
           const full = level >= max;
           const cost = full ? Infinity : price(level);
           return {
-            label: full ? `${label}已满级` : `${label}升至 ${level + 1} 级 · ${formatCoins(cost)} 金币`,
+            label: full ? `${label}已满级` : `${label}升至 ${formatDisplayNumber(level + 1)} 级 · ${formatCoinAmount(cost)} 金币`,
             disabled: full || data.coins < cost,
             run: () => {
               if (!state.upgradePlayer(kind)) return;
               playSound("upgrade");
               if (kind === "income") refreshInventory();
-              notify(`${label}升至 ${level + 1} 级。`, true);
+              notify(`${label}升至 ${formatDisplayNumber(level + 1)} 级。`, true);
             },
           };
         }), close],
@@ -675,15 +675,14 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       : returning ? "返程中 · 矿车自动驶回基地"
       : riding ? (station ? "W 前进 · A/D 换轨 · E 下车" : "W 前进 · A/D 换轨避开断轨")
       : data.carriedOre ? "正在搬矿 · 到站搭乘矿车回基地"
-      : mining ? "正在开采 · 每 " + state.rules.mineHitSeconds + " 秒造成 " + (mineLevel(mining.stage) + 1) + " 点伤害"
-      : mine && activeSpots ? "矿石 " + activeSpots.filter((spot) => "mutation" in spot).length + "/" + mineCapacity + " · 刷新 " + refreshTime + " · E 开采"
+      : mining ? "正在开采 · 每 " + formatDisplayNumber(state.rules.mineHitSeconds) + " 秒造成 " + formatDisplayNumber(mineLevel(mining.stage) + 1) + " 点伤害"
+      : mine && activeSpots ? "矿石 " + formatDisplayNumber(activeSpots.filter((spot) => "mutation" in spot).length) + "/" + formatDisplayNumber(mineCapacity) + " · 刷新 " + refreshTime + " · E 开采"
       : mode === "walk" ? "WASD 移动 · 右键转视角 · E 交互"
       : mode !== "forge" ? "WASD 移动 · 离开交互范围自动关闭" : "";
     const hint = riding && blockedStage && blockedStage > data.openedThrough
-      ? "矿车力量不足 · 矿石门需要 " + mineLevel(blockedStage) + " 级" : keys;
+      ? "矿车力量不足 · 矿石门需要 " + formatDisplayNumber(mineLevel(blockedStage)) + " 级" : keys;
     hud.updateStatus(
-      "矿车力量 " + data.strengthLevel + " · 矿车速度 " + data.speedLevel + " · 锻造 " + data.forgingLevel + " · 收益 ×" + state.rules.playerIncome(data.incomeLevel)
-        + "\n已开放 " + data.openedThrough + " 个矿区 · 金币 " + formatCoins(data.coins) + (totalIncome ? " (+" + formatCoins(totalIncome) + "/秒)" : ""),
+      `矿车力量 ${formatDisplayNumber(data.strengthLevel)} · 矿车速度 ${formatDisplayNumber(data.speedLevel)} · 锻造 ${formatDisplayNumber(data.forgingLevel)} · 收益 ×${formatDisplayNumber(state.rules.playerIncome(data.incomeLevel))}\n已开放 ${formatDisplayNumber(data.openedThrough)} 个矿区 · 金币 ${formatCoinAmount(data.coins)} (+${formatDisplayNumber(totalIncome)}/秒)`,
       hint, time < noticeUntil ? notice : "", riding && !returning && fallTime === null && Boolean(station),
       riding && !returning && fallTime === null && cartZ > baseStation.z);
     hud.updateMenu(menu());

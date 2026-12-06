@@ -1,5 +1,6 @@
 import { sampleCurveGroupColumn, type CurveGroupValue, type GameplayHost } from "@game-simulator/gameplay";
 
+import { formatDisplayNumber } from "./DisplayNumber";
 import { mineLevel, STAGE_COUNT } from "./Stages";
 
 export const mutations = [
@@ -10,7 +11,7 @@ export const mutations = [
 ];
 
 export function mutationLabel(mutation: number, multiplier: number) {
-  return `${mutations[mutation].name} ×${multiplier}`;
+  return `${mutations[mutation].name} ×${formatDisplayNumber(multiplier)}`;
 }
 
 export const hammerSeconds = 0.8;

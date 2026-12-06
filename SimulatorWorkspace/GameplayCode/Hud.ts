@@ -59,7 +59,7 @@ export function buildHud(scene: Scene, focus: () => void) {
     return item;
   }
 
-  const status = panel("世界与基地状态", "352px", "78px");
+  const status = panel("世界与基地状态", "400px", "78px");
   status.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
   status.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
   status.left = "14px";
