@@ -10,7 +10,7 @@ export type Weapon = Blank & { quality: number; level: number; broken: boolean }
 type Forging = { blank: Blank; forgeUpgradeLevel: number; forgeStep: number; legacyOffset?: number; legacyDifference?: number };
 type Smelting = { ore: Ore; pointer: number; direction: 1 | -1; result: Blank | null };
 type Slot = { unlocked: boolean; weapon: Weapon | null; cash: number };
-type View = { position: number[]; yaw: number; camera: string; cartZ?: number };
+type View = { position: number[]; yaw: number; camera: string; cartX?: number; cartZ?: number };
 
 export const spawnPosition = [0, 0, -16];
 

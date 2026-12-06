@@ -13,7 +13,7 @@ import { centerLane, createRailGaps, crossesGap, railLanes } from "./Rail";
 import { MAX_FORGE_STEP, forgeProbabilities, forgeQuality, hammerSeconds, mutationLabel, mutations, readRules, type PlayerUpgradeKind } from "./Rules";
 import { spawnPosition, State, type MineSpot } from "./State";
 import { stageLength } from "./Stages";
-import { baseStation, buildWorld, createTrack, furnace, isInMine, isInOreArea, knockbackLanding, slots, upgradeStand, workbench } from "./World";
+import { baseStation, buildWorld, cartDismountPosition, createTrack, furnace, isInMine, isInOreArea, knockbackLanding, slots, upgradeStand, workbench } from "./World";
 
 type Mode = "walk" | "upgrades" | "smelt" | "forge" | "slot";
 
@@ -26,7 +26,7 @@ const upgradeInteractionDistance = 3.2;
 const furnaceInteractionDistance = 3;
 const mineInteractionDistance = 2.1;
 const walkSpeed = 7.2;
-const stationStopDistance = 2.2;
+const baseArrivalDistance = 2.2;
 const laneChangeSpeed = 15;
 const cartKeys = new Set(["KeyW", "KeyS", "ArrowUp", "ArrowDown"]);
 const laneKeys = new Map([["KeyA", -1], ["ArrowLeft", -1], ["KeyD", 1], ["ArrowRight", 1]]);
@@ -45,8 +45,9 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   const playSound = createProjectAudio(scene);
   const { mineCapacity } = state.rules;
   const track = createTrack(mineCapacity, state.rules.mineCount);
-  const world = buildWorld(scene, state.rules, track);
-  const stations = [baseStation, ...track.stages.map(({ station }) => station)];
+  const world = buildWorld(scene, state.rules, track, (index, all) => {
+    if (mode === "walk") applyWeaponUpgrade(index, all);
+  });
   type Stage = typeof track.stages[number];
   const spawn = Vector3.FromArray(spawnPosition);
   const player = createCharacterController(scene, canvas, spawn);
@@ -133,13 +134,8 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     cameras.update(player.position);
   }
 
-  function stationAtCart() {
-    return stations.find(({ z }, index) => index <= state.data.openedThrough && Math.abs(cartZ - z) <= stationStopDistance);
-  }
-
-  function boardCart(station: Vector3) {
-    if (stationAtCart() !== station) return;
-    cartZ = station.z;
+  function boardCart() {
+    if (riding || mode !== "walk" || knockback) return;
     riding = true;
     blockedStage = 0;
     switchMode("walk");
@@ -147,18 +143,13 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   }
 
   function dismountCart() {
-    const station = stationAtCart();
-    if (!riding || returning || fallTime !== null || !station) return;
-    cartZ = station.z;
-    cartX = railLanes[cartLane];
+    if (!riding || fallTime !== null) return;
     riding = false;
+    returning = false;
     heldCartKeys.clear();
-    if (station === baseStation) {
-      returnToBase(baseStation);
-    } else {
-      switchMode("walk");
-      player.teleport(station);
-    }
+    switchMode("walk");
+    player.teleport(cartDismountPosition(cartX, cartZ, railGaps), player.yaw);
+    if (cartZ <= baseStation.z + baseArrivalDistance) deliverCarriedOre();
   }
 
   function startReturn() {
@@ -208,7 +199,9 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       }
     }
     if (returning && next === baseStation.z) {
-      returnToBase(baseStation);
+      cartX = nextX;
+      cartZ = next;
+      dismountCart();
       return;
     }
     if (railGaps.some((gap) => crossesGap(gap, cartX, cartZ, nextX, next))) {
@@ -229,10 +222,12 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     if (!riding || (!cartKeys.has(event.code) && laneDirection === undefined && event.code !== "KeyE")) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (returning || fallTime !== null) return;
     if (event.code === "KeyE") {
       if (!event.repeat) dismountCart();
-    } else if (laneDirection !== undefined) {
+      return;
+    }
+    if (returning || fallTime !== null) return;
+    if (laneDirection !== undefined) {
       if (!event.repeat) cartLane = Math.max(0, Math.min(railLanes.length - 1, cartLane + laneDirection));
     } else {
       heldCartKeys.add(event.code);
@@ -243,7 +238,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   canvas.addEventListener("blur", () => heldCartKeys.clear(), inputOptions);
   scene.onDisposeObservable.addOnce(() => cartInput.abort());
 
-  function returnToBase(arrival = spawn) {
+  function returnToBase() {
     riding = false;
     returning = false;
     fallTime = null;
@@ -254,7 +249,11 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     blockedStage = 0;
     heldCartKeys.clear();
     switchMode("walk");
-    teleportForward(arrival);
+    teleportForward(spawn);
+    deliverCarriedOre();
+  }
+
+  function deliverCarriedOre() {
     const ore = state.deliverOre();
     if (ore) {
       playSound("collect");
@@ -371,10 +370,10 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     onExit: () => { if (mode === "upgrades") leave(); },
   });
 
-  const stationPrompts = stations.map((station) => interactions.addPrompt({
-    position: station, actionText: "乘坐", objectText: "矿车", maxActivationDistance: 3,
-    onTriggered: () => boardCart(station),
-  }));
+  const cartPrompt = interactions.addPrompt({
+    position: world.cart, actionText: "上车", objectText: "矿车", maxActivationDistance: 3,
+    onTriggered: boardCart,
+  });
   const dropPrompts: { id: number; prompt: ReturnType<typeof interactions.addPrompt> }[] = [];
 
   function updateDropPrompts(mine: Stage | undefined) {
@@ -447,6 +446,18 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     notify(`收取金币 +${formatCoinAmount(amount)}`, true);
   }
 
+  function applyWeaponUpgrade(index: number, all: boolean) {
+    const levels = state.upgradeWeapon(index, all);
+    if (!levels) return;
+    playSound("upgrade");
+    if (all) {
+      const level = state.data.slots[index].weapon!.level;
+      notify(`武器升了 ${formatDisplayNumber(levels)} 级，达到 ${formatDisplayNumber(level)} 级。`, true);
+    } else {
+      notify("武器升级，金币产出提高。", true);
+    }
+  }
+
   function slotMenu() {
     const slot = state.data.slots[activeSlot];
     const index = activeSlot;
@@ -480,14 +491,8 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       close,
       ...(weapon ? [
         { label: weapon.level >= state.rules.weaponMaxLevel ? "已满级" : `升级 · ${formatCoinAmount(price)} 金币`, disabled: !canUpgrade,
-          run: () => { if (state.upgradeWeapon(index)) { playSound("upgrade"); notify("武器升级，金币产出提高。", true); } } },
-        { label: "一键升级", disabled: !canUpgrade, run: () => {
-          const levels = state.upgradeWeapon(index, true);
-          if (levels) {
-            playSound("upgrade");
-            notify(`武器升了 ${formatDisplayNumber(levels)} 级，达到 ${formatDisplayNumber(weapon.level)} 级。`, true);
-          }
-        } },
+          run: () => applyWeaponUpgrade(index, false) },
+        { label: "一键升级", disabled: !canUpgrade, run: () => applyWeaponUpgrade(index, true) },
         { label: "取回武器", run: () => { if (state.removeWeapon(index)) refreshInventory(weapon.id); } },
       ] : []),
       ...(slot.cash >= 1 ? [{ label: `收取 ${formatCoinAmount(Math.floor(slot.cash))} 金币`, run: () => collectSlotCoins(index) }] : []),
@@ -559,8 +564,8 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   const baseline = new ProjectBaseline(state.toJSON());
   state.captureView = () => {
     if (fallTime !== null) return { position: spawn.asArray(), yaw: 0, camera: cameras.mode, cartZ: baseStation.z };
-    const station = riding ? stations.filter(({ z }) => z <= cartZ + stationStopDistance).at(-1) ?? baseStation : undefined;
-    return { position: (station ?? knockback?.end ?? player.position).asArray(), yaw: player.yaw, camera: cameras.mode, cartZ: station?.z ?? cartZ };
+    const position = riding ? cartDismountPosition(cartX, cartZ, railGaps) : knockback?.end ?? player.position;
+    return { position: position.asArray(), yaw: player.yaw, camera: cameras.mode, cartX, cartZ };
   };
   state.onRestore = (view) => {
     riding = false;
@@ -570,8 +575,9 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     blockedStage = 0;
     heldCartKeys.clear();
     cartZ = view.cartZ ?? baseStation.z;
-    cartLane = centerLane;
-    cartX = railLanes[centerLane];
+    cartX = view.cartX ?? railLanes[centerLane];
+    cartLane = railLanes.reduce((nearest, x, lane) =>
+      Math.abs(x - cartX) < Math.abs(railLanes[nearest] - cartX) ? lane : nearest, centerLane);
     switchMode("walk");
     hammerTime = 0;
     noticeUntil = 0;
@@ -624,8 +630,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       if (player.position.y < -4) respawnAfterFall();
     }
     world.moveCart(cartX, cartZ, fallTime === null ? 0 : -13 * fallTime ** 2);
-    const station = stationAtCart();
-    stationPrompts.forEach((prompt, index) => prompt.setEnabled(!riding && stations[index] === station));
+    cartPrompt.setEnabled(!riding);
     const nearby = track.stages.find(({ station }) => Math.abs(player.position.z - station.z) < stageLength / 2);
     const mine = !riding && nearby && nearby.number <= data.openedThrough && isInMine(nearby.mine, player.position) ? nearby : undefined;
     const target = mine && !knockback && isInOreArea(mine.mine, player.position)
@@ -665,16 +670,17 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     data.slots.forEach((slot, index) => {
       const income = slot.weapon ? state.income(slot.weapon) : 0;
       totalIncome += income;
-      world.updateSlot(index, slot.unlocked, slot.weapon, slot.cash, income);
+      const canUpgrade = mode === "walk" && slot.weapon !== null && data.coins >= state.weaponPrice(slot.weapon);
+      world.updateSlot(index, slot.unlocked, slot.weapon, slot.cash, income, canUpgrade);
     });
 
     world.updateSigns();
     const refreshSeconds = Math.max(0, Math.ceil((data.mineRefreshAt - now) / 1000));
     const refreshTime = `${Math.floor(refreshSeconds / 60)}:${String(refreshSeconds % 60).padStart(2, "0")}`;
     const keys = fallTime !== null ? "矿车坠落 · 即将重生"
-      : returning ? "返程中 · 矿车自动驶回基地"
-      : riding ? (station ? "W 前进 · A/D 换轨 · E 下车" : "W 前进 · A/D 换轨避开断轨")
-      : data.carriedOre ? "正在搬矿 · 到站搭乘矿车回基地"
+      : returning ? "返程中 · E 下车"
+      : riding ? "W 前进 · A/D 换轨 · E 下车"
+      : data.carriedOre ? "正在搬矿 · 靠近矿车搭乘返程"
       : mining ? "正在开采 · 每 " + formatDisplayNumber(state.rules.mineHitSeconds) + " 秒造成 " + formatDisplayNumber(mineLevel(mining.stage) + 1) + " 点伤害"
       : mine && activeSpots ? "矿石 " + formatDisplayNumber(activeSpots.filter((spot) => "mutation" in spot).length) + "/" + formatDisplayNumber(mineCapacity) + " · 刷新 " + refreshTime + " · E 开采"
       : mode === "walk" ? "WASD 移动 · 右键转视角 · E 交互"
@@ -683,7 +689,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
       ? "矿车力量不足 · 矿石门需要 " + formatDisplayNumber(mineLevel(blockedStage)) + " 级" : keys;
     hud.updateStatus(
       `矿车力量 ${formatDisplayNumber(data.strengthLevel)} · 矿车速度 ${formatDisplayNumber(data.speedLevel)} · 锻造 ${formatDisplayNumber(data.forgingLevel)} · 收益 ×${formatDisplayNumber(state.rules.playerIncome(data.incomeLevel))}\n已开放 ${formatDisplayNumber(data.openedThrough)} 个矿区 · 金币 ${formatCoinAmount(data.coins)} (+${formatDisplayNumber(totalIncome)}/秒)`,
-      hint, time < noticeUntil ? notice : "", riding && !returning && fallTime === null && Boolean(station),
+      hint, time < noticeUntil ? notice : "", riding && fallTime === null,
       riding && !returning && fallTime === null && cartZ > baseStation.z);
     hud.updateMenu(menu());
   }

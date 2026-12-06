@@ -1,5 +1,6 @@
 import { Color3, Color4, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, Vector3, type Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture.js";
+import { Button } from "@babylonjs/gui/2D/controls/button.js";
 import { Control } from "@babylonjs/gui/2D/controls/control.js";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel.js";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock.js";
@@ -15,14 +16,30 @@ export const slots = Array.from({ length: 30 }, (_, index) => new Vector3((index
 
 export const upgradeStand = new Vector3(-7, 0, -14);
 const trackStart = 14;
+const sandboxEnd = 19;
 const trackLeft = railLanes[0] - railLaneWidth / 2;
 const railRoadRight = railLanes[railLanes.length - 1] + railLaneWidth / 2;
 const trackRight = mineStartX + mineSize + 1;
-const guardPatrolSpeed = 3.5;
-const guardChaseSpeed = 4.8;
+const trackEntranceWallDepth = 0.55;
+const guardPatrolSpeed = 1.4;
+const guardChaseSpeed = 1.8;
 const guardEdgeMargin = 0.72;
 const railX = railLanes[centerLane];
 export const baseStation = new Vector3(0, 0, trackStart);
+
+export function cartDismountPosition(cartX: number, cartZ: number, gaps: readonly RailGap[]) {
+  const clearance = 0.35;
+  const x = cartX + 1.4;
+  let z = cartZ;
+  const entranceClearance = trackEntranceWallDepth / 2 + clearance;
+  if (Math.abs(z - sandboxEnd) < entranceClearance) {
+    z = sandboxEnd + (z < sandboxEnd ? -entranceClearance : entranceClearance);
+  }
+  const gap = gaps.find(({ lane, start, end }) =>
+    Math.abs(x - railLanes[lane]) < railLaneWidth / 2 + clearance && z > start - clearance && z < end + clearance);
+  if (gap) z = z - gap.start < gap.end - z ? gap.start - clearance : gap.end + clearance;
+  return new Vector3(x, 0, z);
+}
 
 export const createTrack = (mineCapacity: number, mineCount: number) => {
   const rows = Math.ceil(mineCapacity / 5);
@@ -62,7 +79,12 @@ export function knockbackLanding(origin: Vector3, position: Vector3, away: Vecto
   return new Vector3(position.x + away.x * travel, 0, position.z + away.z * travel);
 }
 
-export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof createTrack>) {
+export function buildWorld(
+  scene: Scene,
+  rules: Rules,
+  track: ReturnType<typeof createTrack>,
+  onWeaponUpgrade: (index: number, all: boolean) => void,
+) {
   const { mutationIncome, mineLevel } = rules;
   scene.clearColor = new Color4(0.085, 0.125, 0.18, 1);
   scene.ambientColor = Color3.FromHexString("#4D576C");
@@ -141,7 +163,8 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
     signs.push(mesh);
   }
 
-  box("沙盘", 0, -0.32, -16, 46, 0.64, 70, "#29384A", true);
+  const sandboxLength = 70;
+  box("沙盘", 0, -0.32, sandboxEnd - sandboxLength / 2, 46, 0.64, sandboxLength, "#29384A", true);
   box("个人基地", 0, -0.17, -33, 35, 0.4, 28, "#43586B", true);
   box("连接步道", 0, -0.12, -16, 7, 0.28, 9, "#43586B", true);
   for (let index = 0; index < 8; index++) {
@@ -161,13 +184,13 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
   const accent = "#72DCCC";
   const trackWidth = trackRight - trackLeft;
   const trackCenter = (trackLeft + trackRight) / 2;
-  const length = track.end - trackStart + 2;
-  const middle = (track.end + trackStart - 2) / 2;
+  const length = track.end - sandboxEnd;
+  const middle = (track.end + sandboxEnd) / 2;
   box("矿区通道", (railRoadRight + trackRight) / 2, -0.32, middle, trackRight - railRoadRight, 0.64, length, "#35495B", true);
   for (const edge of [trackLeft, trackRight]) {
     box("矿区护墙", edge, 2.7, (19 + track.end) / 2, 0.58, 5.4, track.end - 19, "#294153", true);
   }
-  box("轨道安全护栏", trackCenter, 2.7, 19, trackWidth + 0.6, 5.4, 0.55, "#294153", true).isVisible = false;
+  box("轨道安全护栏", trackCenter, 2.7, sandboxEnd, trackWidth + 0.6, 5.4, trackEntranceWallDepth, "#294153", true).isVisible = false;
   box("终点护栏", trackCenter, 2.7, track.end, trackWidth + 0.6, 5.4, 0.55, "#294153", true);
   let railMeshes: Mesh[] = [];
   function updateRails(gaps: readonly RailGap[]) {
@@ -178,7 +201,11 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
       function railSegment(from: number, to: number) {
         const middle = (from + to) / 2;
         const length = to - from;
-        railMeshes.push(box("轨道路基", laneX, -0.32, middle, railLaneWidth, 0.64, length, "#35495B", true));
+        // The sandbox already supports the station tracks up to the corridor entrance.
+        const bedStart = Math.max(from, sandboxEnd);
+        if (to > bedStart) {
+          railMeshes.push(box("轨道路基", laneX, -0.32, (bedStart + to) / 2, railLaneWidth, 0.64, to - bedStart, "#35495B", true));
+        }
         for (const x of [laneX - 0.7, laneX + 0.7]) {
           railMeshes.push(box("矿车钢轨", x, 0.09, middle, 0.14, 0.16, length, "#A5B5C0"));
         }
@@ -263,6 +290,38 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
   handle.parent = hammer;
   sign("锻造台", workbench.x, 2.75, workbench.z, 2.9, "#DED5FF");
 
+  function slotUpgradePanel(index: number) {
+    const point = slots[index];
+    const mesh = MeshBuilder.CreatePlane(`武器槽位 ${index + 1} 升级按钮`, { width: 2.4, height: 0.45 }, scene);
+    mesh.position.set(point.x, 1.05, point.z + 2.08);
+    mesh.rotation.y = Math.PI;
+    const gui = AdvancedDynamicTexture.CreateForMesh(mesh, 512, 96);
+    const buttons = [false, true].map((all) => {
+      const label = all ? "一键升级" : "升级 +1";
+      const button = Button.CreateSimpleButton(label, label);
+      button.width = 0.47;
+      button.height = 0.86;
+      button.left = all ? "128px" : "-128px";
+      button.background = all ? "#206966" : "#284E71";
+      button.disabledColor = "#CAD3DC";
+      button.disabledColorItem = "#374558";
+      button.color = "#F1F6FD";
+      button.thickness = 2;
+      button.cornerRadius = 12;
+      button.isPointerBlocker = true;
+      const text = button.textBlock!;
+      text.fontFamily = "Microsoft YaHei UI, sans-serif";
+      text.fontSize = 40;
+      text.fontWeight = "700";
+      gui.addControl(button);
+      button.onPointerClickObservable.add(({ buttonIndex }) => {
+        if (buttonIndex === 0 && button.isEnabled) onWeaponUpgrade(index, all);
+      });
+      return button;
+    });
+    return { mesh, buttons };
+  }
+
   const displays = slots.map((point, index) => {
     const edge = index % 10 >= 8 ? "#56B2AA" : "#658BA7";
     const pad = box("收款踏板", point.x, 0.065, point.z + 1.34, 1.28, 0.13, 0.89, "#527364");
@@ -270,7 +329,10 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
     const top = box("展示槽位面板", point.x, 0.35, point.z, 1.92, 0.12, 1.37, "#728FA8");
     const item = box("成品方块", point.x, 1.0, point.z, 0.5, 0.66, 0.5, "#E9D19B");
     sign(`${index + 1}${index % 10 >= 8 ? " 安全" : ""}`, point.x, 0.85, point.z + 0.78, 1.05, "#E6F1FD");
-    return { pad, top, item, hud: null as ReturnType<typeof weaponHud> | null };
+    return {
+      pad, top, item, hud: null as ReturnType<typeof weaponHud> | null,
+      upgrades: null as ReturnType<typeof slotUpgradePanel> | null,
+    };
   });
   sign("武器槽位", 0, 2.7, -29.5, 3.4, "#B1D9F5");
 
@@ -282,6 +344,7 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
   carriedCrystal.isPickable = false;
   carriedCrystal.setEnabled(false);
   return {
+    cart,
     updateRails,
     moveCart(x: number, z: number, y = 0) {
       cart.position.set(x, 0.35 + y, z);
@@ -293,7 +356,7 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
         const nearby = nearbyStage !== undefined && Math.abs(number - nearbyStage) <= 2;
         guard.setEnabled(nearby);
         if (!nearby) continue;
-        const phase = time * 0.36 + number;
+        const phase = time * 0.13 + number;
         const halfSize = mineSize / 2;
         const patrolRadius = oreAreaSize / 2 - 1.25;
         const chase = target?.stage === number ? target.position : undefined;
@@ -383,12 +446,19 @@ export function buildWorld(scene: Scene, rules: Rules, track: ReturnType<typeof 
       hammer.position.y = 1.88 - 0.50 * swing;
       hammer.rotation.z = -1.22 * swing;
     },
-    updateSlot(index: number, unlocked: boolean, weapon: Weapon | null, cash: number, income: number) {
+    updateSlot(index: number, unlocked: boolean, weapon: Weapon | null, cash: number, income: number, canUpgrade: boolean) {
       const display = displays[index];
       const { pad, top, item } = display;
       top.material = material(unlocked ? "#728FA8" : "#393C51");
       pad.material = material(cash >= 1 ? "#57D47A" : "#527364");
       item.setEnabled(weapon !== null);
+      if (unlocked && weapon) {
+        const panel = display.upgrades ??= slotUpgradePanel(index);
+        panel.mesh.setEnabled(true);
+        for (const button of panel.buttons) button.isEnabled = canUpgrade;
+      } else {
+        display.upgrades?.mesh.setEnabled(false);
+      }
       if (!weapon) {
         display.hud?.mesh.setEnabled(false);
         return;
