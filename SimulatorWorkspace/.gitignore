@@ -3,6 +3,7 @@
 !/simulator.project.json
 !/Code/
 !/GameplayCode/
+/GameplayCode/.godot/
 !/Docs/
 !/Data/
 /Data/*

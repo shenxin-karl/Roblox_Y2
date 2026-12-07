@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[sub_resource type="PhysicalSkyMaterial" id="Atmosphere"]
+ground_color = Color(0.18, 0.21, 0.18, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("Atmosphere")
+
+[sub_resource type="Environment" id="Daylight"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.84, 0.92, 1)
+ambient_light_energy = 0.85
+ambient_light_sky_contribution = 0.2
+tonemap_mode = 2
+tonemap_exposure = 1.05
+fog_enabled = true
+fog_sky_affect = 0.0
+fog_mode = 1
+fog_depth_begin = 120.0
+fog_depth_end = 520.0
+fog_light_color = Color(0.62, 0.73, 0.79, 1)
+
+[node name="Daylight" type="WorldEnvironment"]
+environment = SubResource("Daylight")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.848062, -0.857072, 0)
+light_energy = 1.25
+light_angular_distance = 1.4
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 36.0
