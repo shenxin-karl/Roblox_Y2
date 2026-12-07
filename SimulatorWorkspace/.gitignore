@@ -4,6 +4,9 @@
 !/Code/
 !/GameplayCode/
 /GameplayCode/.godot/
+/GameplayCode/Simulator/
+/GameplayCode/SimulatorConfig.gd.uid
+/GameplayCode/SimulatorSystem.gd.uid
 !/Docs/
 !/Data/
 /Data/*
