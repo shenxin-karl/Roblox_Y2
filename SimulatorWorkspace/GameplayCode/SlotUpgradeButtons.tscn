@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="StyleBoxFlat" id="SingleStyle"]
+bg_color = Color(0.157, 0.306, 0.443, 1)
+
+[sub_resource type="StyleBoxFlat" id="AllStyle"]
+bg_color = Color(0.125, 0.4, 0.4, 1)
+
+[node name="UpgradeButtons" type="HBoxContainer"]
+theme_override_constants/separation = 14
+
+[node name="Single" type="Button" parent="."]
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("SingleStyle")
+text = "升级 +1"
+
+[node name="All" type="Button" parent="."]
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("AllStyle")
+text = "一键升级"
