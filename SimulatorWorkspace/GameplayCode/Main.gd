@@ -5,6 +5,9 @@ const LANES = [-6.0,-3.2,-0.4]
 const COLORS = ["a66e48","ced8e4","f9bd48","60caef","f26249","a776ff","43eecc","f692cf"]
 const MUTATIONS = ["普通","银质","黄金","冰霜","烈焰","星界","钻石","彩虹"]
 const DEVICE_PANELS = ["smelt","forge","slot","upgrade"]
+const UPGRADE_BUTTON_SIZE := Vector2(1.13,0.39)
+const UPGRADE_BUTTON_OFFSET := 0.6
+const UPGRADE_SIGN_RANGE := 42.0
 const SOUND_LEVELS = {
 	"hammer": 0.55, "hammer-alt": 0.52, "forge-success": 0.48,
 	"forge-damage": 0.5, "forge-break": 0.5, "equip": 0.4,
@@ -21,6 +24,8 @@ var slot_pads := []
 var camera := Camera3D.new()
 var cart := Node3D.new()
 var slot_tops := []
+var slot_upgrade_signs: Array[Node3D] = []
+var slot_upgrade_materials: Array[StandardMaterial3D] = []
 var weapon_labels := []
 var ore_labels := []
 var workshop_preview: MeshInstance3D
@@ -130,6 +135,30 @@ func station(kind: String, pos: Vector3, title: String, color: String) -> void:
 	sign_at(pos+Vector3.UP*(2.35 if kind=="upgrade" else 2.75),title,color)
 	points.append({"kind":kind,"pos":pos,"title":title})
 
+func add_slot_upgrade_sign(pos: Vector3, mesh: QuadMesh) -> void:
+	var sign := Node3D.new()
+	add_child(sign)
+	# Keep the lettering facing the aisle without inheriting the map's mirrored basis.
+	sign.top_level=true
+	sign.global_transform=Transform3D(Basis(Vector3.UP,PI),to_global(pos+Vector3(0,1.05,2.08)))
+	for i in 2:
+		var button := MeshInstance3D.new()
+		button.mesh=mesh
+		button.position.x=-UPGRADE_BUTTON_OFFSET if i==0 else UPGRADE_BUTTON_OFFSET
+		button.visibility_range_end=UPGRADE_SIGN_RANGE
+		button.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign.add_child(button)
+		var label := Label3D.new()
+		label.text="升级 +1" if i==0 else "一键升级"
+		label.font_size=40
+		label.pixel_size=0.006
+		label.position.z=0.005
+		label.double_sided=false
+		label.visibility_range_end=UPGRADE_SIGN_RANGE
+		button.add_child(label)
+	sign.hide()
+	slot_upgrade_signs.append(sign)
+
 func _ready() -> void:
 	# Keep the Babylon map and save coordinates. In Godot forward is -Z.
 	scale.z=-1
@@ -198,6 +227,13 @@ func _ready() -> void:
 	workshop_preview.hide()
 	station("upgrade",Vector3(-7,0,-14),"玩家升级","bdf7e3")
 	box(self,Vector3(-7,0.15,-14),Vector3(3.5,0.3,2.8),"478b80")
+	var upgrade_button_mesh := QuadMesh.new()
+	upgrade_button_mesh.size=UPGRADE_BUTTON_SIZE
+	for color in ["284e71","206966","374558"]:
+		var button_material := StandardMaterial3D.new()
+		button_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		button_material.albedo_color=Color(color)
+		slot_upgrade_materials.append(button_material)
 	for i in 30:
 		var pos := Vector3((i%10-4.5)*3.05,0,-31-6*floori(i/10.0))
 		slot_pads.append(box(self,pos+Vector3(0,0.065,1.34),Vector3(1.28,0.13,0.89),"527364"))
@@ -209,6 +245,7 @@ func _ready() -> void:
 		stats.visibility_range_begin=0
 		stats.pixel_size=0.006
 		weapon_labels.append(stats)
+		add_slot_upgrade_sign(pos,upgrade_button_mesh)
 		points.append({"kind":"slot","index":i,"pos":pos,"title":"武器槽 %d"%(i+1)})
 	add_child(cart)
 	cart.position=Vector3(-3.2,0.55,14)
@@ -452,6 +489,33 @@ func upgrade_slot_weapon(weapon: Dictionary, all: bool) -> void:
 		sound("upgrade")
 		notify("武器升了 %d 级，达到 %d 级。"%[weapon.level-level,weapon.level] if all else "武器升级，金币产出提高。")
 
+func click_slot_upgrade(screen_pos: Vector2) -> bool:
+	var origin := camera.project_ray_origin(screen_pos)
+	var direction := camera.project_ray_normal(screen_pos)
+	if direction.z<=0: return false
+	var nearest := UPGRADE_SIGN_RANGE*UPGRADE_SIGN_RANGE
+	var slot_index := -1
+	var all := false
+	for i in slot_upgrade_signs.size():
+		var sign := slot_upgrade_signs[i]
+		if not sign.visible: continue
+		var hit = Plane(Vector3.FORWARD,sign.global_position).intersects_ray(origin,direction)
+		if hit==null: continue
+		var distance := origin.distance_squared_to(hit)
+		if distance>=nearest: continue
+		var point := sign.to_local(hit)
+		if absf(point.y)>UPGRADE_BUTTON_SIZE.y/2: continue
+		if absf(absf(point.x)-UPGRADE_BUTTON_OFFSET)>UPGRADE_BUTTON_SIZE.x/2: continue
+		nearest=distance
+		slot_index=i
+		all=point.x>0
+	if slot_index<0: return false
+	var slot: Dictionary=state.data.slots[slot_index]
+	if slot.unlocked and slot.weapon:
+		upgrade_slot_weapon(slot.weapon,all)
+		next_ui=0
+	return true
+
 func leave_device() -> void:
 	panel_name=""
 	panel.hide()
@@ -675,6 +739,11 @@ func pointer_lock_policy() -> String:
 	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
+	if panel_name=="" and not riding and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		var screen_pos: Vector2=get_viewport().get_visible_rect().get_center() if get_meta("pointer_locked",false) else event.position
+		if click_slot_upgrade(screen_pos):
+			get_viewport().set_input_as_handled()
+			return
 	if panel_name=="" and event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT or get_meta("pointer_locked",false)):
 		if mode=="third-person":
 			orbit_yaw+=event.relative.x*0.004
@@ -792,6 +861,13 @@ func refresh_world() -> void:
 		slot_tops[i].material_override=material("728fa8" if d.slots[i].unlocked else "393c51")
 		slot_pads[i].material_override=material("57d47a" if d.slots[i].cash>=1 else "527364")
 		var weapon=d.slots[i].weapon
+		var upgrade_sign := slot_upgrade_signs[i]
+		upgrade_sign.visible=d.slots[i].unlocked and weapon!=null
+		if upgrade_sign.visible:
+			var cost: float=state.weapon_upgrade_cost(weapon)
+			var can_upgrade: bool=is_finite(cost) and d.coins>=cost
+			for button_index in 2:
+				upgrade_sign.get_child(button_index).material_override=slot_upgrade_materials[button_index if can_upgrade else 2]
 		weapon_labels[i].visible=weapon!=null
 		if weapon:
 			var income: float=state.income(weapon)
