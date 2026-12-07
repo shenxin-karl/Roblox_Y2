@@ -1,5 +1,25 @@
 extends RefCounted
 
+const SIZE_BANDS = [0.55, 0.83, 0.95, 1.0]
+
+static func size_band(pointer: float) -> int:
+	for i in SIZE_BANDS.size() - 1:
+		if pointer < SIZE_BANDS[i]: return i
+	return SIZE_BANDS.size() - 1
+
+static func forge_quality(work: Dictionary) -> int:
+	return maxi(1, work.get("legacyOffset", 4 * work.forgeUpgradeLevel) + work.forgeStep)
+
+static func forge_rates(work: Dictionary) -> Array[float]:
+	var i := int(work.forgeStep)
+	var success: float = [95,85,80,75,65,55,30,12][i]
+	var unchanged: float = [5,12,15,18,25,10,15,20][i]
+	var destroy: float = [0,0,0,0,0,3,7,10][i]
+	if i >= 4:
+		var diff := clampf(work.get("legacyDifference", work.blank.stage - (2 * work.forgeUpgradeLevel + 1)), -10, 10)
+		success = minf(success * (1 + 0.2 * diff), 100 - unchanged - destroy) if diff > 0 else success * (1 + 0.05 * diff)
+	return [success, unchanged, maxf(0, 100 - success - unchanged - destroy), destroy]
+
 static func scalar(s: Dictionary, x: float) -> float:
 	if s.kind == "constant": return s.value
 	for band in s.ranges:

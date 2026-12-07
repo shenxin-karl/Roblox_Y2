@@ -1,7 +1,17 @@
 extends Node3D
 const Rules = preload("res://Rules.gd")
+const WorkshopPanel = preload("res://WorkshopPanel.gd")
 const LANES = [-6.0,-3.2,-0.4]
 const COLORS = ["a66e48","ced8e4","f9bd48","60caef","f26249","a776ff","43eecc","f692cf"]
+const MUTATIONS = ["普通","银质","黄金","冰霜","烈焰","星界","钻石","彩虹"]
+const DEVICE_PANELS = ["smelt","forge","slot","upgrade"]
+const SOUND_LEVELS = {
+	"hammer": 0.55, "hammer-alt": 0.52, "forge-success": 0.48,
+	"forge-damage": 0.5, "forge-break": 0.5, "equip": 0.4,
+	"smelt": 0.38, "upgrade": 0.45, "stone": 0.45, "collect": 0.34,
+	"add-money": 0.6,
+}
+const MUSIC_LEVEL = 0.2
 var state
 var config: Dictionary
 var player := Node3D.new()
@@ -30,10 +40,18 @@ var guards := []
 var drops := []
 var game_hud
 var previous_mode := "third-person"
-var panel := VBoxContainer.new()
+var panel := WorkshopPanel.new()
 var hud := Label.new()
+var hud_hint := Label.new()
+var notice := Label.new()
 var prompt := Button.new()
+var cart_exit := Button.new()
+var cart_return := Button.new()
 var audio := AudioStreamPlayer.new()
+var music := AudioStreamPlayer.new()
+var effects_volume := 100.0
+var music_volume := 100.0
+var sound_level := 1.0
 var palette := {}
 var cube := BoxMesh.new()
 var target := {}
@@ -53,7 +71,10 @@ var first_pitch := 0.0
 var shift_lock_enabled := false
 var mode := "third-person"
 var feedback := ""
+var feedback_until := 0.0
 var current_slot := 0
+var device_position := Vector3.ZERO
+var device_distance := 0.0
 var time := 0.0
 
 func setup(project_state, c: Dictionary) -> void:
@@ -127,7 +148,7 @@ func _ready() -> void:
 	game_hud.toggle_overhead=func():
 		mode="third-person" if mode=="top-down" else "top-down"
 		previous_mode=mode
-	game_hud.panel_changed.connect(func(value): panel_name=value; clear_panel())
+	game_hud.panel_changed.connect(on_hud_panel_changed)
 	add_child(player)
 	var avatar = load("res://assets/Barbarian.glb").instantiate()
 	player.add_child(avatar)
@@ -231,23 +252,38 @@ func _ready() -> void:
 			ore_nodes.append({"node":ore,"stage":i+1,"index":j})
 			points.append({"kind":"ore","stage":i+1,"index":j,"pos":pos,"title":"采矿"})
 	add_child(audio)
-	var music:=AudioStreamPlayer.new()
-	music.stream=load("res://assets/audio/workshop.wav")
-	music.volume_db=linear_to_db(0.29)
+	var music_stream: AudioStreamOggVorbis = preload("res://assets/audio/vivaldi-spring.ogg").duplicate()
+	music_stream.loop=true
+	music.stream=music_stream
+	music.volume_linear=MUSIC_LEVEL
 	add_child(music)
-	music.finished.connect(music.play)
 	music.play()
-	hud.position = Vector2(14,14)
-	add_child(hud)
-	add_child(panel)
-	panel.position = Vector2(14,105)
-	add_child(prompt)
+	var overlay := CanvasLayer.new()
+	add_child(overlay)
+	overlay.add_child(hud)
+	overlay.add_child(panel)
+	overlay.add_child(prompt)
+	overlay.add_child(cart_exit)
+	overlay.add_child(cart_return)
+	overlay.add_child(notice)
 	prompt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	prompt.offset_left=14
 	prompt.offset_top=-105
 	prompt.offset_bottom=-65
 	prompt.pressed.connect(interact)
+	cart_exit.text="下车 · E"
+	cart_exit.position=Vector2(14,100)
+	cart_exit.size=Vector2(132,29)
+	cart_exit.pressed.connect(interact)
+	cart_return.text="一键返程"
+	cart_return.position=Vector2(154,100)
+	cart_return.size=Vector2(132,29)
+	cart_return.pressed.connect(start_return)
+	for button in [prompt,cart_exit,cart_return]:
+		button.focus_mode=Control.FOCUS_NONE
 	add_child_ui_hint()
+	get_viewport().size_changed.connect(layout_status)
+	layout_status()
 
 func add_child_ui_hint() -> void:
 	var backdrop:=StyleBoxFlat.new()
@@ -260,8 +296,44 @@ func add_child_ui_hint() -> void:
 	hud.add_theme_stylebox_override("normal",backdrop)
 	hud.add_theme_font_size_override("font_size",13)
 	hud.add_theme_color_override("font_color",Color("#86dcd1"))
+	hud.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	hud.custom_minimum_size=Vector2(296,68)
+	hud.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	backdrop.content_margin_top=6
+	hud.custom_minimum_size.y=78
+	hud.position=Vector2(14,14)
+	hud.add_child(hud_hint)
+	hud_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hud_hint.offset_top=-24
+	hud_hint.offset_bottom=-4
+	hud_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hud_hint.add_theme_font_size_override("font_size",12)
+	hud_hint.add_theme_color_override("font_color",Color("#b4c9d9"))
+	hud_hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	notice.position=Vector2(16,136)
+	notice.add_theme_color_override("font_color",Color("#ffd382"))
+	notice.add_theme_color_override("font_outline_color",Color("#101c2a"))
+	notice.add_theme_constant_override("outline_size",5)
+	notice.mouse_filter=Control.MOUSE_FILTER_IGNORE
+
+func layout_status() -> void:
+	hud.size.x=minf(352,maxf(1,get_viewport().get_visible_rect().size.x-28))
+
+func notify(message: String) -> void:
+	feedback=message
+	feedback_until=time+3.5
+
+func display_number(value: float, compact := false) -> String:
+	if (compact or value!=floorf(value)) and absf(value)>=10000:
+		var units:=["万","亿","兆","京","垓","秭","穰","沟","涧"]
+		var index:=0
+		while absf(value)>=1e8 and index<units.size()-1:
+			value/=1e4
+			index+=1
+		return ("%.2f"%[value/1e4])+units[index]
+	if value==floorf(value): return "%.0f"%value
+	return "%.2f"%value
 
 func rebuild_track(speed: float) -> void:
 	for child in rail_nodes.get_children(): child.queue_free()
@@ -309,7 +381,8 @@ func apply_state() -> void:
 	if game_hud.opened!="": game_hud.show_panel("")
 	mining.clear()
 	hammer_time=0
-	clear_panel()
+	feedback_until=0
+	panel.hide()
 	refresh_world()
 	update_camera()
 
@@ -318,53 +391,182 @@ func sound(id: String) -> void:
 		var file: String = "res://assets/audio/"+id+"."+ext
 		if ResourceLoader.exists(file):
 			audio.stream=load(file)
+			sound_level=SOUND_LEVELS.get(id,1.0)
+			audio.volume_linear=sound_level*effects_volume/100.0
 			audio.play()
 			break
 
-func clear_panel() -> void:
-	for child in panel.get_children():
-		panel.remove_child(child)
-		child.queue_free()
+func on_hud_panel_changed(value: String) -> void:
+	panel_name=value
+	panel.hide()
+	if value!="settings": return
+	var content: VBoxContainer=game_hud.content
+	var settings_rows:=content.get_children()
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	content.move_child(scroll,1)
+	var options:=VBoxContainer.new()
+	options.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(options)
+	for i in range(1,settings_rows.size()-1):
+		settings_rows[i].reparent(options,false)
+	add_volume_slider(options,"音效",effects_volume,func(volume: float):
+		effects_volume=volume
+		audio.volume_linear=sound_level*volume/100.0)
+	add_volume_slider(options,"音乐",music_volume,func(volume: float):
+		music_volume=volume
+		music.volume_linear=MUSIC_LEVEL*volume/100.0)
+	game_hud.layout()
 
-func choice(title: String, action: Callable) -> void:
-	var b:=Button.new()
-	b.text=title
-	b.pressed.connect(func(): action.call(); refresh_panel())
-	panel.add_child(b)
+func add_volume_slider(content: VBoxContainer, title: String, initial: float, on_change: Callable) -> void:
+	var row:=HBoxContainer.new()
+	var label:=Label.new()
+	label.custom_minimum_size.x=84
+	label.text="%s %d%%"%[title,roundi(initial)]
+	row.add_child(label)
+	var slider:=HSlider.new()
+	slider.max_value=100
+	slider.step=1
+	slider.value=initial
+	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	row.add_child(slider)
+	slider.value_changed.connect(func(volume: float):
+		label.text="%s %d%%"%[title,roundi(volume)]
+		on_change.call(volume))
+	content.add_child(row)
+
+func collect_slot_coins(slot: Dictionary) -> void:
+	var amount:=floori(slot.cash)
+	if amount<=0: return
+	slot.cash-=amount
+	state.data.coins+=amount
+	sound("add-money")
+	notify("收取金币 +"+display_number(amount,true))
+
+func upgrade_slot_weapon(weapon: Dictionary, all: bool) -> void:
+	var level: int=weapon.level
+	state.upgrade_weapon(weapon,all)
+	if weapon.level>level:
+		sound("upgrade")
+		notify("武器升了 %d 级，达到 %d 级。"%[weapon.level-level,weapon.level] if all else "武器升级，金币产出提高。")
+
+func leave_device() -> void:
+	panel_name=""
+	panel.hide()
+
+func choice(title: String, action: Callable, disabled := false) -> void:
+	panel.choice(title,func(): action.call(); refresh_panel(),disabled)
+
+func item_description(item: Dictionary, kind: String) -> String:
+	var name: String=MUTATIONS[int(item.mutation)]
+	if kind=="矿石": return "%d 级%s矿石"%[item.stage,name]
+	return "%s剑胚 · %d 级 · 体型 %d%%"%[name,item.stage,item.size]
 
 func refresh_panel() -> void:
-	clear_panel()
+	if panel_name not in DEVICE_PANELS:
+		panel.hide()
+		return
 	var d: Dictionary=state.data
+	var close_disabled := false
 	match panel_name:
 		"smelt":
-			var text := "放入矿石" if not d.smelting else ("领取剑胚" if d.smelting.result else "出炉 · 锁定体型")
-			choice(text,func(): state.smelt(selected_index("ores")); sound("smelt"))
+			var job = d.smelting
+			var ore_index:=selected_index("ores")
+			if job and job.result:
+				var description:=item_description(job.result,"剑胚")
+				panel.begin("熔炉",description,true)
+				choice("领取剑胚",func():
+					state.smelt(-1)
+					leave_device()
+					notify("剑胚入包 · "+description))
+			elif job:
+				panel.begin("熔炉","在合适的位置出炉。越靠右，剑胚体型越大。",true)
+				choice("出炉 · 锁定体型",func(): state.smelt(-1); sound("smelt"))
+			else:
+				panel.begin("熔炉",item_description(d.ores[ore_index],"矿石") if ore_index>=0 else "背包没有矿石。")
+				choice("放入矿石",func(): state.smelt(selected_index("ores")),ore_index<0)
+			if job: panel.meter(job.pointer,job.result!=null)
 		"forge":
-			if d.forging:
-				choice("敲打",func(): if hammer_time<=0: hammer_time=0.8; sound("hammer"))
-				choice("完成武器",func(): if hammer_time<=0: state.finish())
-			else: choice("收下武器" if d.forged else "放入剑胚",func(): state.forge(selected_index("blanks")))
+			if d.forged:
+				var result: Dictionary=d.forged
+				panel.begin("破损出炉" if result.broken else "打造完成",
+					"品质 %d · %s · 体型 %d%%"%[result.quality,MUTATIONS[int(result.mutation)],result.size])
+				choice("收下武器",func():
+					state.forge(-1)
+					sound("equip")
+					leave_device()
+					notify("拿到品质 %d 的武器，可以摆进基地槽位。"%result.quality))
+			elif d.forging:
+				var work: Dictionary=d.forging
+				var rates:=Rules.forge_rates(work)
+				var progress:="打造 +%d / +8 · 品质 %d · 剑胚 %d 级"%[work.forgeStep,Rules.forge_quality(work),work.blank.stage]
+				var chances:="成功 %s%% · 不变 %s%% · 破损 %s%% · 消失 %s%%"%[
+					display_number(rates[0]),display_number(rates[1]),display_number(rates[2]),display_number(rates[3])]
+				panel.begin("锻造台",progress+"\n"+chances)
+				close_disabled=hammer_time>0
+				choice("正在敲打…" if close_disabled else "敲打",func(): hammer_time=0.8; sound("hammer"),close_disabled)
+				choice("完成武器",func(): state.finish(),close_disabled)
+			else:
+				var blank_index:=selected_index("blanks")
+				panel.begin("锻造台",item_description(d.blanks[blank_index],"剑胚") if blank_index>=0 else "回熔炉制成新的剑胚，就可以再次打造。")
+				if blank_index>=0: choice("放入剑胚",func(): state.forge(selected_index("blanks")))
 		"slot":
 			var slot: Dictionary=d.slots[current_slot]
+			var title:="武器槽位 %d%s"%[current_slot+1," · 安全" if current_slot%10>=8 else ""]
 			if not slot.unlocked:
-				choice("解锁槽位",func(): if state.pay(Rules.sample(config.slotUnlockCurve.formula,current_slot+1)): slot.unlocked=true)
+				var cost:=Rules.sample(config.slotUnlockCurve.formula,current_slot+1)
+				panel.begin(title,"此槽位待解锁 · %s 金币"%display_number(cost,true))
+				choice("解锁槽位",func():
+					if state.pay(cost):
+						slot.unlocked=true
+						sound("upgrade")
+						notify("已解锁槽位。"),not is_finite(cost) or d.coins<cost)
 			else:
-				choice("摆放选中武器",func():
+				var weapon = slot.weapon
+				var index:=selected_index("weapons")
+				panel.begin(title,"品质 %d · 等级 %d · %s 金币/秒\n待收 %s"%[
+					weapon.quality,weapon.level,display_number(state.income(weapon)),display_number(floorf(slot.cash),true)]
+					if weapon else "将背包里的成品摆在这里，开始产出金币。")
+				var equip_label:="背包没有成品" if index<0 else "%s品质 %d 武器"%["换成" if weapon else "摆放",d.weapons[index].quality]
+				choice(equip_label,func():
 					var i:=selected_index("weapons")
 					if i<0: return
 					var w=d.weapons.pop_at(i)
 					if slot.weapon: d.weapons.append(slot.weapon)
-					slot.weapon=w)
-				if slot.weapon:
-					choice("取回武器",func(): d.weapons.append(slot.weapon); slot.weapon=null)
-					choice("升级",func(): state.upgrade_weapon(slot.weapon,false))
-					choice("一键升级",func(): state.upgrade_weapon(slot.weapon,true))
-				choice("领取收益",func(): var amount=floor(slot.cash); d.coins+=amount; slot.cash-=amount; sound("collect"))
+					slot.weapon=w
+					sound("equip")
+					notify("武器已入槽，正在产出金币。"),index<0)
+				choice("离开",leave_device)
+				if weapon:
+					var cost: float=state.weapon_upgrade_cost(weapon)
+					var disabled: bool=not is_finite(cost) or d.coins<cost
+					choice("已满级" if not is_finite(cost) else "升级 · %s 金币"%display_number(cost,true),func(): upgrade_slot_weapon(weapon,false),disabled)
+					choice("一键升级",func(): upgrade_slot_weapon(weapon,true),disabled)
+					choice("取回武器",func(): d.weapons.append(weapon); slot.weapon=null)
+				if slot.cash>=1:
+					choice("收取 %s 金币"%display_number(floorf(slot.cash),true),func(): collect_slot_coins(slot))
+				panel.finish()
+				return
 		"upgrade":
+			var income:=Rules.curve(config.incomeUpgradeCurves,"effect",d.incomeLevel)
+			var speed:=Rules.curve(config.speedUpgradeCurves,"effect",d.speedLevel)
+			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 速度 %d/%d 级（%s 单位/秒）"%[
+				display_number(income),d.forgingLevel,d.strengthLevel,d.speedLevel,state.player_upgrade_limit("speed"),display_number(speed)])
 			for kind in ["income","forging","strength","speed"]:
 				var title: String={"income":"收益","forging":"锻造","strength":"矿车力量","speed":"矿车速度"}[kind]
-				choice("%s · 等级 %s"%[title,d[kind+"Level"]],func(): state.upgrade_player(kind); sound("upgrade"))
-	if panel_name!="": choice("关闭",func(): panel_name="")
+				var level: int=d[kind+"Level"]
+				var cost: float=state.player_upgrade_cost(kind)
+				var full:=level>=int(state.player_upgrade_limit(kind))
+				var label:=title+"已满级" if full else "%s升至 %d 级 · %s 金币"%[title,level+1,display_number(cost,true)]
+				choice(label,func():
+					state.upgrade_player(kind)
+					if d[kind+"Level"]>level:
+						sound("upgrade")
+						notify("%s升至 %d 级。"%[title,level+1]),not is_finite(cost) or d.coins<cost)
+	choice("离开",leave_device,close_disabled)
+	panel.finish()
 
 func selected_index(group: String) -> int:
 	var list: Array=state.data[group]
@@ -388,11 +590,9 @@ func dismount_position() -> Vector3:
 	return pos
 
 func interact() -> void:
+	if panel_name!="": return
 	if riding:
-		riding=false
-		returning=false
-		player.position=dismount_position()
-		if cart.position.z<=16: deliver()
+		dismount()
 		return
 	if target.is_empty(): return
 	match target.kind:
@@ -412,15 +612,47 @@ func interact() -> void:
 			if not state.data.carriedOre:
 				state.data.carriedOre=state.data.droppedOres.pop_at(target.index).ore
 		_:
+			var d: Dictionary=state.data
+			if target.kind=="smelt" and not d.smelting and d.ores.is_empty():
+				notify("先采集一块矿石带回基地。")
+				return
+			if target.kind=="forge" and not d.forging and not d.forged and d.blanks.is_empty():
+				notify("先在熔炉制成剑胚。")
+				return
 			panel_name=target.kind
 			current_slot=target.get("index",0)
+			device_position=target.pos
+			device_distance=interaction_distance(panel_name)
 	refresh_panel()
+
+func dismount() -> void:
+	riding=false
+	returning=false
+	player.position=dismount_position()
+	if cart.position.z<=16: deliver()
+
+func start_return() -> void:
+	if riding and panel_name=="": returning=true
+
+func interaction_distance(kind: String) -> float:
+	match kind:
+		"smelt","forge": return 3.0
+		"upgrade": return 3.2
+		"slot": return 1.85
+		"ore","drop": return 2.1
+		_: return 3.0
 
 func update_work(dt: float) -> void:
 	if hammer_time>0:
 		hammer_time=maxf(0,hammer_time-dt)
 		if hammer_time==0 and state.data.forging:
-			sound(state.hammer())
+			var result: String=state.hammer()
+			sound(result)
+			match result:
+				"forge-success": notify("达到最高品质，自动出炉！" if state.data.forged else "敲击成功，打造进度 +1。")
+				"hammer": notify("打造进度维持不变。")
+				"forge-damage": notify("破损出炉，仍可领取成品。")
+				"forge-break": notify("这次敲击使武器损毁。")
 			refresh_panel()
 	if mining.is_empty(): return
 	if panel_name!="" or riding or state.data.mineRefreshAt!=mining.batch or player.position.distance_to(mining.pos)>2.1:
@@ -459,7 +691,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_SPACE: if not riding and player.position.y<=0.02: jump_speed=6.0
 		KEY_A,KEY_LEFT: if riding: lane=maxi(0,lane-1)
 		KEY_D,KEY_RIGHT: if riding: lane=mini(2,lane+1)
-		KEY_R: if riding: returning=true
+		KEY_R: start_return()
 
 func drive(dt: float, speed: float) -> void:
 	var dir:=int(Input.is_physical_key_pressed(KEY_W))-int(Input.is_physical_key_pressed(KEY_S))
@@ -475,7 +707,7 @@ func drive(dt: float, speed: float) -> void:
 	var stage:int=state.data.openedThrough+1
 	if stage<=state.data.mines.size() and z>=Rules.gate_z(stage)-1.55:
 		if state.data.strengthLevel>=Rules.curve(config.mineGateCurves,"requiredStrength",stage): state.data.openedThrough=stage
-		else: z=Rules.gate_z(stage)-1.55; feedback="矿车力量不足"
+		else: z=Rules.gate_z(stage)-1.55; notify("矿车力量不足 · 矿石门需要 %d 级"%Rules.curve(config.mineGateCurves,"requiredStrength",stage))
 	for gap in gaps:
 		if maxf(z,cart.position.z)<gap.start or minf(z,cart.position.z)>gap.end: continue
 		var a:=0.0
@@ -492,11 +724,11 @@ func drive(dt: float, speed: float) -> void:
 			player.position=Vector3(0,0,-16)
 			cart.position=Vector3(-3.2,0.55,14)
 			lane=1
-			feedback="断轨坠落，已返回基地"
+			notify("断轨坠落，已返回基地")
 			return
 	cart.position=Vector3(x,0.55,z)
 	player.position=cart.position+Vector3.UP*0.55
-	if returning and z<=14: interact()
+	if returning and z<=14: dismount()
 
 func update_camera() -> void:
 	player.visible=mode!="first-person"
@@ -518,7 +750,7 @@ func refresh_world() -> void:
 	var entries: Array=[]
 	for group in ["ores","blanks","weapons"]:
 		for item in d[group]:
-			var mutation: String=["普通","银质","黄金","冰霜","烈焰","星界","钻石","彩虹"][int(item.mutation)]
+			var mutation: String=MUTATIONS[int(item.mutation)]
 			var multiplier:=Rules.curve(config.mutationCurves,"incomeMultiplier",item.mutation+1)
 			var variant_text:="%s ×%s"%[mutation,String.num(multiplier,2).trim_suffix(".0")]
 			var entry:={"id":str(int(item.id))}
@@ -548,12 +780,13 @@ func refresh_world() -> void:
 				var label:Label3D=ore_labels[labels_used]
 				var hp:=Rules.curve(config.mineGateCurves,"oreHealth",item.stage)
 				label.position=item.node.position+Vector3.UP*1.05
-				label.text="矿%d · %s ×%s\n血量 %d/%d"%[item.stage,["普通","银质","黄金","冰霜","烈焰","星界","钻石","彩虹"][int(spot.mutation)],Rules.curve(config.mutationCurves,"incomeMultiplier",spot.mutation+1),spot.get("health",hp),hp]
+				label.text="矿%d · %s ×%s\n血量 %d/%d"%[item.stage,MUTATIONS[int(spot.mutation)],Rules.curve(config.mutationCurves,"incomeMultiplier",spot.mutation+1),spot.get("health",hp),hp]
 				label.modulate=Color("fff1cb" if spot.mutation==0 else color)
 				label.show()
 				labels_used+=1
 	for i in range(labels_used,ore_labels.size()): ore_labels[i].hide()
 	for i in gates.size(): gates[i].visible=i+1>d.openedThrough
+	var total_income:=0.0
 	for i in slot_nodes.size():
 		slot_nodes[i].visible=d.slots[i].weapon!=null
 		slot_tops[i].material_override=material("728fa8" if d.slots[i].unlocked else "393c51")
@@ -561,12 +794,14 @@ func refresh_world() -> void:
 		var weapon=d.slots[i].weapon
 		weapon_labels[i].visible=weapon!=null
 		if weapon:
+			var income: float=state.income(weapon)
+			total_income+=income
 			var size:float=weapon.size/100.0
 			slot_nodes[i].material_override=material(COLORS[int(weapon.mutation)])
 			slot_nodes[i].scale=Vector3(0.5,0.66,0.5)*size
 			slot_nodes[i].position.y=0.45+0.33*size
 			weapon_labels[i].position.y=1.03+0.66*size
-			weapon_labels[i].text="Q.%d · Lv.%d · %d%%\n%s/秒"%[weapon.quality,weapon.level,weapon.size,snappedf(state.income(weapon),0.01)]
+			weapon_labels[i].text="Q.%d · Lv.%d · %d%%\n%s/秒"%[weapon.quality,weapon.level,weapon.size,display_number(income)]
 	var job=d.forging.blank if d.forging else d.forged
 	var bench:=Vector3(5.5,0,-23.5)
 	if panel_name=="smelt" and d.smelting:
@@ -594,8 +829,7 @@ func refresh_world() -> void:
 	for point in choices:
 		if point.kind=="ore" and (point.stage>d.openedThrough or not d.mines[point.stage-1][point.index].has("mutation")): continue
 		var dist:=player.position.distance_to(point.pos)
-		if point.kind=="ore" and dist>2.1: continue
-		if point.kind=="slot" and dist>1.85: continue
+		if dist>interaction_distance(point.kind): continue
 		if dist<distance: target=point; distance=dist
 	var entered := -1
 	if not riding:
@@ -604,18 +838,32 @@ func refresh_world() -> void:
 				entered=i
 				break
 	if entered>=0 and entered!=collected_slot:
-		var amount:=floori(d.slots[entered].cash)
-		d.slots[entered].cash-=amount
-		d.coins+=amount
-		if amount>0: sound("collect")
+		collect_slot_coins(d.slots[entered])
 	collected_slot=entered
-	prompt.visible=riding or (not target.is_empty() and panel_name=="")
-	prompt.text="E 下车 · R 自动返程" if riding else "E "+str(target.get("title",""))
-	var status: String=" · 手持矿石" if d.carriedOre else ""
-	if d.smelting and not d.smelting.result: status+=" · 熔炼指针 %d%%"%roundi(100*d.smelting.pointer)
-	if d.forging: status+=" · 锻造 %s/8"%d.forging.forgeStep
+	prompt.visible=not riding and not target.is_empty() and panel_name==""
+	prompt.text="E "+str(target.get("title",""))
+	cart_exit.visible=riding and panel_name==""
+	cart_return.visible=cart_exit.visible and not returning and cart.position.z>14
+	var hint:="WASD 移动 · 右键转视角 · E 交互"
+	if panel_name in DEVICE_PANELS: hint="WASD 移动 · 离开交互范围自动关闭"
+	elif returning: hint="返程中 · E 下车"
+	elif riding: hint="W 前进 · A/D 换轨 · E 下车"
+	elif d.carriedOre: hint="正在搬矿 · 靠近矿车搭乘返程"
+	elif not mining.is_empty():
+		hint="正在开采 · 每 %s 秒造成 %d 点伤害"%[display_number(config.mineHitSeconds.value),Rules.curve(config.mineGateCurves,"requiredStrength",mining.stage)+1]
+	elif target.get("kind")=="ore":
+		var spots: Array=d.mines[target.stage-1]
+		var available:=0
+		for spot in spots:
+			if spot.has("mutation"): available+=1
+		var seconds:=maxi(0,ceili(d.mineRefreshAt/1000.0-Time.get_unix_time_from_system()))
+		hint="矿石 %d/%d · 刷新 %d:%02d · E 开采"%[available,spots.size(),floori(seconds/60.0),seconds%60]
 	var income_rate:=Rules.curve(config.incomeUpgradeCurves,"effect",d.incomeLevel)
-	hud.text="矿车力量 %d · 矿车速度 %d · 锻造 %d · 收益 ×%s\n已开放 %d 个矿区 · 金币 %d%s\n%s"%[d.strengthLevel,d.speedLevel,d.forgingLevel,String.num(income_rate,2),d.openedThrough,floori(d.coins),status,feedback if feedback!="" else "WASD 移动 · 右键转视角 · E 交互"]
+	hud.text="矿车力量 %d · 矿车速度 %d · 锻造 %d · 收益 ×%s\n已开放 %d 个矿区 · 金币 %s (+%s/秒)"%[
+		d.strengthLevel,d.speedLevel,d.forgingLevel,display_number(income_rate),d.openedThrough,display_number(d.coins,true),display_number(total_income)]
+	hud_hint.text=hint
+	notice.text=feedback if time<feedback_until else ""
+	refresh_panel()
 
 func _physics_process(dt: float) -> void:
 	var d: Dictionary=state.data
@@ -628,15 +876,15 @@ func _physics_process(dt: float) -> void:
 	hammer.rotation.z=-1.22*swing
 	var speed:=Rules.curve(config.speedUpgradeCurves,"effect",d.speedLevel)
 	if speed!=last_speed: rebuild_track(speed)
-	if riding and panel_name=="": drive(dt,speed)
-	elif panel_name=="":
+	if riding: drive(dt,speed)
+	else:
 		var right:=int(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-int(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 		var forward:=int(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))-int(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
 		var motion:=Vector3(right,0,forward)
 		var heading:=first_yaw if mode=="first-person" else (0.0 if mode=="top-down" else orbit_yaw)
 		var direction:=motion.normalized().rotated(Vector3.UP,heading)
 		if direction!=Vector3.ZERO: yaw=atan2(direction.x,direction.z)
-		player.position+=direction*dt*(4.32 if d.carriedOre else 7.2)
+		player.position+=direction*dt*7.2
 		# The original entrance barrier admits the cart; walking stays on its current side.
 		if last_position.z<19: player.position.z=minf(player.position.z,18.4)
 		else: player.position.z=maxf(player.position.z,19.6)
@@ -646,6 +894,8 @@ func _physics_process(dt: float) -> void:
 		player.position.y=maxf(0,player.position.y+jump_speed*dt)
 		if player.position.y<=0: jump_speed=0
 		if player.position.z<16 and d.carriedOre: deliver()
+		if panel.visible and player.position.distance_to(device_position)>device_distance:
+			leave_device()
 	for i in guards.size():
 		var guard:Node3D=guards[i]
 		var origin:=Vector3(16,1,Rules.gate_z(i+1)+16)
@@ -659,8 +909,10 @@ func _physics_process(dt: float) -> void:
 		if inside and p.y<1.65 and Vector2(guard.position.x-p.x,guard.position.z-p.z).length()<1.2:
 			if d.carriedOre: d.droppedOres.append({"ore":d.carriedOre,"position":[p.x,0,p.z]}); d.carriedOre=null
 			player.position.x=origin.x-11
-			feedback="被守卫弹开"
+			notify("被守卫弹开")
 	update_camera()
+	if panel_name=="smelt" and d.smelting:
+		panel.meter(d.smelting.pointer,d.smelting.result!=null)
 	if animations:
 		var clip: StringName = "Jump_Full_Short" if player.position.y>0.1 and not riding else ("Walking_B" if not riding and last_position.distance_squared_to(player.position)>0.00001 else "Idle_A")
 		if animations.current_animation!=clip and animations.has_animation(clip):

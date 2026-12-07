@@ -49,7 +49,7 @@ func smelt(index: int) -> void:
 			data.smelting = {"ore":data.ores.pop_at(index),"pointer":randf(),"direction":1,"result":null}
 	elif not data.smelting.result:
 		var job: Dictionary = data.smelting
-		var low := 100 if job.pointer < 0.55 else (150 if job.pointer < 0.83 else (200 if job.pointer < 0.95 else 250))
+		var low := 100 + 50 * Rules.size_band(job.pointer)
 		job.result = job.ore.duplicate()
 		job.result.size = randi_range(low,300 if low==250 else low+49)
 	else:
@@ -67,27 +67,21 @@ func finish(broken := false) -> void:
 	var f = data.forging
 	if not f: return
 	var weapon: Dictionary = f.blank.duplicate()
-	weapon.merge({"quality":maxi(1,f.get("legacyOffset",4*f.forgeUpgradeLevel)+f.forgeStep),"level":1,"broken":broken})
+	weapon.merge({"quality":Rules.forge_quality(f),"level":1,"broken":broken})
 	data.forged = weapon
 	data.forging = null
 
 func hammer() -> String:
 	var f = data.forging
 	if not f: return ""
-	var i := int(f.forgeStep)
-	var success: float = [95,85,80,75,65,55,30,12][i]
-	var unchanged: float = [5,12,15,18,25,10,15,20][i]
-	var destroy: float = [0,0,0,0,0,3,7,10][i]
-	if i>=4:
-		var diff := clampf(f.get("legacyDifference",f.blank.stage-(2*f.forgeUpgradeLevel+1)),-10,10)
-		success = minf(success*(1+0.2*diff),100-unchanged-destroy) if diff>0 else success*(1+0.05*diff)
+	var rates := Rules.forge_rates(f)
 	var roll := randf()*100
-	if roll < success:
+	if roll < rates[0]:
 		f.forgeStep += 1
 		if f.forgeStep==8: finish()
 		return "forge-success"
-	if roll < success+unchanged: return "hammer"
-	if roll < 100-destroy:
+	if roll < rates[0]+rates[1]: return "hammer"
+	if roll < 100-rates[3]:
 		finish(true)
 		return "forge-damage"
 	data.forging = null
@@ -101,21 +95,28 @@ func pay(cost: float) -> bool:
 	data.coins -= cost
 	return true
 
-func upgrade_player(kind: String) -> void:
-	var key := kind+"Level"
-	var level: int = data[key]
+func player_upgrade_limit(kind: String) -> int:
 	var group: Dictionary = config[kind+"UpgradeCurves"]
 	var limit: int = group.input.max
 	if kind in ["speed","forging"]:
 		limit = mini(limit,mini(config.forgingUpgradeCurves.input.max,1+floori((config.swordQualityIncomeCurve.input.get("max",100000)-8)/4.0)))
-	if level >= limit: return
-	var cost := roundf(Rules.curve(config.forgingUpgradeCurves,"upgradeCost",maxi(1,level))/2.0) if kind=="speed" else Rules.curve(group,"upgradeCost",level+1 if kind=="strength" else level)
-	if pay(cost): data[key] += 1
+	return limit
+
+func player_upgrade_cost(kind: String) -> float:
+	var level: int = data[kind+"Level"]
+	if level >= player_upgrade_limit(kind): return INF
+	if kind=="speed": return roundf(Rules.curve(config.forgingUpgradeCurves,"upgradeCost",maxi(1,level))/2.0)
+	return Rules.curve(config[kind+"UpgradeCurves"],"upgradeCost",level+1 if kind=="strength" else level)
+
+func upgrade_player(kind: String) -> void:
+	if pay(player_upgrade_cost(kind)): data[kind+"Level"] += 1
+
+func weapon_upgrade_cost(w: Dictionary) -> float:
+	if w.level >= config.swordUpgradeCurves.input.get("max",INF): return INF
+	return maxf(1,floorf(Rules.sample(config.swordQualityIncomeCurve.formula,w.quality)*Rules.curve(config.swordUpgradeCurves,"upgradeCost",w.level)))
 
 func upgrade_weapon(w: Dictionary, all: bool) -> void:
-	while w.level < config.swordUpgradeCurves.input.get("max",INF):
-		var cost := maxf(1,floorf(Rules.sample(config.swordQualityIncomeCurve.formula,w.quality)*Rules.curve(config.swordUpgradeCurves,"upgradeCost",w.level)))
-		if not pay(cost): break
+	while pay(weapon_upgrade_cost(w)):
 		w.level += 1
 		if not all: break
 
