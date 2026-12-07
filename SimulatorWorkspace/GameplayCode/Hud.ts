@@ -4,8 +4,10 @@ import { Button } from "@babylonjs/gui/2D/controls/button.js";
 import { Control } from "@babylonjs/gui/2D/controls/control.js";
 import { Grid } from "@babylonjs/gui/2D/controls/grid.js";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle.js";
+import { Slider } from "@babylonjs/gui/2D/controls/sliders/slider.js";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel.js";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock.js";
+import type { VolumeChannel } from "./Audio";
 import { sizeBands } from "./Rules";
 
 type Choice = { label: string; run: () => void; disabled?: boolean };
@@ -13,6 +15,46 @@ type Menu = {
   title: string; text: string; choices: Choice[];
   meter?: number; locked?: boolean;
 };
+
+export function mountVolumeSettings(scene: Scene, setVolume: (channel: VolumeChannel, volume: number) => void) {
+  const hud = scene.getTextureByName("gameplay-hud");
+  if (!(hud instanceof AdvancedDynamicTexture)) return;
+  const dialog = hud.getControlByName("gameplay-settings-dialog");
+  const content = hud.getControlByName("gameplay-settings-content");
+  const close = hud.getControlByName("gameplay-settings-close");
+  if (!(dialog instanceof Rectangle) || !(content instanceof StackPanel) || !close) return;
+
+  dialog.height = "302px";
+  content.removeControl(close);
+  for (const [channel, name] of [["effects", "音效"], ["music", "音乐"]] as const) {
+    const label = new TextBlock(`${name}音量标签`, `${name} 100%`);
+    label.height = "18px";
+    label.fontFamily = "system-ui, sans-serif";
+    label.fontSize = 14;
+    label.color = "#edf6fb";
+    label.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+    label.isHitTestVisible = false;
+    content.addControl(label);
+
+    const slider = new Slider(`${name}音量`);
+    slider.height = "20px";
+    slider.minimum = 0;
+    slider.maximum = 100;
+    slider.step = 1;
+    slider.value = 100;
+    slider.thumbWidth = "14px";
+    slider.isThumbCircle = true;
+    slider.color = "#86DCD1";
+    slider.background = "#354862";
+    slider.hoverCursor = "pointer";
+    slider.onValueChangedObservable.add((value) => {
+      label.text = `${name} ${value}%`;
+      setVolume(channel, value / 100);
+    });
+    content.addControl(slider);
+  }
+  content.addControl(close);
+}
 
 export function buildHud(scene: Scene, focus: () => void) {
   const hud = AdvancedDynamicTexture.CreateFullscreenUI("采矿与打造", true, scene);

@@ -7,7 +7,7 @@ import { createProjectAudio } from "./Audio";
 import { ProjectBaseline } from "./Baseline";
 import { formatCoinAmount, formatDisplayNumber } from "./DisplayNumber";
 import { ProjectGm } from "./Gm";
-import { buildHud } from "./Hud";
+import { buildHud, mountVolumeSettings } from "./Hud";
 import { blankInventoryItem, oreInventoryItem, weaponInventoryItem } from "./Inventory";
 import { centerLane, createRailGaps, crossesGap, railLanes } from "./Rail";
 import { MAX_FORGE_STEP, forgeProbabilities, forgeQuality, hammerSeconds, mutationLabel, mutations, readRules, type PlayerUpgradeKind } from "./Rules";
@@ -42,7 +42,8 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   const { mineLevel, upgrades } = state.rules;
   const runtime = createGameplayRuntime(container);
   const { canvas, scene, inventory, interactions, settings } = runtime;
-  const playSound = createProjectAudio(scene);
+  const { playSound, setVolume } = createProjectAudio(scene);
+  mountVolumeSettings(scene, setVolume);
   const { mineCapacity } = state.rules;
   const track = createTrack(mineCapacity, state.rules.mineCount);
   const world = buildWorld(scene, state.rules, track, (index, all) => {
@@ -442,7 +443,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
   function collectSlotCoins(index: number) {
     const amount = state.collect(index);
     if (!amount) return;
-    playSound("collect");
+    playSound("collectCoins");
     notify(`收取金币 +${formatCoinAmount(amount)}`, true);
   }
 
@@ -624,8 +625,7 @@ export async function createProject(container: HTMLElement, host?: GameplayHost)
     } else if (knockback) {
       knockbackPose = updateKnockback(dt);
     } else {
-      const speed = data.carriedOre ? walkSpeed * 0.6 : walkSpeed;
-      player.setMoveSpeed(speed);
+      player.setMoveSpeed(walkSpeed);
       player.update(dt, cameras.forward());
       if (player.position.y < -4) respawnAfterFall();
     }
