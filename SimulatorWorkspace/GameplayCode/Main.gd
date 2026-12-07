@@ -51,7 +51,6 @@ var panel := WorkshopPanel.new()
 var hud := Label.new()
 var hud_hint := Label.new()
 var notice := Label.new()
-var prompt := Button.new()
 var cart_exit := Button.new()
 var cart_return := Button.new()
 var audio := AudioStreamPlayer.new()
@@ -141,7 +140,6 @@ func add_interaction(parent: Node3D, pos: Vector3, data: Dictionary) -> Interact
 	point.position=pos
 	point.action_text=data.title
 	point.activation_distance=interaction_distance(data.kind)
-	point.show_prompt=false
 	point.set_meta("interaction",data)
 	point.triggered.connect(func(_player: Node3D): interact())
 	parent.add_child(point)
@@ -299,15 +297,9 @@ func _ready() -> void:
 	add_child(overlay)
 	overlay.add_child(hud)
 	overlay.add_child(panel)
-	overlay.add_child(prompt)
 	overlay.add_child(cart_exit)
 	overlay.add_child(cart_return)
 	overlay.add_child(notice)
-	prompt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	prompt.offset_left=14
-	prompt.offset_top=-105
-	prompt.offset_bottom=-65
-	prompt.pressed.connect(interact)
 	cart_exit.text="下车 · E"
 	cart_exit.position=Vector2(14,100)
 	cart_exit.size=Vector2(132,29)
@@ -316,7 +308,7 @@ func _ready() -> void:
 	cart_return.position=Vector2(154,100)
 	cart_return.size=Vector2(132,29)
 	cart_return.pressed.connect(start_return)
-	for button in [prompt,cart_exit,cart_return]:
+	for button in [cart_exit,cart_return]:
 		button.focus_mode=Control.FOCUS_NONE
 	add_child_ui_hint()
 	get_viewport().size_changed.connect(layout_status)
@@ -881,8 +873,6 @@ func refresh_world() -> void:
 	if entered>=0 and entered!=collected_slot:
 		collect_slot_coins(d.slots[entered])
 	collected_slot=entered
-	prompt.visible=not riding and not target.is_empty() and panel_name==""
-	prompt.text="E "+str(target.get("title",""))
 	cart_exit.visible=riding and panel_name==""
 	cart_return.visible=cart_exit.visible and not returning and cart.position.z>14
 	var hint:="WASD 移动 · 右键转视角 · E 交互"
