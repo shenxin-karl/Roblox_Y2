@@ -711,7 +711,7 @@ func pointer_lock_policy() -> String:
 	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel_name=="" and event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT or get_meta("pointer_locked",false)):
+	if panel_name in ["","inventory"] and event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT or get_meta("pointer_locked",false)):
 		if mode=="third-person":
 			orbit_yaw+=event.relative.x*0.004
 			orbit_beta=clampf(orbit_beta-event.relative.y*0.004,0.02,PI-0.02)
