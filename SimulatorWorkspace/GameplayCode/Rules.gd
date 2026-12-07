@@ -1,4 +1,6 @@
 extends RefCounted
+const SimulatorConfig := preload("res://SimulatorConfig.gd")
+const SimulatorSystem := preload("res://SimulatorSystem.gd")
 
 const SIZE_BANDS = [0.55, 0.83, 0.95, 1.0]
 
@@ -20,43 +22,15 @@ static func forge_rates(work: Dictionary) -> Array[float]:
 		success = minf(success * (1 + 0.2 * diff), 100 - unchanged - destroy) if diff > 0 else success * (1 + 0.05 * diff)
 	return [success, unchanged, maxf(0, 100 - success - unchanged - destroy), destroy]
 
-static func scalar(s: Dictionary, x: float) -> float:
-	if s.kind == "constant": return s.value
-	for band in s.ranges:
-		if x >= band.fromInput and x <= band.toInput:
-			if band.fromInput == band.toInput: return band.fromValue
-			return lerpf(band.fromValue, band.toValue, inverse_lerp(band.fromInput, band.toInput, x))
-	return INF
-
-static func sample(f: Dictionary, x: float) -> float:
-	var exponent := scalar(f.power, x)
-	var y: float = f.base + scalar(f.multiplier, x) * (pow(exponent, x) if f.kind == "BaseExp" else pow(x, exponent))
-	match f.rounding:
-		"round": return round(y)
-		"ceil": return ceil(y)
-		"floor": return floor(y)
-	return y
-
-static func curve(group: Dictionary, key: String, x: float) -> float:
-	for col in group.columns:
-		if col.key == key:
-			if col.get("input", {}).get("source") == "column":
-				x = curve(group, col.input.key, x)
-			return sample(col.formula, x)
-	return INF
-
-static func mutation(config: Dictionary) -> int:
-	var weights := PackedFloat32Array()
-	var ratio: float = config.mutationCurves.columns[0].formula.distribution.r
-	for i in 8: weights.append(pow(ratio,i))
-	return RandomNumberGenerator.new().rand_weighted(weights)
-
-static func mines(config: Dictionary) -> Array:
+static func mines(config: SimulatorConfig) -> Array:
+	var distribution: Dictionary = config.get_entry("mutationCurves").columns[0].formula.distribution
+	var rng := RandomNumberGenerator.new()
 	var result := []
-	for i in int(config.mineGateCurves.input.max):
+	for i in int(config.get_entry("mineGateCurves").input.max):
 		var spots := []
-		for j in int(config.miningSpawnCount.value):
-			spots.append({"mutation":mutation(config)})
+		for j in int(config.get_number("miningSpawnCount")):
+			var prize_id: int = SimulatorSystem.sample_lottery_curve_prize(distribution, rng.randf)
+			spots.append({"mutation":prize_id - 1})
 		result.append(spots)
 	return result
 

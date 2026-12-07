@@ -1,7 +1,9 @@
 extends RefCounted
+const SimulatorConfig := preload("res://SimulatorConfig.gd")
+const SimulatorSystem := preload("res://SimulatorSystem.gd")
 const Rules = preload("res://Rules.gd")
 var data: Dictionary
-var config: Dictionary
+var config: SimulatorConfig
 
 func restore(saved: Variant) -> bool:
 	if not saved is Dictionary or saved.get("version") != 7: return false
@@ -35,13 +37,13 @@ func valid_item(item: Variant, fields: Array) -> bool:
 func hit(stage: int, index: int) -> void:
 	var spot: Dictionary = data.mines[stage-1][index]
 	if data.carriedOre or not spot.has("mutation") or stage > data.openedThrough: return
-	var strength := Rules.curve(config.mineGateCurves,"requiredStrength",stage)
+	var strength: float = config.sample_curve_group_column("mineGateCurves","requiredStrength",stage)
 	if strength > data.strengthLevel: return
-	spot.health = spot.get("health",Rules.curve(config.mineGateCurves,"oreHealth",stage)) - strength - 1
+	spot.health = spot.get("health",config.sample_curve_group_column("mineGateCurves","oreHealth",stage)) - strength - 1
 	if spot.health <= 0:
 		data.carriedOre = {"id":data.nextItemId,"stage":stage,"mutation":spot.mutation}
 		data.nextItemId += 1
-		data.mines[stage-1][index] = {"refillAt":Time.get_unix_time_from_system()*1000+config.mineRefillSeconds.value*1000}
+		data.mines[stage-1][index] = {"refillAt":Time.get_unix_time_from_system()*1000+config.get_number("mineRefillSeconds")*1000}
 
 func smelt(index: int) -> void:
 	if not data.smelting:
@@ -87,8 +89,12 @@ func hammer() -> String:
 	data.forging = null
 	return "forge-break"
 
+func weapon_quality_income(quality: int) -> float:
+	# Saved weapons can exceed the current quality range. Keep evaluating the formula for them.
+	return SimulatorSystem.sample_curve_formula(config.get_entry("swordQualityIncomeCurve").formula,quality)
+
 func income(w: Dictionary) -> float:
-	return Rules.sample(config.swordQualityIncomeCurve.formula,w.quality) * Rules.curve(config.mutationCurves,"incomeMultiplier",w.mutation+1) * (1+(w.size-100)/400.0) * Rules.curve(config.swordUpgradeCurves,"levelMultiplier",w.level) * Rules.curve(config.incomeUpgradeCurves,"effect",data.incomeLevel) * Rules.curve(config.paidMultiplierCurves,"multiplier",config.initialPaidMultiplierTier.value)
+	return weapon_quality_income(w.quality) * config.sample_curve_group_column("mutationCurves","incomeMultiplier",w.mutation+1) * (1+(w.size-100)/400.0) * config.sample_curve_group_column("swordUpgradeCurves","levelMultiplier",w.level) * config.sample_curve_group_column("incomeUpgradeCurves","effect",data.incomeLevel) * config.sample_curve_group_column("paidMultiplierCurves","multiplier",config.get_number("initialPaidMultiplierTier"))
 
 func pay(cost: float) -> bool:
 	if not is_finite(cost) or cost < 0 or cost > data.coins: return false
@@ -96,24 +102,24 @@ func pay(cost: float) -> bool:
 	return true
 
 func player_upgrade_limit(kind: String) -> int:
-	var group: Dictionary = config[kind+"UpgradeCurves"]
+	var group: Dictionary = config.get_entry(kind+"UpgradeCurves")
 	var limit: int = group.input.max
 	if kind in ["speed","forging"]:
-		limit = mini(limit,mini(config.forgingUpgradeCurves.input.max,1+floori((config.swordQualityIncomeCurve.input.get("max",100000)-8)/4.0)))
+		limit = mini(limit,mini(config.get_entry("forgingUpgradeCurves").input.max,1+floori((config.get_entry("swordQualityIncomeCurve").input.get("max",100000)-8)/4.0)))
 	return limit
 
 func player_upgrade_cost(kind: String) -> float:
 	var level: int = data[kind+"Level"]
 	if level >= player_upgrade_limit(kind): return INF
-	if kind=="speed": return roundf(Rules.curve(config.forgingUpgradeCurves,"upgradeCost",maxi(1,level))/2.0)
-	return Rules.curve(config[kind+"UpgradeCurves"],"upgradeCost",level+1 if kind=="strength" else level)
+	if kind=="speed": return roundf(config.sample_curve_group_column("forgingUpgradeCurves","upgradeCost",maxi(1,level))/2.0)
+	return config.sample_curve_group_column(kind+"UpgradeCurves","upgradeCost",level+1 if kind=="strength" else level)
 
 func upgrade_player(kind: String) -> void:
 	if pay(player_upgrade_cost(kind)): data[kind+"Level"] += 1
 
 func weapon_upgrade_cost(w: Dictionary) -> float:
-	if w.level >= config.swordUpgradeCurves.input.get("max",INF): return INF
-	return maxf(1,floorf(Rules.sample(config.swordQualityIncomeCurve.formula,w.quality)*Rules.curve(config.swordUpgradeCurves,"upgradeCost",w.level)))
+	if w.level >= config.get_entry("swordUpgradeCurves").input.get("max",INF): return INF
+	return maxf(1,floorf(weapon_quality_income(w.quality)*config.sample_curve_group_column("swordUpgradeCurves","upgradeCost",w.level)))
 
 func upgrade_weapon(w: Dictionary, all: bool) -> void:
 	while pay(weapon_upgrade_cost(w)):
@@ -131,7 +137,7 @@ func tick(dt: float) -> void:
 	var now := Time.get_unix_time_from_system()*1000
 	if now >= data.mineRefreshAt:
 		data.mines = Rules.mines(config)
-		var period: float = config.miningRefreshInterval.value*1000
+		var period: float = config.get_number("miningRefreshInterval")*1000
 		data.mineRefreshAt += (floor((now-data.mineRefreshAt)/period)+1)*period
 	else:
 		for stage in mini(data.openedThrough,data.mines.size()):

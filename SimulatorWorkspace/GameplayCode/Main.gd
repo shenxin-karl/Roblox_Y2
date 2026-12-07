@@ -1,4 +1,6 @@
 extends Node3D
+const SimulatorConfig := preload("res://SimulatorConfig.gd")
+const SimulatorSystem := preload("res://SimulatorSystem.gd")
 const Rules = preload("res://Rules.gd")
 const WorkshopPanel = preload("res://WorkshopPanel.gd")
 const LANES = [-6.0,-3.2,-0.4]
@@ -16,7 +18,7 @@ const SOUND_LEVELS = {
 }
 const MUSIC_LEVEL = 0.2
 var state
-var config: Dictionary
+var config: SimulatorConfig
 var player := Node3D.new()
 var animations: AnimationPlayer
 var carried: MeshInstance3D
@@ -82,7 +84,7 @@ var device_position := Vector3.ZERO
 var device_distance := 0.0
 var time := 0.0
 
-func setup(project_state, c: Dictionary) -> void:
+func setup(project_state, c: SimulatorConfig) -> void:
 	state = project_state
 	config = c
 	state.config = c
@@ -255,7 +257,7 @@ func _ready() -> void:
 		for z in [-0.72,0.72]: box(cart,Vector3(x,-0.35,z),Vector3(0.23,0.35,0.42),"2c3036")
 	for z in [-1.05,1.05]: box(cart,Vector3(0,0.06,z),Vector3(1.65,0.45,0.16),"ab7949")
 	add_child(rail_nodes)
-	var stages:=int(config.mineGateCurves.input.max)
+	var stages:=int(config.get_entry("mineGateCurves").input.max)
 	var track_end:=24+36*stages
 	var middle:float=(track_end+19)*0.5
 	box(self,Vector3(15.7,-0.32,middle),Vector3(29.4,0.64,track_end-19),"35495b")
@@ -281,7 +283,7 @@ func _ready() -> void:
 		box(guard,Vector3(0,0.39,0.05),Vector3(0.89,0.66,0.77),"a65655")
 		for x in [-0.22,0.22]: box(guard,Vector3(x,0.44,0.45),Vector3(0.17,0.12,0.08),"f7bf69")
 		guards.append(guard)
-		var count := int(config.miningSpawnCount.value)
+		var count := int(config.get_number("miningSpawnCount"))
 		for j in count:
 			var pos := Vector3(6.4+(j%5+0.5)*3.8,0.5,z+6.5+(floori(j/5.0)+0.5)*19/ceilf(count/5.0))
 			var ore := box(self,pos,Vector3(1,1.28,1)*0.68,COLORS[0],crystal_mesh)
@@ -361,20 +363,9 @@ func notify(message: String) -> void:
 	feedback=message
 	feedback_until=time+3.5
 
-func display_number(value: float, compact := false) -> String:
-	if (compact or value!=floorf(value)) and absf(value)>=10000:
-		var units:=["万","亿","兆","京","垓","秭","穰","沟","涧"]
-		var index:=0
-		while absf(value)>=1e8 and index<units.size()-1:
-			value/=1e4
-			index+=1
-		return ("%.2f"%[value/1e4])+units[index]
-	if value==floorf(value): return "%.0f"%value
-	return "%.2f"%value
-
 func rebuild_track(speed: float) -> void:
 	for child in rail_nodes.get_children(): child.queue_free()
-	var count := int(config.mineGateCurves.input.max)
+	var count := int(config.get_entry("mineGateCurves").input.max)
 	gaps = Rules.gaps(count,speed)
 	for track in 3:
 		var start := 12.0
@@ -480,7 +471,7 @@ func collect_slot_coins(slot: Dictionary) -> void:
 	slot.cash-=amount
 	state.data.coins+=amount
 	sound("add-money")
-	notify("收取金币 +"+display_number(amount,true))
+	notify("收取金币 +"+SimulatorSystem.number_to_text(amount))
 
 func upgrade_slot_weapon(weapon: Dictionary, all: bool) -> void:
 	var level: int=weapon.level
@@ -567,7 +558,7 @@ func refresh_panel() -> void:
 				var rates:=Rules.forge_rates(work)
 				var progress:="打造 +%d / +8 · 品质 %d · 剑胚 %d 级"%[work.forgeStep,Rules.forge_quality(work),work.blank.stage]
 				var chances:="成功 %s%% · 不变 %s%% · 破损 %s%% · 消失 %s%%"%[
-					display_number(rates[0]),display_number(rates[1]),display_number(rates[2]),display_number(rates[3])]
+					SimulatorSystem.number_to_text(rates[0]),SimulatorSystem.number_to_text(rates[1]),SimulatorSystem.number_to_text(rates[2]),SimulatorSystem.number_to_text(rates[3])]
 				panel.begin("锻造台",progress+"\n"+chances)
 				close_disabled=hammer_time>0
 				choice("正在敲打…" if close_disabled else "敲打",func(): hammer_time=0.8; sound("hammer"),close_disabled)
@@ -580,8 +571,8 @@ func refresh_panel() -> void:
 			var slot: Dictionary=d.slots[current_slot]
 			var title:="武器槽位 %d%s"%[current_slot+1," · 安全" if current_slot%10>=8 else ""]
 			if not slot.unlocked:
-				var cost:=Rules.sample(config.slotUnlockCurve.formula,current_slot+1)
-				panel.begin(title,"此槽位待解锁 · %s 金币"%display_number(cost,true))
+				var cost: float = config.sample_curve("slotUnlockCurve",current_slot+1)
+				panel.begin(title,"此槽位待解锁 · %s 金币"%SimulatorSystem.number_to_text(cost))
 				choice("解锁槽位",func():
 					if state.pay(cost):
 						slot.unlocked=true
@@ -591,7 +582,7 @@ func refresh_panel() -> void:
 				var weapon = slot.weapon
 				var index:=selected_index("weapons")
 				panel.begin(title,"品质 %d · 等级 %d · %s 金币/秒\n待收 %s"%[
-					weapon.quality,weapon.level,display_number(state.income(weapon)),display_number(floorf(slot.cash),true)]
+					weapon.quality,weapon.level,SimulatorSystem.number_to_text(state.income(weapon)),SimulatorSystem.number_to_text(floorf(slot.cash))]
 					if weapon else "将背包里的成品摆在这里，开始产出金币。")
 				var equip_label:="背包没有成品" if index<0 else "%s品质 %d 武器"%["换成" if weapon else "摆放",d.weapons[index].quality]
 				choice(equip_label,func():
@@ -606,24 +597,24 @@ func refresh_panel() -> void:
 				if weapon:
 					var cost: float=state.weapon_upgrade_cost(weapon)
 					var disabled: bool=not is_finite(cost) or d.coins<cost
-					choice("已满级" if not is_finite(cost) else "升级 · %s 金币"%display_number(cost,true),func(): upgrade_slot_weapon(weapon,false),disabled)
+					choice("已满级" if not is_finite(cost) else "升级 · %s 金币"%SimulatorSystem.number_to_text(cost),func(): upgrade_slot_weapon(weapon,false),disabled)
 					choice("一键升级",func(): upgrade_slot_weapon(weapon,true),disabled)
 					choice("取回武器",func(): d.weapons.append(weapon); slot.weapon=null)
 				if slot.cash>=1:
-					choice("收取 %s 金币"%display_number(floorf(slot.cash),true),func(): collect_slot_coins(slot))
+					choice("收取 %s 金币"%SimulatorSystem.number_to_text(floorf(slot.cash)),func(): collect_slot_coins(slot))
 				panel.finish()
 				return
 		"upgrade":
-			var income:=Rules.curve(config.incomeUpgradeCurves,"effect",d.incomeLevel)
-			var speed:=Rules.curve(config.speedUpgradeCurves,"effect",d.speedLevel)
+			var income: float = config.sample_curve_group_column("incomeUpgradeCurves","effect",d.incomeLevel)
+			var speed: float = config.sample_curve_group_column("speedUpgradeCurves","effect",d.speedLevel)
 			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 速度 %d/%d 级（%s 单位/秒）"%[
-				display_number(income),d.forgingLevel,d.strengthLevel,d.speedLevel,state.player_upgrade_limit("speed"),display_number(speed)])
+				SimulatorSystem.number_to_text(income),d.forgingLevel,d.strengthLevel,d.speedLevel,state.player_upgrade_limit("speed"),SimulatorSystem.number_to_text(speed)])
 			for kind in ["income","forging","strength","speed"]:
 				var title: String={"income":"收益","forging":"锻造","strength":"矿车力量","speed":"矿车速度"}[kind]
 				var level: int=d[kind+"Level"]
 				var cost: float=state.player_upgrade_cost(kind)
 				var full:=level>=int(state.player_upgrade_limit(kind))
-				var label:=title+"已满级" if full else "%s升至 %d 级 · %s 金币"%[title,level+1,display_number(cost,true)]
+				var label:=title+"已满级" if full else "%s升至 %d 级 · %s 金币"%[title,level+1,SimulatorSystem.number_to_text(cost)]
 				choice(label,func():
 					state.upgrade_player(kind)
 					if d[kind+"Level"]>level:
@@ -671,7 +662,7 @@ func interact() -> void:
 			if not state.data.carriedOre and mining.is_empty():
 				mining=target.duplicate()
 				mining.batch=state.data.mineRefreshAt
-				cooldown=config.mineHitSeconds.value
+				cooldown=config.get_number("mineHitSeconds")
 		"drop":
 			if not state.data.carriedOre:
 				state.data.carriedOre=state.data.droppedOres.pop_at(target.index).ore
@@ -730,7 +721,7 @@ func update_work(dt: float) -> void:
 			mining.clear()
 			return
 		sound("stone")
-		cooldown+=config.mineHitSeconds.value
+		cooldown+=config.get_number("mineHitSeconds")
 
 func pointer_lock_policy() -> String:
 	if panel_name!="": return ""
@@ -775,8 +766,8 @@ func drive(dt: float, speed: float) -> void:
 	var x:=move_toward(cart.position.x,LANES[lane],15*dt)
 	var stage:int=state.data.openedThrough+1
 	if stage<=state.data.mines.size() and z>=Rules.gate_z(stage)-1.55:
-		if state.data.strengthLevel>=Rules.curve(config.mineGateCurves,"requiredStrength",stage): state.data.openedThrough=stage
-		else: z=Rules.gate_z(stage)-1.55; notify("矿车力量不足 · 矿石门需要 %d 级"%Rules.curve(config.mineGateCurves,"requiredStrength",stage))
+		if state.data.strengthLevel>=config.sample_curve_group_column("mineGateCurves","requiredStrength",stage): state.data.openedThrough=stage
+		else: z=Rules.gate_z(stage)-1.55; notify("矿车力量不足 · 矿石门需要 %d 级"%config.sample_curve_group_column("mineGateCurves","requiredStrength",stage))
 	for gap in gaps:
 		if maxf(z,cart.position.z)<gap.start or minf(z,cart.position.z)>gap.end: continue
 		var a:=0.0
@@ -820,8 +811,8 @@ func refresh_world() -> void:
 	for group in ["ores","blanks","weapons"]:
 		for item in d[group]:
 			var mutation: String=MUTATIONS[int(item.mutation)]
-			var multiplier:=Rules.curve(config.mutationCurves,"incomeMultiplier",item.mutation+1)
-			var variant_text:="%s ×%s"%[mutation,String.num(multiplier,2).trim_suffix(".0")]
+			var multiplier: float = config.sample_curve_group_column("mutationCurves","incomeMultiplier",item.mutation+1)
+			var variant_text:="%s ×%s"%[mutation,SimulatorSystem.number_to_text(multiplier)]
 			var entry:={"id":str(int(item.id))}
 			match group:
 				"ores":
@@ -829,7 +820,7 @@ func refresh_world() -> void:
 				"blanks":
 					entry.merge({"name":"%d 级剑胚"%item.stage,"slotText":"剑胚\n体型 %d%%\n%s"%[item.size,variant_text],"attributes":{"体型":"%d%%"%item.size,"变异":variant_text,"等级":int(item.stage)}})
 				"weapons":
-					var rate:=String.num(state.income(item),2).trim_suffix(".0")
+					var rate:=SimulatorSystem.number_to_text(state.income(item))
 					entry.merge({"name":"武器 · 品质 %d"%item.quality,"slotText":"品质 %d\n%s/秒\n%s\n体型 %d%%"%[item.quality,rate,variant_text,item.size],"attributes":{"品质":int(item.quality),"每秒收益":rate+" 金币/秒","变异":variant_text,"体型":"%d%%"%item.size,"等级":int(item.level),"破损":"是" if item.broken else "否"}})
 			entries.append(entry)
 	game_hud.set_items(entries)
@@ -847,9 +838,9 @@ func refresh_world() -> void:
 					label.pixel_size=0.006
 					ore_labels.append(label)
 				var label:Label3D=ore_labels[labels_used]
-				var hp:=Rules.curve(config.mineGateCurves,"oreHealth",item.stage)
+				var hp: float = config.sample_curve_group_column("mineGateCurves","oreHealth",item.stage)
 				label.position=item.node.position+Vector3.UP*1.05
-				label.text="矿%d · %s ×%s\n血量 %d/%d"%[item.stage,MUTATIONS[int(spot.mutation)],Rules.curve(config.mutationCurves,"incomeMultiplier",spot.mutation+1),spot.get("health",hp),hp]
+				label.text="矿%d · %s ×%s\n血量 %d/%d"%[item.stage,MUTATIONS[int(spot.mutation)],SimulatorSystem.number_to_text(config.sample_curve_group_column("mutationCurves","incomeMultiplier",spot.mutation+1)),spot.get("health",hp),hp]
 				label.modulate=Color("fff1cb" if spot.mutation==0 else color)
 				label.show()
 				labels_used+=1
@@ -877,7 +868,7 @@ func refresh_world() -> void:
 			slot_nodes[i].scale=Vector3(0.5,0.66,0.5)*size
 			slot_nodes[i].position.y=0.45+0.33*size
 			weapon_labels[i].position.y=1.03+0.66*size
-			weapon_labels[i].text="Q.%d · Lv.%d · %d%%\n%s/秒"%[weapon.quality,weapon.level,weapon.size,display_number(income)]
+			weapon_labels[i].text="Q.%d · Lv.%d · %d%%\n%s/秒"%[weapon.quality,weapon.level,weapon.size,SimulatorSystem.number_to_text(income)]
 	var job=d.forging.blank if d.forging else d.forged
 	var bench:=Vector3(5.5,0,-23.5)
 	if panel_name=="smelt" and d.smelting:
@@ -926,7 +917,7 @@ func refresh_world() -> void:
 	elif riding: hint="W 前进 · A/D 换轨 · E 下车"
 	elif d.carriedOre: hint="正在搬矿 · 靠近矿车搭乘返程"
 	elif not mining.is_empty():
-		hint="正在开采 · 每 %s 秒造成 %d 点伤害"%[display_number(config.mineHitSeconds.value),Rules.curve(config.mineGateCurves,"requiredStrength",mining.stage)+1]
+		hint="正在开采 · 每 %s 秒造成 %d 点伤害"%[SimulatorSystem.number_to_text(config.get_number("mineHitSeconds")),config.sample_curve_group_column("mineGateCurves","requiredStrength",mining.stage)+1]
 	elif target.get("kind")=="ore":
 		var spots: Array=d.mines[target.stage-1]
 		var available:=0
@@ -934,9 +925,9 @@ func refresh_world() -> void:
 			if spot.has("mutation"): available+=1
 		var seconds:=maxi(0,ceili(d.mineRefreshAt/1000.0-Time.get_unix_time_from_system()))
 		hint="矿石 %d/%d · 刷新 %d:%02d · E 开采"%[available,spots.size(),floori(seconds/60.0),seconds%60]
-	var income_rate:=Rules.curve(config.incomeUpgradeCurves,"effect",d.incomeLevel)
+	var income_rate: float = config.sample_curve_group_column("incomeUpgradeCurves","effect",d.incomeLevel)
 	hud.text="矿车力量 %d · 矿车速度 %d · 锻造 %d · 收益 ×%s\n已开放 %d 个矿区 · 金币 %s (+%s/秒)"%[
-		d.strengthLevel,d.speedLevel,d.forgingLevel,display_number(income_rate),d.openedThrough,display_number(d.coins,true),display_number(total_income)]
+		d.strengthLevel,d.speedLevel,d.forgingLevel,SimulatorSystem.number_to_text(income_rate),d.openedThrough,SimulatorSystem.number_to_text(d.coins),SimulatorSystem.number_to_text(total_income)]
 	hud_hint.text=hint
 	notice.text=feedback if time<feedback_until else ""
 	refresh_panel()
@@ -950,7 +941,7 @@ func _physics_process(dt: float) -> void:
 	var swing:=sin(PI*clampf(hammer_time/0.8,0,1))
 	hammer.position.y=1.88-0.50*swing
 	hammer.rotation.z=-1.22*swing
-	var speed:=Rules.curve(config.speedUpgradeCurves,"effect",d.speedLevel)
+	var speed: float = config.sample_curve_group_column("speedUpgradeCurves","effect",d.speedLevel)
 	if speed!=last_speed: rebuild_track(speed)
 	if riding: drive(dt,speed)
 	else:

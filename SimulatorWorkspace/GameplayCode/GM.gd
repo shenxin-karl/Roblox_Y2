@@ -1,12 +1,12 @@
 extends RefCounted
-const Rules = preload("res://Rules.gd")
+const SimulatorConfig := preload("res://SimulatorConfig.gd")
 
-func commands(c: Dictionary) -> Array:
-	return [{"id":"setStrengthLevel","label":"设置矿车力量等级","params":{"level":{"label":"等级","defaultValue":Rules.curve(c.mineGateCurves,"requiredStrength",c.mineGateCurves.input.max)}}}]
+func commands(c: SimulatorConfig) -> Array:
+	return [{"id":"setStrengthLevel","label":"设置矿车力量等级","params":{"level":{"label":"等级","defaultValue":c.sample_curve_group_column("mineGateCurves","requiredStrength",c.get_entry("mineGateCurves").input.max)}}}]
 
-func execute(id: String, params: Dictionary, state, c: Dictionary) -> String:
+func execute(id: String, params: Dictionary, state, c: SimulatorConfig) -> String:
 	var level = params.get("level")
-	if id != "setStrengthLevel" or typeof(level) not in [TYPE_INT,TYPE_FLOAT] or level != floor(level) or level < 0 or level > c.strengthUpgradeCurves.input.max:
+	if id != "setStrengthLevel" or typeof(level) not in [TYPE_INT,TYPE_FLOAT] or level != floor(level) or level < 0 or level > c.get_entry("strengthUpgradeCurves").input.max:
 		return "力量等级超出范围。"
 	state.data.strengthLevel = int(level)
 	return ""
