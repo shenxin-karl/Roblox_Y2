@@ -718,7 +718,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mode=="first-person":
 			first_yaw+=event.relative.x*0.004
 			first_pitch=clampf(first_pitch-event.relative.y*0.004,-1.55,1.55)
-	if panel_name=="" and mode=="third-person" and event is InputEventMouseButton and event.pressed:
+	if panel_name!="settings" and mode=="third-person" and event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP: orbit_radius=maxf(5,orbit_radius-1)
 		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: orbit_radius=minf(13,orbit_radius+1)
 	if not event is InputEventKey or not event.pressed or event.echo: return
