@@ -1,10 +1,18 @@
 -- 水晶采矿表现：服务端矿石只负责碰撞与次数，本地副本负责弹缩、同色碎片和命中特效。
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local FX = _G.FX
+local Text = FX.Text
 -- 矿石模型自带彩虹标签，加载后由客户端更新材质颜色。
 FX.Loader:RequireShared("Scripts.Game.Shared.MutationVisual")
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
+local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
+local TranslationTexts = Text.Define("MineOreHud", {
+    Mine = "Mine",
+    EquipPickaxe = "Equip Pickaxe",
+    Income = "{value}× Income",
+})
 local Effects = {}
 Effects.__index = Effects
 local BeltTreadCount = 48
@@ -20,12 +28,28 @@ local AuraOffsets = {
     ["Right Leg"] = Vector3.new(0.5, -1.5, 0),
 }
 
+--- 倒地、乘车或失去角色时，客户端同步收起挖掘提示和动作。
+--- @param player Player 本地玩家。
+--- @return Model? 当前可以挖掘的角色。
+--- @return Humanoid? 当前可以挖掘的角色控制器。
+local function GetMiningCharacter(player)
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = humanoid and humanoid.RootPart
+    if root and not root.Anchored and humanoid.Health > 0 and not humanoid.SeatPart
+        and not Settings.IsKnockedDown(humanoid) then
+        return character, humanoid
+    end
+    return nil, nil
+end
+
 --- 由矿场组件持有，沿用服务器复制的次数而不预测发奖。
 --- @param owner table 矿场客户端组件。
 --- @return table 本地采矿表现对象。
 function Effects.New(owner)
     local self = setmetatable({}, Effects)
     self._owner = owner
+    self._player = owner:GetPlayerNode()
     self._templates = FX.Loader:Shared("Assets.Decorations.MiningEffects")
     self._crystals = {}
     for id, rockType in pairs(_G.GameConfig.MiningRockData) do
@@ -52,14 +76,53 @@ function Effects.New(owner)
     self._removed = CollectionService:GetInstanceRemovedSignal(Settings.RockTag):Connect(function(rock)
         self:RemoveRock(rock)
     end)
+    self._promptTriggered = ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+        if player == self._player and prompt.Name == Settings.OrePromptName then
+            self:SwingPickaxe()
+        end
+    end)
     for index, rock in ipairs(CollectionService:GetTagged(Settings.RockTag)) do
         self:AddRock(rock)
     end
     return self
 end
 
+--- 卸下矿镐、倒地或重生时结束旧角色的挥击表现。
+function Effects:StopPickaxeSwing()
+    if self._swingTrack then
+        self._swingTrack:Stop(0)
+        self._swingTrack:Destroy()
+        self._swingTrack = nil
+    end
+    self._swingTool = nil
+end
+
+--- 持镐交互时播放木镐的原有挥击动画。服务端独立校验和结算。
+function Effects:SwingPickaxe()
+    local character, humanoid = GetMiningCharacter(self._player)
+    local pickaxe = Settings.FindPickaxe(character)
+    local now = os.clock()
+    if not pickaxe or (self._lastSwing and now - self._lastSwing < Settings.RequestCooldown) then
+        return
+    end
+    if pickaxe ~= self._swingTool then
+        self:StopPickaxeSwing()
+        local animator = humanoid:FindFirstChildOfClass("Animator")
+        local animation = pickaxe:FindFirstChild("RockUpperBodySwing")
+        if not animator or not animation then
+            return
+        end
+        self._swingTool = pickaxe
+        self._swingTrack = animator:LoadAnimation(animation)
+        self._swingTrack.Priority = Enum.AnimationPriority.Action
+        self._swingTrack.Looped = false
+    end
+    self._lastSwing = now
+    self._swingTrack:Play(0.06, 1, 2.5)
+end
+
 --- 克隆对应矿石模型，让受击抖动只作用于本地外观，避免影响玩家行走。
---- @param rock Instance 流式加载到客户端的公共矿石。
+--- @param rock Instance 流式加载到客户端的矿石。
 function Effects:AddRock(rock)
     if self._rocks[rock] or not rock:IsA("Model") then
         return
@@ -68,11 +131,13 @@ function Effects:AddRock(rock)
     local maxHits = rock:GetAttribute("MaxHits")
     local mutationId = rock:GetAttribute("MutationId")
     local grade = rock:GetAttribute("RockGrade")
+    local mineable = rock:GetAttribute(Settings.MineableAttribute)
+    local prompt = mineable and rock.PrimaryPart and rock.PrimaryPart:FindFirstChild(Settings.OrePromptName)
     if hits and hits <= 0 then
         self:RemoveRock(rock)
         return
     end
-    if not hits or not maxHits or not mutationId or not grade or not rock.PrimaryPart then
+    if not hits or not maxHits or not mutationId or not grade or not rock.PrimaryPart or (mineable and not prompt) then
         -- 标签与属性可能分批复制；不等待或漏掉稍后才完整到达的矿石。
         if not self._pending[rock] then
             --- 属性或主部件到达后重新检查完整模型，不创建重复外观。
@@ -82,6 +147,7 @@ function Effects:AddRock(rock)
             self._pending[rock] = {
                 rock.AttributeChanged:Connect(retry),
                 rock:GetPropertyChangedSignal("PrimaryPart"):Connect(retry),
+                rock.DescendantAdded:Connect(retry),
             }
         end
         return
@@ -95,6 +161,9 @@ function Effects:AddRock(rock)
     local model = rock:Clone()
     CollectionService:RemoveTag(model, Settings.RockTag)
     local visual = model.PrimaryPart
+    if prompt then
+        visual[Settings.OrePromptName]:Destroy()
+    end
     for index, node in ipairs(model:GetDescendants()) do
         if node:IsA("BasePart") then
             node.CanCollide = false
@@ -122,20 +191,24 @@ function Effects:AddRock(rock)
         end
     end
     self:AddMutationEffect(entry, mutationId)
+    if prompt then
+        entry.Prompt = prompt
+        entry.Config = _G.GameConfig.MiningRockData[grade]
+        self:CreateOreHud(rock, entry)
+    end
     entry.Connection = rock:GetAttributeChangedSignal("RemainingHits"):Connect(function()
         local remaining = rock:GetAttribute("RemainingHits")
         if remaining and remaining < entry.Hits then
             entry.Hits = remaining
             entry.Started = os.clock()
             self:PlayHitEffect(entry, remaining == 0)
-            self:UpdateHealthBar(entry)
+            self:UpdateOreHealth(entry)
             if remaining == 0 then
                 self:ClearMutationEffect(entry)
                 model:Destroy()
             end
         end
     end)
-    self:UpdateHealthBar(entry)
 end
 
 --- 将角色光环的粒子组挂到矿石附着点，保留嵌套节点和素材自身旋转。
@@ -213,39 +286,108 @@ function Effects:ClearMutationEffect(entry)
     entry.AuraEmitters = nil
 end
 
---- 沿用 Money 的世界血条，仅受损时出现，击碎后隐藏。
---- @param entry table 当前石头外观与服务端剩余次数。
-function Effects:UpdateHealthBar(entry)
-    if not entry.HealthBar and entry.Hits > 0 and entry.Hits < entry.MaxHits then
-        local bar = Instance.new("BillboardGui")
-        bar.Name = "RockHealthBar"
-        bar.Adornee = entry.Visual
-        bar.Size = UDim2.fromScale(5, 0.6)
-        bar.AlwaysOnTop = true
-        bar.LightInfluence = 0
-        bar.MaxDistance = 80
-        local background = Instance.new("Frame")
-        background.Name = "Background"
-        background.Size = UDim2.fromScale(1, 1)
-        background.BackgroundColor3 = Color3.fromRGB(25, 29, 35)
-        background.BorderSizePixel = 0
-        background.Parent = bar
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 6)
-        corner.Parent = background
-        local fill = Instance.new("Frame")
-        fill.Name = "Fill"
-        fill.BackgroundColor3 = Color3.fromRGB(80, 220, 105)
-        fill.BorderSizePixel = 0
-        fill.Parent = background
-        corner:Clone().Parent = fill
-        bar.Parent = entry.Visual
-        entry.HealthBar = bar
+--- 世界文字由项目翻译后写入，避免 Roblox 重复翻译。
+--- @param parent Instance HUD 或血条底板。
+--- @param name string 文本节点名。
+--- @param y number 从父节点顶部计算的比例偏移。
+--- @param height number 文字行占父节点高度的比例。
+--- @param color Color3 文本颜色。
+--- @return TextLabel 客户端填充的文字节点。
+local function AddOreLabel(parent, name, y, height, color)
+    local label = Instance.new("TextLabel")
+    label.Name = name
+    label.Position = UDim2.fromScale(0, y)
+    label.Size = UDim2.fromScale(1, height)
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamBlack
+    label.TextScaled = true
+    label.TextColor3 = color
+    label.TextStrokeColor3 = Color3.fromRGB(18, 22, 29)
+    label.TextStrokeTransparency = 0.12
+    label.AutoLocalize = false
+    label.Parent = parent
+    return label
+end
+
+--- HUD 固定在服务器矿石包围盒上方，受击模型缩放时文字仍保持稳定。
+--- @param rock Model 客户端收到的服务器矿石。
+--- @param entry table 该矿石的客户端表现记录。
+function Effects:CreateOreHud(rock, entry)
+    local bounds, size = rock:GetBoundingBox()
+    local hud = Instance.new("BillboardGui")
+    hud.Name = "MineOreHud"
+    hud.Adornee = rock.PrimaryPart
+    hud.Size = UDim2.fromScale(6.2, 3.05)
+    hud.StudsOffsetWorldSpace = bounds.Position - rock.PrimaryPart.Position + Vector3.new(0, size.Y / 2 + 1.8, 0)
+    hud.MaxDistance = 36
+    hud.AlwaysOnTop = true
+    hud.LightInfluence = 0
+
+    entry.Hud = hud
+    entry.OreName = AddOreLabel(hud, "OreName", 0, 0.30, Color3.fromRGB(249, 250, 255))
+    entry.MutationName = AddOreLabel(hud, "Mutation", 0.29, 0.24, entry.Crystal.Color:Lerp(Color3.new(1, 1, 1), 0.36))
+    entry.Income = AddOreLabel(hud, "IncomeMultiplier", 0.53, 0.24, Color3.fromRGB(166, 255, 102))
+    entry.Income.TextStrokeTransparency = 1
+    local incomeStroke = Instance.new("UIStroke")
+    incomeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+    incomeStroke.Color = Color3.new(0, 0, 0)
+    incomeStroke.Thickness = 3
+    incomeStroke.Parent = entry.Income
+    local track = Instance.new("Frame")
+    track.Name = "Health"
+    track.Position = UDim2.fromScale(0.14, 0.82)
+    track.Size = UDim2.fromScale(0.72, 0.17)
+    track.BackgroundColor3 = Color3.fromRGB(26, 30, 38)
+    track.BorderSizePixel = 0
+    track.Parent = hud
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0.35, 0)
+    corner.Parent = track
+    local fill = Instance.new("Frame")
+    fill.Name = "Fill"
+    fill.BorderSizePixel = 0
+    fill.Parent = track
+    corner:Clone().Parent = fill
+    entry.HealthFill = fill
+    entry.HealthText = AddOreLabel(track, "Amount", 0.05, 0.9, Color3.new(1, 1, 1))
+    entry.HealthText.ZIndex = 2
+
+    entry.Prompt.AutoLocalize = false
+    self:LocalizeOre(entry)
+    self:UpdateOreHealth(entry)
+    hud.Parent = rock.PrimaryPart
+end
+
+--- 从配置读取矿名、变异和收益倍率，切换语言时刷新文字。
+--- @param entry table 带挖矿交互和 HUD 的矿石表现记录。
+function Effects:LocalizeOre(entry)
+    local config = entry.Config
+    entry.OreName.Text = Text.TrSource(_G.ItemConfig.Display[config.OreItemId].Name)
+    entry.MutationName.Text = Text.TrSource(config.MutationName)
+    entry.Income.Text = Text.Tr(TranslationTexts.Income, {value = Utility.NumberToText(config.mutationMultiplier)})
+    entry.Prompt.ActionText = Text.Tr(self._pickaxeEquipped and TranslationTexts.Mine or TranslationTexts.EquipPickaxe)
+end
+
+--- 客户端语言变化时刷新所有仍在流式范围内的矿石。
+function Effects:RefreshOreLanguage()
+    for rock, entry in pairs(self._rocks) do
+        if entry.Hud then
+            self:LocalizeOre(entry)
+        end
     end
-    if entry.HealthBar then
-        entry.HealthBar.Enabled = entry.Hits > 0 and entry.Hits < entry.MaxHits
-        entry.HealthBar.Background.Fill.Size = UDim2.fromScale(entry.Hits / entry.MaxHits, 1)
+end
+
+--- 血条从满血起显示，收到最后一击后随矿石隐藏。
+--- @param entry table 当前矿石表现和服务端剩余次数。
+function Effects:UpdateOreHealth(entry)
+    if not entry.Hud then
+        return
     end
+    local ratio = entry.Hits / entry.MaxHits
+    entry.Hud.Enabled = entry.Hits > 0
+    entry.HealthFill.Size = UDim2.fromScale(ratio, 1)
+    entry.HealthFill.BackgroundColor3 = Color3.fromRGB(245, 79, 75):Lerp(Color3.fromRGB(78, 214, 107), ratio)
+    entry.HealthText.Text = string.format("%d / %d", entry.Hits, entry.MaxHits)
 end
 
 --- 移除刷新或流式卸载的石头，不把普通移除当作击碎。
@@ -260,6 +402,9 @@ function Effects:RemoveRock(rock)
     local entry = self._rocks[rock]
     if entry then
         entry.Connection:Disconnect()
+        if entry.Hud then
+            entry.Hud:Destroy()
+        end
         entry.Model:Destroy()
         if rock.Parent then
             for part, transparency in pairs(entry.Transparencies) do
@@ -435,10 +580,29 @@ function Effects:UpdateBelt()
     workspace:BulkMoveTo(belt.Parts, belt.Frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
---- 跟随矿石移动，只在位置或受击缩放变化时更新本地模型和粒子。
+--- 维护本地挖掘提示，并只在位置或受击缩放变化时更新矿石模型和粒子。
 function Effects:Update()
     local now = os.clock()
+    local character = GetMiningCharacter(self._player)
+    local pickaxe = Settings.FindPickaxe(character)
+    if self._swingTool and self._swingTool ~= pickaxe then
+        self:StopPickaxeSwing()
+    end
+    local canInteract = character ~= nil
+        and (pickaxe ~= nil or Settings.FindPickaxe(self._player:FindFirstChildOfClass("Backpack")) ~= nil)
+    local equipped = pickaxe ~= nil
+    if equipped ~= self._pickaxeEquipped then
+        self._pickaxeEquipped = equipped
+        self:RefreshOreLanguage()
+    end
     for rock, entry in pairs(self._rocks) do
+        local prompt = entry.Prompt
+        if prompt then
+            local enabled = canInteract and entry.Hits > 0
+            if prompt.Enabled ~= enabled then
+                prompt.Enabled = enabled
+            end
+        end
         if entry.Hits > 0 and rock.PrimaryPart then
             local pose = rock:GetPivot()
             if not entry.Started then
@@ -461,9 +625,6 @@ function Effects:Update()
             self:UpdateMutationEffect(entry, scale)
             entry.Model:PivotTo(CFrame.new(position + direction * (0.18 * kick)) * pose.Rotation
                 * CFrame.fromAxisAngle(tiltAxis, math.rad(4) * kick))
-            if entry.HealthBar then
-                entry.HealthBar.StudsOffsetWorldSpace = Vector3.new(0, entry.Visual.Size.Y / 2 + 1.2, 0)
-            end
             if progress == 1 then
                 entry.Started = nil
                 entry.LastPose = pose
@@ -490,6 +651,8 @@ end
 
 --- 断开矿石监听并销毁本地矿石表现与碎片池。
 function Effects:Destroy()
+    self:StopPickaxeSwing()
+    self._promptTriggered:Disconnect()
     self._added:Disconnect()
     self._removed:Disconnect()
     for rock in pairs(self._pending) do

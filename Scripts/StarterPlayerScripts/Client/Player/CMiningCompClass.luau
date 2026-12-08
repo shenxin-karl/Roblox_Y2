@@ -54,6 +54,7 @@ function Comp:OnReady()
     end))
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
+        self._effects:RefreshOreLanguage()
         self:Refresh()
     end))
     local elapsed = 0

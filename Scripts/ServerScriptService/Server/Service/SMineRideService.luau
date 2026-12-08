@@ -16,6 +16,10 @@ local THROTTLE_TIMEOUT = 0.7
 local RECOIL_DISTANCE = 5
 local CART_GAP = 2
 local SWITCH_SECONDS = 0.45
+local CRACK_TIPS = {
+    Vector2.new(-0.95, -0.68), Vector2.new(-0.97, 0.28), Vector2.new(-0.65, 0.93),
+    Vector2.new(-0.09, 0.98), Vector2.new(0.65, 0.91), Vector2.new(0.98, 0.34), Vector2.new(0.95, -0.74),
+}
 local random = Random.new()
 
 local SMineRideService = {}
@@ -30,6 +34,89 @@ local function UpdateHealth(gate)
     gate.hud.Enabled = alive
     gate.hud.HealthBar.Fill.Size = UDim2.fromScale(gate.health / gate.maxHealth, 1)
     gate.hud.HealthBar.Count.Text = GameUtility.NumberToText(gate.health) .. " / " .. GameUtility.NumberToText(gate.maxHealth)
+end
+
+--- 第一次撞击时从接触点生成曲折的主裂纹和分叉，后续撞击沿同一条裂纹扩展。
+--- @param gate table 矿石门及其外观模型。
+--- @param position Vector3 第一次撞墙时的车头位置。
+local function CreateCracks(gate, position)
+    local barrier = gate.barrier
+    local localHit = barrier.CFrame:PointToObjectSpace(position)
+    local edge = Vector2.new(barrier.Size.X / 2 - 0.4, barrier.Size.Y / 2 - 0.4)
+    local origin = Vector2.new(math.clamp(localHit.X, -edge.X * 0.85, edge.X * 0.85),
+        math.clamp(localHit.Y, -edge.Y * 0.9, edge.Y * 0.9))
+    local folder = Instance.new("Folder")
+    folder.Name = "Cracks"
+    folder.Parent = gate.wall
+    gate.cracks = {}
+
+    --- 线段随墙体一起抖动和销毁，只有扩展到该段时才显示。
+    --- @param from Vector2 起点在门面上的局部位置。
+    --- @param to Vector2 终点在门面上的局部位置。
+    --- @param start number 开始显露时的扩展进度。
+    --- @param widthScale number 主裂纹和分叉的相对粗细。
+    local function AddSegment(from, to, start, widthScale)
+        local part = Instance.new("Part")
+        part.Name = "Fissure"
+        part.Anchored = true
+        part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+        part.CastShadow = false
+        part.Color = Color3.fromRGB(15, 18, 22)
+        part.Material = Enum.Material.SmoothPlastic
+        part.Transparency = 1
+        part.Size = Vector3.new(0.05, 0.05, 0.05)
+        part.CFrame = barrier.CFrame
+        part.Parent = folder
+        table.insert(gate.cracks, {part = part, from = from, to = to, start = start, widthScale = widthScale})
+    end
+
+    for pathIndex, normalizedTip in CRACK_TIPS do
+        local tip = normalizedTip * edge
+        local reach = tip - origin
+        local side = Vector2.new(-reach.Y, reach.X)
+        local previous = origin
+        for step = 1, 5 do
+            local progress = step / 5
+            local point = origin:Lerp(tip, progress)
+            if step < 5 then
+                local turn = if (pathIndex + step) % 2 == 0 then 1 else -1
+                point += side * (turn * random:NextNumber(0.025, 0.075))
+            end
+            point = Vector2.new(math.clamp(point.X, -edge.X, edge.X), math.clamp(point.Y, -edge.Y, edge.Y))
+            AddSegment(previous, point, progress - 0.2, 1)
+            if step == 2 or step == 3 then
+                local forkSide = if (pathIndex + step) % 2 == 0 then 1 else -1
+                local fork = point + reach * 0.14 + side * (forkSide * 0.12)
+                fork = Vector2.new(math.clamp(fork.X, -edge.X, edge.X), math.clamp(fork.Y, -edge.Y, edge.Y))
+                AddSegment(point, fork, progress, 0.55)
+            end
+            previous = point
+        end
+    end
+end
+
+--- 根据累计损伤延长并加粗已有裂纹，在墙恢复到静止位置后更新线段。
+--- @param gate table 受损矿石门及其剩余血量。
+--- @param position Vector3 本次撞击时的车头位置。
+local function UpdateCracks(gate, position)
+    if not gate.cracks then
+        CreateCracks(gate, position)
+    end
+    local progress = (1 - gate.health / gate.maxHealth) ^ 0.65
+    local face = gate.barrier.CFrame * CFrame.new(0, 0, gate.barrier.Size.Z / 2 + 0.04)
+    for segmentIndex, segment in gate.cracks do
+        local fraction = math.clamp((progress - segment.start) * 5, 0, 1)
+        if fraction > 0 then
+            local tip = segment.from:Lerp(segment.to, fraction)
+            local middle = (segment.from + tip) / 2
+            local offset = tip - segment.from
+            local width = (0.16 + progress * 0.38) * (1 - segment.start * 0.65) * segment.widthScale
+            segment.part.Size = Vector3.new(offset.Magnitude + width * 0.45, width, 0.04)
+            segment.part.CFrame = face * CFrame.new(middle.X, middle.Y, 0)
+                * CFrame.Angles(0, 0, math.atan2(offset.Y, offset.X))
+            segment.part.Transparency = 0
+        end
+    end
 end
 
 --- 克隆原石块的表面和颜色，给碎块施加朝撞击方向的速度。
@@ -57,7 +144,7 @@ local function ThrowStone(gate, stone, position, direction, broken)
     Debris:AddItem(fragment, if broken then 2.4 else 1.1)
 end
 
---- 由矿车车头接触门的位置触发服务端伤害和场景反馈。
+--- 矿车每次撞击扩展裂纹，血量耗尽时立即失去碰撞并碎裂。
 --- @param gate table 门的场景节点和血量。
 --- @param damage number 轨道配置的单次撞击伤害。
 --- @param position Vector3 车头接触点。
@@ -80,9 +167,11 @@ local function HitGate(gate, damage, position, direction)
             ThrowStone(gate, stone, stone.Position, direction, true)
         end
         gate.wall:Destroy()
+        gate.cracks = nil
         return true
     end
 
+    UpdateCracks(gate, position)
     local nearest = gate.stones[1]
     for stoneIndex, stone in gate.stones do
         if (stone.Position - position).Magnitude < (nearest.Position - position).Magnitude then

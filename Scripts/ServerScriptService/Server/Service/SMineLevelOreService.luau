@@ -1,49 +1,87 @@
--- 服务端矿洞刷矿：按关卡配置在地面区域内生成带血条的矿石。
+-- 服务端矿洞刷矿：按关卡配置生成矿石并结算每次有效挖掘。
 local FX = _G.FX
 local FXLoader = FX.Loader
+local Text = FX.Text
 local GameConfig = _G.GameConfig
+local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
+local Guard = FXLoader:RequireFromParent(script, "SMineZoneGuard")
+local TranslationTexts = Text.Define("MineOreReward", {
+    BackpackFull = "Make room in your backpack to keep mining.",
+    Failed = "The ore could not be added. Try mining again.",
+})
 local Service = {}
 local random = Random.new()
+local lastHitAt = setmetatable({}, {__mode = "k"})
 
---- 沿用历史矿石血条样式，显示该矿石的剩余可挖次数。
---- @param model Model 当前矿石。
---- @param top Vector3 矿石包围盒的顶部中心。
---- @param maxHits number 本块矿石最多可挖次数。
-local function AttachHealthBar(model, top, maxHits)
-    local adornee = model.PrimaryPart
-    local bar = Instance.new("BillboardGui")
-    bar.Name = "RockHealthBar"
-    bar.Adornee = adornee
-    bar.Size = UDim2.fromScale(5, 0.6)
-    bar.StudsOffsetWorldSpace = top - adornee.Position + Vector3.new(0, 1.2, 0)
-    bar.AlwaysOnTop = true
-    bar.LightInfluence = 0
-    bar.MaxDistance = 80
+--- 服务端核对角色、距离与视线。首次交互可装备矿镐，只有持镐命中并入包才扣耐久。
+--- @param model Model 本轮可挖矿石。
+--- @param rock table 已验证的矿石生成数据和每击奖励。
+local function AttachMiningPrompt(model, rock)
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.Name = Settings.OrePromptName
+    prompt.MaxActivationDistance = Settings.OreHitDistance
+    prompt.UIOffset = Vector2.new(0, 28)
+    prompt.Parent = model.PrimaryPart
 
-    local background = Instance.new("Frame")
-    background.Name = "Background"
-    background.Size = UDim2.fromScale(1, 1)
-    background.BackgroundColor3 = Color3.fromRGB(25, 29, 35)
-    background.BorderSizePixel = 0
-    background.Parent = bar
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 6)
-    corner.Parent = background
+    local applying = false
+    prompt.Triggered:Connect(function(playerNode)
+        local now = os.clock()
+        if applying or not prompt.Enabled or not model:IsDescendantOf(workspace)
+            or (lastHitAt[playerNode] and now - lastHitAt[playerNode] < Settings.RequestCooldown) then
+            return
+        end
+        local player = _G.SPlayerObjectManager:GetPlayerObject(playerNode.UserId)
+        if not player then
+            return
+        end
+        local character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
+        if not character or humanoid.RootPart.Anchored or Settings.IsKnockedDown(humanoid) or humanoid.SeatPart then
+            return
+        end
+        local origin = humanoid.RootPart.Position
+        local offset = model.PrimaryPart.Position - origin
+        if offset.Magnitude > prompt.MaxActivationDistance then
+            return
+        end
+        local ray = RaycastParams.new()
+        ray.FilterType = Enum.RaycastFilterType.Exclude
+        ray.FilterDescendantsInstances = {character, model}
+        ray.RespectCanCollide = true
+        if workspace:Raycast(origin, offset, ray) then
+            return
+        end
 
-    local fill = Instance.new("Frame")
-    fill.Name = "Fill"
-    fill.Size = UDim2.fromScale(1, 1)
-    fill.BackgroundColor3 = Color3.fromRGB(80, 220, 105)
-    fill.BorderSizePixel = 0
-    fill.Parent = background
-    corner:Clone().Parent = fill
+        if not Settings.FindPickaxe(character) then
+            local pickaxe = Settings.FindPickaxe(playerNode:FindFirstChildOfClass("Backpack"))
+            if pickaxe then
+                humanoid:EquipTool(pickaxe)
+            end
+            return
+        end
 
-    model:GetAttributeChangedSignal("RemainingHits"):Connect(function()
         local remaining = model:GetAttribute("RemainingHits")
-        bar.Enabled = remaining > 0
-        fill.Size = UDim2.fromScale(remaining / maxHits, 1)
+        if remaining <= 0 then
+            return
+        end
+        lastHitAt[playerNode] = now
+        local reward = player:RequireComponent("FSRewardComp")
+        applying = true
+        local added = reward:AddRewards(rock.Rewards)
+        applying = false
+        if not added then
+            player:ShowLocalizedTips(reward:CanAddRewards(rock.Rewards)
+                and TranslationTexts.Failed or TranslationTexts.BackpackFull)
+            return
+        end
+        model:SetAttribute("RemainingHits", remaining - 1)
+        if remaining == 1 then
+            prompt.Enabled = false
+            -- 留出复制时间，让客户端收到最终一击并播放击碎效果。
+            task.delay(0.4, function()
+                model:Destroy()
+            end)
+        end
     end)
-    bar.Parent = adornee
 end
 
 --- 在区域表面替换整批矿石，网格单元为矿石旋转和位置随机偏移留出空间。
@@ -74,6 +112,7 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
             + random:NextNumber(-jitterZ, jitterZ)
         local model = rock.Template:Clone()
         model.Name = "Rock_" .. index
+        model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
         model:ScaleTo(model:GetScale() * rock.Config.ModelScale)
         model:PivotTo(surface * CFrame.new(x, rock.Height / 2, z)
             * CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0) * rock.BoundsToPivot)
@@ -82,13 +121,16 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
                 node.Anchored = true
                 node.CanCollide = false
                 node.CanTouch = false
+                node.CanQuery = false
             end
         end
         model:SetAttribute("RockGrade", rock.Config.Id)
         model:SetAttribute("MutationId", rock.Config.MutationId)
         model:SetAttribute("MaxHits", rock.Hits)
         model:SetAttribute("RemainingHits", rock.Hits)
-        AttachHealthBar(model, surface:PointToWorldSpace(Vector3.new(x, rock.Height, z)), rock.Hits)
+        model:SetAttribute(Settings.MineableAttribute, true)
+        AttachMiningPrompt(model, rock)
+        model:AddTag(Settings.RockTag)
         model.Parent = folder
     end
 end
@@ -97,7 +139,11 @@ end
 function Service.Init()
     local root = Instance.new("Folder")
     root.Name = "MineLevelOres"
-    root.Parent = FXLoader:Workspace("Decorations")
+    local decorations = FXLoader:Workspace("Decorations")
+    root.Parent = decorations
+    local guards = Instance.new("Folder")
+    guards.Name = "MineGuards"
+    guards.Parent = decorations
     local templates = {}
     for levelId, config in pairs(GameConfig.MineLevelOreData) do
         local zone = FXLoader:FindFromWorkspace(config.ZonePath)
@@ -119,7 +165,9 @@ function Service.Init()
                 local scale = rockConfig.ModelScale
                 local boundsToPivot = bounds:ToObjectSpace(template:GetPivot())
                 local hits = GameConfig.CommonConfig.MiningRockHits * rockConfig.HitsMultiplier
+                local count = GameConfig.CommonConfig.MiningOrePerHit * rockConfig.OreCountMultiplier
                 assert(scale > 0 and hits > 0 and hits % 1 == 0, "Invalid scale or hit count: " .. rockConfig.ModelPath)
+                assert(count > 0 and count % 1 == 0, "Invalid mining reward: " .. rockConfig.ModelPath)
                 rock = {
                     Config = rockConfig,
                     Template = template,
@@ -127,6 +175,7 @@ function Service.Init()
                     Diameter = Vector2.new(size.X, size.Z).Magnitude * scale,
                     BoundsToPivot = CFrame.new(boundsToPivot.Position * scale) * boundsToPivot.Rotation,
                     Hits = hits,
+                    Rewards = {{Type = "Item", ItemId = rockConfig.OreItemId, Count = count}},
                 }
                 templates[entry.RockId] = rock
             end
@@ -140,6 +189,7 @@ function Service.Init()
         local folder = Instance.new("Folder")
         folder.Name = "Level" .. levelId
         folder.Parent = root
+        Guard.Start(zone, guards, levelId)
         task.spawn(function()
             while zone:IsDescendantOf(workspace) do
                 RefreshZone(zone, folder, config, rocks, lottery, diameter)

@@ -4,6 +4,9 @@ local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
+local TranslationTexts = FX.Text.Define("MiningNavigation", {
+    SafeZoneOnly = "Return to the safe zone to travel to the mine carts.",
+})
 local Comp = FX.Class("SMiningCompClass", "FSPlayerCompClass")
 local SmeltClockGraceSeconds = 0.08
 local SmeltJitterGraceSeconds = 0.25
@@ -24,7 +27,7 @@ function Comp:GetCompName()
     return "SMiningComp"
 end
 
---- 只传送存活角色；地图没有公共矿面时取消传送。
+--- 仅允许安全区内可活动的角色传送到矿车发车点。
 function Comp:TeleportToMine()
     local manager = _G.SMiningManager
     if not self._active or os.clock() - self._lastRequest < Settings.RequestCooldown then
@@ -32,12 +35,13 @@ function Comp:TeleportToMine()
     end
     local forge = self:RequireComponent("SForgeComp")
     local character, humanoid = forge:GetLivingCharacter()
-    if not character or humanoid.PlatformStand then
+    if not character or Settings.IsKnockedDown(humanoid) or humanoid.SeatPart then
         return
     end
     self._lastRequest = os.clock()
-    local arrival = manager:GetArrival()
+    local arrival = manager:GetArrival(humanoid.RootPart.Position)
     if not arrival then
+        self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.SafeZoneOnly)
         return
     end
     forge:Teleport(character, humanoid, arrival)

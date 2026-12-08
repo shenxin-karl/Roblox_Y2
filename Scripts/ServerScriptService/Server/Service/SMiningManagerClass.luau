@@ -25,13 +25,24 @@ local TranslationTexts = Text.Define("FurnaceSmelt", {
 })
 local Manager = FX.Class("SMiningManagerClass", "FXObjectBaseClass")
 
---- 返回矿面中央的传送落点；地图缺少公共矿面时取消传送。
---- @return CFrame? 矿区传送落点。
-function Manager:GetArrival()
-    if not self._ground then
+--- 只允许营地地面上方的玩家传送，按脚下地形区分营地和与之重叠的矿洞。
+--- @param position Vector3 玩家根部的服务器位置。
+--- @return CFrame? 面向矿车的地面落点。
+function Manager:GetArrival(position)
+    if not self._cartArrival then
         return nil
     end
-    return CFrame.new(self._ground.Position + Vector3.new(0, self._ground.Size.X / 2 + 4, 0))
+    local campPosition = self._campBounds:PointToObjectSpace(position)
+    local half = self._campSize / 2
+    if math.abs(campPosition.X) > half.X or math.abs(campPosition.Z) > half.Z
+        or campPosition.Y < -half.Y or campPosition.Y > half.Y + 10 then
+        return nil
+    end
+    local ground = workspace:Raycast(position, -Vector3.yAxis * (self._campSize.Y + 10), self._campGroundRay)
+    if ground and ground.Instance:IsDescendantOf(self._camp) then
+        return self._cartArrival
+    end
+    return nil
 end
 
 --- 初始化熔炼用矿石数据。地图有公共矿面时立即刷矿并安排换批。
@@ -40,6 +51,24 @@ function Manager:Ctor()
     assert(Numerical.miningRefreshInterval > 0, "miningRefreshInterval must be positive")
     assert(Numerical.miningSpawnCount > 0 and Numerical.miningSpawnCount % 1 == 0, "Invalid miningSpawnCount")
     local decorations = FXLoader:Workspace("Decorations")
+    local camp = FXLoader:FindFromWorkspace("BlockMeshs.ground")
+    local mine = FXLoader:FindFromWorkspace("BlockMeshs.mine")
+    local entrance = mine and FXLoader:Find(mine, "Level1.EntranceCave.CaveFloor.EntrancePlatform_2")
+    local centerSeat = FXLoader:Find(decorations, "MineRailRide.Lanes.Lane2.Cart.Seat")
+    local rightSeat = FXLoader:Find(decorations, "MineRailRide.Lanes.Lane3.Cart.Seat")
+    if camp and entrance and centerSeat and rightSeat then
+        self._camp = camp
+        self._campBounds, self._campSize = camp:GetBoundingBox()
+        local ray = RaycastParams.new()
+        ray.FilterType = Enum.RaycastFilterType.Include
+        ray.FilterDescendantsInstances = {camp, mine}
+        ray.RespectCanCollide = true
+        self._campGroundRay = ray
+        -- 在矿车开始移动前记录两个车位之间的空地。
+        local arrival = (centerSeat.Position + rightSeat.Position) / 2
+            + entrance.CFrame.LookVector * 2.5 + Vector3.new(0, 1, 0)
+        self._cartArrival = CFrame.lookAlong(arrival, -entrance.CFrame.LookVector)
+    end
     self._ground = FXLoader:FindFromWorkspace(Settings.GroundPath)
     self._belt = self._ground and FXLoader:FindFromWorkspace(Settings.BeltPath)
     if self._belt then
