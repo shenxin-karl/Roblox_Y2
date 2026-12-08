@@ -1,6 +1,6 @@
-import { BaseAction, sampleCurveGroupColumn } from "@game-simulator/framework";
+import { BaseAction, sampleCurve, sampleCurveGroupColumn } from "@game-simulator/framework";
 import type { BaseActionOptions, CurveValue, MacroActionBlocker } from "@game-simulator/framework";
-import { MAX_FORGE_STEP, calculateBaseIncome, calculateForgeProbabilities, calculateForgeQuality, calculateMiningSeconds, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, maxPlayerUpgradeLevel, type PlayerUpgradeKind } from "./Formulas";
+import { MAX_FORGE_STEP, calculateBaseIncome, calculateForgeProbabilities, calculateMiningSeconds, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getForgeLimits, getNextPaidMultiplier, getPlayerUpgradeCurves, maxPlayerUpgradeLevel, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { ForgeResultState, MiningOreState, SlotState, State, SwordState } from "./State";
 
@@ -95,8 +95,10 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
   if (!equipped) {
     return false;
   }
-  const targetQuality = calculateForgeQuality(state.playerUpgradeLevels.forging - 1, targetStep);
-  const mutationId = getBestForgeOre(state.availableOres())?.mutationId ?? 1;
+  const ore = getBestForgeOre(state.availableOres());
+  const limits = getForgeLimits(config, ore?.stage ?? 1, state.playerUpgradeLevels.forging);
+  const targetQuality = Math.min(limits.cap, limits.luckyStop + targetStep);
+  const mutationId = ore?.mutationId ?? 1;
   return calculateSwordBaseIncome(config, { quality: targetQuality, mutationId, sizePercent: config.smeltingSizePercent })
     > calculateSwordBaseIncome(config, equipped);
 }
@@ -172,30 +174,29 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     const ore = getBestForgeOre(this.state.availableOres())!;
     const sizePercent = this.config.smeltingSizePercent ?? 100;
     const materialLuck = ore.stage ?? 1;
-    const forgeUpgradeLevel = this.state.playerUpgradeLevels.forging - 1;
-    const forgingLevel = forgeUpgradeLevel + 1;
-    const targetStep = this.getTargetStep();
-    let forgeStep = 0;
+    const forgingLevel = this.state.playerUpgradeLevels.forging;
+    const { cap, luckyStop } = getForgeLimits(this.config, materialLuck, forgingLevel);
+    const targetQuality = Math.min(cap, luckyStop + this.getTargetStep());
+    let quality = 1;
     let hammerCount = 0;
     let outcome: ForgeResultState["outcome"] = "targetReached";
-    while (forgeStep < targetStep) {
-      const probabilities = calculateForgeProbabilities(materialLuck, forgeUpgradeLevel, forgeStep)!;
+    while (quality < targetQuality) {
+      const { lucky, success, unchanged, destroy } = calculateForgeProbabilities(this.config, materialLuck, forgingLevel, quality, luckyStop);
       const roll = this.rng.randomFloat01() * 100;
       hammerCount += 1;
-      if (roll < probabilities.success) {
-        forgeStep += 1;
-      } else if (roll < probabilities.success + probabilities.unchanged) {
+      if (roll < lucky) {
+        const prize = this.rng.sampleLotteryCurvePrize(this.config.forgeLuckyJumps.distribution);
+        quality = Math.min(cap, quality + sampleCurve(this.config.forgeLuckyJumpSizeCurve, prize));
+      } else if (roll < lucky + success) {
+        quality += 1;
+      } else if (roll < lucky + success + unchanged) {
         continue;
-      } else if (roll < probabilities.success + probabilities.unchanged + probabilities.broken) {
-        outcome = "broken";
-        break;
       } else {
-        outcome = "destroyed";
+        outcome = roll < lucky + success + unchanged + destroy ? "destroyed" : "broken";
         break;
       }
     }
 
-    const quality = calculateForgeQuality(forgeUpgradeLevel, forgeStep);
     if (ore.bonus) this.state.miningOres.splice(this.state.miningOres.indexOf(ore), 1);
     else ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
     this.state.oreCollectElapsedSeconds = 0;
@@ -226,7 +227,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     this.state.currentSwordId = swordId;
     this.state.lastForgeResult = {
       oreId: ore.id, mutationId: ore.mutationId, sizePercent, materialLuck, playerLuck: forgingLevel, quality,
-      forgeStep, hammerCount, outcome, swordId, slotId,
+      forgeStep: quality - 1, hammerCount, outcome, swordId, slotId,
     };
     return true;
   }
@@ -541,7 +542,7 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
 
   GetBlocker(): MacroActionBlocker | null {
     const kind = this.payload?.kind;
-    if (kind !== "income" && kind !== "forging" && kind !== "strength") {
+    if (kind !== "income" && kind !== "forging" && kind !== "strength" && kind !== "speed") {
       return { kind: "upgradeNotFound", reason: "升级项不存在" };
     }
     const level = this.state.playerUpgradeLevels[kind];
@@ -552,7 +553,7 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
     if (level >= maxPlayerUpgradeLevel(this.config, kind)) {
       return { kind: "playerUpgradeMaxLevel", reason: "已满级" };
     }
-    if (this.state.money < calculatePlayerUpgradePrice(curves, level, kind)) {
+    if (this.state.money < calculatePlayerUpgradePrice(this.config, level, kind)) {
       return { kind: "moneyNotEnough", reason: "金钱不足" };
     }
     return null;
@@ -564,8 +565,7 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
     }
     const kind = this.payload!.kind;
     const level = this.state.playerUpgradeLevels[kind];
-    const curves = getPlayerUpgradeCurves(this.config, kind);
-    this.state.money -= calculatePlayerUpgradePrice(curves, level, kind);
+    this.state.money -= calculatePlayerUpgradePrice(this.config, level, kind);
     this.state.playerUpgradeLevels[kind] += 1;
     if (kind === "strength") this.state.rewardNewMines();
     return true;

@@ -11,7 +11,7 @@ func restore(saved: Variant) -> bool:
 		if not saved.has(key): return false
 		if data[key] is Array and not saved[key] is Array: return false
 		if typeof(data[key]) in [TYPE_INT,TYPE_FLOAT] and typeof(saved[key]) not in [TYPE_INT,TYPE_FLOAT]: return false
-	if saved.slots.size()!=30 or not saved.view is Dictionary: return false
+	if not saved.view is Dictionary: return false
 	if not saved.view.get("position") is Array or saved.view.position.size()!=3: return false
 	if not saved.view.has_all(["yaw","camera"]) or saved.openedThrough<1 or saved.openedThrough>saved.mines.size(): return false
 	if saved.mines.size()!=data.mines.size(): return false
@@ -28,7 +28,26 @@ func restore(saved: Variant) -> bool:
 		if not valid_item(item,["size"]): return false
 	for item in saved.weapons:
 		if not valid_item(item,["size","quality","level"]): return false
-	data = saved.duplicate(true)
+	var restored: Dictionary = saved.duplicate(true)
+	while restored.slots.size() > data.slots.size():
+		var removed: Dictionary = restored.slots.pop_back()
+		if removed.weapon: restored.weapons.append(removed.weapon)
+		restored.coins += removed.cash
+	while restored.slots.size() < data.slots.size():
+		restored.slots.append(data.slots[restored.slots.size()].duplicate(true))
+	if restored.forging != null:
+		var work = restored.forging
+		if not work is Dictionary or not valid_item(work.get("blank"),["size"]): return false
+		if not work.has("quality"):
+			if not work.has_all(["forgeUpgradeLevel","forgeStep"]): return false
+			# Preserve the earned quality and the level captured when the blank was inserted.
+			var offset: int = work.get("legacyOffset", 4 * work.forgeUpgradeLevel)
+			restored.forging = {
+				"blank": work.blank, "forgeLevel": int(work.forgeUpgradeLevel) + 1,
+				"quality": maxi(1, offset + int(work.forgeStep)),
+			}
+		elif not work.has("forgeLevel"): return false
+	data = restored
 	return true
 
 func valid_item(item: Variant, fields: Array) -> bool:
@@ -63,38 +82,49 @@ func forge(index: int) -> void:
 		data.weapons.append(data.forged)
 		data.forged = null
 	elif not data.forging and index >= 0 and index < data.blanks.size():
-		data.forging = {"blank":data.blanks.pop_at(index),"forgeUpgradeLevel":data.forgingLevel-1,"forgeStep":0}
+		data.forging = {"blank":data.blanks.pop_at(index),"forgeLevel":data.forgingLevel,"quality":1}
 
 func finish(broken := false) -> void:
 	var f = data.forging
 	if not f: return
 	var weapon: Dictionary = f.blank.duplicate()
-	weapon.merge({"quality":Rules.forge_quality(f),"level":1,"broken":broken})
+	weapon.merge({"quality":f.quality,"level":1,"broken":broken})
 	data.forged = weapon
 	data.forging = null
 
 func hammer() -> String:
-	var f = data.forging
-	if not f: return ""
-	var rates := Rules.forge_rates(f)
-	var roll := randf()*100
-	if roll < rates[0]:
-		f.forgeStep += 1
-		if f.forgeStep==8: finish()
+	if not data.forging: return ""
+	var work: Dictionary = data.forging
+	var limits := Rules.forge_limits(config, work)
+	if work.quality >= limits.cap:
+		finish()
 		return "forge-success"
-	if roll < rates[0]+rates[1]: return "hammer"
-	if roll < 100-rates[3]:
-		finish(true)
-		return "forge-damage"
-	data.forging = null
-	return "forge-break"
+	var rates := Rules.forge_rates(config, work, limits.luckyStop)
+	var roll := randf() * 100
+	var success_cutoff: float = rates.lucky + rates.success
+	var unchanged_cutoff: float = success_cutoff + rates.unchanged
+	if roll < success_cutoff:
+		var increase := 1
+		if roll < rates.lucky:
+			var prize: int = config.sample_lottery_curve_prize("forgeLuckyJumps", randf)
+			increase = int(config.sample_curve("forgeLuckyJumpSizeCurve", prize))
+		work.quality = mini(work.quality + increase, limits.cap)
+		if work.quality == limits.cap:
+			finish()
+		return "forge-success"
+	if roll < unchanged_cutoff: return "hammer"
+	if roll < unchanged_cutoff + rates.destroy:
+		data.forging = null
+		return "forge-break"
+	finish(true)
+	return "forge-damage"
 
 func weapon_quality_income(quality: int) -> float:
 	# Saved weapons can exceed the current quality range. Keep evaluating the formula for them.
 	return SimulatorSystem.sample_curve_formula(config.get_entry("swordQualityIncomeCurve").formula,quality)
 
 func income(w: Dictionary) -> float:
-	return weapon_quality_income(w.quality) * config.sample_curve_group_column("mutationCurves","incomeMultiplier",w.mutation+1) * (1+(w.size-100)/400.0) * config.sample_curve_group_column("swordUpgradeCurves","levelMultiplier",w.level) * config.sample_curve_group_column("incomeUpgradeCurves","effect",data.incomeLevel) * config.sample_curve_group_column("paidMultiplierCurves","multiplier",config.get_number("initialPaidMultiplierTier"))
+	return weapon_quality_income(w.quality) * config.sample_curve_group_column("mutationCurves","incomeMultiplier",w.mutation+1) * (1+(w.size-100)/config.get_number("swordSizeIncomeStepPercent")) * config.sample_curve_group_column("swordUpgradeCurves","levelMultiplier",w.level) * config.sample_curve_group_column("incomeUpgradeCurves","effect",data.incomeLevel) * config.sample_curve_group_column("paidMultiplierCurves","multiplier",config.get_number("initialPaidMultiplierTier"))
 
 func pay(cost: float) -> bool:
 	if not is_finite(cost) or cost < 0 or cost > data.coins: return false
@@ -104,14 +134,16 @@ func pay(cost: float) -> bool:
 func player_upgrade_limit(kind: String) -> int:
 	var group: Dictionary = config.get_entry(kind+"UpgradeCurves")
 	var limit: int = group.input.max
-	if kind in ["speed","forging"]:
-		limit = mini(limit,mini(config.get_entry("forgingUpgradeCurves").input.max,1+floori((config.get_entry("swordQualityIncomeCurve").input.get("max",100000)-8)/4.0)))
+	if kind == "forging":
+		limit = mini(limit, config.get_entry("forgeQualityCurves").input.max)
+	elif kind == "speed":
+		limit = mini(limit, player_upgrade_limit("forging"))
 	return limit
 
 func player_upgrade_cost(kind: String) -> float:
 	var level: int = data[kind+"Level"]
 	if level >= player_upgrade_limit(kind): return INF
-	if kind=="speed": return roundf(config.sample_curve_group_column("forgingUpgradeCurves","upgradeCost",maxi(1,level))/2.0)
+	if kind=="speed": return roundf(config.sample_curve_group_column("forgingUpgradeCurves","upgradeCost",maxi(1,level))*config.get_number("speedUpgradeCostMultiplier"))
 	return config.sample_curve_group_column(kind+"UpgradeCurves","upgradeCost",level+1 if kind=="strength" else level)
 
 func upgrade_player(kind: String) -> void:

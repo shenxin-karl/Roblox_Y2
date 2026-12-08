@@ -39,6 +39,7 @@ var lane := 1
 var gaps: Array
 var rail_nodes := Node3D.new()
 var last_speed := -1.0
+var extra_slot_depth := 0.0
 var interaction_points: Array[InteractionPoint3D] = []
 var ore_nodes := []
 var slot_nodes := []
@@ -199,12 +200,13 @@ func _ready() -> void:
 	camera.top_level=true
 	camera.transform=Transform3D.IDENTITY
 	camera.fov = rad_to_deg(0.8)
-	add_child(preload("res://Daylight.tscn").instantiate())
-	box(self,Vector3(0,-0.32,-16),Vector3(46,0.64,70),"29384a")
-	box(self,Vector3(0,-0.17,-33),Vector3(35,0.4,28),"43586b")
+	add_child(preload("res://Simulator/Daylight.tscn").instantiate())
+	extra_slot_depth = maxf(0, 6 * (ceili(state.data.slots.size() / 10.0) - 3))
+	box(self,Vector3(0,-0.32,-16-extra_slot_depth/2),Vector3(46,0.64,70+extra_slot_depth),"29384a")
+	box(self,Vector3(0,-0.17,-33-extra_slot_depth/2),Vector3(35,0.4,28+extra_slot_depth),"43586b")
 	box(self,Vector3(0,-0.12,-16),Vector3(7,0.28,9),"43586b")
 	for edge in [-19.7,19.7]:
-		for z in range(-46,15,4):
+		for z in range(-46-int(extra_slot_depth),15,4):
 			box(self,Vector3(edge,0.5,z),Vector3(0.65,1,3.8),"354659")
 			box(self,Vector3(edge,0.8,z-1.85),Vector3(0.8,1.6,0.55),"557589")
 	for i in 8:
@@ -230,7 +232,7 @@ func _ready() -> void:
 	workshop_preview.hide()
 	station("upgrade",Vector3(-7,0,-14),"玩家升级","bdf7e3")
 	box(self,Vector3(-7,0.15,-14),Vector3(3.5,0.3,2.8),"478b80")
-	for i in 30:
+	for i in state.data.slots.size():
 		var pos := Vector3((i%10-4.5)*3.05,0,-31-6*floori(i/10.0))
 		slot_pads.append(box(self,pos+Vector3(0,0.065,1.34),Vector3(1.28,0.13,0.89),"527364"))
 		box(self,pos+Vector3.UP*0.17,Vector3(2.12,0.34,1.55),"56b2aa" if i%10>=8 else "658ba7")
@@ -381,6 +383,8 @@ func capture_state() -> void:
 	state.data.view.merge({"orbitYaw":orbit_yaw,"orbitBeta":orbit_beta,"orbitRadius":orbit_radius,"firstYaw":first_yaw,"firstPitch":first_pitch})
 
 func apply_state() -> void:
+	if state.data.forging and state.data.forging.quality >= Rules.forge_limits(config, state.data.forging).cap:
+		state.finish()
 	var view: Dictionary = state.data.view
 	var pos: Array = view.position
 	player.position=Vector3(pos[0],pos[1],pos[2])
@@ -481,8 +485,8 @@ func leave_device() -> void:
 	panel_name=""
 	panel.hide()
 
-func choice(title: String, action: Callable, disabled := false) -> void:
-	panel.choice(title,func(): action.call(); refresh_panel(),disabled)
+func choice(title: String, action: Callable, disabled := false, purchase := false) -> void:
+	panel.choice(title,func(): action.call(); refresh_panel(),disabled,purchase)
 
 func item_description(item: Dictionary, kind: String) -> String:
 	var name: String=MUTATIONS[int(item.mutation)]
@@ -525,10 +529,14 @@ func refresh_panel() -> void:
 					notify("拿到品质 %d 的武器，可以摆进基地槽位。"%result.quality))
 			elif d.forging:
 				var work: Dictionary=d.forging
-				var rates:=Rules.forge_rates(work)
-				var progress:="打造 +%d / +8 · 品质 %d · 剑胚 %d 级"%[work.forgeStep,Rules.forge_quality(work),work.blank.stage]
+				var limits := Rules.forge_limits(config, work)
+				var rates := Rules.forge_rates(config, work, limits.luckyStop)
+				var progress := "品质 %d / %d · 剑胚 %d 级 · 锻造 %d 级"%[work.quality,limits.cap,work.blank.stage,work.forgeLevel]
 				var chances:="成功 %s%% · 不变 %s%% · 破损 %s%% · 消失 %s%%"%[
-					SimulatorSystem.number_to_text(rates[0]),SimulatorSystem.number_to_text(rates[1]),SimulatorSystem.number_to_text(rates[2]),SimulatorSystem.number_to_text(rates[3])]
+					SimulatorSystem.number_to_text(rates.success + rates.lucky),SimulatorSystem.number_to_text(rates.unchanged),
+					SimulatorSystem.number_to_text(rates.broken),SimulatorSystem.number_to_text(rates.destroy)]
+				if rates.lucky > 0:
+					chances += " · 幸运一锤 %s%%" % SimulatorSystem.number_to_text(rates.lucky)
 				panel.begin("锻造台",progress+"\n"+chances)
 				close_disabled=hammer_time>0
 				choice("正在敲打…" if close_disabled else "敲打",func(): hammer_time=0.8; sound("hammer"),close_disabled)
@@ -547,7 +555,7 @@ func refresh_panel() -> void:
 					if state.pay(cost):
 						slot.unlocked=true
 						sound("upgrade")
-						notify("已解锁槽位。"),not is_finite(cost) or d.coins<cost)
+						notify("已解锁槽位。"),not is_finite(cost) or d.coins<cost,true)
 			else:
 				var weapon = slot.weapon
 				var index:=selected_index("weapons")
@@ -567,8 +575,8 @@ func refresh_panel() -> void:
 				if weapon:
 					var cost: float=state.weapon_upgrade_cost(weapon)
 					var disabled: bool=not is_finite(cost) or d.coins<cost
-					choice("已满级" if not is_finite(cost) else "升级 · %s 金币"%SimulatorSystem.number_to_text(cost),func(): upgrade_slot_weapon(weapon,false),disabled)
-					choice("一键升级",func(): upgrade_slot_weapon(weapon,true),disabled)
+					choice("已满级" if not is_finite(cost) else "升级 · %s 金币"%SimulatorSystem.number_to_text(cost),func(): upgrade_slot_weapon(weapon,false),disabled,true)
+					choice("一键升级",func(): upgrade_slot_weapon(weapon,true),disabled,true)
 					choice("取回武器",func(): d.weapons.append(weapon); slot.weapon=null)
 				if slot.cash>=1:
 					choice("收取 %s 金币"%SimulatorSystem.number_to_text(floorf(slot.cash)),func(): collect_slot_coins(slot))
@@ -589,7 +597,7 @@ func refresh_panel() -> void:
 					state.upgrade_player(kind)
 					if d[kind+"Level"]>level:
 						sound("upgrade")
-						notify("%s升至 %d 级。"%[title,level+1]),not is_finite(cost) or d.coins<cost)
+						notify("%s升至 %d 级。"%[title,level+1]),not is_finite(cost) or d.coins<cost,true)
 	choice("离开",leave_device,close_disabled)
 	panel.finish()
 
@@ -674,11 +682,16 @@ func update_work(dt: float) -> void:
 	if hammer_time>0:
 		hammer_time=maxf(0,hammer_time-dt)
 		if hammer_time==0 and state.data.forging:
+			var previous_quality: int = state.data.forging.quality
 			var result: String=state.hammer()
 			sound(result)
 			match result:
-				"forge-success": notify("达到最高品质，自动出炉！" if state.data.forged else "敲击成功，打造进度 +1。")
-				"hammer": notify("打造进度维持不变。")
+				"forge-success":
+					var current_quality: int = state.data.forged.quality if state.data.forged else state.data.forging.quality
+					var increase := current_quality - previous_quality
+					var feedback := "幸运一锤，品质 +%d。" % increase if increase > 1 else "敲击成功，品质 +1。"
+					notify(feedback + "达到上限，自动出炉！" if state.data.forged else feedback)
+				"hammer": notify("品质维持不变。")
 				"forge-damage": notify("破损出炉，仍可领取成品。")
 				"forge-break": notify("这次敲击使武器损毁。")
 			refresh_panel()
@@ -920,7 +933,7 @@ func _physics_process(dt: float) -> void:
 		if last_position.z<19: player.position.z=minf(player.position.z,18.4)
 		else: player.position.z=maxf(player.position.z,19.6)
 		player.position.x=clampf(player.position.x,-6.8 if player.position.z>19 else -19.0,30.8 if player.position.z>19 else 19.0)
-		player.position.z=clampf(player.position.z,-50.6,minf(23.4+36*d.mines.size(),Rules.gate_z(mini(d.openedThrough+1,d.mines.size()+1))-1.6))
+		player.position.z=clampf(player.position.z,-50.6-extra_slot_depth,minf(23.4+36*d.mines.size(),Rules.gate_z(mini(d.openedThrough+1,d.mines.size()+1))-1.6))
 		jump_speed-=18*dt
 		player.position.y=maxf(0,player.position.y+jump_speed*dt)
 		if player.position.y<=0: jump_speed=0

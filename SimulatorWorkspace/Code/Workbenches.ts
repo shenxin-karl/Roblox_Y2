@@ -1,7 +1,6 @@
 import { WorkbenchSet, numberToText, sampleCurveGroupColumn, type CurveValue } from "@game-simulator/framework";
-import { accessibleMine, calculateForgeQuality, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, MAX_FORGE_STEP, maxPlayerUpgradeLevel } from "./Formulas";
+import { accessibleMine, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, maxPlayerUpgradeLevel } from "./Formulas";
 import type { ProjectConfig } from "./Main";
-import { SLOT_COUNT } from "./State";
 
 export class ProjectWorkbenches extends WorkbenchSet {
   static WorkbenchNames = {
@@ -14,6 +13,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
       { id: "income", label: "收益倍率", configKey: "incomeUpgradeCurves" },
       { id: "forging", label: "锻造", configKey: "forgingUpgradeCurves" },
       { id: "strength", label: "力量", configKey: "strengthUpgradeCurves" },
+      { id: "speed", label: "矿车速度", configKey: "speedUpgradeCurves" },
     ] as const;
     const upgradeInputs = upgrades.map(({ configKey }) => config[configKey].input);
     const slotInput = (config.slotUnlockCurve as CurveValue).input;
@@ -22,7 +22,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
       variable: "level",
       rowLabel: "当前等级 / 槽位编号",
       minRow: 0,
-      maxRow: Math.max(slotInput.max ?? SLOT_COUNT, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 190))),
+      maxRow: Math.max(slotInput.max!, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 190))),
       step: 1,
       editors: [...upgrades, { id: "slotUnlock", label: "槽位解锁", configKey: "slotUnlockCurve" }],
       columns: [
@@ -31,15 +31,17 @@ export class ProjectWorkbenches extends WorkbenchSet {
           sample: (level: number) => level <= maxPlayerUpgradeLevel(config, "strength") ? accessibleMine(config, level) : "",
         },
         {
-          id: "qualityRange", label: "可锻造品质",
+          id: "qualityRange", label: "匹配剑胚的期望品质",
           sample: (level: number) => level >= 1 && level <= maxPlayerUpgradeLevel(config, "forging")
-            ? `${calculateForgeQuality(level - 1, 0)}～${calculateForgeQuality(level - 1, MAX_FORGE_STEP)}` : "",
+            ? `${sampleCurveGroupColumn(config.forgeQualityCurves, "expectedMin", level)}～${sampleCurveGroupColumn(config.forgeQualityCurves, "expectedMax", level)}` : "",
         },
         ...upgrades.map(({ id, label, configKey }) => ({
           id: `${id}Cost`,
           label: `${label}升级费（金币）`,
           format: "text" as const,
-          configTarget: { configKey, columnKey: "upgradeCost" },
+          configTarget: id === "speed"
+            ? { configKey: "forgingUpgradeCurves", columnKey: "upgradeCost" }
+            : { configKey, columnKey: "upgradeCost" },
           sample: (level: number) => {
             const curves = (this.config as ProjectConfig)[configKey];
             const min = curves.input.min ?? 1;
@@ -47,9 +49,16 @@ export class ProjectWorkbenches extends WorkbenchSet {
             if (level < min || level > max) {
               return "";
             }
-            return level < max ? numberToText(calculatePlayerUpgradePrice(curves, level, id)) : "满级";
+            return level < max ? numberToText(calculatePlayerUpgradePrice(this.config as ProjectConfig, level, id)) : "满级";
           },
         })),
+        {
+          id: "cartSpeed",
+          label: "矿车速度",
+          configTarget: { configKey: "speedUpgradeCurves", columnKey: "effect" },
+          sample: (level: number) => level >= (config.speedUpgradeCurves.input.min ?? 0) && level <= maxPlayerUpgradeLevel(config, "speed")
+            ? sampleCurveGroupColumn(config.speedUpgradeCurves, "effect", level) : "",
+        },
         {
           id: "incomeMultiplier",
           label: "玩家收益倍率",
@@ -69,7 +78,7 @@ export class ProjectWorkbenches extends WorkbenchSet {
           sample: (slotId: number) => {
             const config = this.config as ProjectConfig;
             const curve = config.slotUnlockCurve as CurveValue;
-            const { min = 1, max = SLOT_COUNT } = curve.input;
+            const { min = 1, max = Infinity } = curve.input;
             if (slotId < min || slotId > max) {
               return "";
             }

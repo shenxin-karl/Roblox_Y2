@@ -113,7 +113,7 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       const executionBlocker = this.getActionBlocker(new ReplaceQueuedSwordAction(forgeSlotId));
       hint.Text = queueIndex >= 0
         ? `目标 +${state.pendingReplacements[queueIndex].targetOffset} · 排队 #${queueIndex + 1}\n${executionBlocker?.reason ?? "出炉后比较队列"}`
-        : `目标 +${state.forgeTargetOffset} · ${recommended ? executionBlocker?.reason ?? "可加入置换队列" : "仅推荐置换槽位可置换"}`;
+        : `期望下沿 +${state.forgeTargetOffset} · ${recommended ? executionBlocker?.reason ?? "可加入置换队列" : "仅推荐置换槽位可置换"}`;
       const blocker = this.getActionBlocker(new UnlockSlotAction(slot.id));
       unlock.Disabled = blocker !== null;
       unlock.Text = slot.unlocked ? "已解锁" : "解锁 (W)";

@@ -1,8 +1,6 @@
 import { State as BaseState, numberToText } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
-import { accessibleMine, calculateBaseIncome, type PlayerUpgradeKind } from "./Formulas";
-
-export const SLOT_COUNT = 30;
+import { accessibleMine, calculateBaseIncome, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
 
 export type SlotState = { id: number; unlocked: boolean; swordId: number | null };
 export type MiningOreState = { id: number; mutationId: number; stage?: number; bonus?: boolean; refillAt?: number };
@@ -44,13 +42,14 @@ export type StateValues = {
 };
 
 type SavedState = Omit<StateValues, "playerUpgradeLevels" | "selectedMine" | "pendingReplacements"> & {
-  playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength"> & { strength?: number };
+  playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength" | "speed"> & { strength?: number; speed?: number };
   selectedMine?: number | null;
   trainingLevel?: number;
   rebirths?: number;
 } & ({ pendingReplacements: ReplacementRequest[] } | { pendingReplacementSlotIds: number[] });
 
 export class State extends BaseState<StateValues> {
+  private readonly initialSlots: SlotState[];
   slots: SlotState[];
   money = 0;
   selectedMine: number | null = null;
@@ -62,7 +61,7 @@ export class State extends BaseState<StateValues> {
   currentSwordId: number | null = null;
   lastForgeResult: ForgeResultState | null = null;
   pendingReplacements: ReplacementRequest[] = [];
-  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 0, forging: 1, income: 1 };
+  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 0, forging: 1, income: 1, speed: 0 };
   forgeTargetOffset = 1;
   diamonds: number;
   paidMultiplierTier: number;
@@ -70,19 +69,20 @@ export class State extends BaseState<StateValues> {
   autoBuyPaidMultiplier = true;
   autoUnlockSlots = false;
 
-  constructor(
-    initialUnlockedSlotCount: number,
-    initialDiamonds: number,
-    initialPaidMultiplierTier: number,
-  ) {
+  constructor(config: ProjectConfig) {
     super();
-    this.diamonds = initialDiamonds;
-    this.paidMultiplierTier = initialPaidMultiplierTier;
-    this.slots = Array.from({ length: SLOT_COUNT }, (_, index) => ({
+    this.money = config.initialCoins;
+    this.diamonds = config.initialDiamonds;
+    this.paidMultiplierTier = config.initialPaidMultiplierTier;
+    for (const kind of ["strength", "forging", "income", "speed"] as const) {
+      this.playerUpgradeLevels[kind] = getPlayerUpgradeCurves(config, kind).input.min!;
+    }
+    this.initialSlots = Array.from({ length: config.slotUnlockCurve.input.max! }, (_, index) => ({
       id: index + 1,
-      unlocked: index < initialUnlockedSlotCount,
+      unlocked: index < config.initialUnlockedSlotCount,
       swordId: null,
     }));
+    this.slots = this.initialSlots.map((slot) => ({ ...slot }));
   }
 
   getSummary(): string {
@@ -113,6 +113,7 @@ export class State extends BaseState<StateValues> {
       "playerUpgradeLevels.strength": "力量等级",
       "playerUpgradeLevels.forging": "武器锻造等级",
       "playerUpgradeLevels.income": "收益倍率等级",
+      "playerUpgradeLevels.speed": "矿车速度等级",
       swords: "全部成品武器",
       "swords[].id": "武器 ID",
       "swords[].mutationId": "继承变异 ID",
@@ -171,7 +172,8 @@ export class State extends BaseState<StateValues> {
     this.lastDiamondRewardDay = values.lastDiamondRewardDay;
     this.autoBuyPaidMultiplier = values.autoBuyPaidMultiplier;
     this.autoUnlockSlots = values.autoUnlockSlots;
-    this.slots = values.slots.filter((slot) => slot.id <= SLOT_COUNT).map((slot) => ({ ...slot }));
+    const savedSlots = new Map(values.slots.map((slot) => [slot.id, slot]));
+    this.slots = this.initialSlots.map((slot) => ({ ...(savedSlots.get(slot.id) ?? slot) }));
     this.miningOres = values.miningOres.map((ore) => ({ ...ore }));
     this.miningRefreshElapsedSeconds = values.miningRefreshElapsedSeconds;
     this.oreCollectElapsedSeconds = values.oreCollectElapsedSeconds;
@@ -181,15 +183,16 @@ export class State extends BaseState<StateValues> {
     const pendingReplacements = "pendingReplacements" in values
       ? values.pendingReplacements
       : values.pendingReplacementSlotIds.map((slotId) => ({ slotId, targetOffset: values.forgeTargetOffset }));
-    this.pendingReplacements = pendingReplacements.filter((request) => request.slotId <= SLOT_COUNT)
+    this.pendingReplacements = pendingReplacements.filter((request) => request.slotId <= this.initialSlots.length)
       .map((request) => ({ ...request }));
-    const { strength, forging, income } = values.playerUpgradeLevels;
+    const { strength, forging, income, speed } = values.playerUpgradeLevels;
     // Preserve the highest mine reached or eligible under the old gates.
     const oldEligibleMine = Math.min(20, 1 + Math.floor((values.trainingLevel ?? 0) / 10), 2 * ((values.rebirths ?? 0) + 1));
     this.playerUpgradeLevels = {
       strength: strength ?? 15 * (Math.max(this.clearedMine, oldEligibleMine) - 1),
       forging: strength === undefined && values.rebirths !== undefined ? values.rebirths + 1 : forging,
       income,
+      speed: speed ?? 0,
     };
     this.forgeTargetOffset = values.forgeTargetOffset;
   }

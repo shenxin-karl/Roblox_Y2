@@ -1,0 +1,20 @@
+[gd_resource type="Theme" load_steps=5 format=3]
+
+[sub_resource type="StyleBoxFlat" id="Ready"]
+bg_color = Color(0.13, 0.39, 0.22, 1)
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.16, 0.46, 0.26, 1)
+
+[sub_resource type="StyleBoxFlat" id="Pressed"]
+bg_color = Color(0.10, 0.31, 0.17, 1)
+
+[sub_resource type="StyleBoxFlat" id="Unavailable"]
+bg_color = Color(0.25, 0.26, 0.27, 1)
+
+[resource]
+Button/colors/font_disabled_color = Color(0.72, 0.73, 0.74, 1)
+Button/styles/normal = SubResource("Ready")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Pressed")
+Button/styles/disabled = SubResource("Unavailable")

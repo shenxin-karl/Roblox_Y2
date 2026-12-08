@@ -14,6 +14,11 @@
       }
     }
   },
+  "initialCoins": {
+    "kind": "number",
+    "value": 0,
+    "editor": { "displayName": "初始金币", "folder": "玩家升级" }
+  },
   "slotUnlockCurve": {
     "kind": "curve",
     "input": {
@@ -503,6 +508,399 @@
       }
     }
   },
+  "forgeQualityCurves": {
+    "kind": "curveGroup",
+    "input": {
+      "key": "level",
+      "min": 1,
+      "max": 11
+    },
+    "columns": [
+      {
+        "key": "expectedMin",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 1,
+                "toValue": 1
+              },
+              {
+                "fromInput": 2,
+                "toInput": 11,
+                "fromValue": 4,
+                "toValue": 40
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "round"
+        }
+      },
+      {
+        "key": "expectedMax",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 8,
+                "toValue": 8
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 12,
+                "toValue": 12
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 18,
+                "toValue": 18
+              },
+              {
+                "fromInput": 4,
+                "toInput": 11,
+                "fromValue": 20,
+                "toValue": 48
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "round"
+        }
+      },
+      {
+        "key": "qualityCap",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 8,
+                "toValue": 8
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 12,
+                "toValue": 12
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 18,
+                "toValue": 18
+              },
+              {
+                "fromInput": 4,
+                "toInput": 11,
+                "fromValue": 20,
+                "toValue": 48
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "round"
+        }
+      }
+    ],
+    "editor": {
+      "displayName": "锻造阶段品质",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeHammerCurves": {
+    "kind": "curveGroup",
+    "input": {
+      "key": "quality",
+      "min": 1,
+      "max": 47
+    },
+    "columns": [
+      {
+        "key": "success",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 95,
+                "toValue": 95
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 85,
+                "toValue": 85
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 80,
+                "toValue": 80
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 75,
+                "toValue": 75
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 65,
+                "toValue": 65
+              },
+              {
+                "fromInput": 6,
+                "toInput": 6,
+                "fromValue": 55,
+                "toValue": 55
+              },
+              {
+                "fromInput": 7,
+                "toInput": 7,
+                "fromValue": 30,
+                "toValue": 30
+              },
+              {
+                "fromInput": 8,
+                "toInput": 47,
+                "fromValue": 12,
+                "toValue": 12
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      },
+      {
+        "key": "unchanged",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 5,
+                "toValue": 5
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 12,
+                "toValue": 12
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 15,
+                "toValue": 15
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 18,
+                "toValue": 18
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 25,
+                "toValue": 25
+              },
+              {
+                "fromInput": 6,
+                "toInput": 6,
+                "fromValue": 10,
+                "toValue": 10
+              },
+              {
+                "fromInput": 7,
+                "toInput": 7,
+                "fromValue": 15,
+                "toValue": 15
+              },
+              {
+                "fromInput": 8,
+                "toInput": 47,
+                "fromValue": 20,
+                "toValue": 20
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      },
+      {
+        "key": "destroy",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 6,
+                "toInput": 6,
+                "fromValue": 3,
+                "toValue": 3
+              },
+              {
+                "fromInput": 7,
+                "toInput": 7,
+                "fromValue": 7,
+                "toValue": 7
+              },
+              {
+                "fromInput": 8,
+                "toInput": 47,
+                "fromValue": 10,
+                "toValue": 10
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      }
+    ],
+    "editor": {
+      "displayName": "普通锤击基础概率（%）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeLowBlankPenalty": {
+    "kind": "number",
+    "value": 5,
+    "editor": {
+      "displayName": "剑胚低于推荐每级扣减（百分点）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeHighBlankBonus": {
+    "kind": "number",
+    "value": 5,
+    "editor": {
+      "displayName": "剑胚高于推荐每级加成（百分点）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeLuckyChance": {
+    "kind": "number",
+    "value": 80,
+    "editor": {
+      "displayName": "幸运一锤触发率（%）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeLuckyJumps": {
+    "kind": "lottery",
+    "distribution": {
+      "kind": "GeometricDecay",
+      "prizeCount": 4,
+      "r": 0.7
+    },
+    "editor": {
+      "displayName": "幸运一锤跳档权重",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeLuckyJumpSizeCurve": {
+    "kind": "curve",
+    "input": { "key": "prizeId", "min": 1, "max": 4 },
+    "formula": {
+      "kind": "Power",
+      "base": 0,
+      "multiplier": {
+        "kind": "linear",
+        "ranges": [
+          { "fromInput": 1, "toInput": 3, "fromValue": 2, "toValue": 4 },
+          { "fromInput": 4, "toInput": 4, "fromValue": 6, "toValue": 6 }
+        ]
+      },
+      "power": { "kind": "constant", "value": 0 },
+      "rounding": "round"
+    },
+    "editor": { "displayName": "幸运一锤跳档量", "folder": "锻造规则" }
+  },
+  "speedUpgradeCostMultiplier": {
+    "kind": "number",
+    "value": 0.5,
+    "editor": { "displayName": "矿车速度费用相对锻造的倍率", "folder": "玩家升级" }
+  },
   "speedUpgradeCurves": {
     "kind": "curveGroup",
     "input": {
@@ -518,13 +916,22 @@
         "formula": {
           "kind": "Power",
           "base": 12,
-          "multiplier": { "kind": "constant", "value": 1.2 },
-          "power": { "kind": "constant", "value": 1 },
+          "multiplier": {
+            "kind": "constant",
+            "value": 1.2
+          },
+          "power": {
+            "kind": "constant",
+            "value": 1
+          },
           "rounding": "none"
         }
       }
     ],
-    "editor": { "displayName": "矿车速度升级" }
+    "editor": {
+      "displayName": "矿车速度升级",
+      "folder": "玩家升级"
+    }
   },
   "incomeUpgradeCurves": {
     "kind": "curveGroup",
@@ -669,6 +1076,11 @@
         }
       }
     }
+  },
+  "swordSizeIncomeStepPercent": {
+    "kind": "number",
+    "value": 400,
+    "editor": { "displayName": "体型增加 1 倍收益所需百分点", "folder": "武器" }
   },
   "swordQualityIncomeCurve": {
     "kind": "curve",

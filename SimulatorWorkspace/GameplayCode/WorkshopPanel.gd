@@ -1,6 +1,7 @@
 extends PanelContainer
 
 const Rules = preload("res://Rules.gd")
+const PurchaseTheme = preload("res://PurchaseButtonTheme.tres")
 const BAND_COLORS = ["709aa4", "52c0a1", "7699f6", "fac45b"]
 
 var heading := Label.new()
@@ -9,6 +10,7 @@ var gauge := Control.new()
 var bands: Array[ColorRect] = []
 var marker := ColorRect.new()
 var buttons: Array[Button] = []
+var regular_button_themes: Array[Theme] = []
 var actions: Array[Callable] = []
 var choice_count := 0
 
@@ -65,6 +67,7 @@ func _ready() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.add_theme_font_size_override("font_size", 14)
+		var regular_theme := Theme.new()
 		for state in ["normal", "hover", "pressed", "disabled"]:
 			var button_style := StyleBoxFlat.new()
 			button_style.bg_color = Color("#377c7c" if i%2==0 else "#354862")
@@ -73,7 +76,8 @@ func _ready() -> void:
 			button_style.set_corner_radius_all(6)
 			for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
 				button_style.set_content_margin(side, 4)
-			button.add_theme_stylebox_override(state, button_style)
+			regular_theme.set_stylebox(state, "Button", button_style)
+		regular_button_themes.append(regular_theme)
 		button.pressed.connect(func(): actions[i].call())
 		grid.add_child(button)
 		buttons.append(button)
@@ -88,8 +92,11 @@ func begin(title: String, text: String, has_meter := false) -> void:
 	choice_count = 0
 	actions.clear()
 
-func choice(title: String, action: Callable, disabled := false) -> void:
+func choice(title: String, action: Callable, disabled := false, purchase := false) -> void:
 	var button := buttons[choice_count]
+	var button_theme := PurchaseTheme if purchase else regular_button_themes[choice_count]
+	if button.theme != button_theme:
+		button.theme = button_theme
 	button.text = title
 	button.disabled = disabled
 	button.show()

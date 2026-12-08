@@ -1,7 +1,7 @@
 import { Game as BaseGame, numberToText, sampleCurveGroupColumn, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
 import type { DailyScheduleContext } from "@game-simulator/framework";
 import { SelectMineAction, BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
-import { calculateBaseIncome, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
+import { calculateBaseIncome, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
 
@@ -42,7 +42,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
 
     const upgradeControls = new UIPanel(this.UIRoot, {
       Name: "UpgradeControls", X: controlsX, Y: this.summaryLabel.Y + this.summaryLabel.Height + 6,
-      Width: controlsWidth, Height: 162,
+      Width: controlsWidth, Height: 206,
       BackgroundColor: "#eff4f9", BorderColor: "#d6e0ec",
     });
     new UILabel(upgradeControls, {
@@ -52,11 +52,13 @@ export class Game extends BaseGame<ProjectConfig, State> {
     const upgrades = [
       { kind: "income", title: "收益倍率" },
       { kind: "forging", title: "锻造" },
-      { kind: "strength", title: "力量" },
+      { kind: "strength", title: "矿车力量" },
+      { kind: "speed", title: "矿车速度" },
     ] as const;
     upgrades.forEach(({ kind, title }, index) => {
       const button = new UIButton(upgradeControls, {
-        Name: `PlayerUpgrade_${kind}`, X: 10 + index * 100, Y: 32, Width: 92, Height: 36, FontSize: 10,
+        Name: `PlayerUpgrade_${kind}`, X: 10 + (index % 2) * 150, Y: 32 + Math.floor(index / 2) * 44,
+        Width: 142, Height: 36, FontSize: 11,
       });
       button.OnClick = () => {
         this.consumeAction(new UpgradePlayerAction(kind), [title]);
@@ -66,10 +68,10 @@ export class Game extends BaseGame<ProjectConfig, State> {
     });
 
     this.previousMineButton = new UIButton(upgradeControls, {
-      Name: "PreviousMine", X: 10, Y: 122, Width: 142, Height: 29, Text: "上一矿区", FontSize: 11,
+      Name: "PreviousMine", X: 10, Y: 166, Width: 142, Height: 29, Text: "上一矿区", FontSize: 11,
     });
     this.nextMineButton = new UIButton(upgradeControls, {
-      Name: "NextMine", X: 160, Y: 122, Width: 142, Height: 29, FontSize: 11,
+      Name: "NextMine", X: 160, Y: 166, Width: 142, Height: 29, FontSize: 11,
     });
     this.previousMineButton.OnClick = () => {
       this.consumeAction(new SelectMineAction(this.state.activeMine() - 1));
@@ -136,7 +138,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     });
 
     this.buyPaidMultiplierButton = new UIButton(upgradeControls, {
-      Name: "BuyPaidMultiplier", X: 10, Y: 76, Width: 192, Height: 36, FontSize: 11, TextWrap: false,
+      Name: "BuyPaidMultiplier", X: 10, Y: 120, Width: 192, Height: 36, FontSize: 11, TextWrap: false,
     });
     this.buyPaidMultiplierButton.OnClick = () => {
       const action = new BuyPaidMultiplierAction();
@@ -146,7 +148,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
       this.UpdateUI();
     };
     this.autoBuyPaidMultiplierButton = new UIButton(upgradeControls, {
-      Name: "AutoBuyPaidMultiplier", X: 210, Y: 76, Width: 92, Height: 36, FontSize: 11, TextWrap: false,
+      Name: "AutoBuyPaidMultiplier", X: 210, Y: 120, Width: 92, Height: 36, FontSize: 11, TextWrap: false,
     });
     this.autoBuyPaidMultiplierButton.OnClick = () => {
       this.consumeAction(new SetAutoBuyPaidMultiplierAction(!this.state.autoBuyPaidMultiplier));
@@ -371,6 +373,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
       const level = this.state.playerUpgradeLevels[kind];
       const blocker = this.getActionBlocker(new UpgradePlayerAction(kind));
       const palette = {
+        speed: { background: "#f6ce7c", muted: "#f9e2ad", text: "#6d4817", border: "#d9b979" },
         strength: { background: "#afcdf5", muted: "#cadffa", text: "#234b7a", border: "#94b6e3" },
         forging: { background: "#cbb5ee", muted: "#dfd1f7", text: "#533578", border: "#b49ad6" },
         income: { background: "#a6d8ca", muted: "#c5e7dd", text: "#24564d", border: "#8bbfaf" },
@@ -379,12 +382,18 @@ export class Game extends BaseGame<ProjectConfig, State> {
       button.ButtonColor = blocker ? palette.muted : palette.background;
       button.TextColor = palette.text;
       button.BorderColor = palette.border;
-      if (blocker && blocker.kind !== "moneyNotEnough") {
+      if (blocker && blocker.kind !== "moneyNotEnough" && blocker.kind !== "playerUpgradeMaxLevel") {
         button.Text = `${title} L${level}\n${blocker.reason}`;
         return;
       }
-      const curves = getPlayerUpgradeCurves(this.config, kind);
-      button.Text = `${title} L${level}\n${numberToText(calculatePlayerUpgradePrice(curves, level, kind))}${blocker ? "金·不足" : "金币"}`;
+      const effect = kind === "speed"
+        ? ` · ${numberToText(sampleCurveGroupColumn(this.config.speedUpgradeCurves, "effect", level))} 格/秒`
+        : "";
+      if (blocker?.kind === "playerUpgradeMaxLevel") {
+        button.Text = `${title} L${level}${effect}\n${blocker.reason}`;
+        return;
+      }
+      button.Text = `${title} L${level}${effect}\n${numberToText(calculatePlayerUpgradePrice(this.config, level, kind))}${blocker ? "金·不足" : "金币"}`;
     });
     this.slotLabels.forEach((labels, index) => {
       const slot = this.state.slots[index];
