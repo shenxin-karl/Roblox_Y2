@@ -2,18 +2,27 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
 local FX = _G.FX
 local FXLoader = FX.Loader
+local Fields = _G.PlayerDataConfig
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
+local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local GameConfig = _G.GameConfig
+local TranslationTexts = FX.Text.Define("MineRide", {
+    RequiresStrength = "Upgrade minecart strength to level {level:int} to pass.",
+})
 
 local FORWARD_SPEED = 44
 local REVERSE_SPEED = 24
 local ACCELERATION = 56
 local BRAKING = 155
 local THROTTLE_TIMEOUT = 0.7
-local RECOIL_DISTANCE = 5
+local RETREAT_DISTANCE = 7.5
+local RETREAT_SECONDS = 0.34
+local CHARGE_SPEED = 64
+local CHARGE_ACCELERATION = 300
 local CART_GAP = 2
 local SWITCH_SECONDS = 0.45
 local CRACK_TIPS = {
@@ -125,7 +134,8 @@ end
 --- @param position Vector3 碎块初始位置。
 --- @param direction Vector3 矿车前进方向。
 --- @param broken boolean 是否为整墙破碎。
-local function ThrowStone(gate, stone, position, direction, broken)
+--- @param strength number 随撞击速度变化的飞散强度。
+local function ThrowStone(gate, stone, position, direction, broken, strength)
     local fragment = stone:Clone()
     fragment.Name = "StoneFragment"
     fragment.Size *= if broken then random:NextNumber(0.45, 0.93) else random:NextNumber(0.12, 0.28)
@@ -137,8 +147,8 @@ local function ThrowStone(gate, stone, position, direction, broken)
     fragment.Parent = gate.effects
     fragment:SetNetworkOwner(nil)
     local side = direction:Cross(Vector3.yAxis)
-    local away = if broken then direction else -direction
-    fragment.AssemblyLinearVelocity = away * random:NextNumber(8, 22)
+    local throwSpeed = if broken then random:NextNumber(26, 44) else -random:NextNumber(8, 22)
+    fragment.AssemblyLinearVelocity = direction * (throwSpeed * strength)
         + side * random:NextNumber(-17, 17) + Vector3.yAxis * random:NextNumber(7, 24)
     fragment.AssemblyAngularVelocity = Vector3.new(random:NextNumber(-9, 9), random:NextNumber(-8, 8), random:NextNumber(-9, 9))
     Debris:AddItem(fragment, if broken then 2.4 else 1.1)
@@ -149,8 +159,9 @@ end
 --- @param damage number 轨道配置的单次撞击伤害。
 --- @param position Vector3 车头接触点。
 --- @param direction Vector3 矿车前进方向。
+--- @param strength number 随撞击速度变化的表现强度。
 --- @return boolean 门是否已被撞碎。
-local function HitGate(gate, damage, position, direction)
+local function HitGate(gate, damage, position, direction, strength)
     local remaining = math.max(0, gate.health - damage)
     gate.health = remaining
     UpdateHealth(gate)
@@ -159,12 +170,12 @@ local function HitGate(gate, damage, position, direction)
     gate.impact.Position = gate.barrier.CFrame:PointToObjectSpace(position)
     local sound = if broken then gate.breakSound else gate.hitSound
     sound:Play()
-    gate.impact.Dust:Emit(if broken then 42 else 13)
+    gate.impact.Dust:Emit(math.round((if broken then 42 else 13) * strength))
     gate.wall:PivotTo(gate.wallPivot)
 
     if broken then
         for stoneIndex, stone in gate.stones do
-            ThrowStone(gate, stone, stone.Position, direction, true)
+            ThrowStone(gate, stone, stone.Position, direction, true, strength)
         end
         gate.wall:Destroy()
         gate.cracks = nil
@@ -179,9 +190,10 @@ local function HitGate(gate, damage, position, direction)
         end
     end
     for fragmentIndex = 1, 5 do
-        ThrowStone(gate, nearest, position + Vector3.new(random:NextNumber(-0.7, 0.7), random:NextNumber(-0.5, 0.5), 0), direction, false)
+        local offset = Vector3.new(random:NextNumber(-0.7, 0.7), random:NextNumber(-0.5, 0.5), 0)
+        ThrowStone(gate, nearest, position + offset, direction, false, strength)
     end
-    gate.wall:PivotTo(gate.wallPivot * CFrame.Angles(0, 0, math.rad(0.35)) + direction * 0.32)
+    gate.wall:PivotTo(gate.wallPivot * CFrame.Angles(0, 0, math.rad(0.35)) + direction * (0.32 * strength))
     task.delay(0.06, function()
         if gate.health == remaining then
             gate.wall:PivotTo(gate.wallPivot * CFrame.Angles(0, 0, math.rad(-0.2)) - direction * 0.14)
@@ -266,7 +278,7 @@ local function RequestSwitch(rides, ride, direction)
     ride.switchProgress = 0
 end
 
---- 处理上车、撞门、下车和空车回库。
+--- 处理矿车生命周期，撞到未碎的门后倒退蓄力，继续按前进才发起冲刺。
 --- @param ride table 单条轨道的运行状态。
 --- @param rides table 场景中的全部矿车。
 --- @param damage number 单次撞击伤害。
@@ -277,21 +289,31 @@ local function StepRide(ride, rides, damage, deltaTime, now)
     if occupant ~= ride.rider then
         if ride.rider then
             ride.rider = nil
+            ride.riderPlayer = nil
+            ride.upgrades = nil
             ride.throttle = 0
             ride.speed = 0
             ride.seat.Disabled = true
             ride.resumeAt = now + 1.5
-        elseif occupant and occupant.Parent and Players:GetPlayerFromCharacter(occupant.Parent) then
+        elseif occupant then
+            local riderNode = occupant.Parent and Players:GetPlayerFromCharacter(occupant.Parent)
+            local riderPlayer = riderNode and _G.SPlayerObjectManager:GetPlayerObject(riderNode.UserId)
+            if not riderPlayer then
+                occupant.Sit = false
+                return
+            end
             ride.rider = occupant
+            ride.riderPlayer = riderPlayer
+            ride.upgrades = riderPlayer:GetTableView(Fields.UpgradeWorkshop)
             ride.prompt.Enabled = false
             ride.speed = 0
-            ride.recoilTarget = 0
+            ride.retreatStart = nil
+            ride.chargeGate = nil
+            ride.blockedGate = nil
             ride.resumeAt = now
             if ride.seat:CanSetNetworkOwnership() then
                 ride.seat:SetNetworkOwner(nil)
             end
-        elseif occupant then
-            occupant.Sit = false
         end
     end
 
@@ -319,34 +341,77 @@ local function StepRide(ride, rides, damage, deltaTime, now)
         end
     end
 
-    if now < ride.resumeAt then
-        local rebound = math.max(ride.recoilTarget, ride.distance - 26 * deltaTime)
-        MoveCart(ride, LimitTravel(ride, rides, rebound))
-        return
+    -- 保留其他矿车的起点站位，换过轨的车可倒车至站位前方。
+    local firstDistance = if ride.lane == ride and not ride.switchTo then 0 else ride.cartLength + CART_GAP
+    if ride.retreatStart then
+        local alpha = math.clamp(1 - (ride.resumeAt - now) / RETREAT_SECONDS, 0, 1)
+        local eased = alpha * alpha * (3 - 2 * alpha)
+        local target = math.max(firstDistance, ride.retreatStart - RETREAT_DISTANCE * eased)
+        MoveCart(ride, LimitTravel(ride, rides, math.min(ride.distance, target)))
+        if alpha < 1 then
+            return
+        end
+        ride.retreatStart = nil
     end
 
     if now >= ride.throttleExpiresAt then
         ride.throttle = 0
     end
-    local targetSpeed = if ride.throttle < 0 then -REVERSE_SPEED else ride.throttle * FORWARD_SPEED
-    local speedStep = (if targetSpeed == 0 or ride.speed * targetSpeed < 0 then BRAKING else ACCELERATION) * deltaTime
+    if ride.chargeGate and (ride.throttle ~= 1 or ride.chargeGate.health == 0) then
+        ride.chargeGate = nil
+    end
+    local speedLevel = ride.upgrades.speed
+    local strengthLevel = ride.upgrades.strength
+    if speedLevel == nil or strengthLevel == nil then
+        ride.rider.Sit = false
+        return
+    end
+    if ride.speedLevel ~= speedLevel then
+        ride.speedLevel = speedLevel
+        ride.speedMultiplier = WorkshopRules.GetCartSpeedMultiplier(speedLevel)
+    end
+    local forwardSpeed = if ride.chargeGate then CHARGE_SPEED else FORWARD_SPEED
+    local acceleration = if ride.chargeGate then CHARGE_ACCELERATION else ACCELERATION
+    local targetSpeed = (if ride.throttle < 0 then -REVERSE_SPEED else ride.throttle * forwardSpeed) * ride.speedMultiplier
+    local speedStep = (if targetSpeed == 0 or ride.speed * targetSpeed < 0 then BRAKING else acceleration) * deltaTime
     ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
-    -- 保留其他矿车的起点站位，换过轨的车可倒车至站位前方。
-    local firstDistance = if ride.lane == ride and not ride.switchTo then 0 else ride.cartLength + CART_GAP
     local wantedDistance = ride.distance + ride.speed * deltaTime
     local nextDistance = LimitTravel(ride, rides, math.clamp(wantedDistance, firstDistance, ride.length))
+    local strength = WorkshopRules.GetLevel(strengthLevel)
     for gateIndex, crossing in ride.crossings do
-        if ride.speed > 0 and crossing.gate.health > 0 and nextDistance >= crossing.distance then
-            MoveCart(ride, crossing.distance)
-            if (crossing.front - ride.bumper.WorldPosition):Dot(ride.direction) > 0.8 then
+        local gate = crossing.gate
+        if ride.speed > 0 and ride.distance <= crossing.distance and nextDistance >= crossing.distance then
+            -- 门的破损状态全服共享，通行仍使用当前乘客自己的已购等级。
+            if strength < gate.requiredStrength then
+                ride.speed = 0
+                MoveCart(ride, crossing.distance)
+                if ride.blockedGate ~= gate then
+                    ride.blockedGate = gate
+                    ride.riderPlayer:ShowLocalizedTips(TranslationTexts.RequiresStrength, {level = gate.requiredStrength})
+                end
                 return
             end
-            if not HitGate(crossing.gate, damage, ride.bumper.WorldPosition, ride.direction) then
-                ride.speed = 0
-                ride.recoilTarget = math.max(0, ride.distance - RECOIL_DISTANCE)
-                ride.resumeAt = now + 0.53
+            if gate.health == 0 then
+                continue
             end
-            return
+            local position = ride.bumper.WorldPosition
+            if (crossing.front - position):Dot(ride.direction) > 0.8 then
+                MoveCart(ride, crossing.distance)
+                return
+            end
+            local impactStrength = math.clamp(ride.speed / FORWARD_SPEED, 0.65, CHARGE_SPEED / FORWARD_SPEED)
+            local broken = HitGate(gate, damage, position, ride.direction, impactStrength)
+            ride.impactCount += 1
+            -- 序号始终递增，正负区分破门与反弹，强度随速度变化。
+            ride.seat:SetAttribute("MineGateImpact", Vector2.new(if broken then ride.impactCount else -ride.impactCount, impactStrength))
+            ride.chargeGate = if broken then nil else gate
+            if not broken then
+                MoveCart(ride, crossing.distance)
+                ride.speed = 0
+                ride.retreatStart = ride.distance
+                ride.resumeAt = now + RETREAT_SECONDS
+                return
+            end
         end
     end
 
@@ -418,6 +483,7 @@ function SMineRideService.Init()
     end
 
     local damage = route:GetAttribute("ImpactDamage")
+    local hasCartUpgradeRows = WorkshopRules.HasCartUpgradeRows(StarterGui:FindFirstChild("UpgradeWorkshopUI"))
     local effects = Instance.new("Folder")
     effects.Name = "Fragments"
     effects.Parent = route
@@ -451,6 +517,7 @@ function SMineRideService.Init()
             hitSound = FXLoader:Here(barrier, "Impact.HitSound"),
             breakSound = FXLoader:Here(barrier, "Impact.BreakSound"),
             hud = FXLoader:Here(barrier, "HUDAnchor.GateHUD"),
+            requiredStrength = if hasCartUpgradeRows then WorkshopRules.GetMineRequiredStrength(levelId) else 0,
             health = maxHealth,
             maxHealth = maxHealth,
         }
@@ -492,6 +559,7 @@ function SMineRideService.Init()
             crossings = crossings,
             distance = 0,
             resumeAt = 0,
+            impactCount = 0,
             throttle = 0,
             throttleExpiresAt = 0,
             drive = CreateCartDrive(seat),

@@ -3,35 +3,71 @@ local FX = _G.FX
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local SwordRules = FX.Loader:RequireFromParent(script, "SwordRules")
 local Rules = {
-    BasePrices = {smelt = Numerical.smeltingUpgradeCurves, forge = Numerical.forgingUpgradeCurves,
-        income = Numerical.incomeUpgradeCurves},
+    BasePrices = {
+        smelt = {curve = Numerical.smeltingUpgradeCurves, column = "upgradeCost"},
+        forge = {curve = Numerical.upgradePriceCurves, column = "forgingPrice"},
+        income = {curve = Numerical.upgradePriceCurves, column = "basePrice"},
+        strength = {curve = Numerical.strengthUpgradeCurves, column = "upgradeCost", requiresCartRows = true},
+        speed = {curve = Numerical.upgradePriceCurves, column = "speedPrice", requiresCartRows = true},
+    },
 }
 local blankLuckOffsetMax = 2
+local speedCurve = Numerical.speedUpgradeCurves
+local initialCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(speedCurve, "effect", speedCurve.input.min)
+
+--- 矿车购买和门槛随两行工坊界面一起启用，避免玩家在旧版界面无法购买通行所需的等级。
+--- @param screenGui Instance? 工坊的 Studio 模板或玩家副本。
+--- @return boolean 是否已装入两条矿车升级入口。
+function Rules.HasCartUpgradeRows(screenGui)
+    local panel = screenGui and screenGui:FindFirstChild("PopupPanelImg")
+    return panel ~= nil and panel:FindFirstChild("StrengthRowImg") ~= nil and panel:FindFirstChild("SpeedRowImg") ~= nil
+end
 
 --- 各升级项受价格曲线限制，锻造还须覆盖每轮完整的武器品质区间。
 --- @param upgradeId string 固定升级 ID。
 --- @return number 该项存档等级上限。
 function Rules.GetMaxLevel(upgradeId)
-    local curveMax = Rules.BasePrices[upgradeId].input.max - 1
+    local curveMax = Rules.BasePrices[upgradeId].curve.input.max
     if upgradeId == "forge" then
-        return math.min(curveMax, SwordRules.GetMaxForgeUpgrades())
+        return math.min(curveMax, Numerical.forgeQualityCurves.input.max - 1, SwordRules.GetMaxForgeUpgrades())
+    elseif upgradeId == "income" then
+        return math.min(curveMax, Numerical.incomeUpgradeCurves.input.max - 1)
+    elseif upgradeId == "speed" then
+        return math.min(curveMax, speedCurve.input.max - 1)
     end
-    return curveMax
+    return curveMax - 1
 end
 
---- 以升级前等级采样下一次费用，两端共用模拟器导出的曲线。
+--- 力量按目标等级报价，其余条目按购买前的显示等级报价。
 --- @param upgradeId string 固定升级 ID。
 --- @param level number 当前整数等级。
 --- @return number 升到下一级的金币消耗。
 function Rules.GetPrice(upgradeId, level)
-    return FX.CurveSampler:SampleCurveGroupColumn(Rules.BasePrices[upgradeId], "upgradeCost", level + 1)
+    local price = Rules.BasePrices[upgradeId]
+    local sampleLevel = level + (if upgradeId == "strength" then 2 else 1)
+    return FX.CurveSampler:SampleCurveGroupColumn(price.curve, price.column, sampleLevel)
 end
 
---- 零级保持原效果，每级增加基础效果的百分之十。
+--- 旧档的超上限等级保留，收益效果取模拟器曲线的最后一档。
 --- @param level number 当前整数等级。
 --- @return number 玩家收益倍率，不用于熔炉或锻造等级。
 function Rules.GetMultiplier(level)
-    return FX.CurveSampler:SampleCurveGroupColumn(Numerical.incomeUpgradeCurves, "effect", level + 1)
+    local curve = Numerical.incomeUpgradeCurves
+    return FX.CurveSampler:SampleCurveGroupColumn(curve, "effect", math.min(level + 1, curve.input.max))
+end
+
+--- 把模拟器车速换算成相对初始车速的倍数，沿用 Roblox 轨道的基准速度。
+--- @param level number 存档中的矿车速度升级次数。
+--- @return number 前进、倒车和冲刺使用的速度倍率。
+function Rules.GetCartSpeedMultiplier(level)
+    return FX.CurveSampler:SampleCurveGroupColumn(speedCurve, "effect", level + 1) / initialCartSpeed
+end
+
+--- 读取此矿区入口要求的矿车力量等级。
+--- @param zone number 矿区配置序号。
+--- @return number 允许矿车进入该矿区的最低显示等级。
+function Rules.GetMineRequiredStrength(zone)
+    return FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", zone)
 end
 
 --- 熔炉与锻造分别从1级起步，存档各自记录已升级次数；不修改已有剑胚。

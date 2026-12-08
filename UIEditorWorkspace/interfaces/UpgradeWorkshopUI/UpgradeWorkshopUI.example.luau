@@ -30,6 +30,20 @@ function CUpgradeWorkshopPreview:Ctor(owner)
                 price = 500,
                 canUpgrade = true,
             },
+            strength = {
+                level = 3,
+                currentValue = "3",
+                nextValue = "4",
+                price = 320,
+                canUpgrade = true,
+            },
+            speed = {
+                level = 3,
+                currentValue = "×1.20",
+                nextValue = "×1.30",
+                price = 180,
+                canUpgrade = true,
+            },
         },
     }
 end
@@ -59,7 +73,7 @@ function CUpgradeWorkshopPreview:OnUIAction(action, payload)
     self._balance -= entry.price
     entry.level += 1
     entry.currentValue = entry.nextValue
-    if payload.upgradeId == "income" then
+    if payload.upgradeId == "income" or payload.upgradeId == "speed" then
         entry.nextValue = string.format("×%.2f", 1 + entry.level * 0.1)
     else
         entry.nextValue = tostring(entry.level + 1)

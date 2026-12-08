@@ -15,6 +15,19 @@ local TranslationTexts = Text.Define("UpgradeWorkshopFeedback", {
 })
 local Component = FX.Class("CUpgradeWorkshopUICompClass", "CUpgradeWorkshopView")
 
+--- 把各条目当前或下一级的效果转换成工坊显示值。
+--- @param upgradeId string 固定升级 ID。
+--- @param level number 存档中的整数等级。
+--- @return string 纯数值效果文本。
+local function FormatEffect(upgradeId, level)
+    if upgradeId == "income" then
+        return "×" .. GameUtility.NumberToText(Rules.GetMultiplier(level))
+    elseif upgradeId == "speed" then
+        return "×" .. GameUtility.NumberToText(Rules.GetCartSpeedMultiplier(level))
+    end
+    return tostring(Rules.GetLevel(level))
+end
+
 --- 初始化升级条目，等级与余额来自同步存档。
 --- @param owner table 所属客户端玩家对象。
 function Component:Ctor(owner)
@@ -25,6 +38,7 @@ end
 --- 绑定导出按钮并刷新一次，界面保持关闭，等待侧栏入口打开。
 function Component:OnReady()
     Component.Super.OnReady(self)
+    self._hasCartUpgradeRows = Rules.HasCartUpgradeRows(self:GetRootNode())
     self._upgradeBadge = NotificationBadge.Create(FXLoader:PlayerGui("Main.HUD.SideNav.Upgrade"))
     self:BindUIData()
     self:Hide()
@@ -55,14 +69,17 @@ function Component:BindUIData()
     end))
 end
 
---- 将权威等级与余额转换为 View 规定的完整三行快照。
+--- 将权威等级与余额转换为 View 所需的完整升级快照。
 function Component:UpdateState()
     local levels = self:GetTable(Fields.UpgradeWorkshop)
     local money = self:GetNumber(Fields.Money)
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
     local entries = {}
     local hasUpgrade = false
-    for upgradeId in pairs(Rules.BasePrices) do
+    for upgradeId, priceRule in pairs(Rules.BasePrices) do
+        if priceRule.requiresCartRows and not self._hasCartUpgradeRows then
+            continue
+        end
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
         local price = (maxed or free) and 0 or Rules.GetPrice(upgradeId, level)
@@ -70,10 +87,8 @@ function Component:UpdateState()
         hasUpgrade = hasUpgrade or canUpgrade
         entries[upgradeId] = {
             level = Rules.GetLevel(level),
-            currentValue = upgradeId == "income" and "×" .. GameUtility.NumberToText(Rules.GetMultiplier(level))
-                or tostring(Rules.GetLevel(level)),
-            nextValue = maxed and "" or (upgradeId == "income" and "×" .. GameUtility.NumberToText(Rules.GetMultiplier(level + 1))
-                or tostring(Rules.GetLevel(level + 1))),
+            currentValue = FormatEffect(upgradeId, level),
+            nextValue = maxed and "" or FormatEffect(upgradeId, level + 1),
             price = price,
             canUpgrade = canUpgrade,
             maxed = maxed,

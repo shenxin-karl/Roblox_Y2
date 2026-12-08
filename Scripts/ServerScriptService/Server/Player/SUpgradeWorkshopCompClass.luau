@@ -1,4 +1,5 @@
 -- 工坊升级：只接受稳定 ID 与旧等级，扣费和等级提交复用奖励兑换。
+local StarterGui = game:GetService("StarterGui")
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
@@ -30,6 +31,10 @@ function Comp:Upgrade(upgradeId, expectedLevel)
     if not self._active or type(upgradeId) ~= "string" or not Rules.BasePrices[upgradeId]
         or type(expectedLevel) ~= "number" or expectedLevel < 0
         or expectedLevel >= Rules.GetMaxLevel(upgradeId) or expectedLevel % 1 ~= 0 then
+        return false
+    end
+    if Rules.BasePrices[upgradeId].requiresCartRows
+        and not Rules.HasCartUpgradeRows(StarterGui:FindFirstChild("UpgradeWorkshopUI")) then
         return false
     end
     local levels = self:GetTableView(Fields.UpgradeWorkshop)
