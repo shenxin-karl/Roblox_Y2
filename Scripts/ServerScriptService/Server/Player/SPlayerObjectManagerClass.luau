@@ -171,27 +171,6 @@ function Manager:RegMiningMsg()
             mining:MaxSmeltSize(roundId, token)
         end
     end)
-    --- 只转发目标坐标，矿石和座椅由服务端判定。
-    --- @param userId number 引擎认证的请求者 ID。
-    --- @param target any 客户端点击的世界 XZ 坐标。
-    FX.Network:RegClientMsgCallback("C2S_CastMiningClaw", function(userId, target)
-        local player = self:GetPlayerObject(userId)
-        local mining = player and player:GetComponent("SMiningComp")
-        if mining then
-            mining:RequestClaw(target)
-        end
-    end)
-    FX.Network:RegClientMsgCallback("C2S_ChooseMiningOre", function(userId, catchId, action)
-        local player = self:GetPlayerObject(userId)
-        local mining = player and player:GetComponent("SMiningComp")
-        if mining and mining:IsMiningActive() and type(catchId) == "string"
-            and (action == "Keep" or action == "Discard") then
-            local character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
-            if character and not humanoid.PlatformStand then
-                _G.SMiningManager:ChooseOre(mining, humanoid, catchId, action)
-            end
-        end
-    end)
 end
 
 --- 槽位剑请求按认证身份转发，不允许客户端提交升级价格或剑的等级。

@@ -335,7 +335,7 @@ function View:RefreshIncome()
     labels.Arrow.Visible, labels.NextCaption.Visible, labels.NextValue.Visible, labels.Growth.Visible =
         canUpgrade, canUpgrade, canUpgrade, canUpgrade
     if canUpgrade then
-        local nextQuality = previewFrom + 1
+        local nextQuality = self._previewQuality and previewFrom + 1 or Rules.GetNextForgeQuality(data)
         local nextIncome = GetIncome(data, nextQuality)
         local previewIncome = self._previewQuality and GetIncome(data, previewFrom) or income
         labels.NextCaption.Text = Text.Tr(TranslationTexts.NextIncome, {quality = nextQuality})
@@ -399,7 +399,7 @@ function View:RefreshText()
         or Text.Tr(TranslationTexts.Title)
     self._labels.Count.Text = tostring(self._count)
     self._labels.CountCaption.Text = Text.Tr(TranslationTexts.Strikes)
-    self._labels.Quality.Text = data and data.Quality and Text.Tr(TranslationTexts.Quality, {quality = data.Quality}) or ""
+    self._labels.Quality.Text = data and data.ForgeStep and Text.Tr(TranslationTexts.Quality, {quality = data.ForgeStep}) or ""
     self:RefreshIncome()
     local resultKey = TranslationTexts.Ready
     local resultColor = Color3.fromRGB(255, 241, 217)
@@ -438,7 +438,7 @@ function View:RefreshText()
     if showGain then
         local gainSign = self._strikeGain >= 0 and "+" or "−"
         self._labels.Result.Text = Text.Tr(TranslationTexts.StrikeSuccess, {
-            quality = data.Quality, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
+            quality = data.ForgeStep, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
         })
         resultColor = IncomeGreen
     else
@@ -450,7 +450,7 @@ function View:RefreshText()
     if data and data.Active and not data.Finished then
         local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
             or Players.LocalPlayer:GetAttribute("GMGuaranteedForge") == true
-        probabilities = Rules.GetForgeProbabilities(data.blankLuckLevel, data.forgeLevel, data.Quality, guaranteed)
+        probabilities = Rules.GetForgeProbabilities(data, guaranteed)
     end
     local offset = 0
     for index, name in ipairs(OutcomeNames) do

@@ -1,17 +1,22 @@
 -- 工坊升级沿用零级存档；采样模拟器时转换为从1开始的等级。
 local FX = _G.FX
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
+local SwordRules = FX.Loader:RequireFromParent(script, "SwordRules")
 local Rules = {
     BasePrices = {smelt = Numerical.smeltingUpgradeCurves, forge = Numerical.forgingUpgradeCurves,
         income = Numerical.incomeUpgradeCurves},
 }
 local blankLuckOffsetMax = 2
 
---- 各升级项按自己的曲线确定上限，转成存档使用的零起点等级。
+--- 各升级项受价格曲线限制，锻造还须覆盖每轮完整的武器品质区间。
 --- @param upgradeId string 固定升级 ID。
 --- @return number 该项存档等级上限。
 function Rules.GetMaxLevel(upgradeId)
-    return Rules.BasePrices[upgradeId].input.max - 1
+    local curveMax = Rules.BasePrices[upgradeId].input.max - 1
+    if upgradeId == "forge" then
+        return math.min(curveMax, SwordRules.GetMaxForgeUpgrades())
+    end
+    return curveMax
 end
 
 --- 以升级前等级采样下一次费用，两端共用模拟器导出的曲线。

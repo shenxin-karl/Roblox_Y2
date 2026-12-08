@@ -95,7 +95,7 @@ function Comp:OnReady()
     local function preloadForgeRange()
         local level = WorkshopRules.GetLevel(self:GetTable(Fields.UpgradeWorkshop).forge)
         PreloadWeapon(1)
-        for quality = math.max(1, level - 4), level + 4 do
+        for quality = Rules.GetStartingQuality(level), Rules.GetForgeQuality(level, Rules.MaxForgeStep) do
             PreloadWeapon(quality)
         end
     end
@@ -211,14 +211,13 @@ function Comp:ApplyForgeData(data, previous)
         end
     end
     local displayQuality = data.HammerCount == 0 and 1 or data.Quality
-    local upgradeFrom = upgraded and (previous.HammerCount == 0 and 1 or data.Quality - 1) or nil
+    local upgradeFrom = upgraded and (previous.HammerCount == 0 and 1 or previous.Quality) or nil
     local visible = data.Active == true and data.Outcome ~= "Destroyed"
     if visible or upgraded then
         PreloadWeapon(displayQuality)
     end
     if visible and not data.Finished then
-        -- 剑胚固定显示为品质 1，但首锤升级从服务端的起始品质计算。
-        PreloadWeapon(data.Quality + 1)
+        PreloadWeapon(Rules.GetNextForgeQuality(data))
     end
     self._effects:ApplyWeapon(displayQuality, visible, upgradeFrom, data.MutationId, data.SizePercent)
     local resultView = self:RequireComponent("CForgeResultComp")

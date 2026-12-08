@@ -19,16 +19,6 @@ local ForgeContactIds = {
     Lift = "rbxassetid://73848786835328",
     Lift2 = "rbxassetid://80907945527365",
 }
-local MiningClawSounds = {
-    CastClick = {Id = "rbxassetid://78842333035198", Volume = 0.4},
-    Cast = {Id = "rbxassetid://78365050160673", Volume = 0.65},
-    CatchStone = {Id = "rbxassetid://137485529581452", Volume = 0.6},
-    Catch = {Id = "rbxassetid://106460386709000", Volume = 0.6},
-    CatchRare = {Id = "rbxassetid://84466225714300", Volume = 0.65},
-    Reel = {Id = "rbxassetid://75271414645021", Volume = 0.4},
-    Keep = {Id = "rbxassetid://78842333035198", Volume = 0.45},
-    Discard = {Id = "rbxassetid://137485529581452", Volume = 0.35},
-}
 
 ---@class CSoundCompClass: FCSoundCompClass
 local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
@@ -42,7 +32,7 @@ function CSoundCompClass:GetBGMSoundIdList()
     }
 end
 
---- 预先绑定锤声、钩爪声和升级点击音，播放时不切换资源。
+--- 预先绑定锤声和升级点击音，播放时不切换资源。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。
 function CSoundCompClass:Ctor(owner)
     CSoundCompClass.Super.Ctor(self, owner, 4)
@@ -66,13 +56,6 @@ function CSoundCompClass:Ctor(owner)
         self._forgeContacts[cue] = sound
     end
     self._forgeStreak = 0
-    self._miningClawSounds = {}
-    for name, config in pairs(MiningClawSounds) do
-        local sound = self:EnsureSoundNode(self._soundGroup2D, "MiningClaw" .. name)
-        sound.SoundId = config.Id
-        sound.Volume = config.Volume
-        self._miningClawSounds[name] = sound
-    end
 end
 
 --- 提供项目声音组件的稳定协作名称。
@@ -93,9 +76,6 @@ function CSoundCompClass:OnReady()
         for _, soundId in ipairs({ForgeReward, ForgeBreak}) do
             local sound = Instance.new("Sound")
             sound.SoundId = soundId
-            table.insert(sounds, sound)
-        end
-        for name, sound in pairs(self._miningClawSounds) do
             table.insert(sounds, sound)
         end
         ContentProvider:PreloadAsync(sounds)
@@ -164,42 +144,6 @@ function CSoundCompClass:PlayForgeContact(cue)
         self._nextForgeLift = if cue == "Lift" then "Lift2" else "Lift"
     end
     self._forgeContacts[cue]:Play()
-end
-
---- 播放一个本地钩爪音，不抢占锻造和到账音的共享声池。
---- @param cue string 钩爪音效名。
-function CSoundCompClass:PlayMiningClawSound(cue)
-    local sound = self._miningClawSounds[cue]
-    sound:Stop()
-    sound:Play()
-end
-
---- 原版 18 FPS 的收绳循环在第 2、9 帧发声，第 20 帧跳回第 1 帧。
---- @param now number 当前服务端时间。
---- @param returnAt number 这次回收开始的服务端时间。
-function CSoundCompClass:UpdateMiningClawReel(now, returnAt)
-    if not self._miningClawReelAt then
-        self._miningClawReelAt = returnAt + 1 / 18
-        self._miningClawReelShortGap = true
-    end
-    if now >= self._miningClawReelAt then
-        self:PlayMiningClawSound("Reel")
-        local gap = (if self._miningClawReelShortGap then 7 else 12) / 18
-        local nextAt = self._miningClawReelAt + gap
-        self._miningClawReelAt = if nextAt > now then nextAt else now + gap
-        self._miningClawReelShortGap = not self._miningClawReelShortGap
-    end
-end
-
---- 到站、取消或离座时停止收绳并清除这次循环的节拍。
-function CSoundCompClass:StopMiningClawReel()
-    if self._miningClawReelAt then
-        self._miningClawReelAt = nil
-        local sound = self._miningClawSounds.Reel
-        if sound.Parent then
-            sound:Stop()
-        end
-    end
 end
 
 --- 奖励音与到账音共享声池，复用前恢复默认速度。

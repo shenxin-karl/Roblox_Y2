@@ -644,5 +644,239 @@ return {
             BlankIconId = [[rbxassetid://139685104058778]],
             CollectionCashReward = 40
         }
+    },
+    MineLevelOreData = {
+        [1] = {
+            LevelId = 1,
+            ZonePath = [[BlockMeshs.mine.Level1.EntranceCave.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 300,
+            SpawnCount = 8,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            }
+        },
+        [2] = {
+            LevelId = 2,
+            ZonePath = [[BlockMeshs.mine.Level2.ContinuationCave.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 300,
+            SpawnCount = 8,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            }
+        },
+        [3] = {
+            LevelId = 3,
+            ZonePath = [[BlockMeshs.mine.Level3.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 300,
+            SpawnCount = 8,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            }
+        },
+        [4] = {
+            LevelId = 4,
+            ZonePath = [[BlockMeshs.mine.Level4.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 300,
+            SpawnCount = 8,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            }
+        },
+        [5] = {
+            LevelId = 5,
+            ZonePath = [[BlockMeshs.mine.Level5.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 300,
+            SpawnCount = 8,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            }
+        }
+    },
+    MineLevelData = {
+        [1] = {
+            LevelId = 1,
+            GateHealth = 0,
+            GateTemplate = nil,
+            DoorwayPath = nil
+        },
+        [2] = {
+            LevelId = 2,
+            GateHealth = 150,
+            GateTemplate = [[Zone02]],
+            DoorwayPath = [[Level1.EntranceCave.RearConnection.ConnectionBeam]]
+        },
+        [3] = {
+            LevelId = 3,
+            GateHealth = 300,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level2.ContinuationCave.RearConnection.ConnectionBeam]]
+        },
+        [4] = {
+            LevelId = 4,
+            GateHealth = 450,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level3.RearConnection.ConnectionBeam]]
+        },
+        [5] = {
+            LevelId = 5,
+            GateHealth = 600,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level4.RearConnection.ConnectionBeam]]
+        }
     }
 }

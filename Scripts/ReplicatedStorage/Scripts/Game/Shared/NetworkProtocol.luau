@@ -28,9 +28,6 @@ return {
         "C2S_SmeltSword",
         -- 单向(roundId: number, token: string, displayedAt: number)：回传轮次凭证与定格帧的同步时间。
         "C2S_FinishSmelt",
-        -- 单向；参数为盘面内的世界坐标 Vector2(X, Z)，身份由网络层提供。
-        "C2S_CastMiningClaw",
-        "C2S_ChooseMiningOre",
         -- upgradeId: smelt/forge/income；expectedLevel: 整数 0..19；服务端决定价格与新等级。
         "C2S_UpgradeWorkshop",
         -- failureId: 当前损毁进度的服务端标识；费用及恢复内容均由服务端决定。
@@ -51,6 +48,10 @@ return {
         "C2S_ClaimWeaponCollection",
         -- 无客户端参数；矿区落点由服务端决定。
         "C2S_TeleportToMine",
+        -- 单向(direction: -1 或 1)：仅请求本人正在乘坐的矿车向相邻轨道移动。
+        "C2S_SwitchMineRail",
+        -- 单向(throttle: -1、0 或 1)：请求本人矿车倒车、停车或前进，持续按住时定期续期。
+        "C2S_SetMineRideThrottle",
         -- 仅操作本人背包；Tool 用于确认客户端看到的格子内容仍有效。
         "C2S_SelectInventoryGrid",
         -- 需要确认跨分类拖入时以 RPC 调用，返回是否已提交换格。

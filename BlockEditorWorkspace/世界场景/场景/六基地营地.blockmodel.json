@@ -1,0 +1,438 @@
+{
+  "version": 9,
+  "guid": "efb9f685-40ed-452b-80b9-01fe2c2ecad8",
+  "rootNodeId": "studio-block-models-root",
+  "nodes": [
+    {
+      "id": "studio-block-models-root",
+      "name": "Root",
+      "parentId": null,
+      "type": "Transform",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ai-node-1",
+      "name": "bases",
+      "parentId": "studio-block-models-root",
+      "type": "Transform",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ai-node-2",
+      "name": "mine",
+      "parentId": "studio-block-models-root",
+      "type": "Transform",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "prefab-node-54b8abde-5d2d-456f-9263-3c4f8e910d41",
+      "name": "base1",
+      "parentId": "ai-node-1",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          -120,
+          0,
+          54
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "7b6218f1-115f-423d-bd16-49d8ae976a97"
+      }
+    },
+    {
+      "id": "prefab-node-5e198e64-ccb4-4fa3-9946-83caba07609f",
+      "name": "base2",
+      "parentId": "ai-node-1",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          -72,
+          0,
+          54
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "7b6218f1-115f-423d-bd16-49d8ae976a97"
+      }
+    },
+    {
+      "id": "prefab-node-5a435946-5d23-4b0f-8907-b75c031bdf38",
+      "name": "base3",
+      "parentId": "ai-node-1",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          -24,
+          0,
+          54
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "7b6218f1-115f-423d-bd16-49d8ae976a97"
+      }
+    },
+    {
+      "id": "prefab-node-9cb0a7bc-f055-4b28-a401-eca6673c7494",
+      "name": "base4",
+      "parentId": "ai-node-1",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          24,
+          0,
+          54
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "7b6218f1-115f-423d-bd16-49d8ae976a97"
+      }
+    },
+    {
+      "id": "prefab-node-829baf92-279e-41ca-9371-a2b6d5d5f167",
+      "name": "base5",
+      "parentId": "ai-node-1",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          72,
+          0,
+          54
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "7b6218f1-115f-423d-bd16-49d8ae976a97"
+      }
+    },
+    {
+      "id": "prefab-node-9fac6d9e-f99c-46b9-8a9a-8dc8824ac4be",
+      "name": "base6",
+      "parentId": "ai-node-1",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          120,
+          0,
+          54
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "7b6218f1-115f-423d-bd16-49d8ae976a97"
+      }
+    },
+    {
+      "id": "prefab-node-e0fa324b-15da-4abf-96df-ff49914221e6",
+      "name": "Leaderboard02",
+      "parentId": "studio-block-models-root",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          -98,
+          0,
+          12
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.4,
+          1.4,
+          1.4
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "e24287fe-3042-4a6b-8333-80364f4ac65d"
+      }
+    },
+    {
+      "id": "prefab-node-48b00d7d-fafb-4b17-8082-a8dc497c801e",
+      "name": "Leaderboard01",
+      "parentId": "studio-block-models-root",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          -122,
+          0,
+          12
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.4,
+          1.4,
+          1.4
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "e24287fe-3042-4a6b-8333-80364f4ac65d"
+      }
+    },
+    {
+      "id": "prefab-node-1170f87b-1f8e-4d29-9e96-a7eb54516bfc",
+      "name": "Leaderboard03",
+      "parentId": "studio-block-models-root",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          -74,
+          0,
+          12
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.4,
+          1.4,
+          1.4
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "e24287fe-3042-4a6b-8333-80364f4ac65d"
+      }
+    },
+    {
+      "id": "prefab-node-3a5f664c-5de6-41df-8bbc-293b0f2a8923",
+      "name": "ground",
+      "parentId": "studio-block-models-root",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "11d0b112-0d15-4ad5-aa66-587ff43e75b2"
+      }
+    }
+  ],
+  "prefabFolders": [],
+  "prefabs": [],
+  "externalPrefabAliases": [
+    {
+      "projectGuid": "40ab6dc5-9d73-49f8-a4f6-c339ff114e6d",
+      "name": "base"
+    },
+    {
+      "projectGuid": "679b3279-d3c5-40c1-9fbb-64f2970b14f5",
+      "name": "世界铺地"
+    },
+    {
+      "projectGuid": "e9f1b782-48a1-4d94-b7e6-e72f1df619fa",
+      "name": "中央矿场"
+    },
+    {
+      "projectGuid": "06b93788-a1a9-45cb-a57b-543e61883feb",
+      "name": "小矿簇"
+    },
+    {
+      "projectGuid": "dfa8ecb0-14bc-4467-933e-75bc3082bf54",
+      "name": "公共大炉"
+    },
+    {
+      "projectGuid": "fb99b366-4e97-4411-ba70-f7d7f9b594c7",
+      "name": "中央青蓝矿簇"
+    },
+    {
+      "projectGuid": "6ca99238-3a8e-4dd3-9950-3136af799dbb",
+      "name": "小矿簇"
+    },
+    {
+      "projectGuid": "7caae747-06bd-47db-b3ad-7e248515c295",
+      "name": "公共大炉"
+    },
+    {
+      "projectGuid": "3c82e4fd-e749-4577-a6dd-b86a626605fa",
+      "name": "标准砧台"
+    },
+    {
+      "projectGuid": "01792f75-5ce5-434e-877b-d0716c63c1ea",
+      "name": "幸运商人店面"
+    },
+    {
+      "projectGuid": "e55bfeab-18f0-483c-9516-a8a085639d0d",
+      "name": "后景方冠树"
+    },
+    {
+      "projectGuid": "f4e59369-d984-4782-b71d-fc7b3606eff1",
+      "name": "前景小树"
+    },
+    {
+      "projectGuid": "c3a4e679-4c7c-4692-8f6c-bd135f3aacde",
+      "name": "外围阶岩簇"
+    },
+    {
+      "projectGuid": "a13be27d-dea3-4bb8-91d1-6ac2920a54d8",
+      "name": "低矮灌木石簇"
+    },
+    {
+      "projectGuid": "55fa5658-483c-414f-afac-fa5174f106e1",
+      "name": "营地铺地"
+    },
+    {
+      "projectGuid": "0876712f-b749-4288-9933-ec3f48e80b36",
+      "name": "野花草丛"
+    },
+    {
+      "projectGuid": "0bf39177-2f3f-4c72-89d8-e5da5a192291",
+      "name": "木柱营地灯"
+    },
+    {
+      "projectGuid": "798f84d8-8eda-43db-adc4-800ecb7cc570",
+      "name": "营地木长椅"
+    },
+    {
+      "projectGuid": "7454c941-063a-44ed-a9a4-b5878809124e",
+      "name": "木箱与木桶"
+    },
+    {
+      "projectGuid": "7b6218f1-115f-423d-bd16-49d8ae976a97",
+      "name": "BaseLower"
+    },
+    {
+      "projectGuid": "e24287fe-3042-4a6b-8333-80364f4ac65d",
+      "name": "橙木空白排行榜"
+    },
+    {
+      "projectGuid": "11d0b112-0d15-4ad5-aa66-587ff43e75b2",
+      "name": "六基地围墙营地"
+    }
+  ]
+}

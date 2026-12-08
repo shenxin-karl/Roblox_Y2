@@ -7,25 +7,14 @@ local Loader = FX.Loader
 local Text = FX.Text
 local Fields = _G.PlayerDataConfig
 local Tutorial = Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
-local Mining = Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Forge = Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local TextPrompt = Loader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local UIRoot = Loader:RequireShared("Scripts.Framework.Client.FCUIRoot")
 local ActionButton = Loader:Require(script.Parent.Parent, "UI.CActionButton")
 local TranslationTexts = Text.Define("Y2Tutorial", {
-    Mine = "Head to the mine and find an empty seat!",
-    NeedOre = "Find an empty seat!",
-    CastClaw = "Pick a piece of ore and fire!",
-    MiningSit = "Hold to sit down!",
-    MiningLeft = "Tap the left arrow!",
-    MiningRight = "Nice! Now try the right arrow!",
-    MiningConfirm = "You got it! Tap OK.",
-    MiningAim = "Aim at a piece of ore and fire!",
-    MiningReeling = "Wait for the claw to return.",
-    MiningRetry = "Give it another try!",
-    MiningKeep = "You got one! Tap Keep!",
-    MiningCaughtAgain = "Nice! Another one!",
+    Mine = "You need ore to start smelting.",
+    NeedOre = "You need another piece of ore to continue.",
     Carry = "Let's take it back to your base!",
     CarryAgain = "Take your ore back to your base!",
     Smelt = "Turn your ore into a mold!",
@@ -53,7 +42,6 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     LuckCollect = "You have ${pending} waiting at your base!",
     Unlock = "You have enough cash to unlock a new slot!",
     UnlockShort = "Unlock this slot for ${price}. You need ${short} more.",
-    Second = "Let's make another weapon! Head to the mine!",
     SecondPlace = "Let's fill that new slot!",
     PlaceAgain = "Place your weapon in an empty slot!",
     UpgradeAgain = "Pick a weapon and upgrade it!",
@@ -245,7 +233,7 @@ function Guide:OnReady()
     self:Refresh()
 end
 
---- 创建遮罩和带黑色描边的黄色手指，保留原生座椅提示和操作按钮的输入。
+--- 创建遮罩和带黑色描边的黄色手指，不拦截操作按钮的输入。
 --- @param playerGui PlayerGui 本地玩家的界面容器。
 function Guide:CreateActionFocus(playerGui)
     local screen = Instance.new("ScreenGui")
@@ -364,13 +352,6 @@ function Guide:UpdateInstructionPadding()
     end
 end
 
---- 根据同步目标识别首次抓矿，引导完成后的补矿沿用自由操作。
---- @return boolean 当前是否处于首次抓矿目标。
-function Guide:IsFirstMiningStep()
-    local target = self._guideTarget
-    return target ~= nil and target.step == 1 and target.type == "Mine"
-end
-
 --- 首轮步骤和首次解锁允许聚焦高亮，屏幕遮罩由当前操作决定。
 --- @param target table 服务端同步的当前引导目标。
 --- @return boolean 是否需要压暗目标四周。
@@ -435,9 +416,9 @@ function Guide:ShowActionArrow(position, size)
     self._actionArrow.Rotation = math.deg(math.atan2(aim.Y, aim.X) - math.atan2(HandTipOffset.Y, HandTipOffset.X))
 end
 
---- 投影引擎当前显示的工位、槽位或空座椅的原生提示。
+--- 投影引擎当前显示的目标工位或槽位提示。
 --- @param root BasePart 存活角色的根部。
---- @param target Instance? 已选定的交互锚点；为空时查找最近的空座椅。
+--- @param target Instance 已选定的交互锚点。
 --- @return Vector2? 原生提示在视口中的中心。
 function Guide:FindPromptFocus(root, target)
     local camera = workspace.CurrentCamera
@@ -447,9 +428,7 @@ function Guide:FindPromptFocus(root, target)
     local closest, position = math.huge, nil
     for prompt in pairs(self._shownPrompts) do
         local anchor = prompt.Parent
-        local seat = not target and anchor and anchor:IsA("Attachment") and anchor.Parent
-        if anchor and prompt.Enabled and (anchor == target
-            or (seat and prompt.Name == "SitPrompt" and seat:GetAttribute(Mining.SeatVacantAttribute))) then
+        if anchor and anchor == target and prompt.Enabled then
             local worldPosition = if anchor:IsA("Attachment") then anchor.WorldPosition else anchor:GetPivot().Position
             local distance = (root.Position - worldPosition).Magnitude
             if distance < closest and distance <= prompt.MaxActivationDistance then
@@ -480,7 +459,6 @@ end
 --- 按帧跟随当前操作；无关弹窗出现时立即收起屏幕和世界提示。
 --- 首次熔炼只在领取可用时指向按钮；炉运升级的高亮同时显示手指。
 function Guide:UpdateActionFocus()
-    self._miningFocusText = nil
     local target = self._guideTarget
     local leavingForge = self._focusGuideTarget == target and self._focusForgeLeave
     if self:IsBlockedByPopup(target) or (self._notice.Visible and not leavingForge) then
@@ -506,12 +484,8 @@ function Guide:UpdateActionFocus()
     local character = self:GetPlayerCharacter()
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.Health > 0 and humanoid.RootPart
-    local seat = humanoid and humanoid.SeatPart
-    local claw = seat and seat:FindFirstChild("MiningClaw")
-    local hideUnrelated = target and target.type ~= "Mine" and target.type ~= "NeedOre"
-        and claw and claw:GetAttribute("PendingCatch") ~= nil
-    self._instructionGui.Enabled = not hideUnrelated
-    if not root or not target or hideUnrelated then
+    self._instructionGui.Enabled = true
+    if not root or not target then
         self._actionFocusGui.Enabled = false
         return
     end
@@ -522,22 +496,7 @@ function Guide:UpdateActionFocus()
     local collecting = kind == "Collect" or kind == "LuckCollect"
     local pointAtWorldTarget = kind == "Upgrade" or collecting
     local useMask = not pointAtWorldTarget and self:UsesActionMask(target)
-    if not button and (kind == "Mine" or kind == "NeedOre") and not character:GetAttribute(Mining.CarryAttribute) then
-        local seat = humanoid.SeatPart
-        if not seat then
-            center = self:FindPromptFocus(root)
-            if center then
-                self._miningFocusText = "MiningSit"
-            end
-        elseif seat:GetAttribute(Mining.SeatAttribute) then
-            local mining = self:GetComponent("CMiningComp")
-            self._miningFocusText, button = mining:GetMiningTutorialFocus(self:IsFirstMiningStep())
-            if self._miningFocusText == "MiningAim" or self._miningFocusText == "MiningRetry"
-                or self._miningFocusText == "MiningKeep" then
-                useMask = false
-            end
-        end
-    elseif not button and self._focusGuideTarget == target and not self._returningWithOre then
+    if not button and self._focusGuideTarget == target and not self._returningWithOre then
         local anchor = self._focusWorldTarget
         if anchor and anchor:IsDescendantOf(workspace) then
             local slotPrompt = (kind == "Place" or kind == "Replace") and anchor:FindFirstChild("SlotWeapon")
@@ -649,33 +608,15 @@ function Guide:FindOwned(tag, slot)
     return nil
 end
 
---- 使用已发布的动态矿石，以及当前基地分配对应的工位和槽位。
+--- 使用当前基地对应的工位和槽位作为世界引导目标。
 --- @param target table 服务端允许展示的目标。
---- @param root BasePart 存活角色根部。
---- @param seatedAtMine boolean 当前是否坐在矿区操作椅上。
 --- @return Instance? 世界目标。
 --- @return number? 触发高亮的距离。
 --- @return Instance? 可见的高亮模型（交互锚点透明时使用）。
-function Guide:FindWorldTarget(target, root, seatedAtMine)
+function Guide:FindWorldTarget(target)
     local kind, slot = target.type, target.slot
     local baseId = self:GetNumber(Fields.BaseId)
-    if kind == "Mine" or kind == "NeedOre" then
-        local seats = not seatedAtMine and Loader:FindFromWorkspace(Mining.SeatsPath)
-        if not seats then
-            return nil
-        end
-        local distance, result = math.huge, nil
-        for index, chair in ipairs(seats:GetChildren()) do
-            local seat = Loader:Find(chair, "Seat")
-            if seat and seat:GetAttribute(Mining.SeatVacantAttribute) then
-                local magnitude = (seat.Position - root.Position).Magnitude
-                if magnitude < distance then
-                    distance, result = magnitude, seat
-                end
-            end
-        end
-        return result, 5, result and result.Parent
-    elseif kind == "Carry" then
+    if kind == "Carry" then
         return Loader:FindFromWorkspace("BlockMeshs.bases.base" .. baseId .. ".BaseLower.Architecture.LowerFloor"), 9
     elseif kind == "Smelt" or kind == "SmeltPending" or kind == "Forge" or kind == "Pending" then
         if target.inForge then
@@ -720,23 +661,15 @@ end
 
 --- 每次只显示当前操作，后续轮次在寻路或摆放阶段使用对应的进度文案。
 --- @param target table 服务端同步的当前目标。
---- @param seatedAtMine boolean 当前是否坐在矿区操作椅上。
---- @param nearMine boolean 当前是否已靠近矿场座位。
 --- @return string 已翻译的提示。
-function Guide:Format(target, seatedAtMine, nearMine)
+function Guide:Format(target)
     local kind, step = target.type, target.step
     local key = kind
-    if (kind == "Mine" or kind == "NeedOre") and self._miningFocusText then
-        key = self._miningFocusText
-    elseif seatedAtMine and (kind == "Mine" or kind == "NeedOre") then
-        key = "CastClaw"
-    elseif (kind == "Upgrade" or kind == "Unlock") and target.short and target.short > 0 then
+    if (kind == "Upgrade" or kind == "Unlock") and target.short and target.short > 0 then
         key = kind .. "Short"
     elseif step >= 9 then
         if kind == "NeedOre" then
-            if step == 9 and not nearMine then
-                key = "Second"
-            elseif step == 11 or step == 12 then
+            if step == 11 or step == 12 then
                 key = step == 11 and "Fill" or "Last"
             end
         elseif kind == "Place" then
@@ -801,8 +734,6 @@ function Guide:Refresh()
         self:HideGuideArrow()
         return
     end
-    local seat = humanoid.SeatPart
-    local seatedAtMine = seat ~= nil and seat:GetAttribute(Mining.SeatAttribute) == true
     if self._notice.Visible then
         self._instruction.Visible = false
         if forgeKey == "ForgeLeave" or forgeKey == "ForgeDismissResult" then
@@ -824,11 +755,9 @@ function Guide:Refresh()
         self:HideGuideArrow()
         return
     end
-    if (target.type == "Mine" or target.type == "NeedOre") and character:GetAttribute(Mining.CarryAttribute) then
-        target = {type = "Carry", step = target.step}
-    elseif target.type == "Smelt" and not self._reachedBaseWithOre then
+    if target.type == "Smelt" and not self._reachedBaseWithOre then
         local carry = {type = "Carry", step = target.step}
-        local floor, distance = self:FindWorldTarget(carry, root, seatedAtMine)
+        local floor, distance = self:FindWorldTarget(carry)
         self._reachedBaseWithOre = self:IsInsideBase(root)
             or (floor ~= nil and (floor:GetPivot().Position - root.Position).Magnitude <= distance)
         if not self._reachedBaseWithOre and floor then
@@ -836,10 +765,8 @@ function Guide:Refresh()
             self._returningWithOre = true
         end
     end
-    local worldTarget, distance, visibleModel = self:FindWorldTarget(target, root, seatedAtMine)
-    local nearMine = target.type == "NeedOre" and worldTarget ~= nil
-        and (worldTarget.Position - root.Position).Magnitude <= 20
-    self._instruction.Text = self:Format(target, seatedAtMine, nearMine)
+    local worldTarget, distance, visibleModel = self:FindWorldTarget(target)
+    self._instruction.Text = self:Format(target)
     local button = target.type == "Luck" and self:FindLuckButton()
     if button and button:IsA("GuiObject") and button.Visible then
         self._focusButton = button

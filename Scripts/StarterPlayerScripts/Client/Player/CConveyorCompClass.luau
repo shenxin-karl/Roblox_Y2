@@ -4,10 +4,13 @@ local FX = _G.FX
 local FXLoader = FX.Loader
 local Comp = FX.Class("CConveyorCompClass", "FCPlayerCompClass")
 
---- 创建可复用的滚动横条和箭头，并将逐帧监听交给组件生命周期管理。
+--- 当前地图有环路传送带时等待场景复制，并创建横条、箭头和逐帧监听。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。
 function Comp:Ctor(owner)
     Comp.Super.Ctor(self, owner)
+    if not workspace:GetAttribute("SquareConveyorAvailable") then
+        return
+    end
     self._decorations = FXLoader:Workspace("Decorations")
     local conveyor = FXLoader:Here(self._decorations, "SquareConveyor")
     local decks = FXLoader:Here(conveyor, "Decks")
@@ -189,9 +192,12 @@ function Comp:RefreshArrow()
     self._arrow.Parent = self._decorations
 end
 
---- 清除本地承载面推力，并释放横条、箭头及逐帧监听。
+--- 当前地图有环路传送带时清除本地推力，并释放其显示和监听。
 function Comp:Dtor()
     Comp.Super.Dtor(self)
+    if not self._arrow then
+        return
+    end
     if self._activeDeck then
         self:SetDeckSpeed(self._activeDeck, Vector3.zero)
     end

@@ -6,7 +6,6 @@ local Fields = _G.PlayerDataConfig
 local Tutorial = FX.Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local Sword = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
-local Mining = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Comp = FX.Class("SAnalyticsCompClass", "FSPlayerCompClass")
 local Version = tostring(game.PlaceVersion)
 local MilestoneNotices = {"6", "8", "9", "10", "11", "12", "13", "18"}
@@ -91,22 +90,6 @@ function Comp:RestartTutorial()
     self._tutorialSession = progress.FirstSession
     self:SetTable(Fields.TutorialProgress, progress)
     self:OnUpdate(now)
-end
-
---- 只在矿场服务端确认操作结果后记入首轮或解锁后的采矿链路。
---- @param action string 已完成的采矿动作。
-function Comp:MarkMiningAction(action)
-    local progress = self:GetTableView(Fields.TutorialProgress)
-    if progress.Reached["18"] then
-        return
-    end
-    local key = if progress.Reached["11"] then "FollowUp" .. action
-        elseif action == "Ore" then "3" else "First" .. action
-    if not progress.Reached[key] then
-        local snapshot = self:GetTable(Fields.TutorialProgress)
-        snapshot.Reached[key] = os.time()
-        self:SetTable(Fields.TutorialProgress, snapshot)
-    end
 end
 
 --- 原始事件携带本次会话与版本；数值默认是发生时间。
@@ -455,7 +438,7 @@ function Comp:SelectTarget(progress, base, count)
     if hit["18"] then
         return {type = self._justCompleted and not progress.Hidden and "Complete" or "None", step = 13}
     end
-    local step = (not hit["3"] or not hit["4"]) and 1 or not hit["6"] and 3 or not hit["7"] and 4
+    local step = not hit["4"] and 1 or not hit["6"] and 3 or not hit["7"] and 4
         or not hit["8"] and not hit["11"] and 5
         or not hit["9"] and 6 or not hit["10"] and 7 or not hit["11"] and 8 or not hit.SecondPlaced and 9
         or not hit["13"] and 10 or count < Tutorial.InitialSlots and 11 or 12
@@ -476,8 +459,6 @@ function Comp:SelectTarget(progress, base, count)
         end
     end
     local forge = self:GetTableView(Fields.ForgeData)
-    local player = self:GetPlayerNode()
-    local character = player and player.Character
     local target = {step = step, count = count, goal = Tutorial.InitialSlots + 1}
     local slot, replace, upgrade
     local firstWeaponSlot, selfMadeSlot, incomeSlot
@@ -566,15 +547,13 @@ function Comp:SelectTarget(progress, base, count)
         target.type = "Forge"
     else
         local pendingSmelt = self:GetTableView(Fields.PendingSmelt).BlankId ~= nil
-        if pendingSmelt or (ore and (step ~= 1 or hit["3"])) then
+        if pendingSmelt or ore then
             target.type = if pendingSmelt then "SmeltPending" else "Smelt"
             if step == 1 then
                 target.step = 2
             end
-        elseif character and character:GetAttribute(Mining.CarryAttribute) then
-            target.type = "Carry"
         else
-            target.type = (hit["3"] or step > 1) and "NeedOre" or "Mine"
+            target.type = step > 1 and "NeedOre" or "Mine"
         end
     end
     return target
@@ -601,8 +580,9 @@ function Comp:OnUpdate(now)
         hit["2"], changed = now, true
         self:Event("ReadyToPlay", now)
     end
-    local firstComplete = progress.FirstSlot ~= nil
-    for index = 2, 10 do
+    local firstComplete = progress.FirstSlot ~= nil and hit["2"] ~= nil
+    -- 旧漏斗的第 3 步记录抓钩搬矿，不再作为完成首轮的条件。
+    for index = 4, 10 do
         firstComplete = firstComplete and hit[tostring(index)] ~= nil
     end
     if firstComplete and not hit["11"] then

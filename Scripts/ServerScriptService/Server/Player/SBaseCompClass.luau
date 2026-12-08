@@ -10,7 +10,6 @@ local Rules = GameConfig.CommonConfig
 local RingStandTime = 0.5
 local GameUtility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local ForgeSettings = FX.Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
-local MiningSettings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local WorkshopRules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local WorkshopVisuals = FX.Loader:RequireShared("Scripts.Game.Shared.WorkshopVisuals")
 local Text = FX.Text
@@ -329,7 +328,7 @@ function Comp:ReturnHome()
     local player = self:GetPlayerNode()
     local character = player and player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not self._active or not humanoid or humanoid.Health <= 0 or character:GetAttribute(MiningSettings.CarryAttribute)
+    if not self._active or not humanoid or humanoid.Health <= 0
         or not humanoid.RootPart or os.clock() - self._lastTeleport < 1.5 then
         return
     end

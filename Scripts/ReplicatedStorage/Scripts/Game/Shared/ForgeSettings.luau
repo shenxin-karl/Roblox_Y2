@@ -6,7 +6,6 @@ local Settings = {
     RequestCooldown = 0.5,
     RecoveryDiamondCost = _G.GoodsConfig.GemGoodsData[202].Price,
     PersonalStationOffset = 8,
-    PersonalGroundPath = "BlockMeshs.ground.营地铺地.草地",
     PersonalForgePart = "ForgeTable.ThickSteelDesktop",
     PersonalFurnacePart = "Furnace.ProjectingStoneHearth",
     PersonalInteractDistance = 9,

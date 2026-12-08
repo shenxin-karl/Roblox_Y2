@@ -3,7 +3,8 @@ local FX = _G.FX
 local Config = _G.GameConfig.CommonConfig
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local SmeltRules = FX.Loader:RequireFromParent(script, "SmeltRules")
-local Rules = {ItemId = 1003, BlankItemId = Config.SwordBlankItemId}
+local Rules = {ItemId = 1003, BlankItemId = Config.SwordBlankItemId, MaxForgeStep = 8}
+local QualityPerForgeUpgrade = 4
 
 --- 前三层的第 9、10 个槽位保护其中的武器，槽位编号沿楼层连续排列。
 --- @param slotId number? 基地全局槽位编号。
@@ -83,11 +84,32 @@ function Rules.GetIncome(sword)
         * mutationMultiplier * sizeMultiplier
 end
 
---- 锻造起始品质按锻造等级计算，与剑胚幸运等级无关。
+--- 连续武器品质必须覆盖每个锻造等级完整的 +0 到 +8 区间。
+--- @return number 武器资源支持的最多锻造升级次数。
+function Rules.GetMaxForgeUpgrades()
+    return math.floor((#_G.GameConfig.WeaponData - Rules.MaxForgeStep) / QualityPerForgeUpgrade)
+end
+
+--- 已购锻造升级每级抬高四档品质，开局最低品质为 1。
+--- @param forgeLevel number 开锻时的锻造等级，从 1 开始。
+--- @param forgeStep number 本轮成功锤击次数，从 0 开始。
+--- @return number 对应的成品武器品质。
+function Rules.GetForgeQuality(forgeLevel, forgeStep)
+    return math.max(1, (forgeLevel - 1) * QualityPerForgeUpgrade + forgeStep)
+end
+
+--- 锻造起始品质与剑胚幸运等级无关。
 --- @param forgeLevel number 实际锻造等级。
 --- @return number 剑胚上台后的起始品质。
 function Rules.GetStartingQuality(forgeLevel)
-    return math.max(1, forgeLevel - 4)
+    return Rules.GetForgeQuality(forgeLevel, 0)
+end
+
+--- 预览和结算共用同一次成功锤击的品质换算。
+--- @param data table 当前锻造记录。
+--- @return number 下一次成功对应的成品品质。
+function Rules.GetNextForgeQuality(data)
+    return Rules.GetForgeQuality(data.forgeLevel, data.ForgeStep + 1)
 end
 
 --- 从模拟器导出的武器升级曲线读取当前等级对应费用。
@@ -129,21 +151,20 @@ function Rules.GetAffordableUpgrade(level, balance)
 end
 
 --- 按锻造设计返回单锤百分比；剑胚幸运等级只在成功与破损之间转移概率，变异不参与。
---- @param blankLuckLevel number 剑胚幸运等级 W。
---- @param forgeLevel number 开始打造时的锻造等级 P。
---- @param quality number 当前品质 Q，范围 max(1, P-4) 到 P+3。
+--- @param data table 当前未满档的锻造记录。
 --- @param guaranteed boolean? 当前是否为保证成功的首轮引导锤击或调试锤击。
 --- @return table success、unchanged、broken、destroy 四项百分比。
-function Rules.GetForgeProbabilities(blankLuckLevel, forgeLevel, quality, guaranteed)
+function Rules.GetForgeProbabilities(data, guaranteed)
     if guaranteed then
         return {success = 100, unchanged = 0, broken = 0, destroy = 0}
     end
-    local index = quality - forgeLevel + 5
+    local step = data.ForgeStep
+    local index = step + 1
     local success = ({94, 93, 91, 88, 70, 50, 30, 10})[index]
     local unchanged = ({5, 5, 5, 5, 5, 15, 25, 40})[index]
     local destroy = ({0, 0, 0, 0, 3, 5, 10, 15})[index]
-    if quality >= forgeLevel then
-        local luckDifference = math.clamp(blankLuckLevel - forgeLevel, -10, 10)
+    if step >= 4 then
+        local luckDifference = math.clamp(data.blankLuckLevel - data.forgeLevel, -10, 10)
         success = luckDifference > 0 and math.min(success * (1 + 0.2 * luckDifference), 100 - unchanged - destroy)
             or success * (1 + 0.05 * luckDifference)
     end

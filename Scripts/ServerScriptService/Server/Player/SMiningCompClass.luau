@@ -24,7 +24,7 @@ function Comp:GetCompName()
     return "SMiningComp"
 end
 
---- 通过存活角色的服务端位置执行矿区传送。
+--- 只传送存活角色；地图没有公共矿面时取消传送。
 function Comp:TeleportToMine()
     local manager = _G.SMiningManager
     if not self._active or os.clock() - self._lastRequest < Settings.RequestCooldown then
@@ -32,11 +32,15 @@ function Comp:TeleportToMine()
     end
     local forge = self:RequireComponent("SForgeComp")
     local character, humanoid = forge:GetLivingCharacter()
-    if not character or humanoid.PlatformStand or character:GetAttribute(Settings.CarryAttribute) then
+    if not character or humanoid.PlatformStand then
         return
     end
     self._lastRequest = os.clock()
-    forge:Teleport(character, humanoid, manager:GetArrival(humanoid.RootPart.Position))
+    local arrival = manager:GetArrival()
+    if not arrival then
+        return
+    end
+    forge:Teleport(character, humanoid, arrival)
     forge:Release()
 end
 
@@ -211,26 +215,6 @@ function Comp:OnUpdate(serverTime)
     if not (delivery and delivery.Hold) and self:GetTableView(Fields.PendingSmelt).BlankId then
         self:TryDeliverSmelt(false)
     end
-end
-
---- 按当前角色和会话校验发射；矿场服务只接受实际坐在操作椅上的玩家。
---- @param target any 客户端点击的世界 XZ 坐标。
-function Comp:RequestClaw(target)
-    local now = os.clock()
-    if not self._active or now - self._lastRequest < Settings.RequestCooldown then
-        return
-    end
-    self._lastRequest = now
-    local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
-    if character and not humanoid.PlatformStand and self:GetNumber(_G.PlayerDataConfig.ForgeStation) <= 0 then
-        _G.SMiningManager:CastClaw(self, humanoid, target)
-    end
-end
-
---- 只允许仍在原会话里的抓取结算。
---- @return boolean 会话是否仍允许矿场操作。
-function Comp:IsMiningActive()
-    return self._active == true
 end
 
 --- 玩家登录后开放矿区交互。

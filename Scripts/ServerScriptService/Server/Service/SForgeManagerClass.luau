@@ -28,23 +28,20 @@ local function SetTableCollision(desktop, groundY)
     collider.Parent = model
 end
 
---- 初始化私人锻造台碰撞，避免角色踩上桌沿。
+--- 用各锻造台放在地面的模型轴心初始化碰撞，避免角色踩上桌沿。
 function Manager:Ctor()
-    self._personalGround = FXLoader:Workspace(Settings.PersonalGroundPath)
     local decorations = FXLoader:Workspace("Decorations")
-    local personalGroundY = self._personalGround.Position.Y + self._personalGround.Size.Y / 2
     for index, workshop in ipairs(decorations:GetChildren()) do
         if workshop.Name:match("^PersonalWorkshop_Base%d+$") then
             local desktop = FXLoader:Find(workshop, Settings.PersonalForgePart)
             if desktop then
-                SetTableCollision(desktop, personalGroundY)
+                SetTableCollision(desktop, desktop.Parent:GetPivot().Position.Y)
             end
         end
     end
-
 end
 
---- 只取本人基地的桌面，按桌子正面和草地高度计算操作落点。
+--- 只取本人基地的桌面，按桌子正面和工位地面的模型轴心计算操作落点。
 --- @param base table? 玩家会话当前分到的基地。
 --- @param userId number 已认证玩家 ID。
 --- @param position Vector3 服务端读取的角色根节点位置。
@@ -59,7 +56,7 @@ function Manager:GetPersonalStation(base, userId, position)
         return nil
     end
     local front = desktop.CFrame * CFrame.new(0, 0, -desktop.Size.Z / 2 - Settings.StationClearance)
-    local height = self._personalGround.Position.Y + self._personalGround.Size.Y / 2 + Settings.ArrivalHeight
+    local height = desktop.Parent:GetPivot().Position.Y + Settings.ArrivalHeight
     local arrival = Vector3.new(front.X, height, front.Z)
     local target = Vector3.new(desktop.Position.X, height, desktop.Position.Z)
     return {
