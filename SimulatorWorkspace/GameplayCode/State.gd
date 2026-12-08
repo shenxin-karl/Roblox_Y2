@@ -53,12 +53,15 @@ func restore(saved: Variant) -> bool:
 func valid_item(item: Variant, fields: Array) -> bool:
 	return item is Dictionary and item.has_all(["id","stage","mutation"]+fields)
 
+func mine_damage(required_strength: int) -> int:
+	return required_strength + 1
+
 func hit(stage: int, index: int) -> void:
 	var spot: Dictionary = data.mines[stage-1][index]
 	if data.carriedOre or not spot.has("mutation") or stage > data.openedThrough: return
-	var strength: float = config.sample_curve_group_column("mineGateCurves","requiredStrength",stage)
+	var strength: int = config.sample_curve_group_column("mineGateCurves","requiredStrength",stage)
 	if strength > data.strengthLevel: return
-	spot.health = spot.get("health",config.sample_curve_group_column("mineGateCurves","oreHealth",stage)) - strength - 1
+	spot.health = spot.get("health",config.sample_curve_group_column("mineGateCurves","oreHealth",stage)) - mine_damage(strength)
 	if spot.health <= 0:
 		data.carriedOre = {"id":data.nextItemId,"stage":stage,"mutation":spot.mutation}
 		data.nextItemId += 1
@@ -132,19 +135,26 @@ func pay(cost: float) -> bool:
 	return true
 
 func player_upgrade_limit(kind: String) -> int:
-	var group: Dictionary = config.get_entry(kind+"UpgradeCurves")
+	var group: Dictionary = config.get_entry("forgeQualityCurves" if kind=="forging" else kind+"UpgradeCurves")
 	var limit: int = group.input.max
-	if kind == "forging":
-		limit = mini(limit, config.get_entry("forgeQualityCurves").input.max)
-	elif kind == "speed":
-		limit = mini(limit, player_upgrade_limit("forging"))
+	if kind != "strength":
+		limit = mini(limit, int(config.get_entry("upgradePriceCurves").input.max) + 1)
 	return limit
 
 func player_upgrade_cost(kind: String) -> float:
 	var level: int = data[kind+"Level"]
 	if level >= player_upgrade_limit(kind): return INF
-	if kind=="speed": return roundf(config.sample_curve_group_column("forgingUpgradeCurves","upgradeCost",maxi(1,level))*config.get_number("speedUpgradeCostMultiplier"))
-	return config.sample_curve_group_column(kind+"UpgradeCurves","upgradeCost",level+1 if kind=="strength" else level)
+	if kind=="strength": return config.sample_curve_group_column("strengthUpgradeCurves","upgradeCost",level+1)
+	var columns := {"income":"basePrice","forging":"forgingPrice","speed":"speedPrice"}
+	return config.sample_curve_group_column("upgradePriceCurves",columns[kind],level)
+
+func carry_upgrade_price(tier: int) -> Variant:
+	var pricing: Dictionary = config.sample_curve_group("carryUpgradePricing",tier).values
+	var base_input: Dictionary = config.get_entry("upgradePriceCurves").input
+	var level: float = pricing.baseLevel
+	if not is_finite(level) or level != floorf(level) or level < base_input.min or level > base_input.max:
+		return null
+	return roundf(config.sample_curve_group_column("upgradePriceCurves","basePrice",level)*pricing.priceMultiplier)
 
 func upgrade_player(kind: String) -> void:
 	if pay(player_upgrade_cost(kind)): data[kind+"Level"] += 1

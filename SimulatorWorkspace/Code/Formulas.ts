@@ -5,26 +5,36 @@ import type { SlotState, State, SwordState } from "./State";
 
 export type PlayerUpgradeKind = "strength" | "forging" | "income" | "speed";
 
-/** 按升级项读取费用曲线组；收益倍率升级额外包含效果列，不修改配置。 */
+/** 返回各项玩家等级的输入范围。 */
 export function getPlayerUpgradeCurves(config: ProjectConfig, kind: PlayerUpgradeKind): CurveGroupValue {
-  const keys = { strength: "strengthUpgradeCurves", forging: "forgingUpgradeCurves", income: "incomeUpgradeCurves", speed: "speedUpgradeCurves" } as const;
+  const keys = { strength: "strengthUpgradeCurves", forging: "forgeQualityCurves", income: "incomeUpgradeCurves", speed: "speedUpgradeCurves" } as const;
   return config[keys[kind]];
 }
 
-/** 输入当前等级，返回下一档金币费用。车速 0→1 和 1→2 均用第一笔锻造费用的一半。 */
+/** 输入当前等级，返回下一档金币费用。力量价格曲线按目标等级取值。 */
 export function calculatePlayerUpgradePrice(config: ProjectConfig, level: number, kind: PlayerUpgradeKind): number {
-  if (kind === "speed") {
-    return Math.round(sampleCurveGroupColumn(config.forgingUpgradeCurves, "upgradeCost", level === 0 ? 1 : level) * config.speedUpgradeCostMultiplier);
+  if (kind === "strength") {
+    return sampleCurveGroupColumn(config.strengthUpgradeCurves, "upgradeCost", level + 1);
   }
-  return sampleCurveGroupColumn(getPlayerUpgradeCurves(config, kind), "upgradeCost", kind === "strength" ? level + 1 : level);
+  const columns = { income: "basePrice", forging: "forgingPrice", speed: "speedPrice" } as const;
+  return sampleCurveGroupColumn(config.upgradePriceCurves, columns[kind], level);
+}
+
+/** 用指定基准等级与倍率报价，取价等级无效时返回 null。 */
+export function calculateCarryUpgradePrice(config: ProjectConfig, tier: number): number | null {
+  const { baseLevel, priceMultiplier } = sampleCurveGroup(config.carryUpgradePricing, tier).values;
+  const { min, max } = config.upgradePriceCurves.input;
+  if (!Number.isInteger(baseLevel) || baseLevel < min! || baseLevel > max!) {
+    return null;
+  }
+  return Math.round(sampleCurveGroupColumn(config.upgradePriceCurves, "basePrice", baseLevel) * priceMultiplier);
 }
 
 /** 返回价格曲线和品质阶段都支持的玩家升级等级上限。 */
 export function maxPlayerUpgradeLevel(config: ProjectConfig, kind: PlayerUpgradeKind): number {
   const max = getPlayerUpgradeCurves(config, kind).input.max ?? Infinity;
-  if (kind === "speed") return Math.min(max, maxPlayerUpgradeLevel(config, "forging"));
-  if (kind !== "forging") return max;
-  return Math.min(max, config.forgeQualityCurves.input.max!);
+  if (kind === "strength") return max;
+  return Math.min(max, config.upgradePriceCurves.input.max! + 1);
 }
 
 /** 用当前收益等级查配置，返回玩家金币收益倍率。 */
@@ -144,10 +154,11 @@ export function calculateForgeProbabilities(config: ProjectConfig, blankLevel: n
   return { lucky, success: ordinary * success, unchanged: ordinary * base.unchanged, destroy: ordinary * base.destroy };
 }
 
-/** 将目标矿石的血量换算为击碎所需秒数，每击伤害为当前力量等级 +1。 */
+/** 将目标矿石的血量换算为击碎所需秒数。初始力量每击造成 1 点伤害。 */
 export function calculateMiningSeconds(config: ProjectConfig, stage: number, strength: number): number {
   const health = sampleCurveGroupColumn(config.mineGateCurves, "oreHealth", stage);
-  return Math.ceil(health / (strength + 1)) * config.mineHitSeconds;
+  const damage = strength - config.strengthUpgradeCurves.input.min! + 1;
+  return Math.ceil(health / damage) * config.mineHitSeconds;
 }
 
 /** 根据力量等级，返回从第一矿区起连续满足门槛的最高矿区。 */

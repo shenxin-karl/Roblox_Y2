@@ -9,6 +9,6 @@ func create(c: SimulatorConfig) -> Dictionary:
 	return {"version":7,"view":{"position":[0,0,-16],"yaw":0,"camera":"third-person","cartX":-3.2,"cartZ":14},
 		"nextItemId":1,"ores":[],"carriedOre":null,"droppedOres":[],"openedThrough":1,"speedLevel":c.get_entry("speedUpgradeCurves").input.min,
 		"mines":Rules.mines(c),"mineRefreshAt":Time.get_unix_time_from_system()*1000+c.get_number("miningRefreshInterval")*1000,
-		"strengthLevel":c.get_entry("strengthUpgradeCurves").input.min,"forgingLevel":c.get_entry("forgingUpgradeCurves").input.min,
+		"strengthLevel":c.get_entry("strengthUpgradeCurves").input.min,"forgingLevel":c.get_entry("forgeQualityCurves").input.min,
 		"smelting":null,"blanks":[],"forging":null,"forged":null,"weapons":[],
 		"slots":slots,"incomeLevel":c.get_entry("incomeUpgradeCurves").input.min,"coins":c.get_number("initialCoins")}

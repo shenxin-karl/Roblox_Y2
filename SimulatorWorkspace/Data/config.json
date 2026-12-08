@@ -401,7 +401,7 @@
       }
     }
   },
-  "forgingUpgradeCurves": {
+  "upgradePriceCurves": {
     "kind": "curveGroup",
     "input": {
       "key": "level",
@@ -412,7 +412,7 @@
     },
     "columns": [
       {
-        "key": "upgradeCost",
+        "key": "basePrice",
         "formula": {
           "kind": "Power",
           "base": 0,
@@ -422,62 +422,68 @@
               {
                 "fromInput": 1,
                 "toInput": 1,
-                "fromValue": 403620,
-                "toValue": 403620
+                "fromValue": 247380,
+                "toValue": 247380
               },
               {
                 "fromInput": 2,
                 "toInput": 2,
-                "fromValue": 23870000,
-                "toValue": 23870000
+                "fromValue": 14630000,
+                "toValue": 14630000
               },
               {
                 "fromInput": 3,
                 "toInput": 3,
-                "fromValue": 340380000,
-                "toValue": 340380000
+                "fromValue": 208620000,
+                "toValue": 208620000
               },
               {
                 "fromInput": 4,
                 "toInput": 4,
-                "fromValue": 3986600000,
-                "toValue": 3986600000
+                "fromValue": 2443400000,
+                "toValue": 2443400000
               },
               {
                 "fromInput": 5,
                 "toInput": 5,
-                "fromValue": 30194000000,
-                "toValue": 30194000000
+                "fromValue": 18506000000,
+                "toValue": 18506000000
               },
               {
                 "fromInput": 6,
                 "toInput": 6,
-                "fromValue": 182900000000,
-                "toValue": 182900000000
+                "fromValue": 112100000000,
+                "toValue": 112100000000
               },
               {
                 "fromInput": 7,
                 "toInput": 7,
-                "fromValue": 843200000000,
-                "toValue": 843200000000
+                "fromValue": 516800000000,
+                "toValue": 516800000000
               },
               {
                 "fromInput": 8,
                 "toInput": 8,
-                "fromValue": 3038000000000,
-                "toValue": 3038000000000
+                "fromValue": 1862000000000,
+                "toValue": 1862000000000
               },
               {
                 "fromInput": 9,
                 "toInput": 9,
-                "fromValue": 12276000000000,
-                "toValue": 12276000000000
+                "fromValue": 7524000000000,
+                "toValue": 7524000000000
               },
               {
                 "fromInput": 10,
                 "toInput": 10,
-                "fromValue": 47802000000000,
-                "toValue": 47802000000000
+                "fromValue": 29298000000000,
+                "toValue": 29298000000000
+              },
+              {
+                "fromInput": 11,
+                "toInput": 11,
+                "fromValue": 36329520000000,
+                "toValue": 36329520000000
               }
             ]
           },
@@ -487,22 +493,171 @@
           },
           "rounding": "round"
         }
+      },
+      {
+        "key": "forgingPrice",
+        "input": {
+          "source": "column",
+          "key": "basePrice"
+        },
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "constant",
+            "value": 2
+          },
+          "power": {
+            "kind": "constant",
+            "value": 1
+          },
+          "rounding": "round"
+        }
+      },
+      {
+        "key": "speedPrice",
+        "input": {
+          "source": "column",
+          "key": "basePrice"
+        },
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "constant",
+            "value": 1.5
+          },
+          "power": {
+            "kind": "constant",
+            "value": 1
+          },
+          "rounding": "round"
+        }
       }
     ],
     "editor": {
-      "displayName": "武器锻造升级价格",
+      "displayName": "4 合 1 升级价格",
       "folder": "玩家升级",
       "display": {
         "kind": "curve",
-        "xLabel": "当前等级",
+        "xLabel": "升级前等级",
         "sampleRange": {
           "min": 1,
           "max": 11,
           "step": 1
         },
         "columns": {
-          "upgradeCost": {
-            "displayName": "升一级费用"
+          "basePrice": {
+            "displayName": "基准价（收益倍率升级）"
+          },
+          "forgingPrice": {
+            "displayName": "锻造升级价"
+          },
+          "speedPrice": {
+            "displayName": "矿车速度升级价"
+          }
+        }
+      }
+    }
+  },
+  "carryUpgradePricing": {
+    "kind": "curveGroup",
+    "input": {
+      "key": "tier",
+      "valueType": "number",
+      "rounding": "none",
+      "min": 1,
+      "max": 3
+    },
+    "columns": [
+      {
+        "key": "baseLevel",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 3,
+                "toValue": 3
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 6,
+                "toValue": 6
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 9,
+                "toValue": 9
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      },
+      {
+        "key": "priceMultiplier",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 3,
+                "toValue": 3
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 3,
+                "toValue": 3
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 3,
+                "toValue": 3
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      }
+    ],
+    "editor": {
+      "displayName": "携带量取价规则",
+      "folder": "玩家升级",
+      "display": {
+        "kind": "curve",
+        "xLabel": "携带量升级档",
+        "sampleRange": {
+          "min": 1,
+          "max": 3,
+          "step": 1
+        },
+        "columns": {
+          "baseLevel": {
+            "displayName": "基准取价等级"
+          },
+          "priceMultiplier": {
+            "displayName": "价格倍率"
           }
         }
       }
@@ -513,7 +668,7 @@
     "input": {
       "key": "level",
       "min": 1,
-      "max": 11
+      "max": 12
     },
     "columns": [
       {
@@ -532,9 +687,9 @@
               },
               {
                 "fromInput": 2,
-                "toInput": 11,
+                "toInput": 12,
                 "fromValue": 4,
-                "toValue": 40
+                "toValue": 44
               }
             ]
           },
@@ -573,9 +728,9 @@
               },
               {
                 "fromInput": 4,
-                "toInput": 11,
+                "toInput": 12,
                 "fromValue": 20,
-                "toValue": 48
+                "toValue": 52
               }
             ]
           },
@@ -614,9 +769,9 @@
               },
               {
                 "fromInput": 4,
-                "toInput": 11,
+                "toInput": 12,
                 "fromValue": 20,
-                "toValue": 48
+                "toValue": 52
               }
             ]
           },
@@ -638,7 +793,7 @@
     "input": {
       "key": "quality",
       "min": 1,
-      "max": 47
+      "max": 51
     },
     "columns": [
       {
@@ -693,7 +848,7 @@
               },
               {
                 "fromInput": 8,
-                "toInput": 47,
+                "toInput": 51,
                 "fromValue": 12,
                 "toValue": 12
               }
@@ -758,7 +913,7 @@
               },
               {
                 "fromInput": 8,
-                "toInput": 47,
+                "toInput": 51,
                 "fromValue": 20,
                 "toValue": 20
               }
@@ -823,7 +978,7 @@
               },
               {
                 "fromInput": 8,
-                "toInput": 47,
+                "toInput": 51,
                 "fromValue": 10,
                 "toValue": 10
               }
@@ -896,26 +1051,21 @@
     },
     "editor": { "displayName": "幸运一锤跳档量", "folder": "锻造规则" }
   },
-  "speedUpgradeCostMultiplier": {
-    "kind": "number",
-    "value": 0.5,
-    "editor": { "displayName": "矿车速度费用相对锻造的倍率", "folder": "玩家升级" }
-  },
   "speedUpgradeCurves": {
     "kind": "curveGroup",
     "input": {
       "key": "level",
       "valueType": "number",
       "rounding": "none",
-      "min": 0,
-      "max": 11
+      "min": 1,
+      "max": 12
     },
     "columns": [
       {
         "key": "effect",
         "formula": {
           "kind": "Power",
-          "base": 12,
+          "base": 10.8,
           "multiplier": {
             "kind": "constant",
             "value": 1.2
@@ -940,104 +1090,9 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 32
+      "max": 12
     },
     "columns": [
-      {
-        "key": "upgradeCost",
-        "formula": {
-          "kind": "Power",
-          "base": 0,
-          "multiplier": {
-            "kind": "linear",
-            "ranges": [
-              {
-                "fromInput": 1,
-                "toInput": 1,
-                "fromValue": 247380,
-                "toValue": 247380
-              },
-              {
-                "fromInput": 2,
-                "toInput": 2,
-                "fromValue": 14630000,
-                "toValue": 14630000
-              },
-              {
-                "fromInput": 3,
-                "toInput": 3,
-                "fromValue": 208620000,
-                "toValue": 208620000
-              },
-              {
-                "fromInput": 4,
-                "toInput": 4,
-                "fromValue": 2443400000,
-                "toValue": 2443400000
-              },
-              {
-                "fromInput": 5,
-                "toInput": 5,
-                "fromValue": 18506000000,
-                "toValue": 18506000000
-              },
-              {
-                "fromInput": 6,
-                "toInput": 6,
-                "fromValue": 112100000000,
-                "toValue": 112100000000
-              },
-              {
-                "fromInput": 7,
-                "toInput": 7,
-                "fromValue": 516800000000,
-                "toValue": 516800000000
-              },
-              {
-                "fromInput": 8,
-                "toInput": 8,
-                "fromValue": 1862000000000,
-                "toValue": 1862000000000
-              },
-              {
-                "fromInput": 9,
-                "toInput": 9,
-                "fromValue": 7524000000000,
-                "toValue": 7524000000000
-              },
-              {
-                "fromInput": 10,
-                "toInput": 10,
-                "fromValue": 29298000000000,
-                "toValue": 29298000000000
-              },
-              {
-                "fromInput": 11,
-                "toInput": 16,
-                "fromValue": 36329520000000,
-                "toValue": 106504531336962
-              },
-              {
-                "fromInput": 17,
-                "toInput": 24,
-                "fromValue": 132065618857833,
-                "toValue": 595307791804983
-              },
-              {
-                "fromInput": 25,
-                "toInput": 32,
-                "fromValue": 738181661838179,
-                "toValue": 3327476892626210
-              }
-            ]
-          },
-          "power": {
-            "kind": "constant",
-            "value": 0
-          },
-          "rounding": "round"
-        }
-      },
       {
         "key": "effect",
         "formula": {
@@ -1056,20 +1111,17 @@
       }
     ],
     "editor": {
-      "displayName": "玩家收益倍率升级",
+      "displayName": "玩家收益倍率效果",
       "folder": "玩家升级",
       "display": {
         "kind": "curve",
         "xLabel": "当前等级",
         "sampleRange": {
           "min": 1,
-          "max": 32,
+          "max": 12,
           "step": 1
         },
         "columns": {
-          "upgradeCost": {
-            "displayName": "升一级费用"
-          },
           "effect": {
             "displayName": "玩家收益倍率"
           }
@@ -1089,7 +1141,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 48
+      "max": 52
     },
     "formula": {
       "kind": "BaseExp",
@@ -1113,7 +1165,7 @@
         "yLabel": "金币/秒",
         "sampleRange": {
           "min": 1,
-          "max": 48,
+          "max": 52,
           "step": 1
         }
       }
@@ -1314,8 +1366,8 @@
       "key": "level",
       "valueType": "number",
       "rounding": "none",
-      "min": 0,
-      "max": 315
+      "min": 1,
+      "max": 345
     },
     "columns": [
       {
@@ -1327,70 +1379,76 @@
             "kind": "linear",
             "ranges": [
               {
-                "fromInput": 1,
-                "toInput": 30,
+                "fromInput": 2,
+                "toInput": 31,
                 "fromValue": 42,
                 "toValue": 650
               },
               {
-                "fromInput": 31,
-                "toInput": 60,
+                "fromInput": 32,
+                "toInput": 61,
                 "fromValue": 650,
                 "toValue": 160417
               },
               {
-                "fromInput": 61,
-                "toInput": 90,
+                "fromInput": 62,
+                "toInput": 91,
                 "fromValue": 160417,
                 "toValue": 2287500
               },
               {
-                "fromInput": 91,
-                "toInput": 120,
+                "fromInput": 92,
+                "toInput": 121,
                 "fromValue": 2287500,
                 "toValue": 26791667
               },
               {
-                "fromInput": 121,
-                "toInput": 150,
+                "fromInput": 122,
+                "toInput": 151,
                 "fromValue": 26791667,
                 "toValue": 202916667
               },
               {
-                "fromInput": 151,
-                "toInput": 180,
+                "fromInput": 152,
+                "toInput": 181,
                 "fromValue": 202916667,
                 "toValue": 1229166667
               },
               {
-                "fromInput": 181,
-                "toInput": 210,
+                "fromInput": 182,
+                "toInput": 211,
                 "fromValue": 1229166667,
                 "toValue": 5666666667
               },
               {
-                "fromInput": 211,
-                "toInput": 240,
+                "fromInput": 212,
+                "toInput": 241,
                 "fromValue": 5666666667,
                 "toValue": 20416666667
               },
               {
-                "fromInput": 241,
-                "toInput": 270,
+                "fromInput": 242,
+                "toInput": 271,
                 "fromValue": 20416666667,
                 "toValue": 82500000000
               },
               {
-                "fromInput": 271,
-                "toInput": 300,
+                "fromInput": 272,
+                "toInput": 301,
                 "fromValue": 82500000000,
                 "toValue": 321250000000
               },
               {
-                "fromInput": 301,
-                "toInput": 315,
+                "fromInput": 302,
+                "toInput": 316,
                 "fromValue": 321250000000,
                 "toValue": 580000000000
+              },
+              {
+                "fromInput": 317,
+                "toInput": 345,
+                "fromValue": 598482142857,
+                "toValue": 1115982142857
               }
             ]
           },
@@ -1409,8 +1467,8 @@
         "kind": "curve",
         "xLabel": "目标力量等级",
         "sampleRange": {
-          "min": 1,
-          "max": 315,
+          "min": 2,
+          "max": 345,
           "step": 1
         },
         "columns": {
@@ -1428,7 +1486,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 22
+      "max": 24
     },
     "columns": [
       {
@@ -1475,7 +1533,7 @@
         "xLabel": "矿区编号",
         "sampleRange": {
           "min": 1,
-          "max": 22,
+          "max": 24,
           "step": 1
         },
         "columns": {

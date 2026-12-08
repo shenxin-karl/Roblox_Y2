@@ -6,7 +6,8 @@ func commands(c: SimulatorConfig) -> Array:
 
 func execute(id: String, params: Dictionary, state, c: SimulatorConfig) -> String:
 	var level = params.get("level")
-	if id != "setStrengthLevel" or typeof(level) not in [TYPE_INT,TYPE_FLOAT] or level != floor(level) or level < 0 or level > c.get_entry("strengthUpgradeCurves").input.max:
+	var limits: Dictionary = c.get_entry("strengthUpgradeCurves").input
+	if id != "setStrengthLevel" or typeof(level) not in [TYPE_INT,TYPE_FLOAT] or level != floor(level) or level < limits.min or level > limits.max:
 		return "力量等级超出范围。"
 	state.data.strengthLevel = int(level)
 	return ""

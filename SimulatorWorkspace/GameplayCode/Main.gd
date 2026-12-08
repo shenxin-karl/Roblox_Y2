@@ -266,7 +266,9 @@ func _ready() -> void:
 		box(self,Vector3(15.9,0.025,z+16),Vector3(29,0.05,29),"387e75")
 		box(self,Vector3(15.9,0.035,z+16),Vector3(19.28,0.07,19.28),"d59a62")
 		box(self,Vector3(15.9,0.045,z+16),Vector3(19,0.09,19),"564539")
-		if i>0: sign_at(Vector3(-3.2,5.9,z),"矿车力量 %d 级"%(15*i),"fff1cb")
+		if i>0:
+			var required_strength: int = config.sample_curve_group_column("mineGateCurves","requiredStrength",i+1)
+			sign_at(Vector3(-3.2,5.9,z),"矿车力量 %d 级"%required_strength,"fff1cb")
 		gates.append(box(self,Vector3(12,2.6,z),Vector3(38.8,5.6,0.8),"695147"))
 		sign_at(Vector3(15.9,2.15,z+7.2),"刷矿区","ffb58a")
 		box(self,Vector3(2.45,0.027,z+16),Vector3(2.9,0.054,4.6),"65878a")
@@ -585,8 +587,17 @@ func refresh_panel() -> void:
 		"upgrade":
 			var income: float = config.sample_curve_group_column("incomeUpgradeCurves","effect",d.incomeLevel)
 			var speed: float = config.sample_curve_group_column("speedUpgradeCurves","effect",d.speedLevel)
-			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 速度 %d/%d 级（%s 单位/秒）"%[
-				SimulatorSystem.number_to_text(income),d.forgingLevel,d.strengthLevel,d.speedLevel,state.player_upgrade_limit("speed"),SimulatorSystem.number_to_text(speed)])
+			var carry_prices := PackedStringArray()
+			var carry_input: Dictionary = config.get_entry("carryUpgradePricing").input
+			var base_input: Dictionary = config.get_entry("upgradePriceCurves").input
+			for tier in range(carry_input.min,carry_input.max+1):
+				var price: Variant = state.carry_upgrade_price(tier)
+				if price == null:
+					carry_prices.append("第 %d 档取价等级须为 Lv.%d–%d 的整数"%[tier,base_input.min,base_input.max])
+				else:
+					carry_prices.append("%s 金币"%SimulatorSystem.number_to_text(price))
+			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 速度 %d/%d 级（%s 单位/秒）\n携带量各档报价：%s"%[
+				SimulatorSystem.number_to_text(income),d.forgingLevel,d.strengthLevel,d.speedLevel,state.player_upgrade_limit("speed"),SimulatorSystem.number_to_text(speed)," / ".join(carry_prices)])
 			for kind in ["income","forging","strength","speed"]:
 				var title: String={"income":"收益","forging":"锻造","strength":"矿车力量","speed":"矿车速度"}[kind]
 				var level: int=d[kind+"Level"]
@@ -894,7 +905,7 @@ func refresh_world() -> void:
 	elif riding: hint="W 前进 · A/D 换轨 · E 下车"
 	elif d.carriedOre: hint="正在搬矿 · 靠近矿车搭乘返程"
 	elif not mining.is_empty():
-		hint="正在开采 · 每 %s 秒造成 %d 点伤害"%[SimulatorSystem.number_to_text(config.get_number("mineHitSeconds")),config.sample_curve_group_column("mineGateCurves","requiredStrength",mining.stage)+1]
+		hint="正在开采 · 每 %s 秒造成 %d 点伤害"%[SimulatorSystem.number_to_text(config.get_number("mineHitSeconds")),state.mine_damage(config.sample_curve_group_column("mineGateCurves","requiredStrength",mining.stage))]
 	elif target.get("kind")=="ore":
 		var spots: Array=d.mines[target.stage-1]
 		var available:=0
