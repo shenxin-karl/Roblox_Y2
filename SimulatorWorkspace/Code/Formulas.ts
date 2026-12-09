@@ -20,35 +20,61 @@ export function getStrengthUpgradeRange(config: ProjectConfig, tier: number) {
   return { start, end };
 }
 
-/** 输入当前等级，按目标进度档计算下一档金币费用。 */
-export function calculatePlayerUpgradePrice(config: ProjectConfig, level: number, kind: PlayerUpgradeKind): number {
-  const prices = config.upgradePriceCurves;
-  if (kind === "strength") {
-    const tier = Math.floor(accessibleMine(config, level) / 2) + 1;
+/** 以上一档末价为基底，用曲线权重分配每级涨价，累计取整后正好付清档位预算。 */
+function calculateStrengthUpgradePrice(config: ProjectConfig, level: number): number {
+  const targetTier = Math.floor(accessibleMine(config, level) / 2) + 1;
+  const intervalSize = 15;
+  const intervalWeights = Array.from({ length: intervalSize }, (_, offset) =>
+    Math.max(0, sampleCurve(config.strengthUpgradeWeightCurve, offset)));
+  let price = 0;
+  for (let tier = 1; tier <= targetTier; tier++) {
     const { start, end } = getStrengthUpgradeRange(config, tier);
-    const total = sampleCurveGroupColumn(prices, "strengthTotal", tier);
-    const bought = level - start;
+    const total = sampleCurve(config.strengthUpgradePriceCurve, tier);
     const steps = end - start;
-    return Math.round(total * (bought + 1) / steps) - Math.round(total * bought / steps);
+    const basePrice = price * steps <= total ? price : 0;
+    const remaining = total - basePrice * steps;
+    // 只需要上一档的最后一笔报价来计算下一档。
+    const pricedLevel = tier === targetTier ? level : end - 1;
+    let accumulatedWeight = 0;
+    let weightTotal = 0;
+    let weightBefore = 0;
+    let currentWeight = 0;
+    for (let from = start; from < end; from++) {
+      // 每点控制比上一级多出的费用，前几级的涨价会累计到后续价格上。
+      accumulatedWeight += intervalWeights[from % intervalSize];
+      weightTotal += accumulatedWeight;
+      if (from < pricedLevel) weightBefore += accumulatedWeight;
+      if (from === pricedLevel) currentWeight = accumulatedWeight;
+    }
+    if (weightTotal === 0) {
+      weightTotal = steps;
+      weightBefore = pricedLevel - start;
+      currentWeight = 1;
+    }
+    price = basePrice + Math.round(remaining * ((weightBefore + currentWeight) / weightTotal))
+      - Math.round(remaining * (weightBefore / weightTotal));
   }
-  return sampleCurveGroupColumn(prices, kind === "income" ? "incomePrice" : "forgingPrice", level + 1);
+  return price;
 }
 
-/** 用指定基准等级与倍率报价，取价等级无效时返回 null。 */
-export function calculateCarryUpgradePrice(config: ProjectConfig, tier: number): number | null {
-  const { baseLevel, priceMultiplier } = sampleCurveGroup(config.carryUpgradePricing, tier).values;
-  const { min, max } = config.upgradePriceCurves.input;
-  if (!Number.isInteger(baseLevel) || baseLevel < min! || baseLevel > max!) {
-    return null;
-  }
-  return Math.round(sampleCurveGroupColumn(config.upgradePriceCurves, "basePrice", baseLevel) * priceMultiplier);
+/** 输入当前等级，计算升到下一级所需的金币。 */
+export function calculatePlayerUpgradePrice(config: ProjectConfig, level: number, kind: PlayerUpgradeKind): number {
+  if (kind === "strength") return calculateStrengthUpgradePrice(config, level);
+  const curve = kind === "income" ? config.incomeUpgradePriceCurve : config.forgeUpgradePriceCurve;
+  return sampleCurve(curve, level);
+}
+
+/** 按携带量目标档采样其引用价格曲线，返回金币报价。 */
+export function calculateCarryUpgradePrice(config: ProjectConfig, tier: number): number {
+  return sampleCurve(config.carryUpgradePriceCurve, tier);
 }
 
 /** 返回价格曲线和品质阶段都支持的玩家升级等级上限。 */
 export function maxPlayerUpgradeLevel(config: ProjectConfig, kind: PlayerUpgradeKind): number {
   const max = getPlayerUpgradeCurves(config, kind).input.max ?? Infinity;
   if (kind === "strength") return max;
-  return Math.min(max, config.upgradePriceCurves.input.max!);
+  const priceCurve = kind === "income" ? config.incomeUpgradePriceCurve : config.forgeUpgradePriceCurve;
+  return Math.min(max, priceCurve.input.max! + 1);
 }
 
 /** 用当前收益等级查配置，返回玩家金币收益倍率。 */

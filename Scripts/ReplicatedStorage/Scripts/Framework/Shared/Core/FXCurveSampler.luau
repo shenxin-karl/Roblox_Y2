@@ -70,7 +70,8 @@ end
 --- @return number 取整结果。
 local function ApplyCurveRound(value, roundMode)
     if roundMode == "round" then
-        return math.floor(value + 0.5)
+        local lower = math.floor(value)
+        return value - lower >= 0.5 and lower + 1 or lower
     end
     if roundMode == "floor" then
         return math.floor(value)
@@ -284,7 +285,8 @@ local function CompileCurveParameter(parameter)
             toInput = toInput,
             fromValue = fromValue,
             toValue = toValue,
-            slope = fromInput == toInput and 0 or (toValue - fromValue) / (toInput - fromInput),
+            inputSpan = (toInput + 0.0) - fromInput,
+            valueDelta = (toValue + 0.0) - fromValue,
         }
     end
 
@@ -308,7 +310,11 @@ local function CompileCurveParameter(parameter)
             return range.fromValue
         end
         if input <= range.toInput then
-            return range.fromValue + (input - range.fromInput) * range.slope
+            if range.inputSpan == 0 then
+                return range.fromValue
+            end
+            local progress = ((input + 0.0) - range.fromInput) / range.inputSpan
+            return range.fromValue + range.valueDelta * progress
         end
         return range.toValue
     end
@@ -529,6 +535,43 @@ end
 --- @param x number 需要采样的输入值。
 --- @return number 采样值。
 function CurveSampler:SampleCurve(curve, x)
+    local formula = type(curve) == "table" and curve.kind == "curve" and curve.formula
+    if type(formula) == "table" and formula.kind == "Reference" then
+        local input = curve.input
+        local compiled = curveCache[curve]
+        if compiled == nil then
+            AssertInputLimits(input, "Curve.input", 2)
+            AssertCurveRoundMode(input.rounding, "Curve.input.rounding", 2)
+            AssertCurveRoundMode(formula.rounding, "Reference.rounding", 2)
+            compiled = { samples = {} }
+            curveCache[curve] = compiled
+        end
+        local normalizedX = ValidateInputRange(NormalizeCurveInput(x, input.rounding, input), input)
+        local cached = compiled.samples[normalizedX]
+        if cached ~= nil then
+            return cached
+        end
+        local level = normalizedX
+        if formula.sampleAt ~= nil then
+            local key = normalizedX == 0 and "0" or string.format("%.0f", normalizedX)
+            level = formula.sampleAt[key]
+        end
+        assert(IsInteger(level), "Reference.sampleAt 缺少有效的取价等级")
+        local source = formula.sourceCurve
+        local limits = source.input or {}
+        if limits.min == nil and limits.max == nil then
+            assert(level >= 0, "Reference 取价等级越界")
+        end
+        local value
+        if formula.columnKey ~= nil then
+            value = self:SampleCurveGroupColumn(source, formula.columnKey, level)
+        else
+            value = self:SampleCurve(source, level)
+        end
+        local result = ApplyCurveRound(value * (formula.multiply or 1) / (formula.divide or 1) + (formula.offset or 0), formula.rounding or "none")
+        StoreSample(compiled, normalizedX, result)
+        return result
+    end
     return SampleCompiledCurve(CompileCurve(curve), x)
 end
 

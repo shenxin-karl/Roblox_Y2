@@ -676,14 +676,9 @@ func refresh_panel() -> void:
 			var income: float = config.sample_curve_group_column("incomeUpgradeCurves","effect",d.incomeLevel)
 			var speed := Rules.cart_speed(config,d.strengthLevel)
 			var carry_prices := PackedStringArray()
-			var carry_input: Dictionary = config.get_entry("carryUpgradePricing").input
-			var base_input: Dictionary = config.get_entry("upgradePriceCurves").input
+			var carry_input: Dictionary = config.get_entry("carryUpgradePriceCurve").input
 			for tier in range(carry_input.min,carry_input.max+1):
-				var price: Variant = state.carry_upgrade_price(tier)
-				if price == null:
-					carry_prices.append("第 %d 档须从进度 %d–%d 取价"%[tier,base_input.min,base_input.max])
-				else:
-					carry_prices.append("%s 金币"%SimulatorSystem.number_to_text(price))
+				carry_prices.append("%s 金币"%SimulatorSystem.number_to_text(state.carry_upgrade_price(tier)))
 			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 车速 %s stud/秒\n携带量各档报价：%s"%[
 				SimulatorSystem.number_to_text(income),d.forgingLevel,d.strengthLevel,SimulatorSystem.number_to_text(speed)," / ".join(carry_prices)])
 			for kind in PLAYER_UPGRADE_TITLES:

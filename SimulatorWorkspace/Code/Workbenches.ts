@@ -1,4 +1,4 @@
-import { WorkbenchSet, numberToText, sampleCurveGroupColumn, type CurveValue } from "@game-simulator/framework";
+import { WorkbenchSet, numberToText, sampleCurve, sampleCurveGroupColumn, type CurveValue } from "@game-simulator/framework";
 import { accessibleMine, calculateCartSpeed, calculateCarryUpgradePrice, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, getForgeLimits, getPlayerUpgradeCurves, getStrengthUpgradeRange, maxPlayerUpgradeLevel } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 
@@ -11,9 +11,9 @@ export class ProjectWorkbenches extends WorkbenchSet {
   workbenchPlayerUpgrade() {
     const config = this.config as ProjectConfig;
     const upgrades = [
-      { id: "income", label: "收益倍率", configKey: "upgradePriceCurves", columnKey: "incomePrice" },
-      { id: "forging", label: "锻造", configKey: "upgradePriceCurves", columnKey: "forgingPrice" },
-      { id: "strength", label: "力量", configKey: "upgradePriceCurves", columnKey: "strengthTotal" },
+      { id: "income", label: "收益倍率", configKey: "incomeUpgradePriceCurve" },
+      { id: "forging", label: "锻造", configKey: "forgeUpgradePriceCurve" },
+      { id: "strength", label: "力量", configKey: "strengthUpgradePriceCurve" },
     ] as const;
     const upgradeInputs = upgrades.map(({ id }) => getPlayerUpgradeCurves(config, id).input);
     const slotInput = (config.slotUnlockCurve as CurveValue).input;
@@ -22,11 +22,12 @@ export class ProjectWorkbenches extends WorkbenchSet {
       variable: "level",
       rowLabel: "当前等级 / 携带量档 / 槽位编号",
       minRow: Math.min(slotInput.min!, ...upgradeInputs.map(({ min = 1 }) => min)),
-      maxRow: Math.max(slotInput.max!, config.carryUpgradePricing.input.max!, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 190))),
+      maxRow: Math.max(slotInput.max!, config.carryUpgradePriceCurve.input.max!, ...upgradeInputs.map(({ min = 1, max }) => max ?? Math.max(min, 190))),
       step: 1,
       editors: [
-        { id: "sharedPrice", label: "玩家升级复合价格", configKey: "upgradePriceCurves" },
-        { id: "carryPrice", label: "携带量取价", configKey: "carryUpgradePricing" },
+        { id: "basePrice", label: "基本升级曲线", configKey: "baseUpgradePriceCurve" },
+        ...upgrades.map(({ id, label, configKey }) => ({ id: `${id}Price`, label: `${label}价格`, configKey })),
+        { id: "carryPrice", label: "携带量价格", configKey: "carryUpgradePriceCurve" },
         { id: "strength", label: "力量", configKey: "strengthUpgradeCurves" },
         { id: "slotUnlock", label: "槽位解锁", configKey: "slotUnlockCurve" },
         { id: "income", label: "收益倍率效果", configKey: "incomeUpgradeCurves" },
@@ -44,11 +45,11 @@ export class ProjectWorkbenches extends WorkbenchSet {
             return `${start}～${cap}`;
           },
         },
-        ...upgrades.map(({ id, label, configKey, columnKey }) => ({
+        ...upgrades.map(({ id, label, configKey }) => ({
           id: `${id}Cost`,
           label: `${label}升级费（金币）`,
           format: "text" as const,
-          configTarget: { configKey, columnKey },
+          configTarget: { configKey },
           sample: (level: number) => {
             const curves = getPlayerUpgradeCurves(config, id);
             const min = curves.input.min ?? 1;
@@ -63,13 +64,11 @@ export class ProjectWorkbenches extends WorkbenchSet {
           id: "carryCost",
           label: "携带量升级费（金币）",
           format: "text" as const,
-          configTarget: { configKey: "carryUpgradePricing", columnKey: "baseLevel" },
+          configTarget: { configKey: "carryUpgradePriceCurve" },
           sample: (tier: number) => {
-            const { min, max } = config.carryUpgradePricing.input;
+            const { min, max } = config.carryUpgradePriceCurve.input;
             if (tier < min! || tier > max!) return "";
-            const price = calculateCarryUpgradePrice(config, tier);
-            const baseInput = config.upgradePriceCurves.input;
-            return price === null ? `取价进度档须为 ${baseInput.min}–${baseInput.max} 的整数` : numberToText(price);
+            return numberToText(calculateCarryUpgradePrice(config, tier));
           },
         },
         {
@@ -111,26 +110,27 @@ export class ProjectWorkbenches extends WorkbenchSet {
 
   workbenchDifficulty() {
     const config = this.config as ProjectConfig;
-    const prices = config.upgradePriceCurves.input;
-    const carry = config.carryUpgradePricing.input;
+    const prices = config.baseUpgradePriceCurve.input;
+    const carry = config.carryUpgradePriceCurve.input;
     const slot = config.slotUnlockCurve.input;
     const strengthTiers = Math.floor(config.mineGateCurves.input.max! / 2);
     const priceColumns = [
-      { id: "basePrice", label: "进度档基准价", min: prices.min!, max: prices.max! },
-      { id: "strengthTotal", label: "本档力量总费用", min: prices.min!, max: strengthTiers },
-      { id: "forgingPrice", label: "锻造升到该档", min: config.forgeQualityCurves.input.min! + 1, max: maxPlayerUpgradeLevel(config, "forging") },
-      { id: "incomePrice", label: "收益倍率升到该档", min: config.incomeUpgradeCurves.input.min! + 1, max: maxPlayerUpgradeLevel(config, "income") },
+      { id: "basePrice", label: "升级基准价", curve: config.baseUpgradePriceCurve },
+      { id: "strengthTotal", label: "本档力量总费用", curve: config.strengthUpgradePriceCurve, max: strengthTiers },
+      { id: "forgingPrice", label: "锻造升一级", curve: config.forgeUpgradePriceCurve, max: maxPlayerUpgradeLevel(config, "forging") - 1 },
+      { id: "incomePrice", label: "收益倍率升一级", curve: config.incomeUpgradePriceCurve, max: maxPlayerUpgradeLevel(config, "income") - 1 },
     ];
+    const baseTarget = { configKey: "baseUpgradePriceCurve" };
     const slotTarget = { configKey: "slotUnlockCurve" };
 
     return {
       variable: "tier",
-      rowLabel: "进度档 / 携带量档 / 槽位编号",
+      rowLabel: "进度档 / 升级前等级 / 携带量档 / 槽位编号",
       minRow: Math.min(prices.min!, carry.min!, slot.min!),
       maxRow: Math.max(prices.max!, carry.max!, slot.max!),
       step: 1,
       editors: [
-        { id: "upgradePrices", label: "玩家升级复合价格", configKey: "upgradePriceCurves" },
+        { id: "upgradePrices", label: "基本升级曲线", configKey: baseTarget.configKey },
         { id: "slotPrice", label: "槽位解锁价格", configKey: slotTarget.configKey },
       ],
       columns: [
@@ -138,27 +138,29 @@ export class ProjectWorkbenches extends WorkbenchSet {
           id: "strengthRange",
           label: "本档力量区间",
           sample: (tier: number) => {
-            if (tier < prices.min! || tier > Math.min(strengthTiers, prices.max!)) return "";
+            const { min, max } = config.strengthUpgradePriceCurve.input;
+            if (tier < min! || tier > Math.min(strengthTiers, max!)) return "";
             const { start, end } = getStrengthUpgradeRange(config, tier);
             return `${start} → ${end}`;
           },
         },
-        ...priceColumns.map(({ id, label, min, max }) => ({
+        ...priceColumns.map(({ id, label, curve, max = curve.input.max! }) => ({
           id,
           label: `${label}（金币）`,
-          configTarget: { configKey: "upgradePriceCurves", columnKey: id },
+          configTarget: baseTarget,
           format: id === "basePrice" ? "number" as const : "integer" as const,
-          sample: (tier: number) => tier >= Math.max(min, prices.min!) && tier <= Math.min(max, prices.max!)
-            ? sampleCurveGroupColumn(config.upgradePriceCurves, id, tier) : "",
+          sample: (tier: number) => tier >= curve.input.min! && tier <= Math.min(max, curve.input.max!)
+            ? sampleCurve(curve, tier) : "",
         })),
         {
           id: "carryCost",
           label: "携带量升到该档（金币）",
-          description: "按携带量档配置的进度档采样基准价，再乘该档系数。",
+          description: "按携带量档配置的等级采样基准价，再乘该档系数。",
+          configTarget: baseTarget,
           format: "integer" as const,
           sample: (tier: number) => {
             if (tier < carry.min! || tier > carry.max!) return "";
-            return calculateCarryUpgradePrice(config, tier) ?? "取价进度档无效";
+            return calculateCarryUpgradePrice(config, tier);
           },
         },
         {

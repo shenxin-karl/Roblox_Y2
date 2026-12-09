@@ -21,9 +21,12 @@ type TypedConfigValues = {
   smeltingSizePercent: NumberConfigValue;
   smeltingLuckWeightCurve: CurveValue;
   swordUpgradeCurves: CurveGroupValue;
-  smeltingUpgradeCurves: CurveGroupValue;
-  upgradePriceCurves: CurveGroupValue;
-  carryUpgradePricing: CurveGroupValue;
+  baseUpgradePriceCurve: CurveValue;
+  strengthUpgradePriceCurve: CurveValue;
+  strengthUpgradeWeightCurve: CurveValue;
+  forgeUpgradePriceCurve: CurveValue;
+  incomeUpgradePriceCurve: CurveValue;
+  carryUpgradePriceCurve: CurveValue;
   forgeQualityCurves: CurveGroupValue;
   forgeHammerCurves: CurveGroupValue;
   forgeBlankAdjustmentCurve: CurveValue;

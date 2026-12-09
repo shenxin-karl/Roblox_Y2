@@ -147,22 +147,18 @@ func player_upgrade_limit(kind: String) -> int:
 	var group: Dictionary = config.get_entry("forgeQualityCurves" if kind=="forging" else kind+"UpgradeCurves")
 	var limit: int = group.input.max
 	if kind != "strength":
-		limit = mini(limit, int(config.get_entry("upgradePriceCurves").input.max))
+		var price_key := "incomeUpgradePriceCurve" if kind=="income" else "forgeUpgradePriceCurve"
+		limit = mini(limit, int(config.get_entry(price_key).input.max) + 1)
 	return limit
 
 func player_upgrade_cost(kind: String) -> float:
 	var level: int = data[kind+"Level"]
 	if level >= player_upgrade_limit(kind): return INF
 	if kind=="strength": return Rules.strength_upgrade_cost(config,level)
-	return config.sample_curve_group_column("upgradePriceCurves","incomePrice" if kind=="income" else "forgingPrice",level+1)
+	return config.sample_curve("incomeUpgradePriceCurve" if kind=="income" else "forgeUpgradePriceCurve",level)
 
-func carry_upgrade_price(tier: int) -> Variant:
-	var pricing: Dictionary = config.sample_curve_group("carryUpgradePricing",tier).values
-	var base_input: Dictionary = config.get_entry("upgradePriceCurves").input
-	var level: float = pricing.baseLevel
-	if not is_finite(level) or level != floorf(level) or level < base_input.min or level > base_input.max:
-		return null
-	return roundf(config.sample_curve_group_column("upgradePriceCurves","basePrice",level)*pricing.priceMultiplier)
+func carry_upgrade_price(tier: int) -> float:
+	return config.sample_curve("carryUpgradePriceCurve",tier)
 
 func upgrade_charge(price: float) -> float:
 	return 0.0 if data.freeUpgrades and is_finite(price) and price >= 0 else price

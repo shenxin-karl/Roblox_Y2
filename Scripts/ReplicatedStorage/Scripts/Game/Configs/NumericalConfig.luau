@@ -206,40 +206,112 @@ return {
       },
     },
   },
-  smeltingUpgradeCurves = {
-    input = {
-      rounding = "none",
-      min = 1,
-      max = 32,
-    },
-    columns = {
-      {
-        key = "upgradeCost",
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "constant",
-            value = 1000,
-          },
-          power = {
-            kind = "constant",
-            value = 2,
-          },
-          rounding = "floor",
-        },
-      },
-    },
-  },
-  upgradePriceCurves = {
+  baseUpgradePriceCurve = {
+    kind = "curve",
     input = {
       rounding = "none",
       min = 1,
       max = 11,
     },
-    columns = {
-      {
-        key = "basePrice",
+    formula = {
+      kind = "Power",
+      base = 0,
+      multiplier = {
+        kind = "linear",
+        ranges = {
+          {
+            fromInput = 1,
+            toInput = 1,
+            fromValue = 1250,
+            toValue = 1250,
+          },
+          {
+            fromInput = 2,
+            toInput = 2,
+            fromValue = 259159,
+            toValue = 259159,
+          },
+          {
+            fromInput = 3,
+            toInput = 3,
+            fromValue = 5413023,
+            toValue = 5413023,
+          },
+          {
+            fromInput = 4,
+            toInput = 4,
+            fromValue = 68357832,
+            toValue = 68357832,
+          },
+          {
+            fromInput = 5,
+            toInput = 5,
+            fromValue = 627510780,
+            toValue = 627510780,
+          },
+          {
+            fromInput = 6,
+            toInput = 6,
+            fromValue = 4289504314,
+            toValue = 4289504314,
+          },
+          {
+            fromInput = 7,
+            toInput = 7,
+            fromValue = 23276508628,
+            toValue = 23276508628,
+          },
+          {
+            fromInput = 8,
+            toInput = 8,
+            fromValue = 98961206902,
+            toValue = 98961206902,
+          },
+          {
+            fromInput = 9,
+            toInput = 9,
+            fromValue = 373139367820,
+            toValue = 373139367820,
+          },
+          {
+            fromInput = 10,
+            toInput = 10,
+            fromValue = 1483642241380,
+            toValue = 1483642241380,
+          },
+          {
+            fromInput = 11,
+            toInput = 11,
+            fromValue = 5165721982759,
+            toValue = 5165721982759,
+          },
+        },
+      },
+      power = {
+        kind = "constant",
+        value = 0,
+      },
+      rounding = "round",
+    },
+  },
+  strengthUpgradePriceCurve = {
+    kind = "curve",
+    input = {
+      rounding = "none",
+      min = 1,
+      max = 11,
+    },
+    formula = {
+      kind = "Reference",
+      multiply = 2,
+      rounding = "round",
+      sourceCurve = {
+        kind = "curve",
+        input = {
+          rounding = "none",
+          min = 1,
+          max = 11,
+        },
         formula = {
           kind = "Power",
           base = 0,
@@ -249,164 +321,417 @@ return {
               {
                 fromInput = 1,
                 toInput = 1,
-                fromValue = 247380,
-                toValue = 247380,
+                fromValue = 1250,
+                toValue = 1250,
               },
               {
                 fromInput = 2,
                 toInput = 2,
-                fromValue = 14630000,
-                toValue = 14630000,
+                fromValue = 259159,
+                toValue = 259159,
               },
               {
                 fromInput = 3,
                 toInput = 3,
-                fromValue = 208620000,
-                toValue = 208620000,
+                fromValue = 5413023,
+                toValue = 5413023,
               },
               {
                 fromInput = 4,
                 toInput = 4,
-                fromValue = 2443400000,
-                toValue = 2443400000,
+                fromValue = 68357832,
+                toValue = 68357832,
               },
               {
                 fromInput = 5,
                 toInput = 5,
-                fromValue = 18506000000,
-                toValue = 18506000000,
+                fromValue = 627510780,
+                toValue = 627510780,
               },
               {
                 fromInput = 6,
                 toInput = 6,
-                fromValue = 112100000000,
-                toValue = 112100000000,
+                fromValue = 4289504314,
+                toValue = 4289504314,
               },
               {
                 fromInput = 7,
                 toInput = 7,
-                fromValue = 516800000000,
-                toValue = 516800000000,
+                fromValue = 23276508628,
+                toValue = 23276508628,
               },
               {
                 fromInput = 8,
                 toInput = 8,
-                fromValue = 1862000000000,
-                toValue = 1862000000000,
+                fromValue = 98961206902,
+                toValue = 98961206902,
               },
               {
                 fromInput = 9,
                 toInput = 9,
-                fromValue = 7524000000000,
-                toValue = 7524000000000,
+                fromValue = 373139367820,
+                toValue = 373139367820,
               },
               {
                 fromInput = 10,
                 toInput = 10,
-                fromValue = 29298000000000,
-                toValue = 29298000000000,
+                fromValue = 1483642241380,
+                toValue = 1483642241380,
               },
               {
                 fromInput = 11,
                 toInput = 11,
-                fromValue = 36329520000000,
-                toValue = 36329520000000,
+                fromValue = 5165721982759,
+                toValue = 5165721982759,
               },
             },
           },
           power = {
             kind = "constant",
             value = 0,
-          },
-          rounding = "round",
-        },
-      },
-      {
-        key = "forgingPrice",
-        input = {
-          source = "column",
-          key = "basePrice",
-        },
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "constant",
-            value = 2,
-          },
-          power = {
-            kind = "constant",
-            value = 1,
-          },
-          rounding = "round",
-        },
-      },
-      {
-        key = "speedPrice",
-        input = {
-          source = "column",
-          key = "basePrice",
-        },
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "constant",
-            value = 1.5,
-          },
-          power = {
-            kind = "constant",
-            value = 1,
           },
           rounding = "round",
         },
       },
     },
   },
-  carryUpgradePricing = {
+  strengthUpgradeWeightCurve = {
+    kind = "curve",
+    input = {
+      rounding = "none",
+      min = 0,
+      max = 14,
+    },
+    formula = {
+      kind = "Power",
+      base = 0,
+      multiplier = {
+        kind = "linear",
+        ranges = {
+          {
+            fromInput = 0,
+            toInput = 0,
+            fromValue = 0.1,
+            toValue = 0.1,
+          },
+          {
+            fromInput = 1,
+            toInput = 1,
+            fromValue = 0.2,
+            toValue = 0.2,
+          },
+          {
+            fromInput = 2,
+            toInput = 2,
+            fromValue = 0.49,
+            toValue = 0.49,
+          },
+          {
+            fromInput = 3,
+            toInput = 3,
+            fromValue = 0.97,
+            toValue = 0.97,
+          },
+          {
+            fromInput = 4,
+            toInput = 4,
+            fromValue = 1.65,
+            toValue = 1.65,
+          },
+          {
+            fromInput = 5,
+            toInput = 5,
+            fromValue = 2.53,
+            toValue = 2.53,
+          },
+          {
+            fromInput = 6,
+            toInput = 6,
+            fromValue = 3.59,
+            toValue = 3.59,
+          },
+          {
+            fromInput = 7,
+            toInput = 7,
+            fromValue = 4.86,
+            toValue = 4.86,
+          },
+          {
+            fromInput = 8,
+            toInput = 8,
+            fromValue = 6.31,
+            toValue = 6.31,
+          },
+          {
+            fromInput = 9,
+            toInput = 9,
+            fromValue = 7.96,
+            toValue = 7.96,
+          },
+          {
+            fromInput = 10,
+            toInput = 10,
+            fromValue = 9.8,
+            toValue = 9.8,
+          },
+          {
+            fromInput = 11,
+            toInput = 11,
+            fromValue = 11.84,
+            toValue = 11.84,
+          },
+          {
+            fromInput = 12,
+            toInput = 12,
+            fromValue = 14.07,
+            toValue = 14.07,
+          },
+          {
+            fromInput = 13,
+            toInput = 13,
+            fromValue = 16.5,
+            toValue = 16.5,
+          },
+          {
+            fromInput = 14,
+            toInput = 14,
+            fromValue = 19.13,
+            toValue = 19.13,
+          },
+        },
+      },
+      power = {
+        kind = "constant",
+        value = 0,
+      },
+      rounding = "none",
+    },
+  },
+  forgeUpgradePriceCurve = {
+    kind = "curve",
+    input = {
+      rounding = "none",
+      min = 1,
+      max = 11,
+    },
+    formula = {
+      kind = "Reference",
+      multiply = 1,
+      rounding = "round",
+      sourceCurve = {
+        kind = "curve",
+        input = {
+          rounding = "none",
+          min = 1,
+          max = 11,
+        },
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 1250,
+                toValue = 1250,
+              },
+              {
+                fromInput = 2,
+                toInput = 2,
+                fromValue = 259159,
+                toValue = 259159,
+              },
+              {
+                fromInput = 3,
+                toInput = 3,
+                fromValue = 5413023,
+                toValue = 5413023,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 68357832,
+                toValue = 68357832,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 627510780,
+                toValue = 627510780,
+              },
+              {
+                fromInput = 6,
+                toInput = 6,
+                fromValue = 4289504314,
+                toValue = 4289504314,
+              },
+              {
+                fromInput = 7,
+                toInput = 7,
+                fromValue = 23276508628,
+                toValue = 23276508628,
+              },
+              {
+                fromInput = 8,
+                toInput = 8,
+                fromValue = 98961206902,
+                toValue = 98961206902,
+              },
+              {
+                fromInput = 9,
+                toInput = 9,
+                fromValue = 373139367820,
+                toValue = 373139367820,
+              },
+              {
+                fromInput = 10,
+                toInput = 10,
+                fromValue = 1483642241380,
+                toValue = 1483642241380,
+              },
+              {
+                fromInput = 11,
+                toInput = 11,
+                fromValue = 5165721982759,
+                toValue = 5165721982759,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "round",
+        },
+      },
+    },
+  },
+  incomeUpgradePriceCurve = {
+    kind = "curve",
+    input = {
+      rounding = "none",
+      min = 1,
+      max = 11,
+    },
+    formula = {
+      kind = "Reference",
+      multiply = 5,
+      rounding = "round",
+      sourceCurve = {
+        kind = "curve",
+        input = {
+          rounding = "none",
+          min = 1,
+          max = 11,
+        },
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 1250,
+                toValue = 1250,
+              },
+              {
+                fromInput = 2,
+                toInput = 2,
+                fromValue = 259159,
+                toValue = 259159,
+              },
+              {
+                fromInput = 3,
+                toInput = 3,
+                fromValue = 5413023,
+                toValue = 5413023,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 68357832,
+                toValue = 68357832,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 627510780,
+                toValue = 627510780,
+              },
+              {
+                fromInput = 6,
+                toInput = 6,
+                fromValue = 4289504314,
+                toValue = 4289504314,
+              },
+              {
+                fromInput = 7,
+                toInput = 7,
+                fromValue = 23276508628,
+                toValue = 23276508628,
+              },
+              {
+                fromInput = 8,
+                toInput = 8,
+                fromValue = 98961206902,
+                toValue = 98961206902,
+              },
+              {
+                fromInput = 9,
+                toInput = 9,
+                fromValue = 373139367820,
+                toValue = 373139367820,
+              },
+              {
+                fromInput = 10,
+                toInput = 10,
+                fromValue = 1483642241380,
+                toValue = 1483642241380,
+              },
+              {
+                fromInput = 11,
+                toInput = 11,
+                fromValue = 5165721982759,
+                toValue = 5165721982759,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "round",
+        },
+      },
+    },
+  },
+  carryUpgradePriceCurve = {
+    kind = "curve",
     input = {
       rounding = "none",
       min = 1,
       max = 3,
     },
-    columns = {
-      {
-        key = "baseLevel",
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 1,
-                fromValue = 3,
-                toValue = 3,
-              },
-              {
-                fromInput = 2,
-                toInput = 2,
-                fromValue = 6,
-                toValue = 6,
-              },
-              {
-                fromInput = 3,
-                toInput = 3,
-                fromValue = 9,
-                toValue = 9,
-              },
-            },
-          },
-          power = {
-            kind = "constant",
-            value = 0,
-          },
-          rounding = "none",
-        },
+    formula = {
+      kind = "Reference",
+      sampleAt = {
+        ["1"] = 3,
+        ["2"] = 6,
+        ["3"] = 9,
       },
-      {
-        key = "priceMultiplier",
+      multiply = 3,
+      rounding = "round",
+      sourceCurve = {
+        kind = "curve",
+        input = {
+          rounding = "none",
+          min = 1,
+          max = 11,
+        },
         formula = {
           kind = "Power",
           base = 0,
@@ -416,20 +741,68 @@ return {
               {
                 fromInput = 1,
                 toInput = 1,
-                fromValue = 3,
-                toValue = 3,
+                fromValue = 1250,
+                toValue = 1250,
               },
               {
                 fromInput = 2,
                 toInput = 2,
-                fromValue = 3,
-                toValue = 3,
+                fromValue = 259159,
+                toValue = 259159,
               },
               {
                 fromInput = 3,
                 toInput = 3,
-                fromValue = 3,
-                toValue = 3,
+                fromValue = 5413023,
+                toValue = 5413023,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 68357832,
+                toValue = 68357832,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 627510780,
+                toValue = 627510780,
+              },
+              {
+                fromInput = 6,
+                toInput = 6,
+                fromValue = 4289504314,
+                toValue = 4289504314,
+              },
+              {
+                fromInput = 7,
+                toInput = 7,
+                fromValue = 23276508628,
+                toValue = 23276508628,
+              },
+              {
+                fromInput = 8,
+                toInput = 8,
+                fromValue = 98961206902,
+                toValue = 98961206902,
+              },
+              {
+                fromInput = 9,
+                toInput = 9,
+                fromValue = 373139367820,
+                toValue = 373139367820,
+              },
+              {
+                fromInput = 10,
+                toInput = 10,
+                fromValue = 1483642241380,
+                toValue = 1483642241380,
+              },
+              {
+                fromInput = 11,
+                toInput = 11,
+                fromValue = 5165721982759,
+                toValue = 5165721982759,
               },
             },
           },
@@ -437,7 +810,7 @@ return {
             kind = "constant",
             value = 0,
           },
-          rounding = "none",
+          rounding = "round",
         },
       },
     },
@@ -449,114 +822,39 @@ return {
     },
     columns = {
       {
-        key = "expectedMin",
+        key = "qualityBase",
         formula = {
           kind = "Power",
-          base = 0,
+          base = -4,
           multiplier = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 1,
-                fromValue = 1,
-                toValue = 1,
-              },
-              {
-                fromInput = 2,
-                toInput = 12,
-                fromValue = 4,
-                toValue = 44,
-              },
-            },
+            kind = "constant",
+            value = 4,
           },
           power = {
             kind = "constant",
-            value = 0,
+            value = 1,
           },
-          rounding = "round",
-        },
-      },
-      {
-        key = "expectedMax",
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 1,
-                fromValue = 8,
-                toValue = 8,
-              },
-              {
-                fromInput = 2,
-                toInput = 2,
-                fromValue = 12,
-                toValue = 12,
-              },
-              {
-                fromInput = 3,
-                toInput = 3,
-                fromValue = 18,
-                toValue = 18,
-              },
-              {
-                fromInput = 4,
-                toInput = 12,
-                fromValue = 20,
-                toValue = 52,
-              },
-            },
-          },
-          power = {
-            kind = "constant",
-            value = 0,
-          },
-          rounding = "round",
+          rounding = "none",
         },
       },
       {
         key = "qualityCap",
+        input = {
+          source = "column",
+          key = "qualityBase",
+        },
         formula = {
           kind = "Power",
-          base = 0,
+          base = 8,
           multiplier = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 1,
-                fromValue = 8,
-                toValue = 8,
-              },
-              {
-                fromInput = 2,
-                toInput = 2,
-                fromValue = 12,
-                toValue = 12,
-              },
-              {
-                fromInput = 3,
-                toInput = 3,
-                fromValue = 18,
-                toValue = 18,
-              },
-              {
-                fromInput = 4,
-                toInput = 12,
-                fromValue = 20,
-                toValue = 52,
-              },
-            },
+            kind = "constant",
+            value = 1,
           },
           power = {
             kind = "constant",
-            value = 0,
+            value = 1,
           },
-          rounding = "round",
+          rounding = "none",
         },
       },
     },
@@ -564,7 +862,7 @@ return {
   forgeHammerCurves = {
     input = {
       min = 1,
-      max = 51,
+      max = 7,
     },
     columns = {
       {
@@ -578,50 +876,44 @@ return {
               {
                 fromInput = 1,
                 toInput = 1,
-                fromValue = 95,
-                toValue = 95,
+                fromValue = 92,
+                toValue = 92,
               },
               {
                 fromInput = 2,
                 toInput = 2,
-                fromValue = 85,
-                toValue = 85,
+                fromValue = 79,
+                toValue = 79,
               },
               {
                 fromInput = 3,
                 toInput = 3,
-                fromValue = 80,
-                toValue = 80,
+                fromValue = 74,
+                toValue = 74,
               },
               {
                 fromInput = 4,
                 toInput = 4,
-                fromValue = 75,
-                toValue = 75,
+                fromValue = 60,
+                toValue = 60,
               },
               {
                 fromInput = 5,
                 toInput = 5,
-                fromValue = 65,
-                toValue = 65,
+                fromValue = 47,
+                toValue = 47,
               },
               {
                 fromInput = 6,
                 toInput = 6,
-                fromValue = 55,
-                toValue = 55,
+                fromValue = 36,
+                toValue = 36,
               },
               {
                 fromInput = 7,
                 toInput = 7,
-                fromValue = 30,
-                toValue = 30,
-              },
-              {
-                fromInput = 8,
-                toInput = 51,
-                fromValue = 12,
-                toValue = 12,
+                fromValue = 20,
+                toValue = 20,
               },
             },
           },
@@ -682,12 +974,6 @@ return {
                 fromValue = 15,
                 toValue = 15,
               },
-              {
-                fromInput = 8,
-                toInput = 51,
-                fromValue = 20,
-                toValue = 20,
-              },
             },
           },
           power = {
@@ -747,12 +1033,6 @@ return {
                 fromValue = 7,
                 toValue = 7,
               },
-              {
-                fromInput = 8,
-                toInput = 51,
-                fromValue = 10,
-                toValue = 10,
-              },
             },
           },
           power = {
@@ -764,22 +1044,11 @@ return {
       },
     },
   },
-  forgeLowBlankPenalty = 5,
-  forgeHighBlankBonus = 5,
-  forgeLuckyChance = 80,
-  forgeLuckyJumps = {
-    weights = {
-      3948,
-      2764,
-      1934,
-      1354,
-    },
-  },
-  forgeLuckyJumpSizeCurve = {
+  forgeBlankAdjustmentCurve = {
     kind = "curve",
     input = {
-      min = 1,
-      max = 4,
+      min = -22,
+      max = 23,
     },
     formula = {
       kind = "Power",
@@ -788,16 +1057,22 @@ return {
         kind = "linear",
         ranges = {
           {
-            fromInput = 1,
+            fromInput = -22,
+            toInput = 2,
+            fromValue = 110,
+            toValue = -10,
+          },
+          {
+            fromInput = 3,
             toInput = 3,
-            fromValue = 2,
-            toValue = 4,
+            fromValue = -20,
+            toValue = -20,
           },
           {
             fromInput = 4,
-            toInput = 4,
-            fromValue = 6,
-            toValue = 6,
+            toInput = 23,
+            fromValue = -35,
+            toValue = -320,
           },
         },
       },
@@ -805,34 +1080,10 @@ return {
         kind = "constant",
         value = 0,
       },
-      rounding = "round",
-    },
-  },
-  speedUpgradeCurves = {
-    input = {
       rounding = "none",
-      min = 1,
-      max = 12,
-    },
-    columns = {
-      {
-        key = "effect",
-        formula = {
-          kind = "Power",
-          base = 10.8,
-          multiplier = {
-            kind = "constant",
-            value = 1.2,
-          },
-          power = {
-            kind = "constant",
-            value = 1,
-          },
-          rounding = "none",
-        },
-      },
     },
   },
+  forgeMinSuccess = 10,
   incomeUpgradeCurves = {
     input = {
       rounding = "none",
@@ -844,10 +1095,10 @@ return {
         key = "effect",
         formula = {
           kind = "Power",
-          base = 0.75,
+          base = 0.5,
           multiplier = {
             kind = "constant",
-            value = 0.25,
+            value = 0.5,
           },
           power = {
             kind = "constant",
@@ -1001,105 +1252,33 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 345,
+      max = 315,
     },
     columns = {
       {
-        key = "upgradeCost",
+        key = "cartSpeed",
         formula = {
           kind = "Power",
-          base = 0,
+          base = 40,
           multiplier = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 2,
-                toInput = 31,
-                fromValue = 42,
-                toValue = 650,
-              },
-              {
-                fromInput = 32,
-                toInput = 61,
-                fromValue = 650,
-                toValue = 160417,
-              },
-              {
-                fromInput = 62,
-                toInput = 91,
-                fromValue = 160417,
-                toValue = 2287500,
-              },
-              {
-                fromInput = 92,
-                toInput = 121,
-                fromValue = 2287500,
-                toValue = 26791667,
-              },
-              {
-                fromInput = 122,
-                toInput = 151,
-                fromValue = 26791667,
-                toValue = 202916667,
-              },
-              {
-                fromInput = 152,
-                toInput = 181,
-                fromValue = 202916667,
-                toValue = 1229166667,
-              },
-              {
-                fromInput = 182,
-                toInput = 211,
-                fromValue = 1229166667,
-                toValue = 5666666667,
-              },
-              {
-                fromInput = 212,
-                toInput = 241,
-                fromValue = 5666666667,
-                toValue = 20416666667,
-              },
-              {
-                fromInput = 242,
-                toInput = 271,
-                fromValue = 20416666667,
-                toValue = 82500000000,
-              },
-              {
-                fromInput = 272,
-                toInput = 301,
-                fromValue = 82500000000,
-                toValue = 321250000000,
-              },
-              {
-                fromInput = 302,
-                toInput = 316,
-                fromValue = 321250000000,
-                toValue = 580000000000,
-              },
-              {
-                fromInput = 317,
-                toInput = 345,
-                fromValue = 598482142857,
-                toValue = 1115982142857,
-              },
-            },
+            kind = "constant",
+            value = 3,
           },
           power = {
             kind = "constant",
-            value = 0,
+            value = 1,
           },
-          rounding = "round",
+          rounding = "none",
         },
       },
     },
   },
+  cartReturnSpeedMultiplier = 2,
   mineGateCurves = {
     input = {
       rounding = "none",
       min = 1,
-      max = 24,
+      max = 22,
     },
     columns = {
       {
@@ -1136,6 +1315,47 @@ return {
             value = 1,
           },
           rounding = "round",
+        },
+      },
+      {
+        key = "stationDistance",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 160,
+                toValue = 160,
+              },
+              {
+                fromInput = 2,
+                toInput = 6,
+                fromValue = 480,
+                toValue = 1760,
+              },
+              {
+                fromInput = 7,
+                toInput = 18,
+                fromValue = 2160,
+                toValue = 6560,
+              },
+              {
+                fromInput = 19,
+                toInput = 22,
+                fromValue = 7040,
+                toValue = 8480,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "none",
         },
       },
     },
