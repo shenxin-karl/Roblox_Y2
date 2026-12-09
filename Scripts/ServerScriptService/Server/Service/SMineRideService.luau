@@ -334,13 +334,16 @@ local function RequestSwitch(lanes, rides, ride, direction)
     ride.switchProgress = 0
 end
 
---- 驱动矿车并在到站时卸客，撞到未碎的门后倒退蓄力。
+--- 驱动矿车并在终点或自动返程到站时卸客，撞到未碎的门后倒退蓄力。
 --- @param ride table 单条轨道的运行状态。
 --- @param rides table 场景中的全部矿车。
 --- @param damage number 单次撞击伤害。
 --- @param deltaTime number 从上次更新到现在的秒数。
 --- @param now number 服务器单调时钟。
 local function StepRide(ride, rides, damage, deltaTime, now)
+    if ride.returned then
+        return
+    end
     local occupant = ride.seat.Occupant
     if occupant ~= ride.rider then
         if ride.rider then
@@ -351,6 +354,8 @@ local function StepRide(ride, rides, damage, deltaTime, now)
             ride.riderCharacter = nil
             ride.riderPlayer = nil
             ride.upgrades = nil
+            ride.returning = nil
+            ride.waitingForBrakeRelease = nil
             ride.throttle = 0
             ride.speed = 0
             ride.prompt.Enabled = true
@@ -424,7 +429,9 @@ local function StepRide(ride, rides, damage, deltaTime, now)
     end
     local forwardSpeed = if ride.chargeGate then CHARGE_SPEED else FORWARD_SPEED
     local acceleration = if ride.chargeGate then CHARGE_ACCELERATION else ACCELERATION
-    local targetSpeed = (if ride.throttle < 0 then -REVERSE_SPEED else ride.throttle * forwardSpeed) * ride.speedMultiplier
+    local targetSpeed = if ride.returning then -CHARGE_SPEED elseif ride.throttle < 0 then -REVERSE_SPEED
+        else ride.throttle * forwardSpeed
+    targetSpeed *= ride.speedMultiplier
     local speedStep = (if targetSpeed == 0 or ride.speed * targetSpeed < 0 then BRAKING else acceleration) * deltaTime
     ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
     local wantedDistance = ride.distance + ride.speed * deltaTime
@@ -471,7 +478,9 @@ local function StepRide(ride, rides, damage, deltaTime, now)
         ride.speed = 0
     end
     MoveCart(ride, nextDistance)
-    if nextDistance == ride.length and (ride.drive.Position - ride.seat.Position).Magnitude < 0.75 then
+    local reachedStation = if ride.returning then nextDistance == firstDistance else nextDistance == ride.length
+    if reachedStation and (ride.drive.Position - ride.seat.Position).Magnitude < 0.75 then
+        ride.returned = ride.returning
         ride.rider.Sit = false
     end
 end
@@ -483,7 +492,7 @@ end
 local function StepBlackHole(ride, tracks, now)
     local seat = ride.seat
     local rider = ride.rider
-    if not rider or rider ~= seat.Occupant or not rider.Sit or rider.Health <= 0 then
+    if ride.returning or not rider or rider ~= seat.Occupant or not rider.Sit or rider.Health <= 0 then
         return
     end
 
@@ -629,7 +638,7 @@ local function GetRiddenCart(rides, userId)
     return nil
 end
 
---- 按矿洞门框放置矿石门，并绑定矿车的乘坐及撞击逻辑。
+--- 按矿洞门框放置矿石门，并绑定矿车乘坐、撞击与自动返程。
 function SMineRideService.Init()
     local route = FXLoader:FindFromWorkspace("Decorations.MineRailRide")
     if not route then
@@ -787,19 +796,54 @@ function SMineRideService.Init()
             return
         end
         local ride = GetRiddenCart(rides, userId)
-        if ride then
+        if ride and not ride.returning then
             RequestSwitch(tracks, rides, ride, direction)
         end
     end)
-    FX.Network:RegClientMsgCallback("C2S_SetMineRideThrottle", function(userId, throttle)
-        if throttle ~= -1 and throttle ~= 0 and throttle ~= 1 then
+    --- 返程时把后退当作刹车，等这次后退输入松开后再接收手动油门。
+    --- @param userId number 网络层已认证的请求者 ID。
+    --- @param throttle number 手动油门方向。
+    --- @param backwardHeld boolean 是否仍按住后退键或向后拉摇杆。
+    FX.Network:RegClientMsgCallback("C2S_SetMineRideThrottle", function(userId, throttle, backwardHeld)
+        if (throttle ~= -1 and throttle ~= 0 and throttle ~= 1) or type(backwardHeld) ~= "boolean" then
             return
         end
         local ride = GetRiddenCart(rides, userId)
-        if ride then
-            ride.throttle = throttle
-            ride.throttleExpiresAt = os.clock() + THROTTLE_TIMEOUT
+        if not ride then
+            return
         end
+        if ride.returning then
+            if backwardHeld then
+                ride.returning = nil
+                ride.waitingForBrakeRelease = true
+                ride.speed = 0
+            end
+            return
+        end
+        if ride.waitingForBrakeRelease then
+            if backwardHeld then
+                return
+            end
+            ride.waitingForBrakeRelease = nil
+        end
+        ride.throttle = throttle
+        ride.throttleExpiresAt = os.clock() + THROTTLE_TIMEOUT
+    end)
+
+    --- 锁定本车的驾驶输入，由服务器按正常车距控制全速返程。
+    --- @param userId number 网络层已认证的请求者 ID。
+    FX.Network:RegClientMsgCallback("C2S_ReturnMineRide", function(userId)
+        local ride = GetRiddenCart(rides, userId)
+        if not ride or ride.returning or ride.waitingForBrakeRelease then
+            return
+        end
+        ride.returning = true
+        ride.throttle = 0
+        ride.speed = math.min(ride.speed, 0)
+        ride.retreatStart = nil
+        ride.chargeGate = nil
+        ride.blackHolePose = nil
+        ride.seat:SetAttribute("MineBlackHole", nil)
     end)
 
     RunService.PreSimulation:Connect(function(deltaTime)
@@ -813,7 +857,7 @@ function SMineRideService.Init()
                     table.remove(rides, index)
                 end
             elseif ride.owner.Parent ~= Players or (not ride.seat.Occupant and
-                (ride.distance == ride.length or not root
+                (ride.returned or ride.distance == ride.length or not root
                     or (root.Position - ride.seat.Position).Magnitude > EMPTY_CART_DISTANCE)) then
                 table.remove(rides, index)
                 DestroyRide(ride)

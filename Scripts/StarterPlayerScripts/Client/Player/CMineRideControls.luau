@@ -4,7 +4,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local FX = _G.FX
+local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local CMineRideTrapEffects = FXLoader:RequireFromParent(script, "CMineRideTrapEffects")
 local ACTION_LEFT = "MineRailLeft"
@@ -28,6 +28,7 @@ local CMineRideControls = {}
 local forwardInputs = {}
 local backwardInputs = {}
 local throttle = 0
+local backwardHeld = false
 local lastSentAt = 0
 local stopRideCamera
 local rideHumanoid
@@ -39,20 +40,23 @@ local stickSteer = 0
 local stickNeedsNeutral = true
 local hiddenStick
 
---- 只发送方向状态和续期，无需逐帧同步输入。
+--- 发送手动油门和实际后退状态，后退可在油门抵消时取消返程。
 local function SendThrottle()
     lastSentAt = os.clock()
-    FX.Network:SendMsgToServer("C2S_SetMineRideThrottle", throttle)
+    FX.Network:SendMsgToServer("C2S_SetMineRideThrottle", throttle, backwardHeld)
 end
 
---- 将键盘、方向键和摇杆汇总为一个驾驶方向，有明确按键时优先使用按键。
+--- 汇总驾驶方向，并单独跟踪后退按键和后拉摇杆是否已松开。
 local function UpdateThrottle()
+    local backwardPressed = next(backwardInputs) ~= nil
+    local nextBackwardHeld = backwardPressed or stickThrottle == -1
     local nextThrottle = stickThrottle
-    if next(forwardInputs) or next(backwardInputs) then
-        nextThrottle = (if next(forwardInputs) then 1 else 0) - (if next(backwardInputs) then 1 else 0)
+    local forwardPressed = next(forwardInputs) ~= nil
+    if forwardPressed or backwardPressed then
+        nextThrottle = (if forwardPressed then 1 else 0) - (if backwardPressed then 1 else 0)
     end
-    if throttle ~= nextThrottle then
-        throttle = nextThrottle
+    if throttle ~= nextThrottle or backwardHeld ~= nextBackwardHeld then
+        throttle, backwardHeld = nextThrottle, nextBackwardHeld
         SendThrottle()
     end
 end
@@ -465,6 +469,7 @@ local function UpdateControls(humanoid, seat)
         return
     end
     rideSeat = nextSeat
+    FC.PlayerObject:PublishEvent("MineRideSeatChanged")
     if stopRideCamera then
         stopRideCamera()
         stopRideCamera = nil
@@ -474,6 +479,12 @@ local function UpdateControls(humanoid, seat)
     if rideSeat then
         stopRideCamera = BindRideCamera(rideSeat)
     end
+end
+
+--- 让主界面复用驾驶控制已识别的矿车座位。
+--- @return boolean 当前是否乘坐矿车。
+function CMineRideControls.IsRiding()
+    return rideSeat ~= nil
 end
 
 --- 设置页加载或切换后应用选择，尚未上车时仅记录偏好。
