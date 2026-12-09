@@ -25,7 +25,7 @@ return {
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
     UpgradeWorkshop = {
-        Type = "table", Key = "UpgradeWorkshop", DefVal = {smelt = 0, forge = 0, income = 0, strength = 0, speed = 0},
+        Type = "table", Key = "UpgradeWorkshop", DefVal = {forge = 0, income = 0, strength = 0},
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
     -- 锻造进度与剑胚一起持久化；离开台位只暂停，不重抽或退回剑胚。
@@ -86,7 +86,7 @@ return {
     },
     Settings = {
         Type = "table", Key = "Settings",
-        DefVal = {musicVolume = 100, soundEffectsVolume = 100},
+        DefVal = {musicVolume = 100, soundEffectsVolume = 100, mineRideTouchMode = "Buttons"},
         KVTable = PlayerKVEnum.eStaticData, Sync = true,
     },
     DataVersion = {
@@ -95,6 +95,14 @@ return {
     },
     Inventory = {
         Type = "table", Key = "Inventory", DefVal = {},
+        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
+    },
+    CarriedOreGrade = {
+        Type = "number", Key = "CarriedOreGrade", DefVal = 0,
+        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
+    },
+    CarriedOreRockId = {
+        Type = "number", Key = "CarriedOreRockId", DefVal = 0,
         KVTable = PlayerKVEnum.ePlayerData, Sync = false,
     },
     -- 已扣料但尚未入包的剑胚；不把奖励数据同步给客户端。

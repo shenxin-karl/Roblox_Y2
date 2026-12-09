@@ -160,7 +160,7 @@ function Comp:RefreshWorkshopAppearance()
         local size = Vector2.new(desktop.Size.X + 1.6, desktop.Size.Z + 1.6)
         self._forgeFloor = WorkshopVisuals.CreateFloor(workshop, "ForgeVisualFloor", ground, size, forgeTier)
     end
-    local furnaceTier = WorkshopVisuals.GetTier(WorkshopRules.GetLevel(upgrades.smelt))
+    local furnaceTier = WorkshopVisuals.GetTier(WorkshopRules.FurnaceLevel)
     if self._furnaceTier ~= furnaceTier then
         self:RefreshFurnaceAppearance(workshop, furnaceTier)
     end
@@ -255,6 +255,7 @@ function Comp:RefreshFurnaceAppearance(workshop, tier)
     self._smeltHiss.PlaybackSpeed = 1 / 0.65
     self._smeltHiss.Volume = 0.48
     self._smeltHiss.RollOffMaxDistance = 32
+    self._smeltHiss:AddTag("GameSpatialSoundEffect")
     self._smeltHiss.Parent = origin
     self._smeltBurst = WorkshopVisuals.CreateBurst(origin)
     self._smeltBurstCount = WorkshopVisuals.SetBurstStyle(self._smeltBurst, tier)

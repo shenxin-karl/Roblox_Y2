@@ -33,10 +33,9 @@ end
 function Player:MigrateData(version)
     local field = Fields.UpgradeWorkshop
     local levels = self:GetTableView(field)
-    if levels.strength == nil or levels.speed == nil then
+    if levels.strength == nil then
         self:SetTableFields(field, {
-            strength = levels.strength or field.DefVal.strength,
-            speed = levels.speed or field.DefVal.speed,
+            strength = field.DefVal.strength,
         })
     end
 end

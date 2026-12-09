@@ -43,7 +43,7 @@ end
 function Component:ResolveReward(reward)
     if reward.type == "Blank" then
         local upgrades = self:GetTableView(Fields.UpgradeWorkshop)
-        local level = Workshop.GetLevel(upgrades[reward.levelSource])
+        local level = if reward.levelSource == "smelt" then Workshop.FurnaceLevel else Workshop.GetLevel(upgrades[reward.levelSource])
         local offset = reward.luckOffset
         if not offset then
             offset = Randomizer:NextInteger(reward.luckOffsetMin, reward.luckOffsetMax)

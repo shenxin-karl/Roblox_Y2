@@ -1,81 +1,30 @@
 --[[
 设置界面接入契约
-
-【Config / State】
-  Config：不读取配置字段，可设置 self.Config = {}。
-  State：必填完整快照，以下字段全部必填、无默认值。
-    musicVolume: number；音乐音量，0..100 百分比整数，不是 0..1 音频倍率。
-    soundEffectsVolume: number；音效音量，0..100 百分比整数。
-    showAura: boolean；是否显示光环。
-    giantPickaxe: boolean；是否启用镐子尺寸巨大化。
-    renderDistance: string；必填 Low / Medium / High，游戏默认 Medium。
-  View 按状态显示，不替业务层保存设置或改变声音/模型。
-  无 open、pending、error、列表或独立加载态；异步读取完成前不显示。
-  音量图形宽度截断到 0..1、文字取整，但不替业务修正超范围的原始状态。
-
-【最小完整数据（接入 Ctor 调用父构造之后）】
-  self.Config = {}
-  self.State = {
-      musicVolume = 70, soundEffectsVolume = 85,
-      showAura = true, giantPickaxe = false,
-      renderDistance = "Medium",
-  }
-
-【初始化与刷新】
-  游戏接入类继承 CSettingsView。
-  接入 Ctor(owner) 先调用自身类的 Super.Ctor(self, owner)，再准备下例数据。
-  接入 OnReady() 先调用自身类的 Super.OnReady(self)，再依次
-  self:BindUIData()、self:Show()；父 OnReady 负责绑定节点，OnShow 会刷新。
-  GetUIConfig() 默认返回 self.Config；GetUIState() 默认返回 self.State。
-  RefreshUI() 调用 Render(GetUIState())，输入是完整快照，不合并增量，
-  不自动补齐业务字段。可修改已有表或替换整表，但每次刷新须满足完整契约。
-  后续先更新 Config/State，再 self:RefreshUI()；异步未就绪按本页规则处理。
-  无需覆写 Render 或手动重复调用 OnReady；业务类覆写生命周期时须保留父调用。
-
-【动作与覆写】
-  必需覆写 OnUIAction(action: string, payload: table)，无返回值；默认报错。
-  ChangeSetting -> { setting: string, value: number | boolean | string }。
-    setting="musicVolume" / "soundEffectsVolume"：value 为 0..100 整数百分比。
-    setting="showAura" / "giantPickaxe"：value 为 boolean，取当前 State 的反值。
-    setting="renderDistance"：value 为 Low / Medium / High；选中亮绿，其余灰绿，均可点击。
-    不支持其他设置键；setting 为稳定字段名，不是翻译后的标签。
-  Close -> {}；由接入层调用 self:Hide()，没有 State.open。
-  SliderDragEnded -> {}；鼠标/触摸释放或窗口失焦时提交最后设置。
-  IsSliderDragging()->boolean 为只读查询，不覆写；业务同步可据此避免覆盖本地拖动。
-  OnHide 取消拖动；项目覆写 OnHide 时必须先调用父方法。
-  继承 EmitUIAction、Render 与输入绑定，不重复连接滑杆。
-  拖动滑杆会连续发送 ChangeSetting，不只在释放时发送；接入层收到后
-  更新对应 State 字段并 RefreshUI，否则滑杆/开关不会得到状态确认。
-  实际音频映射、光环显隐、镐子放大及关闭设置后恢复原尺寸由游戏处理。
-  若异步保存，接入层自行处理合并请求、过期响应和失败回滚；
-  View 没有等待锁或错误提示，不能将每次滑动事件等同于一次存档成功。
-
-【显隐边界】
-  窗口由 Show/Hide 管理，Render 不控制根 Enabled 或整个窗口 Visible。
-  滑杆支持鼠标和触屏，移动时读取当前真实轨道尺寸，拖出后仍可释放。
-  编辑器模拟仅验证鼠标；触屏与失焦需要 Studio/设备另行验证。
+Config 为 {}。State 需要完整快照：
+    {musicVolume = 100, soundEffectsVolume = 100, mineRideTouchMode = "Buttons"}
+    音量为 0..100 整数百分比，触屏驾驶方式为 "Buttons" 或 "Joystick"。
+业务类继承 CSettingsView，先调用父 OnReady 绑定节点，再准备 State 并调用 BindUIData。
+需要打开时调用 Show，OnShow 会用完整 State 刷新。后续更新 State 后调用 RefreshUI。
+OnUIAction 接收 ChangeSetting {setting, value}、SliderDragEnded {} 和 Close {}。
+音量拖动时 ChangeSetting 连续触发，业务可在释放或关闭窗口时保存。
+触屏驾驶方式点击后发送 ChangeSetting，业务应用后刷新选中样式。
+Close 由业务调用 Hide。View 不保存偏好、不改变游戏中的驾驶和音量。
 ]]
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Text = FXLoader:RequireShared("Scripts.Framework.Shared.Core.FXText")
 local CSettingsView = FX.Class("CSettingsView", "CUIView")
+CSettingsView.ScreenGuiName = "SettingsUI"
 
 local TranslationTexts = Text.Define("SettingsUI", {
     Volume = "{value:int}%",
-    On = "ON",
-    Off = "OFF",
 })
-
--- 暴露只读文案定义，供接入子类通过 self.BaseViewTranslationTexts 复用。
-CSettingsView.BaseViewTranslationTexts = TranslationTexts
 
 -- 把鼠标位置换算成百分比，并把音量变化交给接入层。
 -- @param self CSettingsView 实例
 -- @param setting string 稳定的音量设置字段
--- @param track Frame 音量轨道
 -- @param inputButton TextButton 透明拖动命中区
-local function bindSlider(self, setting, track, inputButton)
-    -- 轨道由 UpdateSlider 每次读取，此参数与节点契约保持一致。
+local function bindSlider(self, setting, inputButton)
     self:TrackConnection(inputButton.InputBegan:Connect(function(input)
         if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
             return
@@ -124,7 +73,7 @@ end
 
 -- 绑定音量与开关节点；事件只连接一次。
 function CSettingsView:OnReady()
-    local root = FXLoader:PlayerGui("SettingsUI")
+    local root = self:GetRootNode()
 
     self.Sliders = {
         musicVolume = {
@@ -144,7 +93,7 @@ function CSettingsView:OnReady()
     }
 
     for setting, slider in pairs(self.Sliders) do
-        bindSlider(self, setting, slider.track, slider.input)
+        bindSlider(self, setting, slider.input)
     end
 
     -- Roblox 使用全局输入；编辑器的有限模拟通过命中区事件验证同一计算路径。
@@ -178,42 +127,15 @@ function CSettingsView:OnReady()
         end
     end
 
-    self.Toggles = {
-        giantPickaxe = {
-            button = FXLoader:Here(root, "SettingsPanel.ContentBox.GiantPickaxeRowImg.GiantPickaxeBtn"),
-            edge = FXLoader:Here(root, "SettingsPanel.ContentBox.GiantPickaxeRowImg.GiantPickaxeBtn.BottomEdgeImg"),
-            text = FXLoader:Here(root, "SettingsPanel.ContentBox.GiantPickaxeRowImg.GiantPickaxeBtn.ButtonTxt"),
-        },
-        showAura = {
-            button = FXLoader:Here(root, "SettingsPanel.ContentBox.ShowAuraRowImg.ShowAuraBtn"),
-            edge = FXLoader:Here(root, "SettingsPanel.ContentBox.ShowAuraRowImg.ShowAuraBtn.BottomEdgeImg"),
-            text = FXLoader:Here(root, "SettingsPanel.ContentBox.ShowAuraRowImg.ShowAuraBtn.ButtonTxt"),
-        },
-    }
-
-    for setting, toggle in pairs(self.Toggles) do
-        local settingName = setting
-        local button = toggle.button
-        -- 点击只传设置键和新值，具体保存由接入层负责。
-        self:TrackConnection(button.Activated:Connect(function()
-            local state = self:GetUIState()
-            self:EmitUIAction("ChangeSetting", {
-                setting = settingName,
-                value = not state[settingName],
-            })
-        end))
-    end
-
-    self.DistanceButtons = {}
-    for index, value in ipairs({"Low", "Medium", "High"}) do
-        local button = FXLoader:Here(root, "SettingsPanel.ContentBox.RenderDistanceRowImg." .. value .. "Btn")
-        self.DistanceButtons[value] = {
+    self._modeButtons = {}
+    for index, mode in ipairs({"Buttons", "Joystick"}) do
+        local button = FXLoader:Here(root, "SettingsPanel.ContentBox.MineRideModeRowImg." .. mode .. "Btn")
+        self._modeButtons[mode] = {
             button = button,
             edge = FXLoader:Here(button, "BottomEdgeImg"),
         }
-        -- 发送稳定档位，重复点击由业务层忽略。
         self:TrackConnection(button.Activated:Connect(function()
-            self:EmitUIAction("ChangeSetting", {setting = "renderDistance", value = value})
+            self:EmitUIAction("ChangeSetting", {setting = "mineRideTouchMode", value = mode})
         end))
     end
 
@@ -229,7 +151,7 @@ function CSettingsView:OnShow()
     self:RefreshUI()
 end
 
--- 按完整 State 更新音量与开关显示。
+-- 按完整 State 更新音量和当前触屏驾驶方式。
 -- @param state table 本文件头定义的完整设置快照
 function CSettingsView:Render(state)
     for setting, slider in pairs(self.Sliders) do
@@ -242,30 +164,16 @@ function CSettingsView:Render(state)
         slider.knob.Position = UDim2.new(ratio, 0, 0.5, 0)
     end
 
-    for value, option in pairs(self.DistanceButtons) do
-        local selected = state.renderDistance == value
+    for value, option in pairs(self._modeButtons) do
+        local selected = state.mineRideTouchMode == value
         option.button.BackgroundColor3 = Color3.fromHex(selected and "#67ED14" or "#638079")
         option.edge.BackgroundColor3 = Color3.fromHex(selected and "#225A07" or "#263E36")
     end
 
-    for setting, toggle in pairs(self.Toggles) do
-        local enabled = state[setting]
-        toggle.button.BackgroundColor3 = Color3.fromHex(
-            enabled and "#45A85A" or "#638079"
-        )
-        toggle.edge.BackgroundColor3 = Color3.fromHex(
-            enabled and "#1D542A" or "#263E36"
-        )
-        if enabled then
-            toggle.text.Text = Text.Tr(TranslationTexts.On)
-        else
-            toggle.text.Text = Text.Tr(TranslationTexts.Off)
-        end
-    end
 end
 
 -- 游戏接入必须处理本界面的动作。
--- @param action string ChangeSetting 或 Close
+-- @param action string ChangeSetting、SliderDragEnded 或 Close
 -- @param payload table 设置键与新值，或 Close 的空表
 function CSettingsView:OnUIAction(action, payload)
     error("Settings integration must implement OnUIAction: " .. tostring(action))

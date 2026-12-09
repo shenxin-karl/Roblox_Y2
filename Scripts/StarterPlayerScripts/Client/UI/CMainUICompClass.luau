@@ -29,16 +29,13 @@ function Component:GetCompName()
     return "CMainUIComp"
 end
 
---- 绑定 Studio 主界面、余额、传送、工坊与交易入口，装备说明沿用现有展示。
+--- 绑定 Studio 主界面、余额、传送、工坊、交易与设置入口，装备说明沿用现有展示。
 function Component:OnReady()
     self._rootNode = FXLoader:PlayerGui("Main.HUD")
     self._topNav = FXLoader:Here(self._rootNode, "TopNav")
     self._topNavDefaultPosition = self._topNav.Position
     self._sideNav = FXLoader:Here(self._rootNode, "SideNav")
     self._sideNavDefaultPosition = self._sideNav.Position
-    if FX.IsDeveloper(self:GetPlayerNode().UserId) then
-        self:CreateGMButton()
-    end
     self._moneyLabel = FXLoader:Here(self._rootNode, "Wallet.CashStat.Money")
     self:WatchDataChanged(PlayerDataConfig.Money, function()
         self:RefreshMoney()
@@ -48,7 +45,13 @@ function Component:OnReady()
     end))
     self:BindCommerceNavigation()
     self:BindMoneyMultiplierButton()
+    if FX.IsDeveloper(self:GetPlayerNode().UserId) then
+        self:CreateGMButton()
+    end
     self:BindEarningsHUD()
+    self:TrackConnection(FXLoader:Here(self._rootNode, "SettingsButton").Activated:Connect(function()
+        self:GetOwner():RequireComponent("SettingsUIComp"):Show()
+    end))
     -- 侧栏只打开工坊组件，关闭及重复打开的刷新由生成 View 负责。
     self:TrackConnection(FXLoader:Here(self._rootNode, "SideNav.Upgrade").Activated:Connect(function()
         self:GetOwner():RequireComponent("CUpgradeWorkshopUICompClass"):Show()
@@ -247,7 +250,7 @@ function Component:GetVisibleItemDescription()
     return nil
 end
 
---- 复用 Y1 主界面右上角 GM 入口的外观；与 HUD 同级，锻造时仍可打开。
+--- 将 GM 入口放在右上安全区，空间不足时避让现金倍率，锻造时仍可打开。
 function Component:CreateGMButton()
     local button = Instance.new("TextButton")
     button.Name = "GMButton"
@@ -259,7 +262,6 @@ function Component:CreateGMButton()
     button.BackgroundColor3 = Color3.fromRGB(45, 49, 60)
     button.BorderSizePixel = 0
     button.AnchorPoint = Vector2.new(1, 0)
-    button.Position = UDim2.new(1, -68, 0, 10)
     button.Size = UDim2.fromOffset(56, 32)
     button:SetAttribute("BlocksTrainingClick", true)
     local corner = Instance.new("UICorner")
@@ -270,6 +272,31 @@ function Component:CreateGMButton()
     end))
     button.Parent = self._rootNode.Parent
     self._gmButton = button
+
+    local multiplier = self._multiplierButton
+    local defaultTop = 10
+    local gap = 8
+
+    --- 读取倍率入口缩放后的整个点击区，给价格行和按钮都留出空间。
+    local function PositionButton()
+        local top = defaultTop
+        if multiplier and multiplier.Visible and self._rootNode.Visible then
+            local multiplierTop = multiplier.AbsolutePosition.Y - self._rootNode.AbsolutePosition.Y
+            local multiplierBottom = multiplierTop + multiplier.AbsoluteSize.Y
+            if multiplierTop < defaultTop + button.Size.Y.Offset + gap and multiplierBottom > defaultTop - gap then
+                top = math.ceil(multiplierBottom) + gap
+            end
+        end
+        button.Position = UDim2.new(1, -68, 0, top)
+    end
+
+    if multiplier then
+        for index, property in ipairs({"AbsolutePosition", "AbsoluteSize", "Visible"}) do
+            self:TrackConnection(multiplier:GetPropertyChangedSignal(property):Connect(PositionButton))
+        end
+        self:TrackConnection(self._rootNode:GetPropertyChangedSignal("Visible"):Connect(PositionButton))
+    end
+    PositionButton()
 end
 
 --- 两侧入口按设备安全区定位，避免运行时原生顶栏挤低按钮，倍率按钮对齐左侧第一排的上边缘。

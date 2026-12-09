@@ -9,9 +9,7 @@ function CSettingsPreview:Ctor(owner)
     self.State = {
         musicVolume = 70,
         soundEffectsVolume = 85,
-        showAura = true,
-        giantPickaxe = false,
-        renderDistance = "Medium",
+        mineRideTouchMode = "Buttons",
     }
 end
 
@@ -23,7 +21,7 @@ function CSettingsPreview:OnReady()
 end
 
 -- 在 Preview 中更新本地状态，不触发真实游戏设置。
--- @param action string ChangeSetting 或 Close
+-- @param action string ChangeSetting、SliderDragEnded 或 Close
 -- @param payload table 设置键与新值，或 Close 的空表
 function CSettingsPreview:OnUIAction(action, payload)
     if action == "Close" then
@@ -39,11 +37,8 @@ function CSettingsPreview:OnUIAction(action, payload)
     if setting == "musicVolume" or setting == "soundEffectsVolume" then
         assert(type(payload.value) == "number", "Volume value must be a number")
         self.State[setting] = math.clamp(math.floor(payload.value + 0.5), 0, 100)
-    elseif setting == "renderDistance" then
-        assert(payload.value == "Low" or payload.value == "Medium" or payload.value == "High", "Unknown distance")
-        self.State[setting] = payload.value
-    elseif setting == "showAura" or setting == "giantPickaxe" then
-        assert(type(payload.value) == "boolean", "Toggle value must be a boolean")
+    elseif setting == "mineRideTouchMode" then
+        assert(payload.value == "Buttons" or payload.value == "Joystick", "Unknown touch mode")
         self.State[setting] = payload.value
     else
         error("Unknown setting: " .. tostring(setting))

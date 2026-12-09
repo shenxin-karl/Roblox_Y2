@@ -1,7 +1,6 @@
 -- 水晶采矿表现：服务端矿石只负责碰撞与次数，本地副本负责弹缩、同色碎片和命中特效。
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local FX = _G.FX
 local Text = FX.Text
 -- 矿石模型自带彩虹标签，加载后由客户端更新材质颜色。
@@ -10,7 +9,6 @@ local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local TranslationTexts = Text.Define("MineOreHud", {
     Mine = "Mine",
-    EquipPickaxe = "Equip Pickaxe",
     Income = "{value}× Income",
 })
 local Effects = {}
@@ -76,49 +74,10 @@ function Effects.New(owner)
     self._removed = CollectionService:GetInstanceRemovedSignal(Settings.RockTag):Connect(function(rock)
         self:RemoveRock(rock)
     end)
-    self._promptTriggered = ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
-        if player == self._player and prompt.Name == Settings.OrePromptName then
-            self:SwingPickaxe()
-        end
-    end)
     for index, rock in ipairs(CollectionService:GetTagged(Settings.RockTag)) do
         self:AddRock(rock)
     end
     return self
-end
-
---- 卸下矿镐、倒地或重生时结束旧角色的挥击表现。
-function Effects:StopPickaxeSwing()
-    if self._swingTrack then
-        self._swingTrack:Stop(0)
-        self._swingTrack:Destroy()
-        self._swingTrack = nil
-    end
-    self._swingTool = nil
-end
-
---- 持镐交互时播放木镐的原有挥击动画。服务端独立校验和结算。
-function Effects:SwingPickaxe()
-    local character, humanoid = GetMiningCharacter(self._player)
-    local pickaxe = Settings.FindPickaxe(character)
-    local now = os.clock()
-    if not pickaxe or (self._lastSwing and now - self._lastSwing < Settings.RequestCooldown) then
-        return
-    end
-    if pickaxe ~= self._swingTool then
-        self:StopPickaxeSwing()
-        local animator = humanoid:FindFirstChildOfClass("Animator")
-        local animation = pickaxe:FindFirstChild("RockUpperBodySwing")
-        if not animator or not animation then
-            return
-        end
-        self._swingTool = pickaxe
-        self._swingTrack = animator:LoadAnimation(animation)
-        self._swingTrack.Priority = Enum.AnimationPriority.Action
-        self._swingTrack.Looped = false
-    end
-    self._lastSwing = now
-    self._swingTrack:Play(0.06, 1, 2.5)
 end
 
 --- 克隆对应矿石模型，让受击抖动只作用于本地外观，避免影响玩家行走。
@@ -132,12 +91,13 @@ function Effects:AddRock(rock)
     local mutationId = rock:GetAttribute("MutationId")
     local grade = rock:GetAttribute("RockGrade")
     local mineable = rock:GetAttribute(Settings.MineableAttribute)
+    local rockId = if mineable then rock:GetAttribute("RockId") else grade
     local prompt = mineable and rock.PrimaryPart and rock.PrimaryPart:FindFirstChild(Settings.OrePromptName)
     if hits and hits <= 0 then
         self:RemoveRock(rock)
         return
     end
-    if not hits or not maxHits or not mutationId or not grade or not rock.PrimaryPart or (mineable and not prompt) then
+    if not hits or not maxHits or not mutationId or not grade or not rockId or not rock.PrimaryPart or (mineable and not prompt) then
         -- 标签与属性可能分批复制；不等待或漏掉稍后才完整到达的矿石。
         if not self._pending[rock] then
             --- 属性或主部件到达后重新检查完整模型，不创建重复外观。
@@ -177,7 +137,7 @@ function Effects:AddRock(rock)
         Model = model, ModelScale = model:GetScale(),
         Visual = visual, Size = visual.Size,
         Hits = hits, MaxHits = maxHits,
-        Crystal = self._crystals[grade],
+        Crystal = self._crystals[rockId],
         Transparencies = {}, Lights = {},
     }
     self._rocks[rock] = entry
@@ -193,7 +153,7 @@ function Effects:AddRock(rock)
     self:AddMutationEffect(entry, mutationId)
     if prompt then
         entry.Prompt = prompt
-        entry.Config = _G.GameConfig.MiningRockData[grade]
+        entry.Config = _G.GameConfig.MiningRockData[rockId]
         self:CreateOreHud(rock, entry)
     end
     entry.Connection = rock:GetAttributeChangedSignal("RemainingHits"):Connect(function()
@@ -365,7 +325,7 @@ function Effects:LocalizeOre(entry)
     entry.OreName.Text = Text.TrSource(_G.ItemConfig.Display[config.OreItemId].Name)
     entry.MutationName.Text = Text.TrSource(config.MutationName)
     entry.Income.Text = Text.Tr(TranslationTexts.Income, {value = Utility.NumberToText(config.mutationMultiplier)})
-    entry.Prompt.ActionText = Text.Tr(self._pickaxeEquipped and TranslationTexts.Mine or TranslationTexts.EquipPickaxe)
+    entry.Prompt.ActionText = Text.Tr(TranslationTexts.Mine)
 end
 
 --- 客户端语言变化时刷新所有仍在流式范围内的矿石。
@@ -583,18 +543,7 @@ end
 --- 维护本地挖掘提示，并只在位置或受击缩放变化时更新矿石模型和粒子。
 function Effects:Update()
     local now = os.clock()
-    local character = GetMiningCharacter(self._player)
-    local pickaxe = Settings.FindPickaxe(character)
-    if self._swingTool and self._swingTool ~= pickaxe then
-        self:StopPickaxeSwing()
-    end
-    local canInteract = character ~= nil
-        and (pickaxe ~= nil or Settings.FindPickaxe(self._player:FindFirstChildOfClass("Backpack")) ~= nil)
-    local equipped = pickaxe ~= nil
-    if equipped ~= self._pickaxeEquipped then
-        self._pickaxeEquipped = equipped
-        self:RefreshOreLanguage()
-    end
+    local canInteract = GetMiningCharacter(self._player) ~= nil
     for rock, entry in pairs(self._rocks) do
         local prompt = entry.Prompt
         if prompt then
@@ -651,8 +600,6 @@ end
 
 --- 断开矿石监听并销毁本地矿石表现与碎片池。
 function Effects:Destroy()
-    self:StopPickaxeSwing()
-    self._promptTriggered:Disconnect()
     self._added:Disconnect()
     self._removed:Disconnect()
     for rock in pairs(self._pending) do

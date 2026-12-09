@@ -192,11 +192,11 @@ function Comp:ForgeDelivered(data)
     return self:SetTable(Fields.TutorialProgress, progress) and index <= 2 and not progress.Hidden
 end
 
---- 分开记录熔炉、锻造和收益倍率的金币升级。
+--- 记录各项金币升级，购买收益倍率完成对应引导步骤。
 --- @param id string 工坊项目 ID。
 --- @param level number 扣费前等级。
 function Comp:WorkshopUpgraded(id, level)
-    self:Record("WorkshopUpgrade", id == "smelt" and 10 or nil, id .. "/" .. level .. "/" .. (level + 1))
+    self:Record("WorkshopUpgrade", id == "income" and 10 or nil, id .. "/" .. level .. "/" .. (level + 1))
     if self:IsComplete() then
         self:FirstPostUpgrade(id)
     end
@@ -514,10 +514,10 @@ function Comp:SelectTarget(progress, base, count)
         target.type, target.slot = "Upgrade", upgrade
         SetPrice(Sword.GetUpgradePrice(base.SlotData[tostring(upgrade)].Level))
     elseif step == 7 then
-        local level = self:GetTableView(Fields.UpgradeWorkshop).smelt
-        if level < Workshop.GetMaxLevel("smelt") then
+        local level = self:GetTableView(Fields.UpgradeWorkshop).income
+        if level < Workshop.GetMaxLevel("income") then
             target.type = "Luck"
-            SetPrice(Workshop.GetPrice("smelt", level))
+            SetPrice(Workshop.GetPrice("income", level))
             if target.short > 0 and incomeSlot then
                 target.type, target.slot = "LuckCollect", incomeSlot
             end

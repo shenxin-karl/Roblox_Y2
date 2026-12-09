@@ -1,8 +1,11 @@
 -- 项目声音：背景音乐、界面点击、到账提示及锻造音效。
+local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
+local SoundService = game:GetService("SoundService")
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Fields = _G.PlayerDataConfig
+local SPATIAL_EFFECT_TAG = "GameSpatialSoundEffect"
 local MONEY_RECEIVED_SOUND_ID = "rbxassetid://99533862853751"
 local ForgeHits = {
     "rbxassetid://87978634320654", -- ForgeStrike_0
@@ -32,7 +35,7 @@ function CSoundCompClass:GetBGMSoundIdList()
     }
 end
 
---- 预先绑定锤声和升级点击音，播放时不切换资源。
+--- 预先绑定锤声和点击音，并为本地音乐和音效设置独立的音量分组。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。
 function CSoundCompClass:Ctor(owner)
     CSoundCompClass.Super.Ctor(self, owner, 4)
@@ -56,6 +59,39 @@ function CSoundCompClass:Ctor(owner)
         self._forgeContacts[cue] = sound
     end
     self._forgeStreak = 0
+    self._musicVolumeGroup = Instance.new("SoundGroup")
+    self._musicVolumeGroup.Name = "GameMusicVolume"
+    self._musicVolumeGroup.Parent = SoundService
+    self._soundBGM.SoundGroup = self._musicVolumeGroup
+
+    self._effectsVolumeGroup = Instance.new("SoundGroup")
+    self._effectsVolumeGroup.Name = "GameEffectsVolume"
+    self._effectsVolumeGroup.Parent = SoundService
+    for index, sound in ipairs(self._soundGroup2D:GetChildren()) do
+        if sound:IsA("Sound") then
+            self:BindEffectSound(sound)
+        end
+    end
+    self:TrackConnection(CollectionService:GetInstanceAddedSignal(SPATIAL_EFFECT_TAG):Connect(function(sound)
+        self:BindEffectSound(sound)
+    end))
+    for index, sound in CollectionService:GetTagged(SPATIAL_EFFECT_TAG) do
+        self:BindEffectSound(sound)
+    end
+end
+
+--- 保留原声源的位置和混音，让该音效随本地设置调整音量。
+--- @param sound Sound 由游戏创建的音效。
+function CSoundCompClass:BindEffectSound(sound)
+    sound.SoundGroup = self._effectsVolumeGroup
+end
+
+--- 在保留曲目和单个音效原有混音的基础上应用玩家音量。
+--- @param musicVolume number 音乐音量百分比。
+--- @param effectsVolume number 音效音量百分比。
+function CSoundCompClass:SetSettingsVolume(musicVolume, effectsVolume)
+    self._musicVolumeGroup.Volume = musicVolume / 100
+    self._effectsVolumeGroup.Volume = effectsVolume / 100
 end
 
 --- 提供项目声音组件的稳定协作名称。
@@ -120,7 +156,7 @@ function CSoundCompClass:BindUIClickSounds()
     end
 end
 
---- 清理仍在界面树里的按钮监听；已移除的按钮由监听器及时清理。
+--- 清理本地音量分组及仍在界面树里的按钮监听。
 function CSoundCompClass:Dtor()
     if self._uiClickConnections then
         for _, connection in pairs(self._uiClickConnections) do
@@ -128,6 +164,8 @@ function CSoundCompClass:Dtor()
         end
     end
     CSoundCompClass.Super.Dtor(self)
+    self._musicVolumeGroup:Destroy()
+    self._effectsVolumeGroup:Destroy()
 end
 
 --- 本地播放已预加载的点击音；快速连点也从头播放。

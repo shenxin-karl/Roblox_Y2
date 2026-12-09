@@ -1,4 +1,7 @@
 -- 公共矿场的场景路径、矿石标记和刷新规则。
+local FX = _G.FX
+local FXLoader = FX.Loader
+
 local Settings = {
     GroundPath = "Decorations.MiningAreaDecorations.QuarryGround.InnerMiningSurface",
     BeltPath = "Decorations.MiningAreaDecorations.OreRingConveyor",
@@ -6,11 +9,11 @@ local Settings = {
     RockTag = "PublicMiningRock",
     MineableAttribute = "MineableOre",
     OrePromptName = "MineOre",
-    PickaxeName = "MiningPickaxe",
     OreHitDistance = 9,
     RequestCooldown = 0.4,
     RefreshAttribute = "PublicOreRefreshAt",
     QuarryVerticalRange = 12,
+    MineBlackHoleRadius = 5,
 }
 
 --- 倒地和起身期间禁止采矿、追击命中和传送。
@@ -22,12 +25,21 @@ function Settings.IsKnockedDown(humanoid)
         or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.GettingUp
 end
 
---- 只识别角色手里或背包里的原生矿镐。
---- @param container Instance? 角色或背包。
---- @return Tool? 容器内的矿镐。
-function Settings.FindPickaxe(container)
-    local pickaxe = container and container:FindFirstChild(Settings.PickaxeName)
-    return if pickaxe and pickaxe:IsA("Tool") then pickaxe else nil
+--- 按矿种复制水晶外观，用于掉落和背负。
+--- @param rockId number 对应矿种的配置编号。
+--- @return BasePart 水晶部件。
+function Settings.CreateOreCrystal(rockId)
+    local template = FXLoader:Shared(_G.GameConfig.MiningRockData[rockId].ModelPath)
+    local crystal = template:FindFirstChild("Crystals", true):FindFirstChildWhichIsA("BasePart"):Clone()
+    for _, node in crystal:GetDescendants() do
+        if node:IsA("JointInstance") or node:IsA("Constraint") then
+            node:Destroy()
+        end
+    end
+    crystal.Size *= 1.8 / math.max(crystal.Size.X, crystal.Size.Y, crystal.Size.Z)
+    crystal.CanCollide, crystal.CanTouch, crystal.CanQuery = false, false, false
+    crystal.Massless = true
+    return crystal
 end
 
 --- 按横放的椭圆矿面判断刷新区，距地太远也不算在矿区内。

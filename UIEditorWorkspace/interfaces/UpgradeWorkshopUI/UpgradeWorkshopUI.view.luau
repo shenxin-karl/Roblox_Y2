@@ -2,15 +2,15 @@
 升级工坊游戏接入契约
 
 职责边界：
-  展示层绑定五种固定升级、更新文字与按钮状态、发送 Upgrade 动作。
+  展示层绑定三种固定升级、更新文字与按钮状态、发送 Upgrade 动作。
   客户端接入订阅权威状态并发送请求，服务端负责资源校验和升级结算。
   不覆�� Render，不重复绑定按钮，不在子类修改展示层管理的属性。
 
-Config：无。各行稳定业务 ID 固定为 smelt、forge、income、strength、speed。
+Config：无。各行稳定业务 ID 固定为 income、forge、strength。
 
 State（完整快照，不合并增量）：
   entries: table，可选；省略或缺少单行时，该行不显示状态提示并清空旧值。
-    entries[id]: table；id 为 smelt / forge / income / strength / speed，对应固定五行。
+    entries[id]: table；id 为 income / forge / strength，对应固定三行。
       level: number，必填，无默认值，当前整数等级。
       currentValue: string，必填，无默认值，格式化的纯数值效果，如 ×1.20。
       nextValue: string，非满级必填，无默认值，下一级的纯数值效果。
@@ -22,7 +22,7 @@ State（完整快照，不合并增量）：
   GetUIState() 继承读取 self.State；RefreshUI() 调用 Render(GetUIState())。
   接入 OnReady 先父 OnReady，再 BindUIData()、Show()。
   异步未就绪时不显示加载提示，可提供 { entries = {} }；后续写入完整快照后 RefreshUI。
-  五枚 UpgradeIconImg 为静态图片位，正式资源确认后在设计节点替换；
+  三枚 UpgradeIconImg 为静态图片位，正式资源确认后在设计节点替换；
   不依赖业务状态查询图片，也不把占位图当作业务标识。
 
 展示与交互规则：
@@ -33,7 +33,7 @@ State（完整快照，不合并增量）：
   关闭按钮直接调用 Hide；不取消已发送请求，再次 Show 时刷新最新状态。
 
 动作：
-  Upgrade，payload.upgradeId: string，必填；只取 smelt / forge / income / strength / speed。
+  Upgrade，payload.upgradeId: string，必填；只取 income / forge / strength。
   余额不足或满级时可提示原因。服务端校验 ID、升级资格和资源。
   符合资格时发送请求，服务端一致地扣款并更新等级。
   成功使用权威结果更新等级、效果、价格、资格及满级状态；失败保留权威旧值。
@@ -68,7 +68,7 @@ State（完整快照，不合并增量）：
 最小 State 示例（各行可独立到达）：
   self.State = {
       entries = {
-          smelt = {
+          income = {
               level = 3,
               currentValue = "×1.20",
               nextValue = "×1.30",
@@ -90,14 +90,14 @@ local TranslationTexts = Text.Define("UpgradeWorkshop", {
 CUpgradeWorkshopView.BaseViewTranslationTexts = TranslationTexts
 
 local RowNames = {
-    smelt = "SmeltRowImg",
+
     forge = "ForgeRowImg",
     income = "IncomeRowImg",
     strength = "StrengthRowImg",
-    speed = "SpeedRowImg",
+
 }
 
--- 绑定固定五行；每个按钮仅连接一次，动作携带稳定升级 ID。
+-- 绑定固定三行；每个按钮仅连接一次，动作携带稳定升级 ID。
 function CUpgradeWorkshopView:OnReady()
     local root = FXLoader:PlayerGui("UpgradeWorkshopUI")
     self._rows = {}

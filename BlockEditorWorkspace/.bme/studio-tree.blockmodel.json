@@ -378,7 +378,7 @@
         "position": [
           0,
           0.5,
-          -196.6
+          -276.6
         ],
         "rotation": [
           180,
@@ -405,7 +405,7 @@
         "position": [
           0,
           0.5,
-          -357.4
+          -437.4
         ],
         "rotation": [
           180,
@@ -432,7 +432,7 @@
         "position": [
           0,
           0.5,
-          -518.2
+          -598.2
         ],
         "rotation": [
           180,
@@ -459,7 +459,7 @@
         "position": [
           0,
           0.5,
-          -679
+          -759
         ],
         "rotation": [
           180,
@@ -475,6 +475,33 @@
       "target": {
         "kind": "local",
         "prefabGuid": "e54e3cae-016a-41bc-b503-636bb3309029"
+      }
+    },
+    {
+      "id": "prefab-node-dc1ded90-dc78-48e1-9226-c8950da682fe",
+      "name": "连接矿洞",
+      "parentId": "ai-node-2",
+      "type": "PrefabReference",
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          -196.6
+        ],
+        "rotation": [
+          180,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "target": {
+        "kind": "project",
+        "projectGuid": "2ee5b0d2-0770-4429-8959-9979b43bcd8a"
       }
     }
   ],
@@ -40453,6 +40480,10 @@
     {
       "projectGuid": "82bbdd6f-9f74-4c7d-beca-d25d2e1fd80d",
       "name": "接续矿洞"
+    },
+    {
+      "projectGuid": "2ee5b0d2-0770-4429-8959-9979b43bcd8a",
+      "name": "连接矿洞"
     }
   ]
 }

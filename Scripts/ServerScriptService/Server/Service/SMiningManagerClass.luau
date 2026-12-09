@@ -292,7 +292,7 @@ function Manager:Smelt(player, ore, sizePercent)
         player:ShowLocalizedTips(TranslationTexts.NeedOre)
         return nil
     end
-    local furnaceLevel = WorkshopRules.GetLevel(player:GetTableView(Fields.UpgradeWorkshop).smelt)
+    local furnaceLevel = WorkshopRules.FurnaceLevel
     local blankId = HttpService:GenerateGUID(false)
     local blank = {MutationId = ore.MutationId, BlankMakerUserId = player:GetPlayerId(), BlankId = blankId,
         SizePercent = sizePercent, blankLuckLevel = WorkshopRules.RollBlankLuckLevel(furnaceLevel, self._random)}

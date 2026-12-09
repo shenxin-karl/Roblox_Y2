@@ -37,7 +37,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     NoSlot = "Free up a starter slot for a homemade weapon.",
     Upgrade = "Spend ${price} to upgrade your weapon!",
     UpgradeShort = "Only ${short} more to go!",
-    Luck = "Spend ${price} to boost your furnace luck!",
+    Luck = "Spend ${price} to increase your income multiplier!",
     Collect = "Step on the green button to collect your cash!",
     LuckCollect = "You have ${pending} waiting at your base!",
     Unlock = "You have enough cash to unlock a new slot!",
@@ -654,7 +654,7 @@ function Guide:FindLuckButton()
     local screen = self._gui.Parent:FindFirstChild("UpgradeWorkshopUI")
     local popup = screen and screen:FindFirstChild("PopupPanelImg")
     if screen and screen.Enabled and popup and popup.Visible then
-        return Loader:Find(popup, "SmeltRowImg.UpgradeBtn")
+        return Loader:Find(popup, "IncomeRowImg.UpgradeBtn")
     end
     return Loader:Find(self._gui.Parent, "Main.HUD.SideNav.Upgrade")
 end
