@@ -68,11 +68,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -234,11 +234,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -284,12 +284,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -335,12 +335,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -386,12 +386,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -437,12 +437,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -488,12 +488,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -539,12 +539,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -590,12 +590,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -641,12 +641,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -692,12 +692,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -744,11 +744,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -795,11 +795,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -845,12 +845,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -897,11 +897,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -947,12 +947,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -998,12 +998,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1049,11 +1049,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -1100,12 +1100,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1151,12 +1151,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -1202,11 +1202,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -1253,12 +1253,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1304,12 +1304,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -1355,12 +1355,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1406,12 +1406,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1457,12 +1457,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1508,12 +1508,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1559,12 +1559,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1610,12 +1610,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1661,12 +1661,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1712,12 +1712,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1763,12 +1763,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -1814,11 +1814,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -1865,11 +1865,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -1916,11 +1916,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -1967,11 +1967,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2018,11 +2018,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2069,11 +2069,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2120,11 +2120,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2172,10 +2172,10 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2223,10 +2223,10 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2273,11 +2273,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2325,10 +2325,10 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2375,11 +2375,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2392,7 +2392,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -36.2,
+          -41,
           31.2,
           33.6
         ],
@@ -2410,7 +2410,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          19.6,
+          10,
           24,
           9.599999999999998
         ],
@@ -2426,11 +2426,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2477,11 +2477,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2528,11 +2528,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2579,11 +2579,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2630,11 +2630,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2681,11 +2681,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -2732,12 +2732,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -2784,11 +2784,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -2835,11 +2835,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -2885,12 +2885,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -2937,11 +2937,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -2987,12 +2987,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3038,12 +3038,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3089,12 +3089,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3140,12 +3140,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3191,12 +3191,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3242,12 +3242,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3293,12 +3293,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3344,12 +3344,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3395,12 +3395,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3446,12 +3446,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3497,12 +3497,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3548,12 +3548,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3599,12 +3599,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -3650,12 +3650,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -3702,11 +3702,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -3753,11 +3753,11 @@
           },
           "faceTextures": {
             "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -3803,11 +3803,11 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
+            "front": "solid",
             "back": "checker"
           }
         }
@@ -3854,12 +3854,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -3905,12 +3905,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -3956,12 +3956,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4007,12 +4007,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
+            "left": "solid",
             "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4058,10 +4058,10 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
             "back": "checker"
           }
@@ -4109,9 +4109,9 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
             "back": "checker"
@@ -4160,10 +4160,10 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
             "back": "checker"
           }
@@ -4211,9 +4211,9 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
             "back": "checker"
@@ -4229,7 +4229,7 @@
       "transform": {
         "position": [
           28,
-          31.200000000000003,
+          29.6,
           2.64
         ],
         "rotation": [
@@ -4247,7 +4247,7 @@
         "type": "Box",
         "size": [
           16,
-          24.000000000000004,
+          20.800000000000004,
           13.92
         ],
         "color": "#53616f",
@@ -4262,10 +4262,10 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
             "back": "checker"
           }
@@ -4280,7 +4280,7 @@
       "transform": {
         "position": [
           -28,
-          31.200000000000003,
+          29.6,
           2.64
         ],
         "rotation": [
@@ -4298,7 +4298,7 @@
         "type": "Box",
         "size": [
           16,
-          24.000000000000004,
+          20.800000000000004,
           13.92
         ],
         "color": "#596776",
@@ -4313,9 +4313,9 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
             "back": "checker"
@@ -4331,7 +4331,7 @@
       "transform": {
         "position": [
           0,
-          44.599999999999994,
+          44.6,
           2.4
         ],
         "rotation": [
@@ -4364,10 +4364,10 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
             "back": "checker"
           }
@@ -4415,10 +4415,10 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
             "back": "checker"
           }
@@ -4466,10 +4466,10 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
             "back": "checker"
           }
@@ -4517,12 +4517,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -4568,12 +4568,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -4587,7 +4587,7 @@
         "position": [
           24,
           45.6,
-          38.3117647059
+          38.3117647
         ],
         "rotation": [
           0,
@@ -4605,7 +4605,7 @@
         "size": [
           24,
           4.8,
-          47.82352941176471
+          47.8235294
         ],
         "color": "#637180",
         "texturePattern": "solid",
@@ -4619,12 +4619,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4637,8 +4637,8 @@
       "transform": {
         "position": [
           0,
-          46.2,
-          38.3117647059
+          45.6,
+          38.3117647
         ],
         "rotation": [
           0,
@@ -4655,8 +4655,8 @@
         "type": "Box",
         "size": [
           24,
-          6,
-          47.82352941176471
+          4.8,
+          47.8235294
         ],
         "color": "#53616f",
         "texturePattern": "solid",
@@ -4670,12 +4670,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4689,7 +4689,7 @@
         "position": [
           -24,
           45.6,
-          38.3117647059
+          38.3117647
         ],
         "rotation": [
           0,
@@ -4707,7 +4707,7 @@
         "size": [
           24,
           4.8,
-          47.82352941176471
+          47.8235294
         ],
         "color": "#6e7881",
         "texturePattern": "solid",
@@ -4721,12 +4721,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4739,8 +4739,8 @@
       "transform": {
         "position": [
           25.2,
-          46.2,
-          86.0470588235
+          45.6,
+          86.0470588
         ],
         "rotation": [
           0,
@@ -4757,8 +4757,8 @@
         "type": "Box",
         "size": [
           21.6,
-          6,
-          47.6470588235294
+          4.8,
+          47.6470588
         ],
         "color": "#5c6874",
         "texturePattern": "solid",
@@ -4772,12 +4772,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4790,8 +4790,8 @@
       "transform": {
         "position": [
           1.2,
-          46.8,
-          86.0470588235
+          45.6,
+          86.0470588
         ],
         "rotation": [
           0,
@@ -4808,8 +4808,8 @@
         "type": "Box",
         "size": [
           26.4,
-          7.199999999999999,
-          47.6470588235294
+          4.8,
+          47.6470588
         ],
         "color": "#596776",
         "texturePattern": "solid",
@@ -4823,12 +4823,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4841,59 +4841,8 @@
       "transform": {
         "position": [
           -24,
-          46.2,
-          86.0470588235
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          24,
-          6,
-          47.6470588235294
-        ],
-        "color": "#637180",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-123",
-      "name": "CeilingPanel_117",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          24,
           45.6,
-          135.3352941176
+          86.0470588
         ],
         "rotation": [
           0,
@@ -4911,7 +4860,58 @@
         "size": [
           24,
           4.8,
-          50.92941176470588
+          47.6470588
+        ],
+        "color": "#637180",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "solid",
+            "bottom": "checker",
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-123",
+      "name": "CeilingPanel_117",
+      "parentId": "ai-node-6",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          24,
+          45.6,
+          135.3352941
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          24,
+          4.8,
+          50.9294118
         ],
         "color": "#53616f",
         "texturePattern": "solid",
@@ -4925,12 +4925,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4943,8 +4943,8 @@
       "transform": {
         "position": [
           -1.2,
-          46.2,
-          135.3352941176
+          45.6,
+          135.3352941
         ],
         "rotation": [
           0,
@@ -4961,8 +4961,8 @@
         "type": "Box",
         "size": [
           26.4,
-          6,
-          50.92941176470588
+          4.8,
+          50.9294118
         ],
         "color": "#6e7881",
         "texturePattern": "solid",
@@ -4976,12 +4976,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -4995,7 +4995,7 @@
         "position": [
           -25.2,
           45.6,
-          135.3352941176
+          135.3352941
         ],
         "rotation": [
           0,
@@ -5013,7 +5013,7 @@
         "size": [
           21.6,
           4.8,
-          50.92941176470588
+          50.9294118
         ],
         "color": "#5c6874",
         "texturePattern": "solid",
@@ -5027,12 +5027,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -5064,7 +5064,7 @@
         "size": [
           32.5,
           4.8,
-          54.60000000000001
+          54.6
         ],
         "color": "#596776",
         "texturePattern": "solid",
@@ -5078,12 +5078,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -5096,7 +5096,7 @@
       "transform": {
         "position": [
           -87.25,
-          46.2,
+          45.6,
           56.1
         ],
         "rotation": [
@@ -5114,8 +5114,8 @@
         "type": "Box",
         "size": [
           37.5,
-          6,
-          54.60000000000001
+          4.8,
+          54.6
         ],
         "color": "#637180",
         "texturePattern": "solid",
@@ -5129,12 +5129,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -5164,9 +5164,9 @@
       "geometry": {
         "type": "Box",
         "size": [
-          34.60000000000002,
+          34.6,
           4.8,
-          54.60000000000001
+          54.6
         ],
         "color": "#53616f",
         "texturePattern": "solid",
@@ -5180,12 +5180,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -5217,7 +5217,7 @@
         "size": [
           40,
           4.8,
-          54.599999999999994
+          54.6
         ],
         "color": "#6e7881",
         "texturePattern": "solid",
@@ -5231,12 +5231,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -5249,7 +5249,7 @@
       "transform": {
         "position": [
           -93.5,
-          46.2,
+          45.6,
           110.7
         ],
         "rotation": [
@@ -5267,8 +5267,8 @@
         "type": "Box",
         "size": [
           35,
-          6,
-          54.599999999999994
+          4.8,
+          54.6
         ],
         "color": "#5c6874",
         "texturePattern": "solid",
@@ -5282,12 +5282,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -5317,9 +5317,9 @@
       "geometry": {
         "type": "Box",
         "size": [
-          29.60000000000002,
+          29.6,
           4.8,
-          54.599999999999994
+          54.6
         ],
         "color": "#596776",
         "texturePattern": "solid",
@@ -5333,1083 +5333,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-132",
-      "name": "StaggeredRock_126",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          2.4,
-          51,
-          6
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          38.4,
-          3.5999999999999996,
-          12
-        ],
-        "color": "#6e7881",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-133",
-      "name": "StaggeredRock_127",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          2.4,
-          55.199999999999996,
-          6.6
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          24,
-          4.8,
-          10.799999999999999
-        ],
-        "color": "#5c6874",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-134",
-      "name": "StaggeredRock_128",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          22.8,
-          49.8,
-          35.5411764706
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          16.800000000000004,
-          3.5999999999999996,
-          37.48235294117647
-        ],
-        "color": "#596776",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-135",
-      "name": "StaggeredRock_129",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          52.2,
-          38.1882352941
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          19.2,
-          6,
-          42.77647058823529
-        ],
-        "color": "#637180",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-136",
-      "name": "StaggeredRock_130",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -22.8,
-          49.8,
-          34.0941176471
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          16.800000000000004,
-          3.5999999999999996,
-          29.788235294117648
-        ],
-        "color": "#53616f",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-137",
-      "name": "StaggeredRock_131",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -2.4,
-          58.8,
-          32.6470588235
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          14.399999999999999,
-          7.199999999999999,
-          22.094117647058816
-        ],
-        "color": "#6e7881",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-138",
-      "name": "StaggeredRock_132",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          22.8,
-          51,
-          82.0764705882
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          12,
-          3.5999999999999996,
-          34.41176470588235
-        ],
-        "color": "#5c6874",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-139",
-      "name": "StaggeredRock_133",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          55.2,
-          87.3705882353
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          19.2,
-          9.6,
-          39.705882352941174
-        ],
-        "color": "#596776",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-140",
-      "name": "StaggeredRock_134",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -20.4,
-          52.2,
-          80.7529411765
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          12,
-          6,
-          31.764705882352928
-        ],
-        "color": "#637180",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-141",
-      "name": "StaggeredRock_135",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          62.4,
-          86.0470588235
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          12,
-          4.8,
-          26.470588235294116
-        ],
-        "color": "#53616f",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-142",
-      "name": "StaggeredRock_136",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          21.6,
-          49.8,
-          129.8823529412
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          14.399999999999999,
-          3.5999999999999996,
-          29.435294117647075
-        ],
-        "color": "#6e7881",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-143",
-      "name": "StaggeredRock_137",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          52.2,
-          134.2588235294
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          19.2,
-          6,
-          43.48235294117648
-        ],
-        "color": "#5c6874",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-144",
-      "name": "StaggeredRock_138",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -22.8,
-          49.8,
-          134.5058823529
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          12,
-          3.5999999999999996,
-          33.388235294117635
-        ],
-        "color": "#596776",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-145",
-      "name": "StaggeredRock_139",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          58.8,
-          137.1529411765
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          14.399999999999999,
-          7.199999999999999,
-          28.09411764705881
-        ],
-        "color": "#637180",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-146",
-      "name": "StaggeredRock_140",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -52.25,
-          50.4,
-          57.6070588235
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          22.499999999999993,
-          4.8,
-          44.17411764705883
-        ],
-        "color": "#53616f",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-147",
-      "name": "StaggeredRock_141",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -86,
-          52.2,
-          53.9011764706
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          25,
-          6,
-          36.762352941176474
-        ],
-        "color": "#6e7881",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-148",
-      "name": "StaggeredRock_142",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -123.4,
-          49.8,
-          55.6058823529
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          24.80000000000001,
-          3.5999999999999996,
-          33.35294117647059
-        ],
-        "color": "#5c6874",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-149",
-      "name": "StaggeredRock_143",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -58.5,
-          49.8,
-          109.3411764706
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          25,
-          3.5999999999999996,
-          37.05882352941177
-        ],
-        "color": "#596776",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-150",
-      "name": "StaggeredRock_144",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -92.25,
-          53.4,
-          109.1929411765
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          27.5,
-          8.4,
-          44.17411764705882
-        ],
-        "color": "#637180",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-151",
-      "name": "StaggeredRock_145",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -123.45,
-          50.4,
-          105.6352941176
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          19.900000000000006,
-          4.8,
-          37.058823529411754
-        ],
-        "color": "#53616f",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-152",
-      "name": "StaggeredRock_146",
-      "parentId": "ai-node-6",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          -91,
-          60.6,
-          105.6352941176
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          15,
-          6,
-          29.647058823529406
-        ],
-        "color": "#6e7881",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Studs",
-            "bottom": "Studs",
-            "left": "Studs",
-            "right": "Studs",
-            "front": "Studs",
-            "back": "Studs"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -6422,7 +5351,7 @@
       "transform": {
         "position": [
           0,
-          46.199999999999996,
+          46.2,
           12
         ],
         "rotation": [
@@ -6455,12 +5384,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -6506,12 +5435,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -6557,12 +5486,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
-            "front": "checker",
-            "back": "checker"
+            "left": "solid",
+            "right": "solid",
+            "front": "solid",
+            "back": "solid"
           }
         }
       }
@@ -6631,12 +5560,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -6682,12 +5611,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -6733,12 +5662,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -6784,12 +5713,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -6835,12 +5764,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
+            "top": "solid",
+            "bottom": "solid",
             "left": "checker",
-            "right": "checker",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -6886,12 +5815,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
-            "bottom": "checker",
-            "left": "checker",
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
             "right": "checker",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -6937,12 +5866,12 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
-            "back": "checker"
+            "back": "solid"
           }
         }
       }
@@ -6988,10 +5917,10 @@
             "back": "Studs"
           },
           "faceTextures": {
-            "top": "checker",
+            "top": "solid",
             "bottom": "checker",
-            "left": "checker",
-            "right": "checker",
+            "left": "solid",
+            "right": "solid",
             "front": "checker",
             "back": "checker"
           }
@@ -7044,6 +5973,159 @@
             "left": "solid",
             "right": "solid",
             "front": "solid",
+            "back": "solid"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-62-copy",
+      "name": "SideChamberFrontWall_56_Inner",
+      "parentId": "ai-node-4",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -31.2,
+          31.2,
+          33.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          9.599999999999998,
+          24,
+          9.599999999999998
+        ],
+        "color": "#6e7881",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "checker",
+            "front": "solid",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-32",
+      "name": "StaggeredRock_126",
+      "parentId": "ai-node-6",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          2.4,
+          51,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          38.4,
+          3.5999999999999996,
+          12
+        ],
+        "color": "#6e7881",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "checker",
+            "back": "solid"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-33",
+      "name": "StaggeredRock_127",
+      "parentId": "ai-node-6",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          2.4,
+          55.2,
+          6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          24,
+          4.8,
+          10.799999999999999
+        ],
+        "color": "#5c6874",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "solid",
+            "bottom": "solid",
+            "left": "solid",
+            "right": "solid",
+            "front": "checker",
             "back": "solid"
           }
         }
