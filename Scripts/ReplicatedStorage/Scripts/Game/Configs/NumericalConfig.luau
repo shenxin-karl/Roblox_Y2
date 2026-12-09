@@ -395,6 +395,118 @@ return {
       },
     },
   },
+  strengthUpgradeWeightCurve = {
+    kind = "curve",
+    input = {
+      rounding = "none",
+      min = 0,
+      max = 14,
+    },
+    formula = {
+      kind = "Power",
+      base = 0,
+      multiplier = {
+        kind = "linear",
+        ranges = {
+          {
+            fromInput = 0,
+            toInput = 0,
+            fromValue = 0.1,
+            toValue = 0.1,
+          },
+          {
+            fromInput = 1,
+            toInput = 1,
+            fromValue = 0.2,
+            toValue = 0.2,
+          },
+          {
+            fromInput = 2,
+            toInput = 2,
+            fromValue = 0.49,
+            toValue = 0.49,
+          },
+          {
+            fromInput = 3,
+            toInput = 3,
+            fromValue = 0.97,
+            toValue = 0.97,
+          },
+          {
+            fromInput = 4,
+            toInput = 4,
+            fromValue = 1.65,
+            toValue = 1.65,
+          },
+          {
+            fromInput = 5,
+            toInput = 5,
+            fromValue = 2.53,
+            toValue = 2.53,
+          },
+          {
+            fromInput = 6,
+            toInput = 6,
+            fromValue = 3.59,
+            toValue = 3.59,
+          },
+          {
+            fromInput = 7,
+            toInput = 7,
+            fromValue = 4.86,
+            toValue = 4.86,
+          },
+          {
+            fromInput = 8,
+            toInput = 8,
+            fromValue = 6.31,
+            toValue = 6.31,
+          },
+          {
+            fromInput = 9,
+            toInput = 9,
+            fromValue = 7.96,
+            toValue = 7.96,
+          },
+          {
+            fromInput = 10,
+            toInput = 10,
+            fromValue = 9.8,
+            toValue = 9.8,
+          },
+          {
+            fromInput = 11,
+            toInput = 11,
+            fromValue = 11.84,
+            toValue = 11.84,
+          },
+          {
+            fromInput = 12,
+            toInput = 12,
+            fromValue = 14.07,
+            toValue = 14.07,
+          },
+          {
+            fromInput = 13,
+            toInput = 13,
+            fromValue = 16.5,
+            toValue = 16.5,
+          },
+          {
+            fromInput = 14,
+            toInput = 14,
+            fromValue = 19.13,
+            toValue = 19.13,
+          },
+        },
+      },
+      power = {
+        kind = "constant",
+        value = 0,
+      },
+      rounding = "none",
+    },
+  },
   forgeUpgradePriceCurve = {
     kind = "curve",
     input = {
@@ -404,7 +516,7 @@ return {
     },
     formula = {
       kind = "Reference",
-      multiply = 0.1,
+      multiply = 1,
       rounding = "round",
       sourceCurve = {
         kind = "curve",
@@ -505,7 +617,7 @@ return {
     },
     formula = {
       kind = "Reference",
-      multiply = 0.3,
+      multiply = 5,
       rounding = "round",
       sourceCurve = {
         kind = "curve",
@@ -983,10 +1095,10 @@ return {
         key = "effect",
         formula = {
           kind = "Power",
-          base = 0.75,
+          base = 0.5,
           multiplier = {
             kind = "constant",
-            value = 0.25,
+            value = 0.5,
           },
           power = {
             kind = "constant",

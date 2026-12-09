@@ -23,6 +23,7 @@ type TypedConfigValues = {
   swordUpgradeCurves: CurveGroupValue;
   baseUpgradePriceCurve: CurveValue;
   strengthUpgradePriceCurve: CurveValue;
+  strengthUpgradeWeightCurve: CurveValue;
   forgeUpgradePriceCurve: CurveValue;
   incomeUpgradePriceCurve: CurveValue;
   carryUpgradePriceCurve: CurveValue;

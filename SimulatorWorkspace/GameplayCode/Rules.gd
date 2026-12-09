@@ -50,17 +50,40 @@ static func gate_z(config: SimulatorConfig, stage: int) -> float:
 static func cart_speed(config: SimulatorConfig, strength: int) -> float:
 	return config.sample_curve_group_column("strengthUpgradeCurves", "cartSpeed", strength)
 
+# 以上一档末价为基底，用曲线权重分配每级涨价。
 static func strength_upgrade_cost(config: SimulatorConfig, level: int) -> float:
-	var stage := 2
-	while level >= config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage):
-		stage += 2
-	var tier := stage >> 1
-	var start: int = config.get_entry("strengthUpgradeCurves").input.min if tier == 1 else config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage - 2)
-	var end: int = config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage)
-	var total: float = config.sample_curve("strengthUpgradePriceCurve", tier)
-	var bought := level - start
-	var steps := end - start
-	return roundf(total * (bought + 1) / steps) - roundf(total * bought / steps)
+	var target_stage := 2
+	while level >= config.sample_curve_group_column("mineGateCurves", "requiredStrength", target_stage):
+		target_stage += 2
+	var interval_size := 15
+	var interval_weights: Array[float] = []
+	for offset in range(interval_size):
+		interval_weights.append(maxf(0.0, config.sample_curve("strengthUpgradeWeightCurve", offset)))
+	var price := 0.0
+	var start: int = config.get_entry("strengthUpgradeCurves").input.min
+	for stage in range(2, target_stage + 1, 2):
+		var end: int = config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage)
+		var total: float = config.sample_curve("strengthUpgradePriceCurve", stage >> 1)
+		var steps := end - start
+		var base_price := price if price * steps <= total else 0.0
+		var remaining := total - base_price * steps
+		var priced_level := level if stage == target_stage else end - 1
+		var accumulated_weight := 0.0
+		var weight_total := 0.0
+		var weight_before := 0.0
+		var current_weight := 0.0
+		for from_level in range(start, end):
+			accumulated_weight += interval_weights[from_level % interval_size]
+			weight_total += accumulated_weight
+			if from_level < priced_level: weight_before += accumulated_weight
+			if from_level == priced_level: current_weight = accumulated_weight
+		if weight_total == 0.0:
+			weight_total = steps
+			weight_before = priced_level - start
+			current_weight = 1.0
+		price = base_price + roundf(remaining * ((weight_before + current_weight) / weight_total)) - roundf(remaining * (weight_before / weight_total))
+		start = end
+	return price
 
 static func gaps(gates: PackedFloat64Array, speed: float) -> Array:
 	var result := []
