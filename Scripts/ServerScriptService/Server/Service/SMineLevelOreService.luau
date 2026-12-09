@@ -5,18 +5,288 @@ local Text = FX.Text
 local GameConfig = _G.GameConfig
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Guard = FXLoader:RequireFromParent(script, "SMineZoneGuard")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local TranslationTexts = Text.Define("MineOreReward", {
-    BackpackFull = "Make room in your backpack to keep mining.",
-    Failed = "The ore could not be added. Try mining again.",
+    PickUp = "Pick up ore",
 })
 local Service = {}
 local random = Random.new()
 local lastHitAt = setmetatable({}, {__mode = "k"})
+local pickaxes = {}
+local ZoneHeight = 10
+local SwingSpeed = 1.25
+local DropHoverHeight = 0.55
+local DropBobDistance = Vector3.new(0, 0.65, 0)
+local DropBobTween = TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local DropSpacing = 0.75
 
---- 服务端核对角色、距离与视线。首次交互可装备矿镐，只有持镐命中并入包才扣耐久。
+--- 使用刷矿地面的本地坐标区分相邻和上下层矿区。
+--- @param zone BasePart 刷矿地面。
+--- @param position Vector3 角色根部位置。
+--- @return boolean 角色是否处于地面上方的矿区内。
+local function IsInZone(zone, position)
+    local point = zone.CFrame:PointToObjectSpace(position)
+    local half = zone.Size / 2
+    return zone:IsDescendantOf(workspace) and math.abs(point.X) <= half.X and math.abs(point.Z) <= half.Z
+        and point.Y >= half.Y and point.Y <= half.Y + ZoneHeight
+end
+
+--- 离开矿区或更换角色时释放矿镐和本次装备使用的动画轨道。
+--- @param playerNode Player 矿镐的拥有者。
+local function RemovePickaxe(playerNode)
+    local state = pickaxes[playerNode]
+    if not state then
+        return
+    end
+    pickaxes[playerNode] = nil
+    if state.Track then
+        state.Track:Stop(0.08)
+        state.Track:Destroy()
+    end
+    state.Tool:Destroy()
+end
+
+--- 仅给下车进入刷矿区的存活角色配镐，矿镐不占库存格。
+--- @param playerNode Player 待检查的在线玩家。
+--- @param zones table 当前关卡的刷矿地面列表。
+--- @param template Tool Studio 中的矿镐模板。
+local function RefreshPickaxe(playerNode, zones, template)
+    local player = _G.SPlayerObjectManager:GetPlayerObject(playerNode.UserId)
+    local character, humanoid
+    if player then
+        character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
+    end
+    local inZone = false
+    if character and not humanoid.SeatPart and not humanoid.RootPart.Anchored then
+        for zoneIndex, zone in ipairs(zones) do
+            if IsInZone(zone, humanoid.RootPart.Position) then
+                inZone = true
+                break
+            end
+        end
+    end
+    local state = pickaxes[playerNode]
+    if state and (not inZone or state.Humanoid ~= humanoid or not state.Tool.Parent) then
+        RemovePickaxe(playerNode)
+        state = nil
+    end
+    if not inZone or Settings.IsKnockedDown(humanoid) then
+        return
+    end
+    if not state then
+        local backpack = playerNode:FindFirstChildOfClass("Backpack")
+        if not backpack then
+            return
+        end
+        local tool = template:Clone()
+        tool.ManualActivationOnly = true
+        tool.Parent = backpack
+        state = {Tool = tool, Humanoid = humanoid}
+        pickaxes[playerNode] = state
+    end
+    if state.Tool.Parent ~= character then
+        humanoid:EquipTool(state.Tool)
+    end
+end
+
+--- 复用 Y1 的举镐与下砸帧，拖尾只在下砸时显示。
+--- @param playerNode Player 正在挥镐的玩家。
+--- @param state table 起手时的矿镐和角色控制器。
+local function SwingPickaxe(playerNode, state)
+    local track = state.Track
+    if not track then
+        local humanoid = state.Humanoid
+        local animator = humanoid:FindFirstChildOfClass("Animator")
+        if not animator then
+            animator = Instance.new("Animator")
+            animator.Parent = humanoid
+        end
+        track = animator:LoadAnimation(state.Tool.RockUpperBodySwing)
+        track.Priority = Enum.AnimationPriority.Action
+        track.Looped = false
+        state.Track = track
+    end
+    track:Play(0.08, 1, SwingSpeed)
+    task.wait(0.25 / SwingSpeed)
+    if pickaxes[playerNode] ~= state then
+        return
+    end
+    local trail = state.Tool.Handle.PickaxeSwingTrail
+    trail.Enabled = true
+    task.wait(0.25 / SwingSpeed)
+    trail.Enabled = false
+end
+
+--- 按矿石的水平占地挑出矿区内最近的空位，避开原矿和已掉落的矿石。
+--- @param zone BasePart 当前矿层的刷矿地面。
+--- @param folder Folder 当前矿层的矿石和掉落物容器。
+--- @param origin Vector3 被敲击矿石的中心位置。
+--- @param diameter number 掉落矿石的水平占地直径。
+--- @return table 按距离排列的空位及其地面坐标。
+local function FindDropSpots(zone, folder, origin, diameter)
+    local frame, size = zone.CFrame, zone.Size
+    local pitch = diameter + DropSpacing
+    local columns, rows = math.floor(size.X / pitch), math.floor(size.Z / pitch)
+    local occupied = {}
+    for index, node in ipairs(folder:GetChildren()) do
+        local bounds, extents = node:GetBoundingBox()
+        local center = frame:PointToObjectSpace(bounds.Position)
+        occupied[index] = {
+            Center = Vector2.new(center.X, center.Z),
+            Clearance = (Vector2.new(extents.X, extents.Z).Magnitude + diameter) / 2 + DropSpacing,
+        }
+    end
+
+    local localOrigin = frame:PointToObjectSpace(origin)
+    local originOnFloor = Vector2.new(localOrigin.X, localOrigin.Z)
+    local spots = {}
+    for row = 1, rows do
+        local z = ((row - 0.5) / rows - 0.5) * size.Z
+        for column = 1, columns do
+            local x = ((column - 0.5) / columns - 0.5) * size.X
+            local point = Vector2.new(x, z)
+            local clear = true
+            for index, obstacle in ipairs(occupied) do
+                if (point - obstacle.Center).Magnitude < obstacle.Clearance then
+                    clear = false
+                    break
+                end
+            end
+            if clear then
+                table.insert(spots, {
+                    Position = frame:PointToWorldSpace(Vector3.new(x, size.Y / 2, z)),
+                    Distance = (point - originOnFloor).Magnitude,
+                })
+            end
+        end
+    end
+    table.sort(spots, function(left, right)
+        return left.Distance < right.Distance
+    end)
+    return spots
+end
+
+--- 掉落物沿用原矿石的场景尺寸并整体浮动，拾取仍按原矿种结算。
+--- @param position Vector3 地面位置。
+--- @param parent Folder 本批矿石容器。
+--- @param grade number 矿区编号。
+--- @param rock table 当前矿种的模型模板和配置。
+local function DropOre(position, parent, grade, rock)
+    local drop = rock.Template:Clone()
+    drop.Name = "DroppedOre"
+    drop.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+    drop:SetAttribute("RockGrade", grade)
+    drop:SetAttribute("MutationId", rock.Config.MutationId)
+    local anchor = drop.PrimaryPart
+    drop:ScaleTo(drop:GetScale() * rock.Config.ModelScale)
+    local bounds, size = drop:GetBoundingBox()
+    local center = position + Vector3.new(0, size.Y / 2 + DropHoverHeight, 0)
+    drop:PivotTo(drop:GetPivot() + (center - bounds.Position))
+    for nodeIndex, node in ipairs(drop:GetDescendants()) do
+        if node:IsA("BasePart") then
+            node.CanCollide = false
+            node.CanTouch = false
+            node.CanQuery = false
+            node.Anchored = node == anchor
+            if node ~= anchor then
+                local weld = Instance.new("WeldConstraint")
+                weld.Part0 = anchor
+                weld.Part1 = node
+                weld.Parent = anchor
+            end
+        elseif node:IsA("Light") then
+            node.Enabled = false
+        end
+    end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Adornee = drop
+    highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+    highlight.FillTransparency = 1
+    highlight.OutlineColor = Color3.fromRGB(255, 220, 35)
+    highlight.OutlineTransparency = 0
+    highlight.Parent = drop
+
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = TranslationTexts.PickUp.Source
+    prompt.ObjectText = _G.ItemConfig.Display[rock.Config.OreItemId].Name
+    prompt.MaxActivationDistance = Settings.OreHitDistance
+    prompt.Parent = anchor
+    local claimed = false
+    prompt.Triggered:Connect(function(playerNode)
+        local player = _G.SPlayerObjectManager:GetPlayerObject(playerNode.UserId)
+        if claimed or not player or not drop:IsDescendantOf(workspace) then
+            return
+        end
+        local character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
+        if not character or humanoid.RootPart.Anchored or humanoid.SeatPart or Settings.IsKnockedDown(humanoid) then
+            return
+        end
+        local origin = humanoid.RootPart.Position
+        local offset = anchor.Position - origin
+        if offset.Magnitude > prompt.MaxActivationDistance then
+            return
+        end
+        local ray = RaycastParams.new()
+        ray.FilterType = Enum.RaycastFilterType.Exclude
+        ray.FilterDescendantsInstances = {character, drop}
+        ray.RespectCanCollide = true
+        if workspace:Raycast(origin, offset, ray) then
+            return
+        end
+        claimed = true
+        if player:RequireComponent("SMiningComp"):TryCarryOre(grade, rock.Config.Id) then
+            drop:Destroy()
+        else
+            claimed = false
+        end
+    end)
+    drop.Parent = parent
+    local bob = TweenService:Create(anchor, DropBobTween, {CFrame = anchor.CFrame + DropBobDistance})
+    drop.Destroying:Once(function()
+        bob:Cancel()
+        bob:Destroy()
+    end)
+    bob:Play()
+end
+
+--- 起手和下砸时都确认角色仍持镐，并且能在同一矿区内触及目标。
+--- @param playerNode Player 尝试采矿的玩家。
+--- @param state table 起手时的矿镐和角色控制器。
+--- @param zone BasePart 目标所属的刷矿地面。
+--- @param model Model 待敲击的矿石。
+--- @param prompt ProximityPrompt 服务端创建的挖掘提示。
+--- @return boolean 是否能命中该矿石。
+local function CanHitRock(playerNode, state, zone, model, prompt)
+    local character = playerNode.Character
+    if pickaxes[playerNode] ~= state or not character or state.Tool.Parent ~= character
+        or not prompt.Enabled or not model:IsDescendantOf(workspace) then
+        return false
+    end
+    local humanoid = state.Humanoid
+    local root = humanoid.RootPart
+    if humanoid.Parent ~= character or humanoid.Health <= 0 or not root or root.Anchored or humanoid.SeatPart
+        or Settings.IsKnockedDown(humanoid) or not IsInZone(zone, root.Position) then
+        return false
+    end
+    local origin = root.Position
+    local offset = model.PrimaryPart.Position - origin
+    if offset.Magnitude > prompt.MaxActivationDistance then
+        return false
+    end
+    local ray = RaycastParams.new()
+    ray.FilterType = Enum.RaycastFilterType.Exclude
+    ray.FilterDescendantsInstances = {character, model}
+    ray.RespectCanCollide = true
+    return workspace:Raycast(origin, offset, ray) == nil
+end
+
+--- 每次有效挥镐扣减公共耐久，只有最后一击才生成可拾取矿石。
 --- @param model Model 本轮可挖矿石。
---- @param rock table 已验证的矿石生成数据和每击奖励。
-local function AttachMiningPrompt(model, rock)
+--- @param rock table 已验证的矿石生成数据和采完后的掉落数量。
+--- @param zone BasePart 当前矿石所在的刷矿地面。
+local function AttachMiningPrompt(model, rock, zone)
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = Settings.OrePromptName
     prompt.MaxActivationDistance = Settings.OreHitDistance
@@ -26,36 +296,14 @@ local function AttachMiningPrompt(model, rock)
     local applying = false
     prompt.Triggered:Connect(function(playerNode)
         local now = os.clock()
-        if applying or not prompt.Enabled or not model:IsDescendantOf(workspace)
-            or (lastHitAt[playerNode] and now - lastHitAt[playerNode] < Settings.RequestCooldown) then
+        local state = pickaxes[playerNode]
+        if applying or not state or (lastHitAt[playerNode] and now - lastHitAt[playerNode] < Settings.RequestCooldown)
+            or not CanHitRock(playerNode, state, zone, model, prompt) then
             return
         end
-        local player = _G.SPlayerObjectManager:GetPlayerObject(playerNode.UserId)
-        if not player then
-            return
-        end
-        local character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
-        if not character or humanoid.RootPart.Anchored or Settings.IsKnockedDown(humanoid) or humanoid.SeatPart then
-            return
-        end
-        local origin = humanoid.RootPart.Position
-        local offset = model.PrimaryPart.Position - origin
-        if offset.Magnitude > prompt.MaxActivationDistance then
-            return
-        end
-        local ray = RaycastParams.new()
-        ray.FilterType = Enum.RaycastFilterType.Exclude
-        ray.FilterDescendantsInstances = {character, model}
-        ray.RespectCanCollide = true
-        if workspace:Raycast(origin, offset, ray) then
-            return
-        end
-
-        if not Settings.FindPickaxe(character) then
-            local pickaxe = Settings.FindPickaxe(playerNode:FindFirstChildOfClass("Backpack"))
-            if pickaxe then
-                humanoid:EquipTool(pickaxe)
-            end
+        lastHitAt[playerNode] = now
+        SwingPickaxe(playerNode, state)
+        if applying or not CanHitRock(playerNode, state, zone, model, prompt) then
             return
         end
 
@@ -63,24 +311,26 @@ local function AttachMiningPrompt(model, rock)
         if remaining <= 0 then
             return
         end
-        lastHitAt[playerNode] = now
-        local reward = player:RequireComponent("FSRewardComp")
-        applying = true
-        local added = reward:AddRewards(rock.Rewards)
-        applying = false
-        if not added then
-            player:ShowLocalizedTips(reward:CanAddRewards(rock.Rewards)
-                and TranslationTexts.Failed or TranslationTexts.BackpackFull)
+        if remaining > 1 then
+            model:SetAttribute("RemainingHits", remaining - 1)
             return
         end
-        model:SetAttribute("RemainingHits", remaining - 1)
-        if remaining == 1 then
-            prompt.Enabled = false
-            -- 留出复制时间，让客户端收到最终一击并播放击碎效果。
-            task.delay(0.4, function()
-                model:Destroy()
-            end)
+        local bounds = model:GetBoundingBox()
+        local spots = FindDropSpots(zone, model.Parent, bounds.Position, rock.Diameter)
+        if #spots < rock.Count then
+            return
         end
+        applying = true
+        for index = 1, rock.Count do
+            DropOre(spots[index].Position, model.Parent, model:GetAttribute("RockGrade"), rock)
+        end
+        applying = false
+        model:SetAttribute("RemainingHits", 0)
+        prompt.Enabled = false
+        -- 留出复制时间，让客户端收到最终一击并播放击碎效果。
+        task.delay(0.4, function()
+            model:Destroy()
+        end)
     end)
 end
 
@@ -124,12 +374,13 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
                 node.CanQuery = false
             end
         end
-        model:SetAttribute("RockGrade", rock.Config.Id)
+        model:SetAttribute("RockGrade", config.LevelId)
+        model:SetAttribute("RockId", rock.Config.Id)
         model:SetAttribute("MutationId", rock.Config.MutationId)
         model:SetAttribute("MaxHits", rock.Hits)
         model:SetAttribute("RemainingHits", rock.Hits)
         model:SetAttribute(Settings.MineableAttribute, true)
-        AttachMiningPrompt(model, rock)
+        AttachMiningPrompt(model, rock, zone)
         model:AddTag(Settings.RockTag)
         model.Parent = folder
     end
@@ -137,6 +388,7 @@ end
 
 --- 按导出的关卡记录启动刷矿，矿种沿用 MiningRockData 的模型和耐久配置。
 function Service.Init()
+    local pickaxe = FXLoader:Shared("Assets.Decorations.MiningPickaxe")
     local root = Instance.new("Folder")
     root.Name = "MineLevelOres"
     local decorations = FXLoader:Workspace("Decorations")
@@ -145,6 +397,7 @@ function Service.Init()
     guards.Name = "MineGuards"
     guards.Parent = decorations
     local templates = {}
+    local zones = {}
     for levelId, config in pairs(GameConfig.MineLevelOreData) do
         local zone = FXLoader:FindFromWorkspace(config.ZonePath)
         if not zone or not zone:IsA("BasePart") then
@@ -175,7 +428,7 @@ function Service.Init()
                     Diameter = Vector2.new(size.X, size.Z).Magnitude * scale,
                     BoundsToPivot = CFrame.new(boundsToPivot.Position * scale) * boundsToPivot.Rotation,
                     Hits = hits,
-                    Rewards = {{Type = "Item", ItemId = rockConfig.OreItemId, Count = count}},
+                    Count = count,
                 }
                 templates[entry.RockId] = rock
             end
@@ -189,6 +442,7 @@ function Service.Init()
         local folder = Instance.new("Folder")
         folder.Name = "Level" .. levelId
         folder.Parent = root
+        table.insert(zones, zone)
         Guard.Start(zone, guards, levelId)
         task.spawn(function()
             while zone:IsDescendantOf(workspace) do
@@ -198,6 +452,15 @@ function Service.Init()
             folder:Destroy()
         end)
     end
+
+    Players.PlayerRemoving:Connect(RemovePickaxe)
+    task.spawn(function()
+        while task.wait(0.1) do
+            for playerIndex, playerNode in ipairs(Players:GetPlayers()) do
+                RefreshPickaxe(playerNode, zones, pickaxe)
+            end
+        end
+    end)
 end
 
 return Service

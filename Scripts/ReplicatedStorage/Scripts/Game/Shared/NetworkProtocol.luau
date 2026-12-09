@@ -28,7 +28,7 @@ return {
         "C2S_SmeltSword",
         -- 单向(roundId: number, token: string, displayedAt: number)：回传轮次凭证与定格帧的同步时间。
         "C2S_FinishSmelt",
-        -- upgradeId: smelt/forge/income；expectedLevel: 整数 0..19；服务端决定价格与新等级。
+        -- upgradeId 使用工坊配置键；expectedLevel 为当前存档等级，服务端校验等级并决定价格。
         "C2S_UpgradeWorkshop",
         -- failureId: 当前损毁进度的服务端标识；费用及恢复内容均由服务端决定。
         "C2S_RecoverForgeSword",

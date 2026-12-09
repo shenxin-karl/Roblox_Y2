@@ -8,7 +8,7 @@ local ChaseSpeed = 15
 local AttackDistance = 6
 local WindupSeconds = 0.42
 local AttackCooldown = 3
-local KnockdownSeconds = 1.35
+local KnockdownSeconds = 0.5
 local ZoneHeight = 10
 
 --- 角色必须在这层刷矿区的地表范围内；车上的玩家继续由矿车系统控制。

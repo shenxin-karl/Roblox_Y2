@@ -1,6 +1,7 @@
 -- 项目协议接入；Ready 握手、玩家创建与销毁沿用框架。
 local FX = _G.FX
 local FXLoader = FX.Loader
+local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local SGMRecovery = FXLoader:Require(script.Parent.Parent, "Handlers.SGMRecovery")
 local Fields = _G.PlayerDataConfig
 local Manager = FX.Class("SPlayerObjectManagerClass", "FSPlayerObjectManagerClass")
@@ -113,7 +114,7 @@ function Manager:RegUpgradeWorkshopMsg()
     FX.Network:RegClientMsgCallback("C2S_UpgradeWorkshop", function(userId, upgradeId, expectedLevel)
         local player = self:GetPlayerObject(userId)
         local workshop = player and player:GetComponent("SUpgradeWorkshopComp")
-        if type(upgradeId) ~= "string" or (upgradeId ~= "smelt" and upgradeId ~= "forge" and upgradeId ~= "income")
+        if type(upgradeId) ~= "string" or not WorkshopRules.BasePrices[upgradeId]
             or type(expectedLevel) ~= "number" or expectedLevel % 1 ~= 0 then
             return
         end
@@ -284,11 +285,11 @@ function Manager:HandleGMCommand(userId, action, payload)
     return SGMRecovery.Request(userId, action)
 end
 
---- 音量只保存到认证请求者的存档，旧玩法偏好不再接收。
+--- 音量和矿车触屏偏好只保存到认证请求者的存档。
 function Manager:RegSettingsMsg()
-    --- 拒绝非整数、NaN、无穷和越界音量，仅写入约定字段。
+    --- 校验音量和触屏方式，仅写入约定字段。
     --- @param userId number 引擎认证的玩家 ID。
-    --- @param settings any 客户端提交的音量设置快照。
+    --- @param settings any 客户端提交的设置快照。
     FX.Network:RegClientMsgCallback("C2S_SaveSettings", function(userId, settings)
         local player = self:GetPlayerObject(userId)
         if not player or type(settings) ~= "table" then
@@ -300,9 +301,16 @@ function Manager:RegSettingsMsg()
                 return
             end
         end
+        local mode = settings.mineRideTouchMode
+        if mode == nil then
+            mode = player:GetTable(Fields.Settings).mineRideTouchMode or Fields.Settings.DefVal.mineRideTouchMode
+        elseif mode ~= "Buttons" and mode ~= "Joystick" then
+            return
+        end
         player:SetTable(Fields.Settings, {
             musicVolume = settings.musicVolume,
             soundEffectsVolume = settings.soundEffectsVolume,
+            mineRideTouchMode = mode,
         })
     end)
 end

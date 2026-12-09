@@ -22,7 +22,7 @@ local Component = FX.Class("CUpgradeWorkshopUICompClass", "CUpgradeWorkshopView"
 local function FormatEffect(upgradeId, level)
     if upgradeId == "income" then
         return "×" .. GameUtility.NumberToText(Rules.GetMultiplier(level))
-    elseif upgradeId == "speed" then
+    elseif upgradeId == "strength" then
         return "×" .. GameUtility.NumberToText(Rules.GetCartSpeedMultiplier(level))
     end
     return tostring(Rules.GetLevel(level))
@@ -38,7 +38,6 @@ end
 --- 绑定导出按钮并刷新一次，界面保持关闭，等待侧栏入口打开。
 function Component:OnReady()
     Component.Super.OnReady(self)
-    self._hasCartUpgradeRows = Rules.HasCartUpgradeRows(self:GetRootNode())
     self._upgradeBadge = NotificationBadge.Create(FXLoader:PlayerGui("Main.HUD.SideNav.Upgrade"))
     self:BindUIData()
     self:Hide()
@@ -76,10 +75,7 @@ function Component:UpdateState()
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
     local entries = {}
     local hasUpgrade = false
-    for upgradeId, priceRule in pairs(Rules.BasePrices) do
-        if priceRule.requiresCartRows and not self._hasCartUpgradeRows then
-            continue
-        end
+    for upgradeId in pairs(Rules.BasePrices) do
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
         local price = (maxed or free) and 0 or Rules.GetPrice(upgradeId, level)

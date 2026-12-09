@@ -649,8 +649,8 @@ return {
         [1] = {
             LevelId = 1,
             ZonePath = [[BlockMeshs.mine.Level1.EntranceCave.CaveFloor.OreSpawnZone]],
-            RefreshSeconds = 300,
-            SpawnCount = 8,
+            RefreshSeconds = 180,
+            SpawnCount = 10,
             RockPool = {
                 [1] = {
                     RockId = 1,
@@ -689,8 +689,8 @@ return {
         [2] = {
             LevelId = 2,
             ZonePath = [[BlockMeshs.mine.Level2.ContinuationCave.CaveFloor.OreSpawnZone]],
-            RefreshSeconds = 300,
-            SpawnCount = 8,
+            RefreshSeconds = 180,
+            SpawnCount = 10,
             RockPool = {
                 [1] = {
                     RockId = 1,
@@ -729,8 +729,8 @@ return {
         [3] = {
             LevelId = 3,
             ZonePath = [[BlockMeshs.mine.Level3.CaveFloor.OreSpawnZone]],
-            RefreshSeconds = 300,
-            SpawnCount = 8,
+            RefreshSeconds = 180,
+            SpawnCount = 10,
             RockPool = {
                 [1] = {
                     RockId = 1,
@@ -769,8 +769,8 @@ return {
         [4] = {
             LevelId = 4,
             ZonePath = [[BlockMeshs.mine.Level4.CaveFloor.OreSpawnZone]],
-            RefreshSeconds = 300,
-            SpawnCount = 8,
+            RefreshSeconds = 180,
+            SpawnCount = 10,
             RockPool = {
                 [1] = {
                     RockId = 1,
@@ -809,8 +809,8 @@ return {
         [5] = {
             LevelId = 5,
             ZonePath = [[BlockMeshs.mine.Level5.CaveFloor.OreSpawnZone]],
-            RefreshSeconds = 300,
-            SpawnCount = 8,
+            RefreshSeconds = 180,
+            SpawnCount = 10,
             RockPool = {
                 [1] = {
                     RockId = 1,
@@ -858,7 +858,7 @@ return {
             LevelId = 2,
             GateHealth = 150,
             GateTemplate = [[Zone02]],
-            DoorwayPath = [[Level1.EntranceCave.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level2.ContinuationCave.FrontConnection.ConnectionBeam]]
         },
         [3] = {
             LevelId = 3,

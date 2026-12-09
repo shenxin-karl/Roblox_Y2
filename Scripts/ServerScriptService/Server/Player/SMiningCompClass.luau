@@ -6,6 +6,8 @@ local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local TranslationTexts = FX.Text.Define("MiningNavigation", {
     SafeZoneOnly = "Return to the safe zone to travel to the mine carts.",
+    CarryFull = "Take your ore to the safe zone first.",
+    BackpackFull = "Make room in your backpack to store your ore.",
 })
 local Comp = FX.Class("SMiningCompClass", "FSPlayerCompClass")
 local SmeltClockGraceSeconds = 0.08
@@ -201,12 +203,90 @@ function Comp:TryDeliverSmelt(manual)
     return blankId ~= nil
 end
 
---- 角色死亡、离炉或进入锻造时服务端独立结束占用；背包满时保留待领并在后续更新重试。
+--- 将地面矿石转入玩家搬运状态，之后换批仍可交付。
+--- @param grade number 来源矿区等级。
+--- @param rockId number 本块矿石抽中的矿种编号。
+--- @return boolean 是否成功接手矿石。
+function Comp:TryCarryOre(grade, rockId)
+    if not self._active then
+        return false
+    end
+    if self:GetNumber(Fields.CarriedOreGrade) ~= 0 then
+        self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.CarryFull)
+        return false
+    end
+    if not self:GetPlayerObject():RunDataTransaction(function()
+        return self:SetNumber(Fields.CarriedOreGrade, grade) and self:SetNumber(Fields.CarriedOreRockId, rockId)
+    end) then
+        return false
+    end
+    self:UpdateCarriedOre()
+    return true
+end
+
+--- 按原变异恢复背负外观，抵达安全区后一次性交付并清空搬运记录。
+function Comp:UpdateCarriedOre()
+    local grade = self:GetNumber(Fields.CarriedOreGrade)
+    if grade == 0 then
+        return
+    end
+    local rockId = self:GetNumber(Fields.CarriedOreRockId)
+    if rockId == 0 then
+        -- 旧存档把矿种编号直接存在等级字段。
+        rockId = grade
+    end
+    local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
+    if not character then
+        return
+    end
+    local player = self:GetPlayerObject()
+    if _G.SMiningManager:GetArrival(humanoid.RootPart.Position) then
+        local config = _G.GameConfig.MiningRockData[rockId]
+        local reward = player:RequireComponent("FSRewardComp")
+        local items = {{Type = "Item", ItemId = config.OreItemId, Count = 1}}
+        if reward:CanAddRewards(items) and player:RunDataTransaction(function()
+            return reward:AddRewards(items) and self:SetNumber(Fields.CarriedOreGrade, 0)
+                and self:SetNumber(Fields.CarriedOreRockId, 0)
+        end) then
+            if self._oreVisual then
+                self._oreVisual:Destroy()
+                self._oreVisual = nil
+            end
+            self._bagFullTip = nil
+            return
+        elseif not self._bagFullTip then
+            self._bagFullTip = true
+            player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+        end
+    else
+        self._bagFullTip = nil
+    end
+    local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+    if torso and (not self._oreVisual or self._oreVisual.Parent ~= character) then
+        if self._oreVisual then
+            self._oreVisual:Destroy()
+        end
+        local crystal = Settings.CreateOreCrystal(rockId)
+        crystal:SetAttribute("RockGrade", grade)
+        crystal:SetAttribute("MutationId", _G.GameConfig.MiningRockData[rockId].MutationId)
+        crystal.Name = "CarriedOre"
+        crystal.Anchored = false
+        crystal.CFrame = torso.CFrame * CFrame.new(0, 0, (torso.Size.Z + crystal.Size.Z) / 2)
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0, weld.Part1 = torso, crystal
+        weld.Parent = crystal
+        crystal.Parent = character
+        self._oreVisual = crystal
+    end
+end
+
+--- 维护背负矿石、安全区交付及熔炼状态。
 --- @param serverTime number 框架提供的秒级更新时间，当前仅使用更新节奏。
 function Comp:OnUpdate(serverTime)
     if not self._active then
         return
     end
+    self:UpdateCarriedOre()
     local delivery = self._smeltDelivery
     local round = self._smeltRound or (delivery and delivery.Hold and delivery)
     if round then

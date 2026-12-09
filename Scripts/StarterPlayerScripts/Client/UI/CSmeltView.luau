@@ -150,9 +150,11 @@ function View.New(owner)
     self._hud = FX.Loader:Here(playerGui, "Main")
     self._hotbar = FX.Loader:Here(playerGui, "SvnHotbar")
 
+    local soundComp = owner:GetOwner():RequireComponent("CSoundComp")
     local successSound = Instance.new("Sound")
     successSound.Name = "SmeltSuccess"
     successSound.SoundId = "rbxassetid://99275779388543"
+    soundComp:BindEffectSound(successSound)
     successSound.Parent = screen
     self._successSound = successSound
 
@@ -160,6 +162,7 @@ function View.New(owner)
     pointerSound.Name = "SmeltPointerMove"
     pointerSound.SoundId = "rbxassetid://109021412869428"
     pointerSound.Looped = true
+    soundComp:BindEffectSound(pointerSound)
     pointerSound.Parent = screen
     self._pointerSound = pointerSound
 
