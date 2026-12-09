@@ -57,7 +57,7 @@ static func strength_upgrade_cost(config: SimulatorConfig, level: int) -> float:
 	var tier := stage >> 1
 	var start: int = config.get_entry("strengthUpgradeCurves").input.min if tier == 1 else config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage - 2)
 	var end: int = config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage)
-	var total: float = config.sample_curve_group_column("upgradePriceCurves", "strengthTotal", tier)
+	var total: float = config.sample_curve("strengthUpgradePriceCurve", tier)
 	var bought := level - start
 	var steps := end - start
 	return roundf(total * (bought + 1) / steps) - roundf(total * bought / steps)

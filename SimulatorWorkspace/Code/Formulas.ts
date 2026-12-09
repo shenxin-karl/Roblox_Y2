@@ -20,35 +20,31 @@ export function getStrengthUpgradeRange(config: ProjectConfig, tier: number) {
   return { start, end };
 }
 
-/** 输入当前等级，按目标进度档计算下一档金币费用。 */
+/** 输入当前等级，计算升到下一级所需的金币。 */
 export function calculatePlayerUpgradePrice(config: ProjectConfig, level: number, kind: PlayerUpgradeKind): number {
-  const prices = config.upgradePriceCurves;
   if (kind === "strength") {
     const tier = Math.floor(accessibleMine(config, level) / 2) + 1;
     const { start, end } = getStrengthUpgradeRange(config, tier);
-    const total = sampleCurveGroupColumn(prices, "strengthTotal", tier);
+    const total = sampleCurve(config.strengthUpgradePriceCurve, tier);
     const bought = level - start;
     const steps = end - start;
     return Math.round(total * (bought + 1) / steps) - Math.round(total * bought / steps);
   }
-  return sampleCurveGroupColumn(prices, kind === "income" ? "incomePrice" : "forgingPrice", level + 1);
+  const curve = kind === "income" ? config.incomeUpgradePriceCurve : config.forgeUpgradePriceCurve;
+  return sampleCurve(curve, level);
 }
 
-/** 用指定基准等级与倍率报价，取价等级无效时返回 null。 */
-export function calculateCarryUpgradePrice(config: ProjectConfig, tier: number): number | null {
-  const { baseLevel, priceMultiplier } = sampleCurveGroup(config.carryUpgradePricing, tier).values;
-  const { min, max } = config.upgradePriceCurves.input;
-  if (!Number.isInteger(baseLevel) || baseLevel < min! || baseLevel > max!) {
-    return null;
-  }
-  return Math.round(sampleCurveGroupColumn(config.upgradePriceCurves, "basePrice", baseLevel) * priceMultiplier);
+/** 按携带量目标档采样其引用价格曲线，返回金币报价。 */
+export function calculateCarryUpgradePrice(config: ProjectConfig, tier: number): number {
+  return sampleCurve(config.carryUpgradePriceCurve, tier);
 }
 
 /** 返回价格曲线和品质阶段都支持的玩家升级等级上限。 */
 export function maxPlayerUpgradeLevel(config: ProjectConfig, kind: PlayerUpgradeKind): number {
   const max = getPlayerUpgradeCurves(config, kind).input.max ?? Infinity;
   if (kind === "strength") return max;
-  return Math.min(max, config.upgradePriceCurves.input.max!);
+  const priceCurve = kind === "income" ? config.incomeUpgradePriceCurve : config.forgeUpgradePriceCurve;
+  return Math.min(max, priceCurve.input.max! + 1);
 }
 
 /** 用当前收益等级查配置，返回玩家金币收益倍率。 */
