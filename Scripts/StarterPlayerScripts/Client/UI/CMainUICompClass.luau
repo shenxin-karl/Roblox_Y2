@@ -8,6 +8,7 @@ local Text = FX.Text
 local FCItemDescription = FXLoader:RequireShared("Scripts.Framework.Client.FCItemDescription")
 local ActionButton = FXLoader:RequireFromParent(script, "CActionButton")
 local DiamondPurchase = FXLoader:RequireFromParent(script, "CDiamondPurchase")
+local MineRideControls = FXLoader:Require(script.Parent.Parent, "Player.CMineRideControls")
 local ItemConfig = FXLoader:RequireShared("Scripts.Game.Configs.ItemConfig")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
@@ -18,6 +19,7 @@ local TranslationTexts = Text.Define("MainItemDescription", {
     GM = "GM",
     Multiplier = "×{rate} Cash",
     MultiplierMaxed = "Max level",
+    AutoReturn = "Auto Return",
 })
 local Component = FX.Class("CMainUICompClass", "FCUICompClass")
 
@@ -29,7 +31,7 @@ function Component:GetCompName()
     return "CMainUIComp"
 end
 
---- 绑定 Studio 主界面、余额、传送、工坊、交易与设置入口，装备说明沿用现有展示。
+--- 绑定 Studio 主界面、余额、返程、传送、工坊、交易与设置入口，装备说明沿用现有展示。
 function Component:OnReady()
     self._rootNode = FXLoader:PlayerGui("Main.HUD")
     self._topNav = FXLoader:Here(self._rootNode, "TopNav")
@@ -40,9 +42,7 @@ function Component:OnReady()
     self:WatchDataChanged(PlayerDataConfig.Money, function()
         self:RefreshMoney()
     end)
-    self:TrackConnection(FXLoader:Here(self._rootNode, "TopNav.Home").Activated:Connect(function()
-        FX.Network:SendMsgToServer("C2S_ReturnHome")
-    end))
+    self:BindHomeNavigation()
     self:BindCommerceNavigation()
     self:BindMoneyMultiplierButton()
     if FX.IsDeveloper(self:GetPlayerNode().UserId) then
@@ -103,6 +103,28 @@ function Component:OnReady()
         self:BindCharacterTools(character)
     end
     self:Show()
+end
+
+--- 乘坐矿车时把回家入口切换为自动返程，下车后恢复模板的文案与翻译。
+function Component:BindHomeNavigation()
+    local button = FXLoader:Here(self._topNav, "Home")
+    local homeText = button.Text
+    local homeAutoLocalize = button.AutoLocalize
+
+    --- 上下车或切换语言后刷新当前动作的文案。
+    local function Refresh()
+        local riding = MineRideControls.IsRiding()
+        button.AutoLocalize = not riding and homeAutoLocalize
+        button.Text = if riding then Text.Tr(TranslationTexts.AutoReturn) else homeText
+    end
+
+    self:SubscribeEvent("MineRideSeatChanged", Refresh)
+    self:TrackConnection(FC.Localization.Changed:Connect(Refresh))
+    self:TrackConnection(button.Activated:Connect(function()
+        local message = if MineRideControls.IsRiding() then "C2S_ReturnMineRide" else "C2S_ReturnHome"
+        FX.Network:SendMsgToServer(message)
+    end))
+    Refresh()
 end
 
 --- 收到服务端邀请时显示发起者，匹配的关闭回执到达后才隐藏。

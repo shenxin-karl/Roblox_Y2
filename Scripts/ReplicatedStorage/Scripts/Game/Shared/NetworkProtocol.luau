@@ -50,8 +50,10 @@ return {
         "C2S_TeleportToMine",
         -- 单向(direction: -1 或 1)：仅请求本人正在乘坐的矿车向相邻轨道移动。
         "C2S_SwitchMineRail",
-        -- 单向(throttle: -1、0 或 1)：请求本人矿车倒车、停车或前进，持续按住时定期续期。
+        -- 单向(throttle: -1、0 或 1, backwardHeld: boolean)：同步油门和后退输入，返程时后退输入用于停车。
         "C2S_SetMineRideThrottle",
+        -- 无客户端参数；让本人正在乘坐的矿车自动沿轨道返回起点。
+        "C2S_ReturnMineRide",
         -- 仅操作本人背包；Tool 用于确认客户端看到的格子内容仍有效。
         "C2S_SelectInventoryGrid",
         -- 需要确认跨分类拖入时以 RPC 调用，返回是否已提交换格。

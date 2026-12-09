@@ -9,6 +9,7 @@ import { ProjectWorkbenches } from "./Workbenches";
 type TypedConfigValues = {
   slotUnlockCurve: CurveValue;
   strengthUpgradeCurves: CurveGroupValue;
+  cartReturnSpeedMultiplier: NumberConfigValue;
   mineGateCurves: CurveGroupValue;
   initialUnlockedSlotCount: NumberConfigValue;
   miningRefreshInterval: NumberConfigValue;

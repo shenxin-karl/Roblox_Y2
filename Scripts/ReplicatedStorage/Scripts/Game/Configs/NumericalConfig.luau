@@ -1150,7 +1150,7 @@ return {
           base = 40,
           multiplier = {
             kind = "constant",
-            value = 1.5,
+            value = 3,
           },
           power = {
             kind = "constant",
@@ -1161,6 +1161,7 @@ return {
       },
     },
   },
+  cartReturnSpeedMultiplier = 2,
   mineGateCurves = {
     input = {
       rounding = "none",

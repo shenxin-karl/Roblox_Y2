@@ -166,9 +166,10 @@ export function calculateStationDistance(config: ProjectConfig, stage: number): 
   return sampleCurveGroupColumn(config.mineGateCurves, "stationDistance", stage);
 }
 
-/** 按当前力量估算基地到目标矿区的往返秒数。 */
+/** 按矿区距离和力量估算去程与加速返程合计的秒数。 */
 export function calculateMineTripSeconds(config: ProjectConfig, stage: number, strength: number): number {
-  return 2 * calculateStationDistance(config, stage) / calculateCartSpeed(config, strength);
+  const outboundSeconds = calculateStationDistance(config, stage) / calculateCartSpeed(config, strength);
+  return outboundSeconds + outboundSeconds / config.cartReturnSpeedMultiplier;
 }
 
 /** 将目标矿石的血量换算为击碎所需秒数。初始力量每击造成 1 点伤害。 */
