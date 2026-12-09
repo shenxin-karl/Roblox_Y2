@@ -44,6 +44,8 @@ var interaction_points: Array[InteractionPoint3D] = []
 var ore_nodes := []
 var slot_nodes := []
 var gates := []
+var gate_positions := PackedFloat64Array()
+var track_end := 0.0
 var guards := []
 var drops := []
 var game_hud
@@ -87,6 +89,9 @@ func setup(project_state, c: SimulatorConfig) -> void:
 	state = project_state
 	config = c
 	state.config = c
+	for stage in range(1, int(c.get_entry("mineGateCurves").input.max) + 1):
+		gate_positions.append(Rules.gate_z(c, stage))
+	track_end = gate_positions[-1] + 2.0 * Rules.MINE_HALF_LENGTH
 
 func material(color: String) -> StandardMaterial3D:
 	if not palette.has(color):
@@ -254,15 +259,14 @@ func _ready() -> void:
 		for z in [-0.72,0.72]: box(cart,Vector3(x,-0.35,z),Vector3(0.23,0.35,0.42),"2c3036")
 	for z in [-1.05,1.05]: box(cart,Vector3(0,0.06,z),Vector3(1.65,0.45,0.16),"ab7949")
 	add_child(rail_nodes)
-	var stages:=int(config.get_entry("mineGateCurves").input.max)
-	var track_end:=24+36*stages
+	var stages := gate_positions.size()
 	var middle:float=(track_end+19)*0.5
 	box(self,Vector3(15.7,-0.32,middle),Vector3(29.4,0.64,track_end-19),"35495b")
 	for x in [-7.4,31.4]:
 		box(self,Vector3(x,2.7,middle),Vector3(0.58,5.4,track_end-19),"294153")
 	box(self,Vector3(12,2.7,track_end),Vector3(38.8,5.4,0.55),"294153")
 	for i in stages:
-		var z := Rules.gate_z(i+1)
+		var z := gate_positions[i]
 		box(self,Vector3(15.9,0.025,z+16),Vector3(29,0.05,29),"387e75")
 		box(self,Vector3(15.9,0.035,z+16),Vector3(19.28,0.07,19.28),"d59a62")
 		box(self,Vector3(15.9,0.045,z+16),Vector3(19,0.09,19),"564539")
@@ -359,11 +363,10 @@ func notify(message: String) -> void:
 
 func rebuild_track(speed: float) -> void:
 	for child in rail_nodes.get_children(): child.queue_free()
-	var count := int(config.get_entry("mineGateCurves").input.max)
-	gaps = Rules.gaps(count,speed)
+	gaps = Rules.gaps(gate_positions,speed)
 	for track in 3:
 		var start := 12.0
-		for gap in gaps+[{"lane":track,"start":24+count*36,"end":24+count*36}]:
+		for gap in gaps+[{"lane":track,"start":track_end,"end":track_end}]:
 			if gap.lane != track: continue
 			var length: float = gap.start-start
 			if length>0:
@@ -384,9 +387,29 @@ func capture_state() -> void:
 	state.data.view={"position":[pos.x,pos.y,pos.z],"yaw":yaw,"camera":mode,"cartX":cart.position.x,"cartZ":cart.position.z}
 	state.data.view.merge({"orbitYaw":orbit_yaw,"orbitBeta":orbit_beta,"orbitRadius":orbit_radius,"firstYaw":first_yaw,"firstPitch":first_pitch})
 
+func migrate_track_z(z: float) -> float:
+	if z < 28.0:
+		return z
+	var old_stage := floori((z - 28.0) / 36.0)
+	var stage := mini(old_stage, gate_positions.size() - 1)
+	return minf(track_end - 1.4, gate_positions[stage] + fposmod(z - 28.0, 36.0))
+
 func apply_state() -> void:
-	if state.data.forging and state.data.forging.quality >= Rules.forge_limits(config, state.data.forging).cap:
-		state.finish()
+	if state.data.version == 7:
+		var saved_view: Dictionary = state.data.view
+		saved_view.position[2] = migrate_track_z(saved_view.position[2])
+		saved_view.cartZ = migrate_track_z(saved_view.get("cartZ", Rules.CART_BASE_Z))
+		for drop in state.data.droppedOres:
+			drop.position[2] = migrate_track_z(drop.position[2])
+		state.data.version = 8
+	var strength_limits: Dictionary = config.get_entry("strengthUpgradeCurves").input
+	state.data.strengthLevel = clampi(state.data.strengthLevel, strength_limits.min, strength_limits.max)
+	if state.data.forging:
+		var work: Dictionary = state.data.forging
+		var limits := Rules.forge_limits(config, work.forgeLevel)
+		work.quality = maxi(work.quality, limits.start)
+		if work.quality >= limits.cap:
+			state.finish()
 	var view: Dictionary = state.data.view
 	var pos: Array = view.position
 	player.position=Vector3(pos[0],pos[1],pos[2])
@@ -531,14 +554,12 @@ func refresh_panel() -> void:
 					notify("拿到品质 %d 的武器，可以摆进基地槽位。"%result.quality))
 			elif d.forging:
 				var work: Dictionary=d.forging
-				var limits := Rules.forge_limits(config, work)
-				var rates := Rules.forge_rates(config, work, limits.luckyStop)
+				var limits := Rules.forge_limits(config, work.forgeLevel)
+				var rates := Rules.forge_rates(config, work, limits.base)
 				var progress := "品质 %d / %d · 剑胚 %d 级 · 锻造 %d 级"%[work.quality,limits.cap,work.blank.stage,work.forgeLevel]
 				var chances:="成功 %s%% · 不变 %s%% · 破损 %s%% · 消失 %s%%"%[
-					SimulatorSystem.number_to_text(rates.success + rates.lucky),SimulatorSystem.number_to_text(rates.unchanged),
+					SimulatorSystem.number_to_text(rates.success),SimulatorSystem.number_to_text(rates.unchanged),
 					SimulatorSystem.number_to_text(rates.broken),SimulatorSystem.number_to_text(rates.destroy)]
-				if rates.lucky > 0:
-					chances += " · 幸运一锤 %s%%" % SimulatorSystem.number_to_text(rates.lucky)
 				panel.begin("锻造台",progress+"\n"+chances)
 				close_disabled=hammer_time>0
 				choice("正在敲打…" if close_disabled else "敲打",func(): hammer_time=0.8; sound("hammer"),close_disabled)
@@ -586,20 +607,20 @@ func refresh_panel() -> void:
 				return
 		"upgrade":
 			var income: float = config.sample_curve_group_column("incomeUpgradeCurves","effect",d.incomeLevel)
-			var speed: float = config.sample_curve_group_column("speedUpgradeCurves","effect",d.speedLevel)
+			var speed := Rules.cart_speed(config,d.strengthLevel)
 			var carry_prices := PackedStringArray()
 			var carry_input: Dictionary = config.get_entry("carryUpgradePricing").input
 			var base_input: Dictionary = config.get_entry("upgradePriceCurves").input
 			for tier in range(carry_input.min,carry_input.max+1):
 				var price: Variant = state.carry_upgrade_price(tier)
 				if price == null:
-					carry_prices.append("第 %d 档取价等级须为 Lv.%d–%d 的整数"%[tier,base_input.min,base_input.max])
+					carry_prices.append("第 %d 档须从进度 %d–%d 取价"%[tier,base_input.min,base_input.max])
 				else:
 					carry_prices.append("%s 金币"%SimulatorSystem.number_to_text(price))
-			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 速度 %d/%d 级（%s 单位/秒）\n携带量各档报价：%s"%[
-				SimulatorSystem.number_to_text(income),d.forgingLevel,d.strengthLevel,d.speedLevel,state.player_upgrade_limit("speed"),SimulatorSystem.number_to_text(speed)," / ".join(carry_prices)])
-			for kind in ["income","forging","strength","speed"]:
-				var title: String={"income":"收益","forging":"锻造","strength":"矿车力量","speed":"矿车速度"}[kind]
+			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 车速 %s stud/秒\n携带量各档报价：%s"%[
+				SimulatorSystem.number_to_text(income),d.forgingLevel,d.strengthLevel,SimulatorSystem.number_to_text(speed)," / ".join(carry_prices)])
+			for kind in ["income","forging","strength"]:
+				var title: String={"income":"收益","forging":"锻造","strength":"矿车力量"}[kind]
 				var level: int=d[kind+"Level"]
 				var cost: float=state.player_upgrade_cost(kind)
 				var full:=level>=int(state.player_upgrade_limit(kind))
@@ -746,7 +767,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_R: start_return()
 
 func drive(dt: float, speed: float) -> void:
-	var dir:=int(Input.is_physical_key_pressed(KEY_W))-int(Input.is_physical_key_pressed(KEY_S))
+	var dir:=int(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))-int(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
 	if returning:
 		dir=-1
 		for gap in gaps:
@@ -754,12 +775,12 @@ func drive(dt: float, speed: float) -> void:
 				lane=2 if lane==1 else 1
 				dir=0
 				break
-	var z:=clampf(cart.position.z+dir*speed*dt,14,22.6+36*state.data.mines.size())
+	var z:=clampf(cart.position.z+dir*speed*dt,Rules.CART_BASE_Z,track_end-1.4)
 	var x:=move_toward(cart.position.x,LANES[lane],15*dt)
 	var stage:int=state.data.openedThrough+1
-	if stage<=state.data.mines.size() and z>=Rules.gate_z(stage)-1.55:
+	if stage<=gate_positions.size() and z>=gate_positions[stage-1]-1.55:
 		if state.data.strengthLevel>=config.sample_curve_group_column("mineGateCurves","requiredStrength",stage): state.data.openedThrough=stage
-		else: z=Rules.gate_z(stage)-1.55; notify("矿车力量不足 · 矿石门需要 %d 级"%config.sample_curve_group_column("mineGateCurves","requiredStrength",stage))
+		else: z=gate_positions[stage-1]-1.55; notify("矿车力量不足 · 矿石门需要 %d 级"%config.sample_curve_group_column("mineGateCurves","requiredStrength",stage))
 	for gap in gaps:
 		if maxf(z,cart.position.z)<gap.start or minf(z,cart.position.z)>gap.end: continue
 		var a:=0.0
@@ -914,8 +935,8 @@ func refresh_world() -> void:
 		var seconds:=maxi(0,ceili(d.mineRefreshAt/1000.0-Time.get_unix_time_from_system()))
 		hint="矿石 %d/%d · 刷新 %d:%02d · E 开采"%[available,spots.size(),floori(seconds/60.0),seconds%60]
 	var income_rate: float = config.sample_curve_group_column("incomeUpgradeCurves","effect",d.incomeLevel)
-	hud.text="矿车力量 %d · 矿车速度 %d · 锻造 %d · 收益 ×%s\n已开放 %d 个矿区 · 金币 %s (+%s/秒)"%[
-		d.strengthLevel,d.speedLevel,d.forgingLevel,SimulatorSystem.number_to_text(income_rate),d.openedThrough,SimulatorSystem.number_to_text(d.coins),SimulatorSystem.number_to_text(total_income)]
+	hud.text="力量 %d · 车速 %s stud/秒 · 锻造 %d · 收益 ×%s\n已开放 %d 个矿区 · 金币 %s (+%s/秒)"%[
+		d.strengthLevel,SimulatorSystem.number_to_text(Rules.cart_speed(config,d.strengthLevel)),d.forgingLevel,SimulatorSystem.number_to_text(income_rate),d.openedThrough,SimulatorSystem.number_to_text(d.coins),SimulatorSystem.number_to_text(total_income)]
 	hud_hint.text=hint
 	notice.text=feedback if time<feedback_until else ""
 	refresh_panel()
@@ -929,7 +950,7 @@ func _physics_process(dt: float) -> void:
 	var swing:=sin(PI*clampf(hammer_time/0.8,0,1))
 	hammer.position.y=1.88-0.50*swing
 	hammer.rotation.z=-1.22*swing
-	var speed: float = config.sample_curve_group_column("speedUpgradeCurves","effect",d.speedLevel)
+	var speed := Rules.cart_speed(config,d.strengthLevel) * Rules.TRACK_UNITS_PER_STUD
 	if speed!=last_speed: rebuild_track(speed)
 	if riding: drive(dt,speed)
 	else:
@@ -944,7 +965,8 @@ func _physics_process(dt: float) -> void:
 		if last_position.z<19: player.position.z=minf(player.position.z,18.4)
 		else: player.position.z=maxf(player.position.z,19.6)
 		player.position.x=clampf(player.position.x,-6.8 if player.position.z>19 else -19.0,30.8 if player.position.z>19 else 19.0)
-		player.position.z=clampf(player.position.z,-50.6-extra_slot_depth,minf(23.4+36*d.mines.size(),Rules.gate_z(mini(d.openedThrough+1,d.mines.size()+1))-1.6))
+		var walk_end := gate_positions[d.openedThrough]-1.6 if d.openedThrough<gate_positions.size() else track_end-0.6
+		player.position.z=clampf(player.position.z,-50.6-extra_slot_depth,walk_end)
 		jump_speed-=18*dt
 		player.position.y=maxf(0,player.position.y+jump_speed*dt)
 		if player.position.y<=0: jump_speed=0
@@ -953,7 +975,7 @@ func _physics_process(dt: float) -> void:
 			leave_device()
 	for i in guards.size():
 		var guard:Node3D=guards[i]
-		var origin:=Vector3(16,1,Rules.gate_z(i+1)+16)
+		var origin:=Vector3(16,1,gate_positions[i]+Rules.MINE_HALF_LENGTH)
 		var p:=player.position
 		var inside:=not riding and absf(p.x-origin.x)<9.5 and absf(p.z-origin.z)<9.5
 		guard.visible=absf(p.z-origin.z)<90

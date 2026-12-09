@@ -42,7 +42,7 @@ export type StateValues = {
 };
 
 type SavedState = Omit<StateValues, "playerUpgradeLevels" | "selectedMine" | "pendingReplacements"> & {
-  playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength" | "speed"> & { strength?: number; speed?: number };
+  playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength"> & { strength?: number; speed?: number };
   selectedMine?: number | null;
   trainingLevel?: number;
   rebirths?: number;
@@ -61,7 +61,7 @@ export class State extends BaseState<StateValues> {
   currentSwordId: number | null = null;
   lastForgeResult: ForgeResultState | null = null;
   pendingReplacements: ReplacementRequest[] = [];
-  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 0, forging: 1, income: 1, speed: 0 };
+  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 1, forging: 1, income: 1 };
   forgeTargetOffset = 1;
   diamonds: number;
   paidMultiplierTier: number;
@@ -74,7 +74,7 @@ export class State extends BaseState<StateValues> {
     this.money = config.initialCoins;
     this.diamonds = config.initialDiamonds;
     this.paidMultiplierTier = config.initialPaidMultiplierTier;
-    for (const kind of ["strength", "forging", "income", "speed"] as const) {
+    for (const kind of ["strength", "forging", "income"] as const) {
       this.playerUpgradeLevels[kind] = getPlayerUpgradeCurves(config, kind).input.min!;
     }
     this.initialSlots = Array.from({ length: config.slotUnlockCurve.input.max! }, (_, index) => ({
@@ -113,7 +113,6 @@ export class State extends BaseState<StateValues> {
       "playerUpgradeLevels.strength": "力量等级",
       "playerUpgradeLevels.forging": "武器锻造等级",
       "playerUpgradeLevels.income": "收益倍率等级",
-      "playerUpgradeLevels.speed": "矿车速度等级",
       swords: "全部成品武器",
       "swords[].id": "武器 ID",
       "swords[].mutationId": "继承变异 ID",
@@ -164,8 +163,10 @@ export class State extends BaseState<StateValues> {
   }
 
   loadJSON(values: SavedState): void {
-    this.clearedMine = values.clearedMine ?? 0;
-    this.selectedMine = values.selectedMine ?? null;
+    const config = this.config as ProjectConfig;
+    const mineCount = config.mineGateCurves.input.max!;
+    this.clearedMine = Math.min(values.clearedMine ?? 0, mineCount);
+    this.selectedMine = values.selectedMine != null && values.selectedMine <= mineCount ? values.selectedMine : null;
     this.money = values.money;
     this.diamonds = values.diamonds;
     this.paidMultiplierTier = values.paidMultiplierTier;
@@ -174,7 +175,7 @@ export class State extends BaseState<StateValues> {
     this.autoUnlockSlots = values.autoUnlockSlots;
     const savedSlots = new Map(values.slots.map((slot) => [slot.id, slot]));
     this.slots = this.initialSlots.map((slot) => ({ ...(savedSlots.get(slot.id) ?? slot) }));
-    this.miningOres = values.miningOres.map((ore) => ({ ...ore }));
+    this.miningOres = values.miningOres.filter((ore) => (ore.stage ?? 1) <= mineCount).map((ore) => ({ ...ore }));
     this.miningRefreshElapsedSeconds = values.miningRefreshElapsedSeconds;
     this.oreCollectElapsedSeconds = values.oreCollectElapsedSeconds;
     this.swords = values.swords.map((sword) => ({ ...sword }));
@@ -185,14 +186,15 @@ export class State extends BaseState<StateValues> {
       : values.pendingReplacementSlotIds.map((slotId) => ({ slotId, targetOffset: values.forgeTargetOffset }));
     this.pendingReplacements = pendingReplacements.filter((request) => request.slotId <= this.initialSlots.length)
       .map((request) => ({ ...request }));
-    const { strength, forging, income, speed } = values.playerUpgradeLevels;
+    const { strength, forging, income } = values.playerUpgradeLevels;
     // Preserve the highest mine reached or eligible under the old gates.
     const oldEligibleMine = Math.min(20, 1 + Math.floor((values.trainingLevel ?? 0) / 10), 2 * ((values.rebirths ?? 0) + 1));
+    const savedStrength = strength ?? 15 * (Math.max(this.clearedMine, oldEligibleMine) - 1);
+    const { min, max } = config.strengthUpgradeCurves.input;
     this.playerUpgradeLevels = {
-      strength: strength ?? 15 * (Math.max(this.clearedMine, oldEligibleMine) - 1),
+      strength: Math.min(max!, Math.max(min!, savedStrength)),
       forging: strength === undefined && values.rebirths !== undefined ? values.rebirths + 1 : forging,
       income,
-      speed: speed ?? 0,
     };
     this.forgeTargetOffset = values.forgeTargetOffset;
   }

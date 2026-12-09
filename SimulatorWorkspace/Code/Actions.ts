@@ -1,6 +1,6 @@
-import { BaseAction, sampleCurve, sampleCurveGroupColumn } from "@game-simulator/framework";
+import { BaseAction, sampleCurveGroupColumn } from "@game-simulator/framework";
 import type { BaseActionOptions, CurveValue, MacroActionBlocker } from "@game-simulator/framework";
-import { MAX_FORGE_STEP, calculateBaseIncome, calculateForgeProbabilities, calculateMiningSeconds, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getForgeLimits, getNextPaidMultiplier, getPlayerUpgradeCurves, maxPlayerUpgradeLevel, type PlayerUpgradeKind } from "./Formulas";
+import { MAX_FORGE_STEP, calculateBaseIncome, calculateForgeProbabilities, calculateMineTripSeconds, calculateMiningSeconds, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getForgeLimits, getNextPaidMultiplier, getPlayerUpgradeCurves, maxPlayerUpgradeLevel, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { ForgeResultState, MiningOreState, SlotState, State, SwordState } from "./State";
 
@@ -96,8 +96,8 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
     return false;
   }
   const ore = getBestForgeOre(state.availableOres());
-  const limits = getForgeLimits(config, ore?.stage ?? 1, state.playerUpgradeLevels.forging);
-  const targetQuality = Math.min(limits.cap, limits.luckyStop + targetStep);
+  const limits = getForgeLimits(config, state.playerUpgradeLevels.forging);
+  const targetQuality = Math.min(limits.cap, limits.start + targetStep);
   const mutationId = ore?.mutationId ?? 1;
   return calculateSwordBaseIncome(config, { quality: targetQuality, mutationId, sizePercent: config.smeltingSizePercent })
     > calculateSwordBaseIncome(config, equipped);
@@ -148,9 +148,12 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     if (!ore) {
       return { kind: "oreNotFound", reason: "没有可获取的矿石" };
     }
-    const miningSeconds = calculateMiningSeconds(this.config, ore.stage ?? 1, this.state.playerUpgradeLevels.strength);
-    if (this.state.oreCollectElapsedSeconds < cooldown + miningSeconds) {
-      return { kind: "mining", reason: "矿石尚未击碎" };
+    const stage = ore.stage ?? 1;
+    const strength = this.state.playerUpgradeLevels.strength;
+    const tripSeconds = calculateMineTripSeconds(this.config, stage, strength);
+    const miningSeconds = calculateMiningSeconds(this.config, stage, strength);
+    if (this.state.oreCollectElapsedSeconds < cooldown + tripSeconds + miningSeconds) {
+      return { kind: "mining", reason: "尚未完成采矿往返" };
     }
     return null;
   }
@@ -175,24 +178,21 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     const sizePercent = this.config.smeltingSizePercent ?? 100;
     const materialLuck = ore.stage ?? 1;
     const forgingLevel = this.state.playerUpgradeLevels.forging;
-    const { cap, luckyStop } = getForgeLimits(this.config, materialLuck, forgingLevel);
-    const targetQuality = Math.min(cap, luckyStop + this.getTargetStep());
-    let quality = 1;
+    const { base, start, cap } = getForgeLimits(this.config, forgingLevel);
+    const targetQuality = Math.min(cap, start + this.getTargetStep());
+    let quality = start;
     let hammerCount = 0;
     let outcome: ForgeResultState["outcome"] = "targetReached";
     while (quality < targetQuality) {
-      const { lucky, success, unchanged, destroy } = calculateForgeProbabilities(this.config, materialLuck, forgingLevel, quality, luckyStop);
+      const { success, unchanged, destroy } = calculateForgeProbabilities(this.config, materialLuck, forgingLevel, quality, base);
       const roll = this.rng.randomFloat01() * 100;
       hammerCount += 1;
-      if (roll < lucky) {
-        const prize = this.rng.sampleLotteryCurvePrize(this.config.forgeLuckyJumps.distribution);
-        quality = Math.min(cap, quality + sampleCurve(this.config.forgeLuckyJumpSizeCurve, prize));
-      } else if (roll < lucky + success) {
+      if (roll < success) {
         quality += 1;
-      } else if (roll < lucky + success + unchanged) {
+      } else if (roll < success + unchanged) {
         continue;
       } else {
-        outcome = roll < lucky + success + unchanged + destroy ? "destroyed" : "broken";
+        outcome = roll < success + unchanged + destroy ? "destroyed" : "broken";
         break;
       }
     }
@@ -227,7 +227,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     this.state.currentSwordId = swordId;
     this.state.lastForgeResult = {
       oreId: ore.id, mutationId: ore.mutationId, sizePercent, materialLuck, playerLuck: forgingLevel, quality,
-      forgeStep: quality - 1, hammerCount, outcome, swordId, slotId,
+      forgeStep: quality - base, hammerCount, outcome, swordId, slotId,
     };
     return true;
   }
@@ -542,7 +542,7 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
 
   GetBlocker(): MacroActionBlocker | null {
     const kind = this.payload?.kind;
-    if (kind !== "income" && kind !== "forging" && kind !== "strength" && kind !== "speed") {
+    if (kind !== "income" && kind !== "forging" && kind !== "strength") {
       return { kind: "upgradeNotFound", reason: "升级项不存在" };
     }
     const level = this.state.playerUpgradeLevels[kind];
