@@ -28,7 +28,7 @@ func get_number(key: String, fallback: float = 0.0) -> float:
 
 
 func sample_curve(key: String, x: Variant) -> Variant:
-	return System.sample_curve(_entries.get(key), x)
+	return System.sample_curve(_entries.get(key), x, _entries, [key])
 
 
 func sample_curve_group(key: String, x: Variant) -> Variant:

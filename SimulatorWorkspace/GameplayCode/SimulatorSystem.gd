@@ -16,14 +16,53 @@ static func format_number_unit(value: Variant = null) -> String:
 	return number_to_text(value)
 
 
-static func sample_curve(curve: Variant, x: Variant) -> Variant:
+static func sample_curve(curve: Variant, x: Variant, entries: Dictionary = {}, path: Array = []) -> Variant:
 	if not curve is Dictionary or curve.get("kind") != "curve":
 		return _error("Curve.kind 必须是 curve。")
 	var input: Variant = curve.get("input")
 	if not input is Dictionary or not input.get("key") is String or input.key.strip_edges().is_empty():
 		return _error("Curve.input.key 必须是非空字符串。")
 	var normalized: Variant = _normalize_input(x, input)
-	return null if normalized == null else _evaluate(curve.get("formula"), normalized)
+	if normalized == null:
+		return null
+	var formula: Variant = curve.get("formula")
+	if formula is Dictionary and formula.get("kind") == "Reference":
+		return _sample_curve_reference(formula, normalized, entries, path)
+	return _evaluate(formula, normalized)
+
+
+static func _sample_curve_reference(formula: Dictionary, x: Variant, entries: Dictionary, path: Array) -> Variant:
+	var source: Variant = formula.get("source")
+	if not source is Dictionary or not source.get("configKey") is String:
+		return _error("Reference.source 必须指定来源曲线键。")
+	var key: String = source.configKey
+	if key in path:
+		return _error("曲线引用形成循环：%s" % str(path + [key]))
+	var curve: Variant = entries.get(key)
+	if not curve is Dictionary or not curve.get("input") is Dictionary:
+		return _error("Reference 来源曲线不存在或无效：%s" % key)
+	var mapping: Variant = formula.get("sampleAt")
+	var level: Variant = x if mapping == null else mapping.get(str(int(x))) if mapping is Dictionary else null
+	if not _integer(level):
+		return _error("Reference.sampleAt 缺少等级 %s 的有效映射。" % x)
+	var input: Dictionary = curve.input
+	if not input.has("min") and not input.has("max") and level < 0:
+		return _error("Reference 的取价等级 %s 超出来源 %s 的范围。" % [level, key])
+	var value: Variant
+	if curve.get("kind") == "curve" and not source.has("columnKey"):
+		value = sample_curve(curve, level, entries, path + [key])
+	elif curve.get("kind") == "curveGroup" and source.get("columnKey") is String:
+		value = sample_curve_group_column(curve, source.columnKey, level)
+	else:
+		return _error("Reference 来源曲线类型或列无效：%s" % key)
+	if value == null:
+		return null
+	var multiply: Variant = formula.get("multiply", 1)
+	var divide: Variant = formula.get("divide", 1)
+	var offset: Variant = formula.get("offset", 0)
+	if not _finite(multiply) or not _finite(divide) or not _finite(offset) or divide == 0 or (formula.has("divide") and formula.has("multiply")):
+		return _error("Reference 的倍率、除数或偏移无效。")
+	return _rounded(float(value) * float(multiply) / float(divide) + float(offset), formula.get("rounding", "none"))
 
 
 static func sample_curve_formula(formula: Variant, x: Variant, options: Dictionary = {}) -> Variant:
