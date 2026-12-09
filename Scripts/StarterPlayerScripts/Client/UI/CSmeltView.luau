@@ -17,6 +17,7 @@ View.__index = View
 
 local TranslationTexts = Text.Define("SmeltTiming", {
     Judge = "Tap anywhere to judge",
+    FirstJudge = "Tap anywhere when the pointer reaches the far-right zone for a bigger mold!",
     Claim = "Tap to claim",
     Failed = "Try smelting again.",
     MaxSizeHeading = "Max multiplier",
@@ -372,8 +373,8 @@ function View.New(owner)
             self:Update()
         end),
     }
-    FX.Network:RegServerMsgCallback("S2C_SmeltStarted", function(roundId, token, origin)
-        self:Open(roundId, token, origin)
+    FX.Network:RegServerMsgCallback("S2C_SmeltStarted", function(roundId, token, origin, firstMold)
+        self:Open(roundId, token, origin, firstMold)
     end)
     FX.Network:RegServerMsgCallback("S2C_SmeltResult", function(roundId, sizePercent, mutationId, blankLuckLevel)
         if self._roundId ~= roundId or self._state ~= "Judging" then
@@ -535,6 +536,9 @@ function View:RefreshAction()
     self._hint.Visible = self._state == "Timing" or self._state == "Failed" or (result and self._boostError ~= nil)
     self._hint.Position = UDim2.fromScale(0.5, 0.94)
     self._hint.Text = Text.Tr(self._boostError or (if self._state == "Failed" then TranslationTexts.Failed else TranslationTexts.Judge), cost)
+    if self._firstTiming and self._state == "Timing" then
+        self._hint.Text = Text.Tr(TranslationTexts.FirstJudge)
+    end
     self._actionCaption.Text = Text.Tr(TranslationTexts.Claim)
     self._action.Visible, self._action.Interactable = showActions, result
     self._boostCaption.Text = Text.Tr(TranslationTexts.MaxSizeHeading)
@@ -569,7 +573,8 @@ end
 --- @param roundId number 服务端轮次。
 --- @param token string 本轮一次性凭证。
 --- @param origin number 扫条的同步时间原点。
-function View:Open(roundId, token, origin)
+--- @param firstMold boolean 本轮是否仍在首次制模教学。
+function View:Open(roundId, token, origin, firstMold)
     self:Close(true)
     self._roundId, self._roundToken, self._origin = roundId, token, origin
     local hearth, humanoid = self:GetHearth()
@@ -578,6 +583,29 @@ function View:Open(roundId, token, origin)
         return
     end
     self._hearth, self._humanoid = hearth, humanoid
+    self._firstTiming = firstMold
+    local timing = self._timing
+    timing.Size = if self._firstTiming then UDim2.fromScale(0.65, 0.12) else UDim2.new(0, 94, 0.63, 0)
+    local meter = timing.Meter
+    meter.UISizeConstraint.MaxSize = if self._firstTiming then Vector2.new(1000, 42) else Vector2.new(90, 1000)
+    meter.Size = if self._firstTiming then UDim2.fromScale(0.94, 0.45) else UDim2.fromScale(0.43, 0.73)
+    meter.Position = UDim2.fromScale(0.5, if self._firstTiming then 0.48 else 0.18)
+    self._value.Size = UDim2.fromScale(0.92, if self._firstTiming then 0.42 else 0.12)
+    self._marker.Size = if self._firstTiming then UDim2.new(0, 8, 1, 10) else UDim2.new(1, 14, 0, 12)
+    for index, zone in Rules.Zones do
+        local part = self._zones[index]
+        local width = zone.Upper - zone.Lower
+        part.Position = if self._firstTiming then UDim2.fromScale(zone.Lower, 0) else UDim2.fromScale(0, 1 - zone.Upper)
+        part.Size = if self._firstTiming then UDim2.fromScale(width, 1) else UDim2.fromScale(1, width)
+        local divider = meter.Zones:FindFirstChild("Divider" .. index)
+        if divider then
+            divider.AnchorPoint = if self._firstTiming then Vector2.new(0.5, 0) else Vector2.new(0, 0.5)
+            divider.Position = if self._firstTiming then UDim2.fromScale(zone.Lower, 0) else UDim2.fromScale(0, 1 - zone.Lower)
+            divider.Size = if self._firstTiming then UDim2.new(0, 2, 1, 0) else UDim2.new(1, 0, 0, 2)
+        end
+    end
+    timing.AnchorPoint = Vector2.new(if self._firstTiming then 0.5 else 0, 0.5)
+    timing.Position = if self._firstTiming then UDim2.fromScale(0.5, 0.75) else UDim2.fromScale(0, 0.51)
     self._scene = Scene.New(hearth, humanoid)
     self._hudWasEnabled, self._hotbarWasEnabled = self._hud.Enabled, self._hotbar.Enabled
     self._hiddenGuides = {}
@@ -613,14 +641,15 @@ end
 function View:ShowPointerAt(displayedAt, locked)
     self._displayedAt = displayedAt
     local progress = Rules.GetProgress(self._origin, displayedAt)
-    self._marker.Position = UDim2.fromScale(0.5, 1 - progress)
+    self._marker.Position = if self._firstTiming then UDim2.fromScale(progress, 0.5) else UDim2.fromScale(0.5, 1 - progress)
     local index = Rules.GetZoneIndex(progress)
     if locked or index ~= self._zone then
         self._zone = index
         local zone = Rules.Zones[index]
         self._value.Text = string.format("%d–%d%%", zone.MinSize, zone.MaxSize)
         for segmentIndex, segment in ipairs(self._zones) do
-            segment.BackgroundTransparency = if locked and segmentIndex ~= index then 0.58 else 0
+            local highlight = if locked then index elseif self._firstTiming then #self._zones else nil
+            segment.BackgroundTransparency = if highlight and segmentIndex ~= highlight then 0.58 else 0
         end
     end
 end

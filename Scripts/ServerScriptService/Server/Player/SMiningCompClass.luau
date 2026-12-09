@@ -87,7 +87,9 @@ function Comp:RequestSmelt()
     local token = HttpService:GenerateGUID(false)
     self._smeltRound = {Id = self._smeltSequence, Token = token, StartedAt = now, Origin = origin,
         Ore = ore, Hearth = hearth, Humanoid = humanoid}
-    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltStarted", self._smeltSequence, token, origin)
+    local firstMold = not self:GetTableView(Fields.TutorialProgress).Reached["4"]
+    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_SmeltStarted", self._smeltSequence, token, origin, firstMold)
+    self:RequireComponent("SAnalyticsComp"):MiningAction("Smelt")
 end
 
 --- 验证并消耗本人当前轮次凭证；仅结算成功才回传已保存的剑胚词条。
@@ -121,6 +123,7 @@ function Comp:FinishSmelt(roundId, token, displayedAt)
             round.BlankId = blankId
             self._smeltDelivery = round
             sizePercent = size
+            self:RequireComponent("SAnalyticsComp"):MiningAction("Judged")
             local blank = self:GetTableView(Fields.PendingSmelt)
             mutationId, blankLuckLevel = blank.MutationId, blank.blankLuckLevel
         end
@@ -220,6 +223,11 @@ function Comp:TryCarryOre(grade, rockId)
     end) then
         return false
     end
+    local analytics = self:RequireComponent("SAnalyticsComp")
+    analytics:MiningAction("Pickup")
+    if _G.GameConfig.MiningRockData[rockId].MutationId ~= "Normal" then
+        analytics:Record("MutationPickup", "Mutation")
+    end
     self:UpdateCarriedOre()
     return true
 end
@@ -253,6 +261,7 @@ function Comp:UpdateCarriedOre()
                 self._oreVisual = nil
             end
             self._bagFullTip = nil
+            self:RequireComponent("SAnalyticsComp"):MiningAction("Ore")
             return
         elseif not self._bagFullTip then
             self._bagFullTip = true
@@ -278,6 +287,12 @@ function Comp:UpdateCarriedOre()
         crystal.Parent = character
         self._oreVisual = crystal
     end
+end
+
+--- 营地交付因背包已满挂起时，暂停返程指引。
+--- @return boolean 玩家当前是否等待腾出背包位置。
+function Comp:IsOreDeliveryBlocked()
+    return self._bagFullTip == true
 end
 
 --- 维护背负矿石、安全区交付及熔炼状态。

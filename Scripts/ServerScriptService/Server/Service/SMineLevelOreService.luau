@@ -326,6 +326,10 @@ local function AttachMiningPrompt(model, rock, zone)
         end
         applying = false
         model:SetAttribute("RemainingHits", 0)
+        local player = _G.SPlayerObjectManager:GetPlayerObject(playerNode.UserId)
+        if player then
+            player:RequireComponent("SAnalyticsComp"):MiningAction("Break")
+        end
         prompt.Enabled = false
         -- 留出复制时间，让客户端收到最终一击并播放击碎效果。
         task.delay(0.4, function()

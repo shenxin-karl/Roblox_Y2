@@ -66,7 +66,7 @@ function Comp:GetTutorialFocus()
     if resultView:IsOpen() then
         local collectButton, resultDisplayOrder = resultView:GetTutorialFocus()
         if collectButton then
-            return collectButton, data.Active and "ForgeCollect" or "ForgeDismissResult", resultDisplayOrder
+            return collectButton, data.Active and "ForgeCollect" or "ForgeLeave", resultDisplayOrder
         end
         return nil
     end

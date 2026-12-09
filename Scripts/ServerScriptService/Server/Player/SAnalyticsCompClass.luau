@@ -8,7 +8,7 @@ local Sword = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Comp = FX.Class("SAnalyticsCompClass", "FSPlayerCompClass")
 local Version = tostring(game.PlaceVersion)
-local MilestoneNotices = {"6", "8", "9", "10", "11", "12", "13", "18"}
+local MilestoneNotices = {"6", "8", "9", "Unlock", "11", "12", "13", "18", "ForgeUpgrade", "IncomeUpgrade", "Mutation", "GateBroken"}
 
 --- 返回业务组件协作名。
 --- @return string 组件名。
@@ -16,22 +16,17 @@ function Comp:GetCompName()
     return "SAnalyticsComp"
 end
 
---- 开始本次统计会话；只将新版首次到访的玩家纳入新手漏斗。
+--- 开始本次统计会话，首次到访创建贯穿两轮的漏斗标识。
 function Comp:StartSession()
     self._session = HttpService:GenerateGUID(false)
-    local player = self:GetPlayerObject()
     local progress = self:GetTable(Fields.TutorialProgress)
     if not progress.FirstAt then
         progress.FirstAt = os.time()
         progress.FirstSession = self._session
-        if not player:HasStoredData(Fields.BaseData) then
-            progress.FunnelVersion = Tutorial.Version
-        end
+        progress.FunnelVersion = Tutorial.Version
         progress.Reached["1"] = progress.FirstAt
         self:SetTable(Fields.TutorialProgress, progress)
-        if progress.FunnelVersion then
-            self:Event("FirstJoin", progress.FirstAt)
-        end
+        self:Event("FirstJoin", progress.FirstAt)
     end
     self._tutorialSession = progress.FirstSession
     self:SendTutorialFunnels(progress, os.time())
@@ -44,21 +39,18 @@ function Comp:StartSession()
                 if self._session and current.FirstSession == self._tutorialSession then
                     if not current.Hidden then
                         local playerId = self:GetPlayerId()
-                        if current.FirstMoldLuck ~= nil and previous.FirstMoldLuck == nil then
+                        if current.Reached["4"] and not previous.Reached["4"] then
                             FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "FirstMold")
-                        elseif current.Reached.SecondMold and not previous.Reached.SecondMold then
-                            FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "SecondMold")
-                            if current.SecondMoldLuck > current.FirstMoldLuck then
-                                FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "ImprovedMold")
-                            end
+                            FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "MoldSize")
                         end
                         if current.Reached.SecondPlaced and not previous.Reached.SecondPlaced then
                             FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "SecondPlaced")
-                        elseif current.Reached["11"] and not current.Reached["18"]
-                            and current.Placements ~= previous.Placements then
-                            local count = self:CountStarterWeapons(current, self:GetTableView(Fields.BaseData))
-                            if count >= 3 and count <= Tutorial.InitialSlots then
-                                FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "PlacementCount", count)
+                        elseif current.Reached["11"] and not current.Reached["18"] then
+                            for count = 3, Tutorial.InitialSlots do
+                                local key = "Placed" .. count
+                                if current.Reached[key] and not previous.Reached[key] then
+                                    FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "PlacementCount", count)
+                                end
                             end
                         end
                         for index, step in ipairs(MilestoneNotices) do
@@ -79,7 +71,7 @@ end
 
 --- GM 清档后在当前玩家会话重新开始引导，避免重复计入首登漏斗。
 function Comp:RestartTutorial()
-    self._target, self._shownStep, self._justCompleted, self._noSlot = nil, nil, nil, nil
+    self._target, self._shownStep, self._noSlot = nil, nil, nil
     self._nextFunnelReport, self._offlineStep, self._offlineVariant = nil, nil, nil
     self._guideRevision = (self._guideRevision or 0) + 1
     local now = os.time()
@@ -120,28 +112,35 @@ function Comp:Record(name, step, detail)
     end
 end
 
+--- 按首轮完成时间区分两轮采矿成果，重复操作不重复写入漏斗。
+--- @param action string 已由服务端确认的采矿动作。
+function Comp:MiningAction(action)
+    local reached = self:GetTableView(Fields.TutorialProgress).Reached
+    local follow = reached["11"] ~= nil
+    local key = if action == "Ore" then (if follow then "FollowUpOre" else "3")
+        else (if follow then "FollowUp" else "First") .. action
+    if not reached[key] then
+        self:Record("Mine" .. action, key)
+    end
+end
+
 --- 判断当前是否已经完成六槽目标，供新开轮次记录归属。
 --- @return boolean 全部目标是否完成。
 function Comp:IsComplete()
     return self:GetTableView(Fields.TutorialProgress).Reached["18"] ~= nil
 end
 
---- 只在模具实际交付后记录前两个模具及其幸运值。
+--- 只在模具实际交付后记录前两次入包。
 --- @param blank table 实际入包的模具。
 --- @return boolean 本次交付是否有引导反馈。
 function Comp:MoldDelivered(blank)
     self:Event("BlankSmelted", nil, blank.BlankId)
     local progress = self:GetTable(Fields.TutorialProgress)
-    if progress.SecondMoldLuck ~= nil or progress.Reached["18"] then
+    if progress.Reached.SecondMold or progress.Reached["18"] then
         return false
     end
-    progress.Reached["4"] = progress.Reached["4"] or os.time()
-    if progress.FirstMoldLuck == nil then
-        progress.FirstMoldLuck = blank.blankLuckLevel
-    else
-        progress.SecondMoldLuck = blank.blankLuckLevel
-        progress.Reached.SecondMold = os.time()
-    end
+    local first = not progress.Reached["4"]
+    progress.Reached[if first then "4" else "SecondMold"] = os.time()
     return self:SetTable(Fields.TutorialProgress, progress) and self._session ~= nil and not progress.Hidden
 end
 
@@ -192,11 +191,12 @@ function Comp:ForgeDelivered(data)
     return self:SetTable(Fields.TutorialProgress, progress) and index <= 2 and not progress.Hidden
 end
 
---- 记录各项金币升级，购买收益倍率完成对应引导步骤。
+--- 记录工坊实际购买结果，首次锻造或倍率升级触发情境反馈。
 --- @param id string 工坊项目 ID。
 --- @param level number 扣费前等级。
 function Comp:WorkshopUpgraded(id, level)
-    self:Record("WorkshopUpgrade", id == "income" and 10 or nil, id .. "/" .. level .. "/" .. (level + 1))
+    local milestone = if id == "income" then "IncomeUpgrade" elseif id == "forge" then "ForgeUpgrade" else nil
+    self:Record("WorkshopUpgrade", milestone, id .. "/" .. level .. "/" .. (level + 1))
     if self:IsComplete() then
         self:FirstPostUpgrade(id)
     end
@@ -394,6 +394,14 @@ function Comp:HandleHint(action, step)
     if not current or current.step ~= step then
         return
     end
+    if (action == "ForgeHint" or action == "IncomeHint") and current.type ~= "Hidden" then
+        local progress = self:GetTable(Fields.TutorialProgress)
+        if not progress.Reached[action] then
+            progress.Reached[action] = os.time()
+            self:SetTable(Fields.TutorialProgress, progress)
+        end
+        return
+    end
     if action == "Shown" and self._shownStep ~= step and current.type ~= "Hidden" then
         self._shownStep = step
         self:Event("HintShown", nil, tostring(step))
@@ -436,11 +444,12 @@ function Comp:SelectTarget(progress, base, count)
         return {type = "None"}
     end
     if hit["18"] then
-        return {type = self._justCompleted and not progress.Hidden and "Complete" or "None", step = 13}
+        return {type = progress.Hidden and "None" or "Complete", step = 13,
+            forgeHintSeen = hit.ForgeHint ~= nil, incomeHintSeen = hit.IncomeHint ~= nil}
     end
     local step = not hit["4"] and 1 or not hit["6"] and 3 or not hit["7"] and 4
         or not hit["8"] and not hit["11"] and 5
-        or not hit["9"] and 6 or not hit["10"] and 7 or not hit["11"] and 8 or not hit.SecondPlaced and 9
+        or not hit["9"] and 6 or not progress.FirstSlot and 8 or not hit["10"] and 7 or not hit.SecondPlaced and 9
         or not hit["13"] and 10 or count < Tutorial.InitialSlots and 11 or 12
     if step >= 9 and progress.Hidden then
         return {type = "Hidden", step = step}
@@ -504,7 +513,12 @@ function Comp:SelectTarget(progress, base, count)
         target.pending = totalMoney
     end
     local collectSlot = firstWeaponSlot or selfMadeSlot
-    if step == 5 and collectSlot then
+    local carrying = self:GetNumber(Fields.CarriedOreGrade) > 0
+    if carrying then
+        target.type = if step == 1 then "Mine" else "NeedOre"
+        target.carrying = true
+        target.bagFull = self:RequireComponent("SMiningComp"):IsOreDeliveryBlocked()
+    elseif step == 5 and collectSlot then
         if base.SlotData[tostring(collectSlot)].StoredMoney > 0 then
             target.type, target.slot = "Collect", collectSlot
         else
@@ -514,14 +528,7 @@ function Comp:SelectTarget(progress, base, count)
         target.type, target.slot = "Upgrade", upgrade
         SetPrice(Sword.GetUpgradePrice(base.SlotData[tostring(upgrade)].Level))
     elseif step == 7 then
-        local level = self:GetTableView(Fields.UpgradeWorkshop).income
-        if level < Workshop.GetMaxLevel("income") then
-            target.type = "Luck"
-            SetPrice(Workshop.GetPrice("income", level))
-            if target.short > 0 and incomeSlot then
-                target.type, target.slot = "LuckCollect", incomeSlot
-            end
-        end
+        target.type = "Strength"
     elseif step == 8 then
         local ownBase = self:RequireComponent("SBaseComp"):GetBase()
         for floorIndex = 1, ownBase.FloorCount do
@@ -535,6 +542,9 @@ function Comp:SelectTarget(progress, base, count)
         target.firstUnlock = progress.FirstSlot == nil
         if target.slot then
             SetPrice(_G.GameConfig.BaseSlotData[target.slot].UnlockPrice)
+            if target.short > 0 then
+                target.type, target.slot = if incomeSlot then "Collect" else "None", incomeSlot
+            end
         end
     elseif weapon and step ~= 1 and step ~= 3 and (step ~= 9 or second or progress.SecondPlaced) then
         target.slot = slot or replace
@@ -555,6 +565,14 @@ function Comp:SelectTarget(progress, base, count)
         else
             target.type = step > 1 and "NeedOre" or "Mine"
         end
+    end
+    target.forgeHintSeen = hit.ForgeHint ~= nil
+    target.incomeHintSeen = hit.IncomeHint ~= nil
+    target.incomeSlot = incomeSlot
+    target.canCollectMultiplier = not hit.IncomeHint and not hit.IncomeUpgrade and incomeSlot ~= nil
+        and balance < Workshop.GetPrice("income", 0) and balance + totalMoney >= Workshop.GetPrice("income", 0)
+    if target.type == "Mine" or target.type == "NeedOre" then
+        target.trapDone = hit.TrapSwitch ~= nil
     end
     return target
 end
@@ -581,7 +599,9 @@ function Comp:OnUpdate(now)
         self:Event("ReadyToPlay", now)
     end
     local firstComplete = progress.FirstSlot ~= nil and hit["2"] ~= nil
-    -- 旧漏斗的第 3 步记录抓钩搬矿，不再作为完成首轮的条件。
+    if firstComplete and hit["9"] and not hit["10"] and self:GetTableView(Fields.UpgradeWorkshop).strength >= Workshop.GetMaxLevel("strength") then
+        hit["10"], changed = now, true
+    end
     for index = 4, 10 do
         firstComplete = firstComplete and hit[tostring(index)] ~= nil
     end
@@ -601,9 +621,8 @@ function Comp:OnUpdate(now)
             end
         end
     end
-    if hit["11"] and hit["13"] and hit["17"] and not hit["18"] and count == Tutorial.InitialSlots + 1 then
+    if hit["11"] and hit["13"] and not hit["18"] and count == Tutorial.InitialSlots + 1 then
         hit["18"], changed = now, true
-        self._justCompleted = true
         progress.PostStep, progress.PostVariant = 1, progress.Hidden and "Hidden" or "Visible"
         self:Event("TutorialComplete", now, progress.PostVariant)
         self:NamedFunnel("Y2_AfterTutorial", progress.FirstSession, 1, "完成新手引导", progress.PostVariant)
@@ -613,11 +632,16 @@ function Comp:OnUpdate(now)
     end
     self:SendTutorialFunnels(progress, now)
     local target = self:SelectTarget(progress, base, count)
+    target.strengthSubsidized = Tutorial.NeedsStrengthUpgrade(progress)
     local previous = self._target
     if previous and target.type == previous.type and target.step == previous.step and target.slot == previous.slot
         and target.count == previous.count and target.price == previous.price and target.short == previous.short
         and target.pending == previous.pending and target.inForge == previous.inForge
-        and target.firstUnlock == previous.firstUnlock and target.newSlot == previous.newSlot then
+        and target.carrying == previous.carrying and target.trapDone == previous.trapDone and target.bagFull == previous.bagFull
+        and target.firstUnlock == previous.firstUnlock and target.newSlot == previous.newSlot
+        and target.canCollectMultiplier == previous.canCollectMultiplier
+        and target.incomeSlot == previous.incomeSlot and target.forgeHintSeen == previous.forgeHintSeen
+        and target.incomeHintSeen == previous.incomeHintSeen and target.strengthSubsidized == previous.strengthSubsidized then
         return
     end
     self._target = target

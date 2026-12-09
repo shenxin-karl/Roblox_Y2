@@ -559,4 +559,10 @@ function CMineRideControls.Init()
     end
 end
 
+--- 读取驾驶教学应对应的触屏布局。
+--- @return string 当前布局名。
+function CMineRideControls.GetTouchMode()
+    return touchMode
+end
+
 return CMineRideControls

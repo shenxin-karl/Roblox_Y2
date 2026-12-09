@@ -355,6 +355,7 @@ local function StepRide(ride, rides, damage, deltaTime, now)
             ride.riderPlayer = nil
             ride.upgrades = nil
             ride.returning = nil
+            ride.seat:SetAttribute("AutoReturning", nil)
             ride.waitingForBrakeRelease = nil
             ride.throttle = 0
             ride.speed = 0
@@ -371,6 +372,7 @@ local function StepRide(ride, rides, damage, deltaTime, now)
             ride.riderCharacter = character
             SetCharacterCollisionGroup(character, RIDER_COLLISION_GROUP)
             ride.riderPlayer = riderPlayer
+            riderPlayer:RequireComponent("SAnalyticsComp"):MiningAction("Seat")
             ride.upgrades = riderPlayer:GetTableView(Fields.UpgradeWorkshop)
             ride.prompt.Enabled = false
             ride.speed = 0
@@ -395,6 +397,9 @@ local function StepRide(ride, rides, damage, deltaTime, now)
         ride.switchProgress = alpha * alpha * (3 - 2 * alpha)
         if alpha == 1 then
             ride.lane = ride.switchTo
+            if ride.blackHolePose then
+                ride.riderPlayer:RequireComponent("SAnalyticsComp"):Record("TrapSwitch", "TrapSwitch")
+            end
             ride.switchTo = nil
         end
     end
@@ -446,30 +451,40 @@ local function StepRide(ride, rides, damage, deltaTime, now)
                 MoveCart(ride, crossing.distance)
                 if ride.blockedGate ~= gate then
                     ride.blockedGate = gate
+                    ride.owner:SetAttribute("TutorialGateName", gate.model.Name)
+                    ride.owner:SetAttribute("TutorialGateLevel", gate.requiredStrength)
                     ride.riderPlayer:ShowLocalizedTips(TranslationTexts.RequiresStrength, {level = gate.requiredStrength})
                 end
                 return
             end
-            if gate.health == 0 then
-                continue
+            if gate.health > 0 then
+                local position = ride.bumper.WorldPosition
+                if (crossing.front - position):Dot(ride.direction) > 0.8 then
+                    MoveCart(ride, crossing.distance)
+                    return
+                end
+                local impactStrength = math.clamp(ride.speed / FORWARD_SPEED, 0.65, CHARGE_SPEED / FORWARD_SPEED)
+                local broken = HitGate(gate, damage, position, ride.direction, impactStrength)
+                ride.impactCount += 1
+                -- 序号始终递增，正负区分破门与反弹，强度随速度变化。
+                ride.seat:SetAttribute("MineGateImpact", Vector2.new(if broken then ride.impactCount else -ride.impactCount, impactStrength))
+                ride.chargeGate = if broken then nil else gate
+                if not broken then
+                    MoveCart(ride, crossing.distance)
+                    ride.speed = 0
+                    ride.retreatStart = ride.distance
+                    ride.resumeAt = now + RETREAT_SECONDS
+                    return
+                end
+                ride.riderPlayer:RequireComponent("SAnalyticsComp"):Record("GateBroken", "GateBroken")
             end
-            local position = ride.bumper.WorldPosition
-            if (crossing.front - position):Dot(ride.direction) > 0.8 then
-                MoveCart(ride, crossing.distance)
-                return
+            if ride.owner:GetAttribute("TutorialGateName") == gate.model.Name then
+                ride.owner:SetAttribute("TutorialGateName", nil)
+                ride.owner:SetAttribute("TutorialGateLevel", nil)
             end
-            local impactStrength = math.clamp(ride.speed / FORWARD_SPEED, 0.65, CHARGE_SPEED / FORWARD_SPEED)
-            local broken = HitGate(gate, damage, position, ride.direction, impactStrength)
-            ride.impactCount += 1
-            -- 序号始终递增，正负区分破门与反弹，强度随速度变化。
-            ride.seat:SetAttribute("MineGateImpact", Vector2.new(if broken then ride.impactCount else -ride.impactCount, impactStrength))
-            ride.chargeGate = if broken then nil else gate
-            if not broken then
-                MoveCart(ride, crossing.distance)
-                ride.speed = 0
-                ride.retreatStart = ride.distance
-                ride.resumeAt = now + RETREAT_SECONDS
-                return
+            local zone = gate.model:GetAttribute("Zone")
+            if zone > (ride.owner:GetAttribute("TutorialMineZone") or 1) then
+                ride.owner:SetAttribute("TutorialMineZone", zone)
             end
         end
     end
@@ -509,6 +524,7 @@ local function StepBlackHole(ride, tracks, now)
         local closest = from + travel * alpha
         if closest:Dot(closest) <= MiningSettings.MineBlackHoleRadius ^ 2 then
             ride.fallStartedAt = now
+            seat:SetAttribute("TutorialCartFalling", true)
             ride.fallOrigin = position
             ride.drive.Position = position
             seat.AssemblyLinearVelocity = Vector3.zero
@@ -770,6 +786,7 @@ function SMineRideService.Init()
             ride.owner, ride.lane = player, track
             ride.boardingPose = character:GetPivot()
             ride.seat = cart.Seat
+            ride.seat:SetAttribute("OwnerUserId", player.UserId)
             ride.seat.Disabled = false
             ride.seat.CanTouch = false
             ride.seat:SetAttribute("MineRideSeat", true)
@@ -815,6 +832,7 @@ function SMineRideService.Init()
         if ride.returning then
             if backwardHeld then
                 ride.returning = nil
+                ride.seat:SetAttribute("AutoReturning", nil)
                 ride.waitingForBrakeRelease = true
                 ride.speed = 0
             end
@@ -838,6 +856,10 @@ function SMineRideService.Init()
             return
         end
         ride.returning = true
+        ride.seat:SetAttribute("AutoReturning", true)
+        if ride.riderPlayer and ride.riderPlayer:GetNumber(Fields.CarriedOreGrade) > 0 then
+            ride.riderPlayer:RequireComponent("SAnalyticsComp"):MiningAction("Return")
+        end
         ride.throttle = 0
         ride.speed = math.min(ride.speed, 0)
         ride.retreatStart = nil

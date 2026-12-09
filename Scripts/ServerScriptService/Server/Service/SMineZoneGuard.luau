@@ -38,6 +38,7 @@ local function KnockDown(humanoid, root, forward)
     if canSetOwner then
         root:SetNetworkOwner(nil)
     end
+    humanoid:SetAttribute("GuardKnockdowns", (humanoid:GetAttribute("GuardKnockdowns") or 0) + 1)
     humanoid.PlatformStand = true
     humanoid:ChangeState(Enum.HumanoidStateType.PlatformStanding)
     root:ApplyImpulse((forward * 12 + Vector3.new(0, 5, 0)) * root.AssemblyMass)
@@ -112,6 +113,7 @@ function Guard.Start(zone, folder, levelId)
         return not workspace:Raycast(origin, offset, ray)
     end
 
+    local chasedHumanoid
     Pose(0, nil)
     model.Parent = folder
     task.spawn(function()
@@ -185,8 +187,21 @@ function Guard.Start(zone, folder, levelId)
             if not swing and now - swingEndedAt < 0.18 then
                 swing = 1.6 * (1 - (now - swingEndedAt) / 0.18)
             end
+            local chasing = target or (nearestTarget and nearestTarget.Parent:FindFirstChildOfClass("Humanoid"))
+            if chasing ~= chasedHumanoid then
+                if chasedHumanoid and chasedHumanoid:GetAttribute("GuardZone") == levelId then
+                    chasedHumanoid:SetAttribute("GuardZone", nil)
+                end
+                chasedHumanoid = chasing
+                if chasing then
+                    chasing:SetAttribute("GuardZone", levelId)
+                end
+            end
             Pose(step, swing)
             task.wait(1 / 20)
+        end
+        if chasedHumanoid and chasedHumanoid:GetAttribute("GuardZone") == levelId then
+            chasedHumanoid:SetAttribute("GuardZone", nil)
         end
         model:Destroy()
     end)

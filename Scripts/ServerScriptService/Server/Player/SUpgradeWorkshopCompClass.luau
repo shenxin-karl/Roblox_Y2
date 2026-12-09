@@ -1,6 +1,7 @@
 -- 工坊升级：只接受稳定 ID 与旧等级，扣费和等级提交复用奖励兑换。
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
+local Tutorial = FX.Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Comp = FX.Class("SUpgradeWorkshopCompClass", "FSPlayerCompClass")
 
@@ -45,14 +46,19 @@ function Comp:Upgrade(upgradeId, expectedLevel)
     if upgradeId == "income" then
         self:RequireComponent("SSlotSwordComp"):Accrue()
     end
+    local tutorialStrength = upgradeId == "strength" and Tutorial.NeedsStrengthUpgrade(self:GetTableView(Fields.TutorialProgress))
     local costs = {}
     if self:GetPlayerNode():GetAttribute("GMFreeUpgrades") ~= true then
-        costs = {{Type = "Money", Currency = "Money", Count = Rules.GetPrice(upgradeId, expectedLevel)}}
+        local price = Rules.GetPrice(upgradeId, expectedLevel)
+        local charge = if tutorialStrength then math.min(price, self:GetNumber(Fields.Money)) else price
+        if charge > 0 then
+            costs = {{Type = "Money", Currency = "Money", Count = charge}}
+        end
     end
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
-        {{Type = "UpgradeWorkshop", UpgradeId = upgradeId, ExpectedLevel = expectedLevel}}
+        {{Type = "UpgradeWorkshop", UpgradeId = upgradeId, ExpectedLevel = expectedLevel, TutorialStrength = tutorialStrength}}
     )
-    if success and #costs > 0 then
+    if success then
         self:RequireComponent("SAnalyticsComp"):WorkshopUpgraded(upgradeId, expectedLevel)
     end
     return success

@@ -59,6 +59,9 @@ function Component:BindUIData()
     self:WatchDataChanged(Fields.UpgradeWorkshop, function()
         self:UpdateState()
     end)
+    self:WatchDataChanged(Fields.Guide, function()
+        self:UpdateState()
+    end)
     self:WatchDataChanged(Fields.Money, function()
         self:UpdateState()
     end)
@@ -79,6 +82,9 @@ function Component:UpdateState()
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
         local price = (maxed or free) and 0 or Rules.GetPrice(upgradeId, level)
+        if upgradeId == "strength" and self:GetTable(Fields.Guide).target.strengthSubsidized then
+            price = math.min(price, money)
+        end
         local canUpgrade = not maxed and money >= price
         hasUpgrade = hasUpgrade or canUpgrade
         entries[upgradeId] = {

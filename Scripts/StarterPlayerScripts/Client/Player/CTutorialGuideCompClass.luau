@@ -2,6 +2,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local FX = _G.FX
 local Loader = FX.Loader
 local Text = FX.Text
@@ -9,37 +10,66 @@ local Fields = _G.PlayerDataConfig
 local Tutorial = Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local Forge = Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
+local Mining = Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
+local Workshop = Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
+local RideControls = Loader:RequireFromParent(script, "CMineRideControls")
 local TextPrompt = Loader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local UIRoot = Loader:RequireShared("Scripts.Framework.Client.FCUIRoot")
 local ActionButton = Loader:Require(script.Parent.Parent, "UI.CActionButton")
 local TranslationTexts = Text.Define("Y2Tutorial", {
-    Mine = "You need ore to start smelting.",
-    NeedOre = "You need another piece of ore to continue.",
-    Carry = "Let's take it back to your base!",
-    CarryAgain = "Take your ore back to your base!",
+    Mine = "Head to your minecart!",
+    NeedOre = "Let's make another weapon! Head to the mine!",
+    Board = "Get in your minecart!",
+    Drive = "Drive to the first mining area!",
+    DriveAgain = "Drive to a mining area!",
+    ForwardKeys = "W or ↑",
+    ForwardButtons = "▲",
+    ForwardJoystick = "Push the joystick forward.",
+    Trap = "Watch out for black holes! Switch tracks to avoid them!",
+    SwitchKeys = "A/D or ←/→",
+    SwitchButtons = "◀ / ▶",
+    SwitchJoystick = "Move the joystick left or right.",
+    ExitCart = "Get out and head to the rocks!",
+    Guard = "Watch out for the guard!",
+    Chase = "The guard is after you! Move away from the rocks!",
+    Break = "Break a piece of ore!",
+    BreakAgain = "Watch out for the guard and break some ore!",
+    Pickup = "Pick up the ore and take it to the cart!",
+    Retry = "Get back in and try again!",
+    StillCarrying = "You still have your ore! Take it back to the cart!",
+    Return = "Get in and tap Auto Return!",
+    Carry = "Carry your ore onto the camp ground!",
+    BagFull = "Make room in your backpack.",
+    Strength = "Tap Upgrade.",
+    StrengthRow = "Upgrade your minecart strength!",
+    GateWeak = "Upgrade minecart strength to level {level:int} to pass!",
+    GateUpgrade = "Upgrade your minecart strength to break through!",
+    GateReady = "You're strong enough! Head back to the gate!",
+    GateBroken = "You broke through! Explore the next mining area!",
+    ForgeUpgradeHint = "Upgrade Forging to unlock higher weapon qualities!",
+    ForgeUpgrade = "Awesome! You can now forge higher-quality weapons!",
+    IncomeHint = "Boost your multiplier to earn more from every weapon!",
+    IncomeUpgrade = "Your weapons are earning even more cash!",
+    Mutation = "This ore has a mutation! Weapons made with it earn more cash!",
     Smelt = "Turn your ore into a mold!",
     SmeltAgain = "Let's make a new mold!",
     SmeltPending = "Make room in your backpack to receive your mold.",
     FirstMold = "Nice! You made your first mold!",
-    SecondMold = "Check your new mold's luck!",
-    ImprovedMold = "Wow! Even more luck this time!",
+    MoldSize = "Mold size affects your weapon's earnings!",
     Forge = "Place your mold on the workbench.",
     ForgeAgain = "Time to forge another weapon!",
     ForgeStrike = "Tap Strike to start forging!",
     ForgeFinish = "Looking good! Tap Finish Sword.",
     ForgeCollect = "Tap Collect Weapon to claim your weapon!",
-    ForgeDismissResult = "Tap Collect Weapon to leave the workbench.",
     ForgePending = "Make room in your backpack, then tap Finish Sword.",
-    ForgeLeave = "Tap Leave Forge to continue.",
+    ForgeLeave = "Leave the workbench to place your weapon!",
     Pending = "Make room in your backpack, then collect the finished weapon at your workbench.",
-    Place = "Place your weapon in an empty slot and start making money!",
+    Place = "Place your weapon in an empty slot and start earning cash!",
     Replace = "Remove the weapon in this slot, then place your homemade weapon here.",
     NoSlot = "Free up a starter slot for a homemade weapon.",
     Upgrade = "Spend ${price} to upgrade your weapon!",
     UpgradeShort = "Only ${short} more to go!",
-    Luck = "Spend ${price} to increase your income multiplier!",
     Collect = "Step on the green button to collect your cash!",
-    LuckCollect = "You have ${pending} waiting at your base!",
     Unlock = "You have enough cash to unlock a new slot!",
     UnlockShort = "Unlock this slot for ${price}. You need ${short} more.",
     SecondPlace = "Let's fill that new slot!",
@@ -47,15 +77,14 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     UpgradeAgain = "Pick a weapon and upgrade it!",
     Fill = "Keep forging! Fill your empty slots!",
     Last = "Just one more weapon! You're almost there!",
-    FirstWeapon = "Amazing!!! You got your first weapon!",
+    FirstWeapon = "Amazing! You got your first weapon!",
     SecondWeapon = "Look at that! You made another weapon!",
-    FirstIncome = "You earned your first cash!",
+    FirstIncome = "Your weapon is making money!",
     FirstUpgrade = "Nice! You're earning more every second!",
-    FurnaceUpgraded = "Awesome! Now you can forge even better weapons!",
     SlotUnlocked = "A new spot for your next weapon!",
-    KeepForging = "Great job!! Keep forging weapons to earn more cash!",
+    KeepForging = "Great job! Keep forging weapons to earn more cash!",
     SecondPlaced = "Two weapons earning money for you!",
-    UpgradedAgain = "Even more money!",
+    UpgradedAgain = "Even more cash!",
     PlacementCount = "{count:int}/6 weapons! Your collection is growing!",
     Complete = "You did it! Six weapons, all made by you!",
     Hide = "Hide tips",
@@ -69,14 +98,16 @@ local HandBobPeriod = 0.8
 local HandTipOffset = Vector2.new(-0.15, -0.43) * HandSize
 local MilestoneTexts = {
     FirstMold = TranslationTexts.FirstMold,
-    SecondMold = TranslationTexts.SecondMold,
-    ImprovedMold = TranslationTexts.ImprovedMold,
+    MoldSize = TranslationTexts.MoldSize,
+    Mutation = TranslationTexts.Mutation,
+    GateBroken = TranslationTexts.GateBroken,
+    ForgeUpgrade = TranslationTexts.ForgeUpgrade,
+    IncomeUpgrade = TranslationTexts.IncomeUpgrade,
     ["6"] = TranslationTexts.FirstWeapon,
     ["8"] = TranslationTexts.FirstIncome,
     ["9"] = TranslationTexts.FirstUpgrade,
-    ["10"] = TranslationTexts.FurnaceUpgraded,
-    ["11"] = TranslationTexts.SlotUnlocked,
-    KeepForging = TranslationTexts.KeepForging,
+    Unlock = TranslationTexts.SlotUnlocked,
+    ["11"] = TranslationTexts.KeepForging,
     ["12"] = TranslationTexts.SecondWeapon,
     ["13"] = TranslationTexts.UpgradedAgain,
     SecondPlaced = TranslationTexts.SecondPlaced,
@@ -105,8 +136,22 @@ end
 --- 复用框架的黄色步骤说明和通用提示避让；按钮及高亮保留在项目层。
 function Guide:OnReady()
     local playerGui = Loader:Here(self:GetPlayerNode(), "PlayerGui", math.huge)
-    local commonUI = self:RequireComponent("CCommonUICompClass")
-    self._instructionGui, self._instruction = TextPrompt.CreateInstruction(self, playerGui, commonUI.Tips)
+    self._instructionGui = Instance.new("ScreenGui")
+    self._instructionGui.Name = "TutorialGuideUI"
+    self._instructionGui.ResetOnSpawn = false
+    self._instructionGui.DisplayOrder = 101
+    self._instructionGui.Parent = playerGui
+    local band = Instance.new("Frame")
+    band.AnchorPoint = Vector2.new(0.5, 1)
+    band.Position = UDim2.new(0.5, 0, 1, -116)
+    band.Size = UDim2.new(0.9, 0, 0, 64)
+    band.BackgroundTransparency = 1
+    band.Parent = self._instructionGui
+    self._instruction, self._instructionEffect = TextPrompt.CreateReminder(band)
+    self._instruction.TextScaled = true
+    local textLimit = Instance.new("UITextSizeConstraint")
+    textLimit.MaxTextSize = 28
+    textLimit.Parent = self._instruction
     self._instructionDisplayOrder = self._instructionGui.DisplayOrder
     self._instruction.Visible = false
     self._instructionPadding = Instance.new("UIPadding")
@@ -192,6 +237,7 @@ function Guide:OnReady()
     self._noticeArea = noticeArea
     self._notice, self._noticeEffect = TextPrompt.CreateReminder(noticeArea)
     self._pendingMilestones = {}
+    self._contextSeen = {}
     self:CreateActionFocus(playerGui)
     self._actionFocusDisplayOrder = self._actionFocusGui.DisplayOrder
     FX.Network:RegServerMsgCallback("S2C_TutorialMilestone", self.QueueMilestone, self)
@@ -207,8 +253,13 @@ function Guide:OnReady()
     --- @param dt number 距上帧的秒数。
     self:TrackConnection(RunService.Heartbeat:Connect(function(dt)
         local blocked = self:IsBlockedByPopup(self._guideTarget)
-        self._noticeArea.Visible = not blocked
-        if blocked and self._notice.Visible then
+        local character = self:GetPlayerCharacter()
+        local human = character and character:FindFirstChildOfClass("Humanoid")
+        local seat = human and human.SeatPart
+        local danger = human and (Mining.IsKnockedDown(human) or human:GetAttribute("GuardZone")
+            or seat and (seat:GetAttribute("MineBlackHole") or seat:GetAttribute("TutorialCartFalling")))
+        self._noticeArea.Visible = not blocked and not danger
+        if (blocked or danger) and self._notice.Visible then
             self._noticeUntil += dt
         end
         elapsed += dt
@@ -217,9 +268,10 @@ function Guide:OnReady()
             if self._notice.Visible and os.clock() >= self._noticeUntil then
                 self._notice.Visible = false
             end
-            if not blocked and not self._notice.Visible then
+            if not blocked and not danger and not self._notice.Visible then
                 local nextMilestone = table.remove(self._pendingMilestones, 1)
                 if nextMilestone then
+                    self._noticeStep = nextMilestone.step
                     self._noticeText = MilestoneTexts[nextMilestone.step]
                     self._noticeParams = nextMilestone.params
                     self._noticeUntil = os.clock() + 3
@@ -356,7 +408,10 @@ end
 --- @param target table 服务端同步的当前引导目标。
 --- @return boolean 是否需要压暗目标四周。
 function Guide:UsesActionMask(target)
-    return target.firstUnlock == true or (target.step ~= nil and target.step < 8)
+    local kind = target.type
+    return self._focusMask == true or kind == "Strength" or target.firstUnlock == true
+        or (target.step ~= nil and target.step <= 4 and (kind == "Smelt" or kind == "Forge"
+            or kind == "Pending" or kind == "Place" or kind == "Replace"))
 end
 
 --- 收款引导进入本人基地后展示，按地板局部范围判断以支持旋转基地。
@@ -452,7 +507,7 @@ function Guide:IsBlockedByPopup(target)
     if smelt and smelt.Enabled then
         return true
     end
-    local allowedPopup = if target and target.type == "Luck" then "UpgradeWorkshopUI" else nil
+    local allowedPopup = if target and (target.type == "Strength" or self._contextRow) then "UpgradeWorkshopUI" else nil
     return ActionButton.IsBlockedByPopup(playerGui, allowedPopup)
 end
 
@@ -461,10 +516,12 @@ end
 function Guide:UpdateActionFocus()
     local target = self._guideTarget
     local leavingForge = self._focusGuideTarget == target and self._focusForgeLeave
-    if self:IsBlockedByPopup(target) or (self._notice.Visible and not leavingForge) then
+    if self:IsBlockedByPopup(target) or (self._notice.Visible and self._noticeArea.Visible and not leavingForge) then
         self._instructionGui.Enabled = false
         self._highlight.Adornee = nil
-        self:HideGuideArrow()
+        if self._noticeStep ~= "GateBroken" or not self._notice.Visible or self:IsBlockedByPopup(target) then
+            self:HideGuideArrow()
+        end
         if target and target.step == 2 and (target.type == "Smelt" or target.type == "SmeltPending") then
             local smelt = self._gui.Parent:FindFirstChild("SmeltTiming")
             local claim = smelt and smelt.Enabled and Loader:Find(smelt, "ResultDock.Claim")
@@ -493,10 +550,10 @@ function Guide:UpdateActionFocus()
     local center
     local button = self._focusGuideTarget == target and self._focusButton
     local kind = target.type
-    local collecting = kind == "Collect" or kind == "LuckCollect"
+    local collecting = kind == "Collect" or self._contextCollect
     local pointAtWorldTarget = kind == "Upgrade" or collecting
-    local useMask = not pointAtWorldTarget and self:UsesActionMask(target)
-    if not button and self._focusGuideTarget == target and not self._returningWithOre then
+    local useMask = self._focusMask or (not pointAtWorldTarget and self:UsesActionMask(target))
+    if not button and self._focusGuideTarget == target then
         local anchor = self._focusWorldTarget
         if anchor and anchor:IsDescendantOf(workspace) then
             local slotPrompt = (kind == "Place" or kind == "Replace") and anchor:FindFirstChild("SlotWeapon")
@@ -536,7 +593,7 @@ function Guide:UpdateActionFocus()
         return
     end
     self._actionMask.Visible = useMask
-    local showHand = not useMask or kind == "Luck"
+    local showHand = not useMask or self._contextRow ~= nil
     self._actionArrow.Visible = showHand
     if useMask then
         self:ShowActionFocus(position, size)
@@ -556,9 +613,6 @@ function Guide:QueueMilestone(step, count)
     local target = self._guideTarget
     if MilestoneTexts[step] and (not target or target.type ~= "Hidden") then
         table.insert(self._pendingMilestones, {step = step, params = count and {count = count}})
-        if step == "11" then
-            table.insert(self._pendingMilestones, {step = "KeepForging"})
-        end
     end
 end
 
@@ -568,7 +622,9 @@ function Guide:OnGuideDataChanged(guideData)
     local revision = guideData and guideData.revision
     if revision ~= self._guideRevision then
         self._guideRevision = revision
-        self._shownStep = nil
+        self._shownStep, self._guardWarningUntil, self._sawChase, self._chaseEnded = nil, nil, nil, nil
+        self._lastGate, self._lastKnockdowns, self._recoveryUntil = nil, nil, nil
+        table.clear(self._contextSeen)
         self._notice.Visible = false
         table.clear(self._pendingMilestones)
     end
@@ -625,7 +681,7 @@ function Guide:FindWorldTarget(target)
         local workshop = Forge.FindPersonalWorkshop(baseId)
         local part = (kind == "Smelt" or kind == "SmeltPending") and Forge.PersonalFurnacePart or Forge.PersonalForgePart
         return workshop and Loader:Find(workshop, part), Forge.PersonalInteractDistance
-    elseif kind == "Collect" or kind == "LuckCollect" then
+    elseif kind == "Collect" then
         local display = self:FindOwned("SlotSwordDisplay", slot)
         local anchor = display and Loader:Find(display, "CollectArea")
         local visual = anchor and Loader:Find(anchor, "AnimationTarget")
@@ -648,13 +704,15 @@ function Guide:FindWorldTarget(target)
     return nil
 end
 
---- 先指 HUD 的升级入口；工坊打开后指向熔炼行按钮。
---- @return GuiObject? 当前可见的目标按钮。
-function Guide:FindLuckButton()
+--- 先指 HUD 的升级入口，工坊打开后指向指定行。
+--- @param row string 工坊行名前缀。
+--- @return GuiObject? 目标按钮。
+--- @return boolean? 是否已进入工坊。
+function Guide:FindWorkshopButton(row)
     local screen = self._gui.Parent:FindFirstChild("UpgradeWorkshopUI")
     local popup = screen and screen:FindFirstChild("PopupPanelImg")
     if screen and screen.Enabled and popup and popup.Visible then
-        return Loader:Find(popup, "IncomeRowImg.UpgradeBtn")
+        return Loader:Find(popup, row .. "RowImg.UpgradeBtn"), true
     end
     return Loader:Find(self._gui.Parent, "Main.HUD.SideNav.Upgrade")
 end
@@ -687,13 +745,229 @@ function Guide:Format(target)
     })
 end
 
+--- 根据实际车位、所在矿层和掉落物选择当下可执行的操作。
+--- @param target table 服务端同步的采矿目标。
+--- @param humanoid Humanoid 当前角色。
+--- @param root BasePart 当前角色根部。
+function Guide:ShowMining(target, humanoid, root)
+    local now = os.clock()
+    local seat = humanoid.SeatPart
+    local riding = seat and seat:GetAttribute("MineRideSeat")
+    local first = target.step == 1
+    local carrying = target.carrying or root.Parent:FindFirstChild("CarriedOre") ~= nil
+    local player = self:GetPlayerNode()
+    local cart, cartDistance, dock, dockDistance
+    local lanes = Loader:FindFromWorkspace("Decorations.MineRailRide.Lanes")
+    if lanes then
+        for index, lane in lanes:GetChildren() do
+            for cartIndex, model in lane:GetChildren() do
+                local candidate = model:FindFirstChild("Seat")
+                local board = candidate and candidate:FindFirstChild("Board")
+                if board and candidate:IsA("Seat") then
+                    local distance = (root.Position - candidate.Position).Magnitude
+                    if model.Name == "Cart" and (not dockDistance or distance < dockDistance) then
+                        dock, dockDistance = candidate, distance
+                    end
+                    if board.Enabled and (model.Name == "Cart" or candidate:GetAttribute("OwnerUserId") == player.UserId)
+                        and (not cartDistance or distance < cartDistance) then
+                        cart, cartDistance = candidate, distance
+                    end
+                end
+            end
+        end
+    end
+    local zone, zoneId, nearest
+    local preferredZone = if first then 1 else player:GetAttribute("TutorialMineZone") or 1
+    for id, config in _G.GameConfig.MineLevelOreData do
+        local candidate = Loader:FindFromWorkspace(config.ZonePath)
+        if candidate and (not first or id == 1) and (not riding or id == preferredZone) then
+            local distance = (candidate.Position - root.Position).Magnitude
+            if not nearest or distance < nearest then
+                zone, zoneId, nearest = candidate, id, distance
+            end
+        end
+    end
+    local localPos = zone and zone.CFrame:PointToObjectSpace(root.Position)
+    local besideZone = localPos and math.abs(localPos.Z) <= zone.Size.Z / 2 and math.abs(localPos.Y) <= 14
+    local onFoot = besideZone and not self:IsInsideBase(root) and localPos.X >= -zone.Size.X * 1.5
+        and localPos.X <= zone.Size.X * 1.5 and (not dockDistance or dockDistance > 22)
+    local key, anchor, control
+    local knockdowns = humanoid:GetAttribute("GuardKnockdowns") or 0
+    if seat and seat:GetAttribute("TutorialCartFalling") or Mining.IsKnockedDown(humanoid) then
+        self._instruction.Visible = false
+        self:HideGuideArrow()
+        return
+    elseif target.bagFull then
+        key = "BagFull"
+    elseif riding and seat:GetAttribute("MineBlackHole") and first and not target.trapDone then
+        key, control = "Trap", "Switch"
+    elseif riding and seat:GetAttribute("AutoReturning") then
+        self._instruction.Visible = false
+        self:HideGuideArrow()
+        return
+    elseif first and humanoid:GetAttribute("GuardZone") and not self._chaseEnded then
+        self._sawChase = true
+        key = "Chase"
+    else
+        if self._sawChase then
+            self._chaseEnded = true
+        end
+        if knockdowns > (self._lastKnockdowns or 0) then
+            self._recoveryUntil = now + 2.5
+        end
+        self._lastKnockdowns = knockdowns
+        if carrying then
+            if riding then
+                key = "Return"
+                self._focusButton = Loader:Find(self._gui.Parent, "Main.HUD.TopNav.Home")
+            elseif dockDistance and dockDistance <= 28 then
+                key, anchor = "Carry", Loader:FindFromWorkspace("BlockMeshs.ground")
+            else
+                key = if first and now < (self._recoveryUntil or 0) then "StillCarrying"
+                    elseif cart and cartDistance <= cart.Board.MaxActivationDistance then "Return" else "Pickup"
+                anchor = cart
+            end
+        elseif riding then
+            key = if besideZone then "ExitCart" elseif first then "Drive" else "DriveAgain"
+            anchor = besideZone and zone
+            control = first and not besideZone and "Forward" or nil
+        elseif onFoot then
+            local folder = Loader:FindFromWorkspace("Decorations.MineLevelOres.Level" .. zoneId)
+            local rock, drop, rockDistance, dropDistance
+            if folder then
+                for index, model in folder:GetChildren() do
+                    if model:IsA("Model") and model.PrimaryPart then
+                        local distance = (model.PrimaryPart.Position - root.Position).Magnitude
+                        if model.Name == "DroppedOre" and (not dropDistance or distance < dropDistance) then
+                            drop, dropDistance = model, distance
+                        elseif (model:GetAttribute("RemainingHits") or 0) > 0 and (not rockDistance or distance < rockDistance) then
+                            rock, rockDistance = model, distance
+                        end
+                    end
+                end
+            end
+            anchor = drop or rock or zone
+            if first and now < (self._recoveryUntil or 0) then
+                key = "Retry"
+            elseif first and not self._guardWarningUntil and rockDistance and rockDistance < 42 then
+                self._guardWarningUntil = now + 2
+                key = "Guard"
+            elseif now < (self._guardWarningUntil or 0) then
+                key = "Guard"
+            else
+                key = if drop then "Pickup" elseif first then "Break" else "BreakAgain"
+            end
+        else
+            anchor = cart or dock
+            key = if cart and cartDistance <= cart.Board.MaxActivationDistance then "Board"
+                elseif first then "Mine" elseif target.step == 11 then "Fill" elseif target.step == 12 then "Last" else "NeedOre"
+        end
+    end
+    self._instruction.Text = Text.Tr(TranslationTexts[key])
+    if control then
+        local mode = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then RideControls.GetTouchMode() else "Keys"
+        self._instruction.Text ..= "  " .. Text.Tr(TranslationTexts[control .. mode])
+    end
+    if anchor then
+        local position = anchor:GetPivot().Position
+        if anchor == cart and cartDistance <= cart.Board.MaxActivationDistance then
+            self._highlight.Adornee = cart.Parent
+        elseif anchor:IsA("Model") and key ~= "Carry" then
+            self._highlight.Adornee = anchor
+        end
+        if (position - root.Position).Magnitude > Mining.OreHitDistance and not (anchor == cart and self._highlight.Adornee) then
+            self:ShowGuideArrowToPosition(position)
+            return
+        end
+    end
+    self:HideGuideArrow()
+end
+
+--- 情境提示短暂占用主栏，工坊打开后跟随实际按钮。
+--- @param target table 当前主线目标。
+--- @param humanoid Humanoid 当前角色。
+--- @param root BasePart 当前角色根部。
+--- @return boolean 是否已显示情境提示。
+function Guide:ShowContext(target, humanoid, root)
+    local now = os.clock()
+    local player = self:GetPlayerNode()
+    local level = player:GetAttribute("TutorialGateLevel")
+    local levels = self:GetTable(Fields.UpgradeWorkshop)
+    local key, row, destination
+    local atBase = self:IsInsideBase(root)
+    if level ~= self._lastGate then
+        self._gateBaseUntil = nil
+        self._lastGate, self._gateUntil = level, now + 3
+        self._readyUntil = nil
+    end
+    if level and Workshop.GetLevel(levels.strength) >= level then
+        self._readyUntil = self._readyUntil or now + 4
+        if now < self._readyUntil then
+            key = "GateReady"
+            destination = if humanoid.SeatPart then Loader:FindFromWorkspace("Decorations.MineRailRide.Gates." .. (player:GetAttribute("TutorialGateName") or ""))
+                else Loader:FindFromWorkspace("Decorations.MineRailRide.Lanes.Lane2.Cart.Seat")
+        end
+    elseif level and now < self._gateUntil then
+        key = "GateWeak"
+    elseif level then
+        if atBase then
+            self._gateBaseUntil = self._gateBaseUntil or now + 4
+        end
+        local button, opened = self:FindWorkshopButton("Strength")
+        if now < self._gateUntil + 3 or atBase and (now < self._gateBaseUntil or opened and self._contextRow == "Strength") then
+            key, row = "GateUpgrade", atBase and "Strength"
+        end
+    end
+    if not key and atBase then
+        local cash = self:GetNumber(Fields.Money)
+        for index, id in {"forge", "income"} do
+            local seen = if id == "forge" then target.forgeHintSeen else target.incomeHintSeen
+            if levels[id] == 0 and (not seen or self._contextSeen[id]) and cash >= Workshop.GetPrice(id, 0) then
+                local name = if id == "forge" then "Forge" else "Income"
+                if not self._contextSeen[id] then
+                    self._contextSeen[id] = now + 4
+                    FX.Network:SendMsgToServer("C2S_TutorialHint", name .. "Hint", target.step)
+                end
+                local button, opened = self:FindWorkshopButton(name)
+                if now < self._contextSeen[id] or (opened and self._contextRow == name) then
+                    row, key = name, if id == "forge" then "ForgeUpgradeHint" else "IncomeHint"
+                    break
+                end
+            end
+        end
+    end
+    self._contextRow = row
+    if not key and atBase and target.canCollectMultiplier and target.step >= 9 and not self._contextSeen.income then
+        local anchor, distance = self:FindWorldTarget({type = "Collect", slot = target.incomeSlot})
+        if anchor then
+            self._focusWorldTarget, self._focusWorldDistance = anchor, distance
+            self._contextCollect = true
+            self._instruction.Text = Text.Tr(TranslationTexts.Collect)
+            self:HideGuideArrow()
+            return true
+        end
+    end
+    if not key then
+        return false
+    end
+    self._instruction.Text = Text.Tr(TranslationTexts[key], {level = level or 0})
+    self._focusButton = row and self:FindWorkshopButton(row)
+    self._focusMask = row == "Income"
+    if destination then
+        self:ShowGuideArrowToPosition(destination:GetPivot().Position)
+    else
+        self:HideGuideArrow()
+    end
+    return true
+end
+
 --- 刷新步骤说明、操作目标与路线；无关弹窗期间暂停定位，关闭后按当前状态恢复。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.Health > 0 and humanoid.RootPart
-    local visible = target and target.type ~= "None" and target.type ~= "Complete" and root ~= nil and root ~= false
+    local visible = target and target.type ~= "None" and root ~= nil and root ~= false
     local hidden = visible and target.type == "Hidden"
     self._instruction.Visible = visible and not hidden or false
     self._toggle.Visible = visible and target.step >= 9 and target.step <= 12 or false
@@ -722,10 +996,10 @@ function Guide:Refresh()
     self._highlight.Adornee = nil
     self._focusGuideTarget, self._focusButton, self._focusWorldTarget = target, nil, nil
     self._focusForgeLeave = false
-    if not target or target.type ~= "Smelt" then
-        self._reachedBaseWithOre = false
+    self._focusMask, self._contextCollect = false, false
+    if not visible or hidden or forge or target.type == "Strength" then
+        self._contextRow = nil
     end
-    self._returningWithOre = false
     if self._toggle.Visible then
         self._toggleCaption.Text = Text.Tr(hidden and TranslationTexts.Show or TranslationTexts.Hide)
     end
@@ -734,20 +1008,32 @@ function Guide:Refresh()
         self:HideGuideArrow()
         return
     end
-    if self._notice.Visible then
+    local seat = humanoid.SeatPart
+    local danger = humanoid:GetAttribute("GuardZone") or Mining.IsKnockedDown(humanoid)
+        or seat and (seat:GetAttribute("MineBlackHole") or seat:GetAttribute("TutorialCartFalling"))
+    if self._notice.Visible and not danger then
         self._instruction.Visible = false
-        if forgeKey == "ForgeLeave" or forgeKey == "ForgeDismissResult" then
+        if forgeKey == "ForgeLeave" then
             self._focusButton, self._focusForgeLeave = forgeButton, true
         end
-        self:HideGuideArrow()
+        local nextZone = self._noticeStep == "GateBroken" and self:GetPlayerNode():GetAttribute("TutorialMineZone")
+        local config = nextZone and _G.GameConfig.MineLevelOreData[nextZone]
+        local zone = config and Loader:FindFromWorkspace(config.ZonePath)
+        if zone and seat then
+            local position = Vector3.new(seat.Position.X, seat.Position.Y, zone.Position.Z)
+            self:ShowGuideArrowToPosition(position)
+        else
+            self:HideGuideArrow()
+        end
         return
     end
     if target.type ~= "Complete" and self._shownStep ~= target.step then
         self._shownStep = target.step
         FX.Network:SendMsgToServer("C2S_TutorialHint", "Shown", target.step)
     end
-    if forge then
+    if forge and target.type ~= "Complete" then
         self._focusButton = forgeButton
+        self._focusMask = target.step <= 4 and forgeKey ~= "ForgePending"
         self._instruction.Visible = forgeKey ~= nil
         if forgeKey then
             self._instruction.Text = Text.Tr(TranslationTexts[forgeKey])
@@ -755,19 +1041,27 @@ function Guide:Refresh()
         self:HideGuideArrow()
         return
     end
-    if target.type == "Smelt" and not self._reachedBaseWithOre then
-        local carry = {type = "Carry", step = target.step}
-        local floor, distance = self:FindWorldTarget(carry)
-        self._reachedBaseWithOre = self:IsInsideBase(root)
-            or (floor ~= nil and (floor:GetPivot().Position - root.Position).Magnitude <= distance)
-        if not self._reachedBaseWithOre and floor then
-            target = carry
-            self._returningWithOre = true
-        end
+    if not danger and target.type ~= "Strength" and target.type ~= "SmeltPending" and target.type ~= "Pending"
+        and not target.carrying and self:ShowContext(target, humanoid, root) then
+        return
+    end
+    if target.type == "Complete" then
+        self._instruction.Visible = false
+        self:HideGuideArrow()
+        return
+    end
+    if target.type == "Mine" or target.type == "NeedOre" then
+        self:ShowMining(target, humanoid, root)
+        return
     end
     local worldTarget, distance, visibleModel = self:FindWorldTarget(target)
     self._instruction.Text = self:Format(target)
-    local button = target.type == "Luck" and self:FindLuckButton()
+    local button
+    if target.type == "Strength" then
+        local inWorkshop
+        button, inWorkshop = self:FindWorkshopButton("Strength")
+        self._instruction.Text = Text.Tr(if inWorkshop then TranslationTexts.StrengthRow else TranslationTexts.Strength)
+    end
     if button and button:IsA("GuiObject") and button.Visible then
         self._focusButton = button
     end
@@ -776,7 +1070,7 @@ function Guide:Refresh()
             self._focusWorldTarget, self._focusWorldDistance = worldTarget, distance
         end
         local position = worldTarget:GetPivot().Position
-        local collecting = target.type == "Collect" or target.type == "LuckCollect"
+        local collecting = target.type == "Collect"
         local showRoute = if collecting then not self:IsInsideBase(root) else (position - root.Position).Magnitude > distance
         if showRoute then
             self:ShowGuideArrowToPosition(position)
@@ -903,6 +1197,9 @@ end
 
 --- 释放步骤说明层、扫光、消息订阅及自建节点；箭头及引导订阅由基类释放。
 function Guide:Dtor()
+    if self._instructionEffect then
+        self._instructionEffect:Destroy()
+    end
     if self._noticeArea then
         FX.Network:UnRegServerMsgCallback("S2C_TutorialMilestone")
         self._noticeEffect:Destroy()

@@ -56,6 +56,13 @@ return {
             return false
         end
         levels[entry.UpgradeId] = level + 1
+        if entry.TutorialStrength then
+            local progress = TutorialProgress(rewardComponent, tables)
+            if entry.UpgradeId ~= "strength" or not Tutorial.NeedsStrengthUpgrade(progress) then
+                return false
+            end
+            progress.Reached["10"] = os.time()
+        end
         tables.UpgradeWorkshop = levels
         return true
     end,
@@ -208,6 +215,7 @@ return {
         progress.Unlocks = progress.LastUnlock.Count
         if not progress.FirstSlot and entry.SlotId > GameConfig.CommonConfig.BaseInitialSlots then
             progress.FirstSlot, progress.FirstUnlockAt = entry.SlotId, os.time()
+            progress.Reached.Unlock = progress.FirstUnlockAt
         end
         return true
     end,
