@@ -10,6 +10,7 @@ const LANES = [-6.0,-3.2,-0.4]
 const COLORS = ["a66e48","ced8e4","f9bd48","60caef","f26249","a776ff","43eecc","f692cf"]
 const MUTATIONS = ["普通","银质","黄金","冰霜","烈焰","星界","钻石","彩虹"]
 const DEVICE_PANELS = ["smelt","forge","slot","upgrade"]
+const PLAYER_UPGRADE_TITLES = {"income":"收益","forging":"锻造","strength":"矿车力量"}
 const UPGRADE_SIGN_RANGE := 42.0
 const SOUND_LEVELS = {
 	"hammer": 0.55, "hammer-alt": 0.52, "forge-success": 0.48,
@@ -54,6 +55,9 @@ var panel := WorkshopPanel.new()
 var hud := Label.new()
 var hud_hint := Label.new()
 var notice := Label.new()
+var expenses_button := Button.new()
+var expenses_panel := PanelContainer.new()
+var expenses_list := RichTextLabel.new()
 var cart_exit := Button.new()
 var cart_return := Button.new()
 var audio := AudioStreamPlayer.new()
@@ -272,7 +276,7 @@ func _ready() -> void:
 		box(self,Vector3(15.9,0.045,z+16),Vector3(19,0.09,19),"564539")
 		if i>0:
 			var required_strength: int = config.sample_curve_group_column("mineGateCurves","requiredStrength",i+1)
-			sign_at(Vector3(-3.2,5.9,z),"矿车力量 %d 级"%required_strength,"fff1cb")
+			sign_at(Vector3(-3.2,5.9,z),"第 %d 矿区 · 矿车力量 %d 级"%[i+1,required_strength],"fff1cb")
 		gates.append(box(self,Vector3(12,2.6,z),Vector3(38.8,5.6,0.8),"695147"))
 		sign_at(Vector3(15.9,2.15,z+7.2),"刷矿区","ffb58a")
 		box(self,Vector3(2.45,0.027,z+16),Vector3(2.9,0.054,4.6),"65878a")
@@ -319,6 +323,7 @@ func _ready() -> void:
 	for button in [cart_exit,cart_return]:
 		button.focus_mode=Control.FOCUS_NONE
 	add_child_ui_hint()
+	add_upgrade_expenses_ui(overlay)
 	get_viewport().size_changed.connect(layout_status)
 	layout_status()
 
@@ -355,7 +360,63 @@ func add_child_ui_hint() -> void:
 	notice.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func layout_status() -> void:
-	hud.size.x=minf(352,maxf(1,get_viewport().get_visible_rect().size.x-28))
+	var width := get_viewport().get_visible_rect().size.x
+	hud.size.x=minf(352,maxf(1,width-28))
+	expenses_button.offset_top=14 if width>=538 else 162
+	expenses_button.offset_bottom=expenses_button.offset_top+32
+
+func add_upgrade_expenses_ui(overlay: CanvasLayer) -> void:
+	overlay.add_child(expenses_button)
+	expenses_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	expenses_button.offset_right=-14
+	expenses_button.offset_left=-158
+	expenses_button.text="升级花销 · L"
+	expenses_button.focus_mode=Control.FOCUS_NONE
+	expenses_button.pressed.connect(toggle_upgrade_expenses)
+	overlay.add_child(expenses_panel)
+	expenses_panel.anchor_left=0.12
+	expenses_panel.anchor_right=0.88
+	expenses_panel.anchor_top=0.18
+	expenses_panel.anchor_bottom=0.82
+	var backdrop: StyleBoxFlat = hud.get_theme_stylebox("normal").duplicate()
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		backdrop.set_content_margin(side,14)
+	expenses_panel.add_theme_stylebox_override("panel",backdrop)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation",8)
+	expenses_panel.add_child(body)
+	var heading := Label.new()
+	heading.text="升级花销"
+	heading.add_theme_font_size_override("font_size",19)
+	body.add_child(heading)
+	expenses_list.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	expenses_list.selection_enabled=true
+	expenses_list.add_theme_constant_override("line_separation",6)
+	body.add_child(expenses_list)
+	var close := Button.new()
+	close.text="关闭"
+	close.focus_mode=Control.FOCUS_NONE
+	close.pressed.connect(leave_device)
+	body.add_child(close)
+	expenses_panel.hide()
+
+func toggle_upgrade_expenses() -> void:
+	if game_hud.opened!="": return
+	if expenses_panel.visible:
+		leave_device()
+		return
+	panel_name="upgradeExpenses"
+	panel.hide()
+	var rows := PackedStringArray()
+	var expenses: Array = state.data.upgradeExpenses
+	for i in range(expenses.size()-1,-1,-1):
+		var entry: Dictionary = expenses[i]
+		rows.append("%s升至 %d 级  ·  原价 %s  ·  实付 %s 金币" % [PLAYER_UPGRADE_TITLES[entry.kind],entry.level,
+			SimulatorSystem.number_to_text(entry.price),SimulatorSystem.number_to_text(entry.paid)])
+	expenses_list.text="\n".join(rows) if not rows.is_empty() else "暂无升级记录。"
+	expenses_list.scroll_to_line(0)
+	expenses_button.hide()
+	expenses_panel.show()
 
 func notify(message: String) -> void:
 	feedback=message
@@ -430,6 +491,8 @@ func apply_state() -> void:
 	hammer_time=0
 	feedback_until=0
 	panel.hide()
+	expenses_panel.hide()
+	expenses_button.show()
 	refresh_world()
 	update_camera()
 
@@ -446,6 +509,8 @@ func sound(id: String) -> void:
 func on_hud_panel_changed(value: String) -> void:
 	panel_name=value
 	panel.hide()
+	expenses_panel.hide()
+	expenses_button.visible=value==""
 	if value!="settings": return
 	var content: VBoxContainer=game_hud.content
 	var settings_rows:=content.get_children()
@@ -509,6 +574,8 @@ func upgrade_slot_from_sign(index: int, all: bool) -> void:
 func leave_device() -> void:
 	panel_name=""
 	panel.hide()
+	expenses_panel.hide()
+	expenses_button.show()
 
 func choice(title: String, action: Callable, disabled := false, purchase := false) -> void:
 	panel.choice(title,func(): action.call(); refresh_panel(),disabled,purchase)
@@ -619,10 +686,10 @@ func refresh_panel() -> void:
 					carry_prices.append("%s 金币"%SimulatorSystem.number_to_text(price))
 			panel.begin("玩家升级","收益倍率 ×%s · 锻造 %d 级\n矿车力量 %d 级 · 车速 %s stud/秒\n携带量各档报价：%s"%[
 				SimulatorSystem.number_to_text(income),d.forgingLevel,d.strengthLevel,SimulatorSystem.number_to_text(speed)," / ".join(carry_prices)])
-			for kind in ["income","forging","strength"]:
-				var title: String={"income":"收益","forging":"锻造","strength":"矿车力量"}[kind]
+			for kind in PLAYER_UPGRADE_TITLES:
+				var title: String=PLAYER_UPGRADE_TITLES[kind]
 				var level: int=d[kind+"Level"]
-				var cost: float=state.player_upgrade_cost(kind)
+				var cost: float=state.upgrade_charge(state.player_upgrade_cost(kind))
 				var full:=level>=int(state.player_upgrade_limit(kind))
 				var label:=title+"已满级" if full else "%s升至 %d 级 · %s 金币"%[title,level+1,SimulatorSystem.number_to_text(cost)]
 				choice(label,func():
@@ -755,7 +822,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mode=="first-person":
 			first_yaw+=event.relative.x*0.004
 			first_pitch=clampf(first_pitch-event.relative.y*0.004,-1.55,1.55)
-	if panel_name!="settings" and mode=="third-person" and event is InputEventMouseButton and event.pressed:
+	if panel_name not in ["settings","upgradeExpenses"] and mode=="third-person" and event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP: orbit_radius=maxf(5,orbit_radius-1)
 		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: orbit_radius=minf(13,orbit_radius+1)
 	if not event is InputEventKey or not event.pressed or event.echo: return
@@ -765,16 +832,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_A,KEY_LEFT: if riding: lane=maxi(0,lane-1)
 		KEY_D,KEY_RIGHT: if riding: lane=mini(2,lane+1)
 		KEY_R: start_return()
+		KEY_L: toggle_upgrade_expenses()
 
 func drive(dt: float, speed: float) -> void:
 	var dir:=int(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))-int(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
 	if returning:
 		dir=-1
+		speed*=config.get_number("cartReturnSpeedMultiplier")
 		for gap in gaps:
 			if gap.lane==lane and gap.start<=cart.position.z and gap.end>=cart.position.z-speed*0.65:
 				lane=2 if lane==1 else 1
-				dir=0
 				break
+		if not is_equal_approx(cart.position.x,LANES[lane]): dir=0
 	var z:=clampf(cart.position.z+dir*speed*dt,Rules.CART_BASE_Z,track_end-1.4)
 	var x:=move_toward(cart.position.x,LANES[lane],15*dt)
 	var stage:int=state.data.openedThrough+1

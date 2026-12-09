@@ -8,9 +8,16 @@ var config: SimulatorConfig
 func restore(saved: Variant) -> bool:
 	if not saved is Dictionary or (saved.get("version") != 7 and saved.get("version") != 8): return false
 	for key in data:
+		if key in ["freeUpgrades","upgradeExpenses"] and not saved.has(key): continue
 		if not saved.has(key): return false
 		if data[key] is Array and not saved[key] is Array: return false
 		if typeof(data[key]) in [TYPE_INT,TYPE_FLOAT] and typeof(saved[key]) not in [TYPE_INT,TYPE_FLOAT]: return false
+	if not saved.get("freeUpgrades",false) is bool: return false
+	for expense in saved.get("upgradeExpenses",[]):
+		if not expense is Dictionary or expense.get("kind") not in ["income","forging","strength"]: return false
+		for field in ["level","price","paid"]:
+			var value: Variant = expense.get(field)
+			if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(value) or value < 0: return false
 	if not saved.view is Dictionary: return false
 	if not saved.view.get("position") is Array or saved.view.position.size()!=3: return false
 	if not saved.view.has_all(["yaw","camera"]) or saved.openedThrough<1 or saved.openedThrough>saved.mines.size(): return false
@@ -30,6 +37,8 @@ func restore(saved: Variant) -> bool:
 	for item in saved.weapons:
 		if not valid_item(item,["size","quality","level"]): return false
 	var restored: Dictionary = saved.duplicate(true)
+	if not restored.has("freeUpgrades"): restored.freeUpgrades = false
+	if not restored.has("upgradeExpenses"): restored.upgradeExpenses = []
 	restored.mines.resize(mine_count)
 	restored.openedThrough = mini(restored.openedThrough, mine_count)
 	restored.erase("speedLevel")
@@ -155,8 +164,15 @@ func carry_upgrade_price(tier: int) -> Variant:
 		return null
 	return roundf(config.sample_curve_group_column("upgradePriceCurves","basePrice",level)*pricing.priceMultiplier)
 
+func upgrade_charge(price: float) -> float:
+	return 0.0 if data.freeUpgrades and is_finite(price) and price >= 0 else price
+
 func upgrade_player(kind: String) -> void:
-	if pay(player_upgrade_cost(kind)): data[kind+"Level"] += 1
+	var price := player_upgrade_cost(kind)
+	var paid := upgrade_charge(price)
+	if pay(paid):
+		data[kind+"Level"] += 1
+		data.upgradeExpenses.append({"kind":kind,"level":data[kind+"Level"],"price":price,"paid":paid})
 
 func weapon_upgrade_cost(w: Dictionary) -> float:
 	if w.level >= config.get_entry("swordUpgradeCurves").input.get("max",INF): return INF

@@ -1286,7 +1286,7 @@
           "base": 40,
           "multiplier": {
             "kind": "constant",
-            "value": 1.5
+            "value": 3
           },
           "power": {
             "kind": "constant",
@@ -1313,6 +1313,14 @@
           }
         }
       }
+    }
+  },
+  "cartReturnSpeedMultiplier": {
+    "kind": "number",
+    "value": 2,
+    "editor": {
+      "displayName": "矿车返程速度倍率",
+      "folder": "玩家升级"
     }
   },
   "mineGateCurves": {
