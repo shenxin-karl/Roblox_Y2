@@ -9,31 +9,21 @@ static func size_band(pointer: float) -> int:
 		if pointer < SIZE_BANDS[i]: return i
 	return SIZE_BANDS.size() - 1
 
-static func forge_limits(config: SimulatorConfig, work: Dictionary) -> Dictionary:
-	var level: int = work.forgeLevel
-	var blank_stage := ceili(work.blank.stage / 2.0)
-	var matched: Dictionary = config.sample_curve_group("forgeQualityCurves", mini(level, blank_stage)).values
-	var cap: int = config.sample_curve_group_column("forgeQualityCurves", "qualityCap", level)
-	if blank_stage < level:
-		cap = mini(cap, matched.expectedMax)
-	return {"cap": cap, "luckyStop": int(matched.expectedMin)}
+static func forge_limits(config: SimulatorConfig, level: int) -> Dictionary:
+	var values: Dictionary = config.sample_curve_group("forgeQualityCurves", level).values
+	return {"base": int(values.qualityBase), "start": maxi(1, int(values.qualityBase)), "cap": int(values.qualityCap)}
 
-static func forge_rates(config: SimulatorConfig, work: Dictionary, lucky_stop: int) -> Dictionary:
-	var base: Dictionary = config.sample_curve_group("forgeHammerCurves", work.quality).values
-	var blank_level: int = work.blank.stage
-	var recommended_max: int = 2 * work.forgeLevel
-	var below := maxi(0, recommended_max - 1 - blank_level)
-	var above := maxi(0, blank_level - recommended_max)
-	var success: float = base.success - below * config.get_number("forgeLowBlankPenalty") + above * config.get_number("forgeHighBlankBonus")
-	success = clampf(success, 0, 100 - base.unchanged - base.destroy)
-	var lucky := config.get_number("forgeLuckyChance") if work.quality < lucky_stop else 0.0
-	var ordinary := 1.0 - lucky / 100.0
+static func forge_rates(config: SimulatorConfig, work: Dictionary, quality_base: int) -> Dictionary:
+	var step := maxi(1, int(work.quality) - quality_base)
+	var base: Dictionary = config.sample_curve_group("forgeHammerCurves", step).values
+	var gap: int = 2 * work.forgeLevel - work.blank.stage
+	var adjustment: float = config.sample_curve("forgeBlankAdjustmentCurve", gap)
+	var success := clampf(base.success + adjustment, config.get_number("forgeMinSuccess"), 100 - base.unchanged - base.destroy)
 	return {
-		"lucky": lucky,
-		"success": ordinary * success,
-		"unchanged": ordinary * base.unchanged,
-		"destroy": ordinary * base.destroy,
-		"broken": ordinary * maxf(0, 100 - success - base.unchanged - base.destroy),
+		"success": success,
+		"unchanged": base.unchanged,
+		"destroy": base.destroy,
+		"broken": 100 - success - base.unchanged - base.destroy,
 	}
 
 static func mines(config: SimulatorConfig) -> Array:
@@ -48,14 +38,34 @@ static func mines(config: SimulatorConfig) -> Array:
 		result.append(spots)
 	return result
 
-static func gate_z(stage: int) -> float:
-	return 28.0 + (stage - 1) * 36
+# Keep the existing 32-unit mine footprint for the design's 160-stud mine.
+const TRACK_UNITS_PER_STUD := 0.2
+const CART_BASE_Z := 14.0
+const MINE_HALF_LENGTH := 16.0
 
-static func gaps(count: int, speed: float) -> Array:
+static func gate_z(config: SimulatorConfig, stage: int) -> float:
+	var distance: float = config.sample_curve_group_column("mineGateCurves", "stationDistance", stage)
+	return CART_BASE_Z + distance * TRACK_UNITS_PER_STUD - MINE_HALF_LENGTH
+
+static func cart_speed(config: SimulatorConfig, strength: int) -> float:
+	return config.sample_curve_group_column("strengthUpgradeCurves", "cartSpeed", strength)
+
+static func strength_upgrade_cost(config: SimulatorConfig, level: int) -> float:
+	var stage := 2
+	while level >= config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage):
+		stage += 2
+	var tier := stage >> 1
+	var start: int = config.get_entry("strengthUpgradeCurves").input.min if tier == 1 else config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage - 2)
+	var end: int = config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage)
+	var total: float = config.sample_curve_group_column("upgradePriceCurves", "strengthTotal", tier)
+	var bought := level - start
+	var steps := end - start
+	return roundf(total * (bought + 1) / steps) - roundf(total * bought / steps)
+
+static func gaps(gates: PackedFloat64Array, speed: float) -> Array:
 	var result := []
-	var next := gate_z(1) + 0.6 + speed * 0.35
-	for stage in range(1,count+1):
-		var gate := gate_z(stage)
+	var next := gates[0] + 0.6 + speed * 0.35
+	for gate in gates:
 		for interval in [Vector2(4.8,9.8),Vector2(22,28)]:
 			var center := maxf(gate+interval.x,next)
 			if center > gate+interval.y: continue

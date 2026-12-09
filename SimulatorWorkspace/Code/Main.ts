@@ -1,5 +1,5 @@
 import configValues from "../Data/config.json";
-import { Config, type CurveGroupValue, type CurveValue, type LotteryCurveValue, type NumberConfigValue, type RuntimeConfig } from "@game-simulator/framework";
+import { Config, type CurveGroupValue, type CurveValue, type NumberConfigValue, type RuntimeConfig } from "@game-simulator/framework";
 import { ProjectCharts } from "./Charts";
 import { Game } from "./Game";
 import { SlotInspector } from "./Inspector";
@@ -23,14 +23,10 @@ type TypedConfigValues = {
   smeltingUpgradeCurves: CurveGroupValue;
   upgradePriceCurves: CurveGroupValue;
   carryUpgradePricing: CurveGroupValue;
-  speedUpgradeCurves: CurveGroupValue;
   forgeQualityCurves: CurveGroupValue;
   forgeHammerCurves: CurveGroupValue;
-  forgeLuckyJumps: LotteryCurveValue;
-  forgeLuckyJumpSizeCurve: CurveValue;
-  forgeLuckyChance: NumberConfigValue;
-  forgeLowBlankPenalty: NumberConfigValue;
-  forgeHighBlankBonus: NumberConfigValue;
+  forgeBlankAdjustmentCurve: CurveValue;
+  forgeMinSuccess: NumberConfigValue;
   swordSizeIncomeStepPercent: NumberConfigValue;
   initialCoins: NumberConfigValue;
   incomeUpgradeCurves: CurveGroupValue;

@@ -1,7 +1,7 @@
 import { Game as BaseGame, numberToText, sampleCurveGroupColumn, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
 import type { DailyScheduleContext } from "@game-simulator/framework";
 import { SelectMineAction, BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
-import { calculateBaseIncome, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
+import { calculateBaseIncome, calculateCartSpeed, calculateMineTripSeconds, calculatePaidMultiplier, calculatePlayerUpgradePrice, calculateStationDistance, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
 
@@ -53,7 +53,6 @@ export class Game extends BaseGame<ProjectConfig, State> {
       { kind: "income", title: "收益倍率" },
       { kind: "forging", title: "锻造" },
       { kind: "strength", title: "矿车力量" },
-      { kind: "speed", title: "矿车速度" },
     ] as const;
     upgrades.forEach(({ kind, title }, index) => {
       const button = new UIButton(upgradeControls, {
@@ -368,12 +367,14 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.previousMineButton.Disabled = mine <= 1;
     this.nextMineButton.Disabled = this.state.selectedMine === null;
     this.nextMineButton.Text = mine + 1 < highestMine ? "下一矿区" : "跟随最高矿区";
-    this.summaryLabel.Text = `${paidSummary}<br>采矿区 ${mine} / 已开放 ${highestMine}<br>${miningSummary}`;
+    const strength = this.state.playerUpgradeLevels.strength;
+    const distance = calculateStationDistance(this.config, mine);
+    const trip = calculateMineTripSeconds(this.config, mine, strength);
+    this.summaryLabel.Text = `${paidSummary}<br>采矿区 ${mine} / 已开放 ${highestMine}<br>距基地 ${distance} stud · 往返 ${trip.toFixed(1)} 秒<br>${miningSummary}`;
     this.playerUpgradeButtons.forEach(({ kind, title, button }) => {
       const level = this.state.playerUpgradeLevels[kind];
       const blocker = this.getActionBlocker(new UpgradePlayerAction(kind));
       const palette = {
-        speed: { background: "#f6ce7c", muted: "#f9e2ad", text: "#6d4817", border: "#d9b979" },
         strength: { background: "#afcdf5", muted: "#cadffa", text: "#234b7a", border: "#94b6e3" },
         forging: { background: "#cbb5ee", muted: "#dfd1f7", text: "#533578", border: "#b49ad6" },
         income: { background: "#a6d8ca", muted: "#c5e7dd", text: "#24564d", border: "#8bbfaf" },
@@ -386,8 +387,8 @@ export class Game extends BaseGame<ProjectConfig, State> {
         button.Text = `${title} L${level}\n${blocker.reason}`;
         return;
       }
-      const effect = kind === "speed"
-        ? ` · ${numberToText(sampleCurveGroupColumn(this.config.speedUpgradeCurves, "effect", level))} 格/秒`
+      const effect = kind === "strength"
+        ? ` · ${numberToText(calculateCartSpeed(this.config, level))} stud/s`
         : "";
       if (blocker?.kind === "playerUpgradeMaxLevel") {
         button.Text = `${title} L${level}${effect}\n${blocker.reason}`;

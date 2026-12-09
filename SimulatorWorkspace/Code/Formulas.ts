@@ -3,21 +3,35 @@ import type { CurveGroupValue, CurveValue } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import type { SlotState, State, SwordState } from "./State";
 
-export type PlayerUpgradeKind = "strength" | "forging" | "income" | "speed";
+export type PlayerUpgradeKind = "strength" | "forging" | "income";
 
 /** 返回各项玩家等级的输入范围。 */
 export function getPlayerUpgradeCurves(config: ProjectConfig, kind: PlayerUpgradeKind): CurveGroupValue {
-  const keys = { strength: "strengthUpgradeCurves", forging: "forgeQualityCurves", income: "incomeUpgradeCurves", speed: "speedUpgradeCurves" } as const;
+  const keys = { strength: "strengthUpgradeCurves", forging: "forgeQualityCurves", income: "incomeUpgradeCurves" } as const;
   return config[keys[kind]];
 }
 
-/** 输入当前等级，返回下一档金币费用。力量价格曲线按目标等级取值。 */
+/** 输入进度档，返回该档起止力量等级，用于分摊该档累计费用。 */
+export function getStrengthUpgradeRange(config: ProjectConfig, tier: number) {
+  const gates = config.mineGateCurves;
+  const start = tier === 1 ? config.strengthUpgradeCurves.input.min!
+    : sampleCurveGroupColumn(gates, "requiredStrength", (tier - 1) * 2);
+  const end = sampleCurveGroupColumn(gates, "requiredStrength", tier * 2);
+  return { start, end };
+}
+
+/** 输入当前等级，按目标进度档计算下一档金币费用。 */
 export function calculatePlayerUpgradePrice(config: ProjectConfig, level: number, kind: PlayerUpgradeKind): number {
+  const prices = config.upgradePriceCurves;
   if (kind === "strength") {
-    return sampleCurveGroupColumn(config.strengthUpgradeCurves, "upgradeCost", level + 1);
+    const tier = Math.floor(accessibleMine(config, level) / 2) + 1;
+    const { start, end } = getStrengthUpgradeRange(config, tier);
+    const total = sampleCurveGroupColumn(prices, "strengthTotal", tier);
+    const bought = level - start;
+    const steps = end - start;
+    return Math.round(total * (bought + 1) / steps) - Math.round(total * bought / steps);
   }
-  const columns = { income: "basePrice", forging: "forgingPrice", speed: "speedPrice" } as const;
-  return sampleCurveGroupColumn(config.upgradePriceCurves, columns[kind], level);
+  return sampleCurveGroupColumn(prices, kind === "income" ? "incomePrice" : "forgingPrice", level + 1);
 }
 
 /** 用指定基准等级与倍率报价，取价等级无效时返回 null。 */
@@ -34,7 +48,7 @@ export function calculateCarryUpgradePrice(config: ProjectConfig, tier: number):
 export function maxPlayerUpgradeLevel(config: ProjectConfig, kind: PlayerUpgradeKind): number {
   const max = getPlayerUpgradeCurves(config, kind).input.max ?? Infinity;
   if (kind === "strength") return max;
-  return Math.min(max, config.upgradePriceCurves.input.max! + 1);
+  return Math.min(max, config.upgradePriceCurves.input.max!);
 }
 
 /** 用当前收益等级查配置，返回玩家金币收益倍率。 */
@@ -131,33 +145,40 @@ export function calculateSwordLevelMultiplier(curves: CurveGroupValue, level: nu
 
 export const MAX_FORGE_STEP = 8; // 数值模拟可选的置换目标偏移。
 
-/** 根据开锻等级和剑胚等级返回本轮品质上限与幸运一锤停止品质。 */
-export function getForgeLimits(config: ProjectConfig, blankLevel: number, forgeLevel: number) {
-  const blankStage = Math.ceil(blankLevel / 2);
-  const matched = sampleCurveGroup(config.forgeQualityCurves, Math.min(forgeLevel, blankStage)).values;
-  const stageCap = sampleCurveGroupColumn(config.forgeQualityCurves, "qualityCap", forgeLevel);
-  return {
-    cap: blankStage < forgeLevel ? Math.min(stageCap, matched.expectedMax) : stageCap,
-    luckyStop: matched.expectedMin,
-  };
+/** 根据开锻等级返回本轮品质基准、起点和上限。 */
+export function getForgeLimits(config: ProjectConfig, forgeLevel: number) {
+  const { qualityBase, qualityCap } = sampleCurveGroup(config.forgeQualityCurves, forgeLevel).values;
+  return { base: qualityBase, start: Math.max(1, qualityBase), cap: qualityCap };
 }
 
 /** 按当前品质计算单锤各结果的百分比，调用方在达到本轮上限时停止锤击。 */
-export function calculateForgeProbabilities(config: ProjectConfig, blankLevel: number, forgeLevel: number, quality: number, luckyStop: number) {
-  const base = sampleCurveGroup(config.forgeHammerCurves, quality).values;
-  const below = Math.max(0, 2 * forgeLevel - 1 - blankLevel);
-  const above = Math.max(0, blankLevel - 2 * forgeLevel);
-  const adjusted = base.success - below * config.forgeLowBlankPenalty + above * config.forgeHighBlankBonus;
-  const success = Math.max(0, Math.min(adjusted, 100 - base.unchanged - base.destroy));
-  const lucky = quality < luckyStop ? config.forgeLuckyChance : 0;
-  const ordinary = 1 - lucky / 100;
-  return { lucky, success: ordinary * success, unchanged: ordinary * base.unchanged, destroy: ordinary * base.destroy };
+export function calculateForgeProbabilities(config: ProjectConfig, blankLevel: number, forgeLevel: number, quality: number, qualityBase: number) {
+  const step = Math.max(1, quality - qualityBase);
+  const { success: baseSuccess, unchanged, destroy } = sampleCurveGroup(config.forgeHammerCurves, step).values;
+  const adjustment = sampleCurve(config.forgeBlankAdjustmentCurve, 2 * forgeLevel - blankLevel);
+  const success = Math.max(config.forgeMinSuccess, Math.min(baseSuccess + adjustment, 100 - unchanged - destroy));
+  return { success, unchanged, destroy, broken: 100 - success - unchanged - destroy };
+}
+
+/** 返回当前力量对应的矿车巡航速度（stud/秒）。 */
+export function calculateCartSpeed(config: ProjectConfig, strength: number): number {
+  return sampleCurveGroupColumn(config.strengthUpgradeCurves, "cartSpeed", strength);
+}
+
+/** 返回目标矿区的站点距基地的距离（stud）。 */
+export function calculateStationDistance(config: ProjectConfig, stage: number): number {
+  return sampleCurveGroupColumn(config.mineGateCurves, "stationDistance", stage);
+}
+
+/** 按当前力量估算基地到目标矿区的往返秒数。 */
+export function calculateMineTripSeconds(config: ProjectConfig, stage: number, strength: number): number {
+  return 2 * calculateStationDistance(config, stage) / calculateCartSpeed(config, strength);
 }
 
 /** 将目标矿石的血量换算为击碎所需秒数。初始力量每击造成 1 点伤害。 */
 export function calculateMiningSeconds(config: ProjectConfig, stage: number, strength: number): number {
   const health = sampleCurveGroupColumn(config.mineGateCurves, "oreHealth", stage);
-  const damage = strength - config.strengthUpgradeCurves.input.min! + 1;
+  const damage = Math.max(1, strength);
   return Math.ceil(health / damage) * config.mineHitSeconds;
 }
 

@@ -6,7 +6,7 @@ var data: Dictionary
 var config: SimulatorConfig
 
 func restore(saved: Variant) -> bool:
-	if not saved is Dictionary or saved.get("version") != 7: return false
+	if not saved is Dictionary or (saved.get("version") != 7 and saved.get("version") != 8): return false
 	for key in data:
 		if not saved.has(key): return false
 		if data[key] is Array and not saved[key] is Array: return false
@@ -14,8 +14,9 @@ func restore(saved: Variant) -> bool:
 	if not saved.view is Dictionary: return false
 	if not saved.view.get("position") is Array or saved.view.position.size()!=3: return false
 	if not saved.view.has_all(["yaw","camera"]) or saved.openedThrough<1 or saved.openedThrough>saved.mines.size(): return false
-	if saved.mines.size()!=data.mines.size(): return false
-	for i in saved.mines.size():
+	var mine_count: int = data.mines.size()
+	if saved.mines.size()<mine_count or (saved.version==8 and saved.mines.size()!=mine_count): return false
+	for i in mine_count:
 		if not saved.mines[i] is Array or saved.mines[i].size()!=data.mines[i].size(): return false
 		for spot in saved.mines[i]:
 			if not spot is Dictionary or not (spot.has("refillAt") or spot.has("mutation") and spot.mutation>=0 and spot.mutation<8): return false
@@ -29,6 +30,9 @@ func restore(saved: Variant) -> bool:
 	for item in saved.weapons:
 		if not valid_item(item,["size","quality","level"]): return false
 	var restored: Dictionary = saved.duplicate(true)
+	restored.mines.resize(mine_count)
+	restored.openedThrough = mini(restored.openedThrough, mine_count)
+	restored.erase("speedLevel")
 	while restored.slots.size() > data.slots.size():
 		var removed: Dictionary = restored.slots.pop_back()
 		if removed.weapon: restored.weapons.append(removed.weapon)
@@ -85,7 +89,8 @@ func forge(index: int) -> void:
 		data.weapons.append(data.forged)
 		data.forged = null
 	elif not data.forging and index >= 0 and index < data.blanks.size():
-		data.forging = {"blank":data.blanks.pop_at(index),"forgeLevel":data.forgingLevel,"quality":1}
+		var limits := Rules.forge_limits(config, data.forgingLevel)
+		data.forging = {"blank":data.blanks.pop_at(index),"forgeLevel":data.forgingLevel,"quality":limits.start}
 
 func finish(broken := false) -> void:
 	var f = data.forging
@@ -98,20 +103,15 @@ func finish(broken := false) -> void:
 func hammer() -> String:
 	if not data.forging: return ""
 	var work: Dictionary = data.forging
-	var limits := Rules.forge_limits(config, work)
+	var limits := Rules.forge_limits(config, work.forgeLevel)
 	if work.quality >= limits.cap:
 		finish()
 		return "forge-success"
-	var rates := Rules.forge_rates(config, work, limits.luckyStop)
+	var rates := Rules.forge_rates(config, work, limits.base)
 	var roll := randf() * 100
-	var success_cutoff: float = rates.lucky + rates.success
-	var unchanged_cutoff: float = success_cutoff + rates.unchanged
-	if roll < success_cutoff:
-		var increase := 1
-		if roll < rates.lucky:
-			var prize: int = config.sample_lottery_curve_prize("forgeLuckyJumps", randf)
-			increase = int(config.sample_curve("forgeLuckyJumpSizeCurve", prize))
-		work.quality = mini(work.quality + increase, limits.cap)
+	var unchanged_cutoff: float = rates.success + rates.unchanged
+	if roll < rates.success:
+		work.quality += 1
 		if work.quality == limits.cap:
 			finish()
 		return "forge-success"
@@ -138,15 +138,14 @@ func player_upgrade_limit(kind: String) -> int:
 	var group: Dictionary = config.get_entry("forgeQualityCurves" if kind=="forging" else kind+"UpgradeCurves")
 	var limit: int = group.input.max
 	if kind != "strength":
-		limit = mini(limit, int(config.get_entry("upgradePriceCurves").input.max) + 1)
+		limit = mini(limit, int(config.get_entry("upgradePriceCurves").input.max))
 	return limit
 
 func player_upgrade_cost(kind: String) -> float:
 	var level: int = data[kind+"Level"]
 	if level >= player_upgrade_limit(kind): return INF
-	if kind=="strength": return config.sample_curve_group_column("strengthUpgradeCurves","upgradeCost",level+1)
-	var columns := {"income":"basePrice","forging":"forgingPrice","speed":"speedPrice"}
-	return config.sample_curve_group_column("upgradePriceCurves",columns[kind],level)
+	if kind=="strength": return Rules.strength_upgrade_cost(config,level)
+	return config.sample_curve_group_column("upgradePriceCurves","incomePrice" if kind=="income" else "forgingPrice",level+1)
 
 func carry_upgrade_price(tier: int) -> Variant:
 	var pricing: Dictionary = config.sample_curve_group("carryUpgradePricing",tier).values
