@@ -94,8 +94,7 @@ function Comp:OnReady()
     -- 连锤间隔短于网格的首次下载时间，在进台前请求剑胚和本级锻炉能展示的品质。
     local function preloadForgeRange()
         local level = WorkshopRules.GetLevel(self:GetTable(Fields.UpgradeWorkshop).forge)
-        PreloadWeapon(1)
-        for quality = Rules.GetStartingQuality(level), Rules.GetForgeQuality(level, Rules.MaxForgeStep) do
+        for quality = Rules.StartingQuality, Rules.GetForgeQualityCap(level) do
             PreloadWeapon(quality)
         end
     end

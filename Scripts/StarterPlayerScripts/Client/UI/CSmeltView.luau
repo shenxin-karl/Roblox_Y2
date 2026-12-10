@@ -9,7 +9,6 @@ local Fields = _G.PlayerDataConfig
 local Forge = FX.Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local Sword = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
-local WorkshopRules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local Scene = FX.Loader:RequireFromParent(script, "CSmeltScene")
 local View = {}
@@ -496,12 +495,11 @@ function View:CreateSummary(dock)
     end
 end
 
---- 用本轮剑胚属性和当前锻造等级预估一级成品的秒收益，不包含玩家加成。
+--- 用本轮剑胚属性预估起始品质成品的秒收益，不包含玩家加成。
 function View:RefreshSummary()
     local labels = self._summaryLabels
     local mutation = Sword.GetMutation(self._mutationId)
-    local forgeLevel = WorkshopRules.GetLevel(self._owner:GetTable(Fields.UpgradeWorkshop).forge)
-    local quality = Sword.GetStartingQuality(forgeLevel)
+    local quality = Sword.StartingQuality
     labels.BlankName.Text = Text.TrSource(_G.ItemConfig.Display[Sword.BlankItemId].Name)
     local incomeHeading = Text.Tr(TranslationTexts.Income)
     labels.Mutation.Title.Text = Text.Tr(TranslationTexts.Mutation)

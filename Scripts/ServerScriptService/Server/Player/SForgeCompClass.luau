@@ -51,7 +51,7 @@ function Comp:PlaceEquippedBlank()
     local forgeLevel = WorkshopRules.GetLevel(self:GetTableView(Fields.UpgradeWorkshop).forge)
     local data = {Active = true, Finished = false, MutationId = traits.MutationId,
         blankLuckLevel = traits.blankLuckLevel, SizePercent = traits.SizePercent, forgeLevel = forgeLevel,
-        Quality = Rules.GetStartingQuality(forgeLevel), ForgeStep = 0, HammerCount = 0}
+        Quality = Rules.StartingQuality, HammerCount = 0}
     data.RoundId = HttpService:GenerateGUID(false)
     data.BlankId = item.extraData.BlankId
     data.MakerUserId = item.extraData.BlankMakerUserId
@@ -69,7 +69,7 @@ function Comp:PlaceEquippedBlank()
     return success
 end
 
---- 只敲台上未完成的武器；新轮达到 +8 后自动出炉。
+--- 只敲台上未完成的武器，品质达到本轮锻炉上限时自动出炉。
 --- @return table? 本锤提交的武器快照；未敲击则不返回结果。
 function Comp:ResolveStrike()
     if os.clock() - self._lastForge < Settings.RequestCooldown then
@@ -86,11 +86,10 @@ function Comp:ResolveStrike()
         local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
         local roll = self._random:NextNumber(0, 100)
         data.HammerCount += 1
-        if guaranteed or roll < probabilities.success then
+        if probabilities.success == 100 or roll < probabilities.success then
             data.Quality = Rules.GetNextForgeQuality(data)
-            data.ForgeStep += 1
             data.Outcome = "Success"
-            data.Finished = data.ForgeStep >= Rules.MaxForgeStep
+            data.Finished = data.Quality >= Rules.GetForgeQualityCap(data.forgeLevel)
         elseif roll < probabilities.success + probabilities.unchanged then
             data.Outcome = "Unchanged"
         elseif roll < probabilities.success + probabilities.unchanged + probabilities.broken then

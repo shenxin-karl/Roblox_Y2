@@ -407,10 +407,10 @@ local function RequestSwitch(lanes, rides, ride, direction)
     ride.switchProgress = 0
 end
 
---- 自动返程时车头朝向起点，手动驾驶时沿玩家选择的方向。
+--- 自动返程时车头朝向起点，手动驾驶时保持出站朝向。
 --- @param ride table 正在驾驶的矿车。
 local function UpdateRideFacing(ride)
-    local yaw = if ride.returning or ride.reversed then math.pi else 0
+    local yaw = if ride.returning then math.pi else 0
     ride.orientation.CFrame = ride.dock.Rotation * CFrame.Angles(0, yaw, 0)
 end
 
@@ -436,7 +436,6 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
             ride.riderPlayer = nil
             ride.upgrades = nil
             ride.returning = nil
-            ride.reversed = nil
             UpdateRideFacing(ride)
             ride.seat:SetAttribute("AutoReturning", nil)
             ride.waitingForBrakeRelease = nil
@@ -454,6 +453,7 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
             ride.rider = occupant
             ride.wasRidden = true
             ride.arrivingAtMine = false
+            ride.arrivingAtStation = false
             ride.riderCharacter = character
             SetCharacterCollisionGroup(character, RIDER_COLLISION_GROUP)
             ride.riderPlayer = riderPlayer
@@ -524,17 +524,19 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
     end
     local strength = WorkshopRules.GetLevel(strengthLevel)
     local blockedImpactGate = ride.blockedImpactGate
-    if blockedImpactGate and (ride.throttle == 0 or ride.reversed or strength >= blockedImpactGate.requiredStrength) then
+    if blockedImpactGate and (ride.throttle <= 0 or strength >= blockedImpactGate.requiredStrength) then
         ride.blockedImpactGate = nil
     end
     local forwardSpeed = if ride.chargeGate then CHARGE_SPEED else FORWARD_SPEED
     local acceleration = if ride.chargeGate then CHARGE_ACCELERATION else ACCELERATION
     local targetSpeed = if ride.returning then -FORWARD_SPEED * Numerical.cartReturnSpeedMultiplier
-        elseif ride.reversed then -ride.throttle * forwardSpeed
         elseif ride.blockedImpactGate then 0
         else ride.throttle * forwardSpeed
     targetSpeed *= ride.speedMultiplier
-    local speedStep = (if targetSpeed == 0 or ride.speed * targetSpeed < 0 then BRAKING else acceleration) * deltaTime
+    if ride.speed * targetSpeed < 0 then
+        targetSpeed = 0
+    end
+    local speedStep = (if targetSpeed == 0 then BRAKING else acceleration) * deltaTime
     ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
     local wantedDistance = ride.distance + ride.speed * deltaTime
     if ride.returning then
@@ -621,10 +623,12 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
         ride.arrivingAtMine = true
     end
     if nextDistance > firstDistance then
-        ride.leftDepartureStation = true
+        ride.arrivingAtStation = false
+    elseif ride.distance > firstDistance then
+        ride.arrivingAtStation = true
     end
     MoveCart(ride, nextDistance)
-    local returningToStation = ride.returning or (ride.reversed and ride.leftDepartureStation)
+    local returningToStation = ride.returning or ride.arrivingAtStation
     local reachedStation = if returningToStation then nextDistance == firstDistance else ride.arrivingAtMine
     if reachedStation and (ride.drive.Position - ride.seat.Position).Magnitude < 0.75 then
         ride.returned = returningToStation
@@ -677,6 +681,7 @@ local function StepBlackHole(ride, tracks, rides, now)
     local position = seat.Position
     local previous = ride.previousTrapPosition
     ride.previousTrapPosition = position
+    local movingBackward = ride.returning or ride.speed < 0 or (ride.speed == 0 and ride.throttle < 0)
     local radius = MiningSettings.MineBlackHoleRadius
     local margin = ride.cartLength + radius
     -- 按冲刺极速留出预警距离，避免低速或刚起步时把洞口刷到车头。
@@ -704,7 +709,7 @@ local function StepBlackHole(ride, tracks, rides, now)
             end
             return
         end
-        local gap = (center - position):Dot(ride.direction) * (if ride.returning or ride.reversed then -1 else 1)
+        local gap = (center - position):Dot(ride.direction) * (if movingBackward then -1 else 1)
         if hole.track == ride.lane and gap >= 0 and gap <= warningDistance
             and gap < nearestGap then
             nearestGap, warning = gap, hole.pose
@@ -714,7 +719,7 @@ local function StepBlackHole(ride, tracks, rides, now)
         ride.blackHolePose = warning
         seat:SetAttribute("MineBlackHole", warning)
     end
-    if ride.returning or ride.reversed or warning or ride.switchTo or now < ride.resumeAt
+    if movingBackward or warning or ride.switchTo or now < ride.resumeAt
         or ride.distance < ride.cartLength + CART_GAP then
         return
     end
@@ -1066,27 +1071,14 @@ function SMineRideService.Init()
         end
         local ride = GetRiddenCart(rides, userId)
         if ride and not ride.returning then
-            RequestSwitch(tracks, rides, ride, if ride.reversed then -direction else direction)
+            RequestSwitch(tracks, rides, ride, direction)
         end
     end)
 
-    --- 仅让本人正在手动驾驶的矿车掉头，等换轨或撞门回弹结束后再转向。
+    --- 手动倒车沿轨道后退。取消自动返程后先等倒车输入松开，再恢复手动驾驶。
     --- @param userId number 网络层已认证的请求者 ID。
-    FX.Network:RegClientMsgCallback("C2S_TurnMineRide", function(userId)
-        local ride = GetRiddenCart(rides, userId)
-        if not ride or ride.returning or ride.switchTo or ride.retreatStart then
-            return
-        end
-        ride.reversed = not ride.reversed
-        ride.speed = 0
-        ride.chargeGate = nil
-        UpdateRideFacing(ride)
-    end)
-
-    --- 返程刹车与撞门回弹后，要先松开对应输入才能再次手动前进。
-    --- @param userId number 网络层已认证的请求者 ID。
-    --- @param throttle number 手动油门方向。
-    --- @param backwardHeld boolean 是否仍按住后退键或向后拉摇杆。
+    --- @param throttle number 前进油门，0 或 1。
+    --- @param backwardHeld boolean 是否按住倒车键或向后拉摇杆。
     FX.Network:RegClientMsgCallback("C2S_SetMineRideThrottle", function(userId, throttle, backwardHeld)
         if (throttle ~= 0 and throttle ~= 1) or type(backwardHeld) ~= "boolean" then
             return
@@ -1111,8 +1103,8 @@ function SMineRideService.Init()
             end
             ride.waitingForBrakeRelease = nil
         end
-        ride.throttle = throttle
-        if throttle == 0 then
+        ride.throttle = if backwardHeld then -1 else throttle
+        if ride.throttle <= 0 then
             ride.blockedImpactGate = nil
         end
         ride.throttleExpiresAt = os.clock() + THROTTLE_TIMEOUT

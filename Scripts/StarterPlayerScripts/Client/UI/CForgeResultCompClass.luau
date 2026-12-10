@@ -53,7 +53,7 @@ function Comp:Open(data, recoveryAvailable)
     end
     local weapon = _G.GameConfig.WeaponData[data.Quality]
     local mutation = Rules.GetMutation(data.MutationId)
-    local furnaceMaxLevel = Rules.GetForgeQuality(data.forgeLevel, Rules.MaxForgeStep)
+    local furnaceMaxLevel = Rules.GetForgeQualityCap(data.forgeLevel)
     self._quality = data.Quality
     self._mutationId = data.MutationId
     self._sizePercent = data.SizePercent
@@ -65,7 +65,7 @@ function Comp:Open(data, recoveryAvailable)
         weaponImage = weapon.IconId,
         weaponModelKey = data.RoundId,
         baseIncomePerSecond = Rules.GetIncome({
-            Quality = Rules.GetStartingQuality(data.forgeLevel),
+            Quality = Rules.StartingQuality,
             Level = 1,
             MutationId = data.MutationId,
             SizePercent = data.SizePercent,

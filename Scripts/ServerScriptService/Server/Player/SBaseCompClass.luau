@@ -74,7 +74,7 @@ function Comp:OnPlayerLogin()
     self:WatchDataChanged(Fields.BaseData, function()
         self:Refresh()
     end)
-    --- 锻造和熔炉各自按等级更新，收益升级不会切换外观。
+    --- 锻造等级决定锻造台和熔炉的外观档位。
     self:WatchDataChanged(Fields.UpgradeWorkshop, function()
         self:RefreshWorkshopAppearance()
     end)
@@ -111,7 +111,7 @@ function Comp:TryAllocate()
     end
 end
 
---- 登录和升级时分别更新锻造台与熔炉的外观，地台跟随各自档位。
+--- 登录和升级时，按锻造等级刷新锻造台、熔炉及其地台。
 function Comp:RefreshWorkshopAppearance()
     if not self._active or not self._base then
         return
@@ -160,9 +160,8 @@ function Comp:RefreshWorkshopAppearance()
         local size = Vector2.new(desktop.Size.X + 1.6, desktop.Size.Z + 1.6)
         self._forgeFloor = WorkshopVisuals.CreateFloor(workshop, "ForgeVisualFloor", ground, size, forgeTier)
     end
-    local furnaceTier = WorkshopVisuals.GetTier(WorkshopRules.FurnaceLevel)
-    if self._furnaceTier ~= furnaceTier then
-        self:RefreshFurnaceAppearance(workshop, furnaceTier)
+    if self._furnaceTier ~= forgeTier then
+        self:RefreshFurnaceAppearance(workshop, forgeTier)
     end
 end
 

@@ -3,7 +3,7 @@ local FX = _G.FX
 local Config = _G.GameConfig.CommonConfig
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local SmeltRules = FX.Loader:RequireFromParent(script, "SmeltRules")
-local Rules = {ItemId = 1003, BlankItemId = Config.SwordBlankItemId, MaxForgeStep = 8}
+local Rules = {ItemId = 1003, BlankItemId = Config.SwordBlankItemId, StartingQuality = 1}
 local forgeCurve = Numerical.forgeQualityCurves
 
 --- 前三层的第 9、10 个槽位保护其中的武器，槽位编号沿楼层连续排列。
@@ -100,27 +100,18 @@ function Rules.GetMaxForgeUpgrades()
     return forgeCurve.input.max - 1
 end
 
---- 以当前锻造等级的配置品质为起点，开局最低品质为 1。
+--- 当前锻炉允许敲出的最高品质由配置曲线决定。
 --- @param forgeLevel number 开锻时的锻造等级，从 1 开始。
---- @param forgeStep number 本轮成功锤击次数，从 0 开始。
---- @return number 对应的成品武器品质。
-function Rules.GetForgeQuality(forgeLevel, forgeStep)
-    local base = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", forgeLevel)
-    return math.max(1, base + forgeStep)
-end
-
---- 锻造起始品质与剑胚幸运等级无关。
---- @param forgeLevel number 实际锻造等级。
---- @return number 剑胚上台后的起始品质。
-function Rules.GetStartingQuality(forgeLevel)
-    return Rules.GetForgeQuality(forgeLevel, 0)
+--- @return number 自动出炉的品质。
+function Rules.GetForgeQualityCap(forgeLevel)
+    return FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityCap", forgeLevel)
 end
 
 --- 预览和结算共用同一次成功锤击的品质换算。
 --- @param data table 当前锻造记录。
 --- @return number 下一次成功对应的成品品质。
 function Rules.GetNextForgeQuality(data)
-    return Rules.GetForgeQuality(data.forgeLevel, data.ForgeStep + 1)
+    return data.Quality + 1
 end
 
 --- 按模拟器规则，将品质基础收益乘以当前等级费用系数后向下取整。
@@ -157,10 +148,11 @@ end
 --- @param guaranteed boolean? 当前是否为保证成功的首轮引导锤击或调试锤击。
 --- @return table success、unchanged、broken、destroy 四项百分比。
 function Rules.GetForgeProbabilities(data, guaranteed)
-    if guaranteed then
+    local base = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", data.forgeLevel)
+    local step = data.Quality - base
+    if guaranteed or step < 0 then
         return {success = 100, unchanged = 0, broken = 0, destroy = 0}
     end
-    local step = data.ForgeStep
     local index = step + 1
     local success = ({94, 93, 91, 88, 70, 50, 30, 10})[index]
     local unchanged = ({5, 5, 5, 5, 5, 15, 25, 40})[index]

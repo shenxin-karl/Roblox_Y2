@@ -2,7 +2,6 @@
 local GuiService = game:GetService("GuiService")
 local SocialService = game:GetService("SocialService")
 local TextService = game:GetService("TextService")
-local UserInputService = game:GetService("UserInputService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
@@ -79,9 +78,6 @@ function Component:OnReady()
         self:RefreshLayout()
     end))
     self:TrackConnection(GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
-        self:RefreshLayout()
-    end))
-    self:TrackConnection(UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
         self:RefreshLayout()
     end))
     self:RefreshLayout()
@@ -381,15 +377,12 @@ function Component:RefreshLayout()
     local settingsSize = self._settingsButton.Size
     local settingsRight = size.X * settingsPosition.X.Scale + settingsPosition.X.Offset
     local settingsLeft = settingsRight - settingsSize.X.Offset
-    -- 触屏上把设置放到顶栏右端，给下方倍率入口留出完整的点击区域。
-    if UserInputService.PreferredInput == Enum.PreferredInput.Touch
-        and settingsLeft >= topbarArea.Min.X and settingsRight <= topbarArea.Max.X
-        and settingsSize.Y.Offset <= topbarArea.Height then
-        local settingsY = topbarArea.Min.Y + (topbarArea.Height - settingsSize.Y.Offset) / 2
-        settingsPosition = UDim2.new(settingsPosition.X, UDim.new(0, settingsY))
-        rightEdge = settingsLeft - topbarPadding
+    -- HUD 原点在原生顶栏下方，设置按钮沿用模板边距，贴齐设备安全区顶部。
+    local settingsY = deviceArea.Min.Y + settingsPosition.Y.Offset
+    self._settingsButton.Position = UDim2.new(settingsPosition.X, UDim.new(0, settingsY))
+    if settingsY < topbarArea.Max.Y and settingsY + settingsSize.Y.Offset > topbarArea.Min.Y then
+        rightEdge = math.min(rightEdge, settingsLeft - topbarPadding)
     end
-    self._settingsButton.Position = settingsPosition
     if topbarArea.Height <= 0 then
         self._topNav.Position = self._topNavDefaultPosition
         return

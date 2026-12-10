@@ -399,7 +399,7 @@ function View:RefreshText()
         or Text.Tr(TranslationTexts.Title)
     self._labels.Count.Text = tostring(self._count)
     self._labels.CountCaption.Text = Text.Tr(TranslationTexts.Strikes)
-    self._labels.Quality.Text = data and data.ForgeStep and Text.Tr(TranslationTexts.Quality, {quality = data.ForgeStep}) or ""
+    self._labels.Quality.Text = data and data.Quality and Text.Tr(TranslationTexts.Quality, {quality = data.Quality}) or ""
     self:RefreshIncome()
     local resultKey = TranslationTexts.Ready
     local resultColor = Color3.fromRGB(255, 241, 217)
@@ -438,7 +438,7 @@ function View:RefreshText()
     if showGain then
         local gainSign = self._strikeGain >= 0 and "+" or "−"
         self._labels.Result.Text = Text.Tr(TranslationTexts.StrikeSuccess, {
-            quality = data.ForgeStep, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
+            quality = data.Quality, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
         })
         resultColor = IncomeGreen
     else

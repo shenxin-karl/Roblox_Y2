@@ -1,4 +1,5 @@
 -- 锻造表现：仅克隆外观并在本地挥锤，不修改装备、材料或地图原模型。
+local ContentProvider = game:GetService("ContentProvider")
 local FX = _G.FX
 local FXLoader = FX.Loader
 local WeaponVisual = FXLoader:RequireShared("Scripts.Game.Shared.WeaponVisual")
@@ -18,6 +19,34 @@ local SteelWhite = Color3.fromRGB(255, 250, 217)
 local ColdCrack = Color3.fromRGB(68, 43, 32)
 local CrackPath = {Vector2.new(-0.14, 0.03), Vector2.new(0.04, 0.07),
     Vector2.new(-0.03, 0.11), Vector2.new(0.15, 0.16)}
+
+local function IsAssetReady(id)
+    return id == "" or ContentProvider:GetAssetFetchStatus(id) == Enum.AssetFetchStatus.Success
+end
+
+local function IsWeaponReady(mesh)
+    return IsAssetReady(mesh.MeshId) and IsAssetReady(mesh.TextureID)
+end
+
+-- 首次进台还没有上一把剑时，用原生零件拼出剑胚，不依赖网格或贴图。
+local function CreatePlainBlank(sword)
+    local blank = Instance.new("Model")
+    blank.Name = "ForgeBlank"
+    local length, width = sword.Size.Y, sword.Size.X
+    local function addPart(name, offset, size)
+        local part = Instance.new("Part")
+        part.Name, part.Size = name, size
+        part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
+        part.Material = Enum.Material.Metal
+        part.Color = Color3.fromRGB(147, 150, 154)
+        part.CFrame = sword.CFrame * CFrame.new(0, offset * length, 0)
+        part.Parent = blank
+    end
+    addPart("Blade", 0.12, Vector3.new(width * 0.42, length * 0.76, sword.Size.Z * 0.4))
+    addPart("Guard", -0.26, Vector3.new(width, length * 0.06, sword.Size.Z * 0.5))
+    addPart("Grip", -0.38, Vector3.new(width * 0.23, length * 0.24, sword.Size.Z * 0.5))
+    return blank
+end
 
 --- 建立本地锻造近景和升品质用的白色填充，原模型只对本人隐藏。
 --- @param station Model 服务端分配且已复制的场景台位。
@@ -160,11 +189,35 @@ function Effects:SetQuality(quality, mutationId, sizePercent)
         return
     end
     self._quality, self._mutationId, self._sizePercent = quality, mutationId, sizePercent
-    if self._sword then
-        self._sword:Destroy()
-    end
+    local oldSword = self._sword
+    local oldMeshPending = self._pendingMesh ~= nil
     self._sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength)
     self._sword.Name = "ForgeSword"
+    -- 网格和剑身贴图分别下载；两者都就绪后再显示完整武器。
+    local model = self._sword:FindFirstChildOfClass("Model")
+    local mesh = model:FindFirstChildWhichIsA("MeshPart", true)
+    self._pendingMesh = nil
+    if mesh and not IsWeaponReady(mesh) then
+        self._pendingMesh = mesh
+        mesh.LocalTransparencyModifier = 1
+        -- 交给引擎按 MeshPart 的属性类型请求网格和贴图。
+        task.defer(function()
+            ContentProvider:PreloadAsync({mesh})
+        end)
+        if not self._loadingSword and not oldMeshPending then
+            if self._previousSteel then
+                self._loadingSword, self._previousSteel = self._previousSteel, nil
+            elseif oldSword then
+                self._loadingSword, oldSword = oldSword, nil
+            end
+        end
+    elseif self._loadingSword then
+        self._loadingSword:Destroy()
+        self._loadingSword = nil
+    end
+    if oldSword then
+        oldSword:Destroy()
+    end
     self._swordHeight = self._desktopHalfHeight + self._sword.Size.Z / 2 + 0.03
     local contactHeight = self._swordHeight + self._sword.Size.Z / 2
     self._grip += Vector3.new(0, contactHeight - self._contactHeight, 0)
@@ -175,7 +228,11 @@ function Effects:SetQuality(quality, mutationId, sizePercent)
     WeaponVisual.SetCFrame(self._sword, self._base * CFrame.new(-0.35, self._swordHeight, 0.8)
         * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0))
     self._sword.Parent = self._root
-    self._weaponHighlight.Adornee = self._sword:FindFirstChildOfClass("Model")
+    if self._pendingMesh and not self._loadingSword then
+        self._loadingSword = CreatePlainBlank(self._sword)
+        self._loadingSword.Parent = self._root
+    end
+    self._weaponHighlight.Adornee = model
 end
 
 --- 隐藏本人近景中的剑时，同时关闭变异特效并清理已发出的粒子。
@@ -183,9 +240,17 @@ end
 function Effects:SetWeaponVisible(visible)
     self._weaponVisible = visible
     visible = visible or self._damageAge ~= nil
+    if self._loadingSword then
+        local model = self._loadingSword:FindFirstChildOfClass("Model") or self._loadingSword
+        for _, part in ipairs(model:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.LocalTransparencyModifier = visible and 0 or 1
+            end
+        end
+    end
     for index, node in ipairs(self._sword:GetDescendants()) do
         if node:IsA("BasePart") then
-            node.LocalTransparencyModifier = visible and 0 or 1
+            node.LocalTransparencyModifier = visible and node ~= self._pendingMesh and 0 or 1
         end
     end
     local aura = self._sword:FindFirstChild("MutationAura")
@@ -285,6 +350,14 @@ end
 --- 让旧剑完整变白再换模型，自动出炉的成品也保留短暂展示时间。
 --- @param deltaTime number 当前渲染帧经过的秒数。
 function Effects:UpdateWeapon(deltaTime)
+    if self._pendingMesh and IsWeaponReady(self._pendingMesh) then
+        self._pendingMesh = nil
+        if self._loadingSword then
+            self._loadingSword:Destroy()
+            self._loadingSword = nil
+        end
+        self:SetWeaponVisible(self._weaponVisible)
+    end
     if self._damageAge then
         self._damageAge += deltaTime
         local fade = math.min(self._damageAge / 0.32, 1)
@@ -344,7 +417,7 @@ function Effects:UpdateWeapon(deltaTime)
                 self._sword = nil
                 for index, part in ipairs(self._previousSteel:GetDescendants()) do
                     if part:IsA("BasePart") then
-                        part.LocalTransparencyModifier = 0.82
+                        part.LocalTransparencyModifier = part == self._pendingMesh and 1 or 0.82
                     end
                 end
                 self._previousSteel.CFrame += self._base.UpVector * 0.1

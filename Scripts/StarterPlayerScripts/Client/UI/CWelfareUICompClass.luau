@@ -10,7 +10,6 @@ local Component = FX.Class("CWelfareUICompClass", "CWelfareView")
 local Text = FX.Text
 local TranslationTexts = Text.Define("Y2Welfare", {
     ClaimFailed = "A reward could not be claimed. Please try again.",
-    SignIn = "Sign In",
     HighLuckMold = "High-Luck Mold",
     FirstPlacement = "Your second sign-in gives you a high-luck mold. Can you forge a better weapon?",
 })
@@ -84,59 +83,14 @@ function Component:UpdateWelfare()
         onlineMinutes = onlineMinutes, signInDay = signInItem and signInItem.day or signIn.ClaimedCount, entries = entries}
     self._rewardBadge.Visible = hasClaimable
     self:RefreshUI()
-    self:UpdateSignInPrompt()
 end
 
---- 等待基地节点流入，并在 UTC 午夜刷新签到资格。
+--- 在 UTC 午夜刷新签到资格。
 --- @param serverTime number 框架更新时间；签到使用同步服务器时钟。
 function Component:OnUpdate(serverTime)
     if Welfare.GetDay(workspace:GetServerTimeNow()) ~= self._signInUtcDay then
         self:UpdateWelfare()
-    else
-        self:UpdateSignInPrompt()
     end
-end
-
---- 在本人基地的收取台旁放置独立签到入口，基地变更或领满后移除。
-function Component:UpdateSignInPrompt()
-    local baseId = self:GetNumber(Fields.BaseId)
-    local anchor
-    if baseId > 0 and self:GetTable(Fields.SevenDaySignIn).ClaimedCount < #Welfare.SignInItems then
-        anchor = Loader:FindFromWorkspace("BlockMeshs.bases.base" .. baseId .. ".BaseLower.CollectAllPlate")
-    end
-    if self._signInAttachment and self._signInAttachment.Parent ~= anchor then
-        self._signInAttachment:Destroy()
-        self._signInAttachment, self._signInPrompt = nil, nil
-    end
-    if not anchor then
-        return
-    end
-    if not self._signInAttachment then
-        local attachment = Instance.new("Attachment")
-        attachment.Name = "SevenDaySignIn"
-        attachment.Position = Vector3.new(0, 2.5, 0)
-        local prompt = Instance.new("ProximityPrompt")
-        prompt.AutoLocalize = false
-        prompt.MaxActivationDistance = 8
-        prompt.RequiresLineOfSight = false
-        prompt.Triggered:Connect(function()
-            self:ShowSignIn()
-        end)
-        prompt.Parent = attachment
-        attachment.Parent = anchor
-        self._signInAttachment, self._signInPrompt = attachment, prompt
-    end
-    self._signInPrompt.ActionText = Text.Tr(TranslationTexts.SignIn)
-end
-
---- 使用福利中心的现有页签状态打开签到页。
-function Component:ShowSignIn()
-    if self:GetTable(Fields.SevenDaySignIn).ClaimedCount >= #Welfare.SignInItems then
-        return
-    end
-    self:Show()
-    self.ActiveTab = "signin"
-    self:RefreshUI()
 end
 
 --- 使用 View 的奖励原型；模具显示名独立于发奖 ID。
@@ -198,13 +152,10 @@ function Component:OnUIAction(action, payload)
     end)
 end
 
---- 清理主界面徽标和本人基地签到入口。
+--- 清理主界面徽标。
 function Component:Dtor()
     if self._rewardBadge then
         self._rewardBadge:Destroy()
-    end
-    if self._signInAttachment then
-        self._signInAttachment:Destroy()
     end
     Component.Super.Dtor(self)
 end

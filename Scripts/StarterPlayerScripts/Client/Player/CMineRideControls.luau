@@ -6,17 +6,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
-local Text = FX.Text
 local CMineRideTrapEffects = FXLoader:RequireFromParent(script, "CMineRideTrapEffects")
-local TranslationTexts = Text.Define("MineRide", {
-    Reverse = "Reverse",
-})
 local ACTION_LEFT = "MineRailLeft"
 local ACTION_RIGHT = "MineRailRight"
 local ACTION_FORWARD = "MineRailForward"
 local ACTION_BACKWARD = "MineRailBackward"
-local ACTION_TURN = "MineRailTurn"
-local TURN_KEY = Enum.KeyCode.R
 local THROTTLE_KEEPALIVE = 0.2
 local JOYSTICK_DEAD_ZONE = 0.35
 local CAMERA_STEP = "MineRideCamera"
@@ -39,7 +33,6 @@ local lastSentAt = 0
 local stopRideCamera
 local rideHumanoid
 local rideSeat
-local turnGui
 local inputBound = false
 local touchMode = "Buttons"
 local stickThrottle = 0
@@ -47,13 +40,13 @@ local stickSteer = 0
 local stickNeedsNeutral = true
 local hiddenStick
 
---- 发送手动油门和实际后退状态，后退可在油门抵消时取消返程。
+--- 发送前进油门和倒车输入，自动返程中由服务端将倒车输入视为取消。
 local function SendThrottle()
     lastSentAt = os.clock()
     FX.Network:SendMsgToServer("C2S_SetMineRideThrottle", throttle, backwardHeld)
 end
 
---- 汇总驾驶方向，并单独跟踪后退按键和后拉摇杆是否已松开。
+--- 汇总驾驶方向，同时按住前进和倒车时优先响应倒车。
 local function UpdateThrottle()
     local backwardPressed = next(backwardInputs) ~= nil
     local nextBackwardHeld = backwardPressed or stickThrottle == -1
@@ -76,7 +69,7 @@ local function ClearThrottle()
 end
 
 --- 按住时持续驱动，同一方向有多个键时等全部松开才停车。
---- @param actionName string 前进或刹车动作名。
+--- @param actionName string 前进或倒车动作名。
 --- @param inputState Enum.UserInputState 按键或触屏事件阶段。
 --- @param inputObject InputObject 触发该动作的输入。
 --- @return Enum.ContextActionResult 已消费当前方向输入。
@@ -102,111 +95,6 @@ local function SwitchRail(actionName, inputState)
         FX.Network:SendMsgToServer("C2S_SwitchMineRail", if actionName == ACTION_LEFT then -1 else 1)
     end
     return Enum.ContextActionResult.Sink
-end
-
---- 按钮和快捷键共用掉头请求，输入文字或下车后不发送。
-local function RequestTurn()
-    if rideHumanoid and not UserInputService:GetFocusedTextBox() then
-        FX.Network:SendMsgToServer("C2S_TurnMineRide")
-    end
-end
-
---- 只在快捷键按下时掉头，松开时不重复请求。
---- @param actionName string 矿车掉头动作名。
---- @param inputState Enum.UserInputState 按键事件阶段。
---- @return Enum.ContextActionResult 已消费当前掉头输入。
-local function TurnCart(actionName, inputState)
-    if inputState == Enum.UserInputState.Begin then
-        RequestTurn()
-    end
-    return Enum.ContextActionResult.Sink
-end
-
---- 创建电脑和触屏共用的掉头按钮，乘车时由控制脚本显示。
---- @param playerGui PlayerGui 本地玩家界面容器。
---- @return ScreenGui 乘车时显示的掉头界面。
-local function CreateTurnGui(playerGui)
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "MineRideTurnUI"
-    gui.ResetOnSpawn = false
-    gui.Enabled = false
-
-    local layout = Instance.new("Frame")
-    layout.Name = "TurnLayout"
-    layout.AnchorPoint = Vector2.new(1, 1)
-    layout.Size = UDim2.fromOffset(208, 96)
-    layout.BackgroundTransparency = 1
-    layout.Parent = gui
-
-    local scale = Instance.new("UIScale")
-    scale.Parent = layout
-
-    --- 触屏上缩小按钮，并把它放在跳跃键上方、避开右侧主界面入口。
-    local function UpdateTurnLayout()
-        local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-        local portrait = gui.AbsoluteSize.X < gui.AbsoluteSize.Y
-        scale.Scale = if touch then 0.5 else 1
-        layout.Position = if touch then UDim2.new(1, -12, 1, if portrait then -218 else -114)
-            else UDim2.new(1, -36, 1, -162)
-    end
-
-    UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(UpdateTurnLayout)
-    gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateTurnLayout)
-    UpdateTurnLayout()
-
-    local button = Instance.new("TextButton")
-    button.Name = "TurnButton"
-    button.Size = UDim2.fromScale(1, 1)
-    button.BackgroundColor3 = Color3.new(1, 1, 1)
-    button.BorderSizePixel = 0
-    button.Text = ""
-    button.Parent = layout
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 18)
-    corner.Parent = button
-
-    local gradient = Instance.new("UIGradient")
-    gradient.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 238, 157)),
-        ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 209, 75)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(239, 149, 37)),
-    })
-    gradient.Rotation = 90
-    gradient.Parent = button
-
-    local inkColor = Color3.fromRGB(58, 36, 22)
-    local outline = Instance.new("UIStroke")
-    outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    outline.Color = inkColor
-    outline.Thickness = 4
-    outline.Parent = button
-
-    local label = Instance.new("TextLabel")
-    label.Name = "TurnLabel"
-    label.AutoLocalize = false
-    label.BackgroundTransparency = 1
-    label.Position = UDim2.fromOffset(14, 0)
-    label.Size = UDim2.new(1, -28, 1, 0)
-    label.Font = Enum.Font.GothamBold
-    label.TextColor3 = inkColor
-    label.TextScaled = true
-    label.Parent = button
-
-    local textSize = Instance.new("UITextSizeConstraint")
-    textSize.MaxTextSize = 30
-    textSize.Parent = label
-
-    --- 云端译文加载完成或玩家切换语言时刷新按钮文案。
-    local function UpdateTurnText()
-        label.Text = Text.Tr(TranslationTexts.Reverse)
-    end
-
-    FC.Localization.Changed:Connect(UpdateTurnText)
-    UpdateTurnText()
-    button.Activated:Connect(RequestTurn)
-    gui.Parent = playerGui
-    return gui
 end
 
 --- 绑定驾驶者视角的切风线和高速换轨火花。
@@ -535,7 +423,6 @@ local function BindRideInput()
         ContextActionService:UnbindAction(ACTION_RIGHT)
         ContextActionService:UnbindAction(ACTION_FORWARD)
         ContextActionService:UnbindAction(ACTION_BACKWARD)
-        ContextActionService:UnbindAction(ACTION_TURN)
         inputBound = false
     end
     UpdateThumbstickVisibility()
@@ -553,7 +440,6 @@ local function BindRideInput()
         Enum.KeyCode.W, Enum.KeyCode.Up, Enum.KeyCode.DPadUp)
     ContextActionService:BindActionAtPriority(ACTION_BACKWARD, Drive, showButtons, priority,
         Enum.KeyCode.S, Enum.KeyCode.Down, Enum.KeyCode.DPadDown)
-    ContextActionService:BindActionAtPriority(ACTION_TURN, TurnCart, false, priority, TURN_KEY)
     inputBound = true
     if not showButtons or not UserInputService.TouchEnabled then
         return
@@ -599,7 +485,6 @@ local function UpdateControls(humanoid, seat)
         stopRideCamera = nil
     end
     rideHumanoid = if rideSeat then humanoid else nil
-    turnGui.Enabled = rideHumanoid ~= nil
     BindRideInput()
     if rideSeat then
         stopRideCamera = BindRideCamera(rideSeat, cart, lanes)
@@ -627,7 +512,6 @@ end
 function CMineRideControls.Init()
     CMineRideTrapEffects.Init()
     local player = Players.LocalPlayer
-    turnGui = CreateTurnGui(FXLoader:Player("PlayerGui"))
     local seatedConnection
     local seatAttributeConnection
     local seatAncestryConnection

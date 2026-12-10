@@ -150,7 +150,7 @@ local function FrameWeapon(weapon, viewport)
     local halfSize = weapon.PrimaryPart.Size * 0.5
     local halfFrame = math.tan(math.rad(camera.FieldOfView * 0.5)) * 0.86
     local distance = 0
-    -- 将旋转后的包围盒八角投影进取景框，厚重武器也为边缘留空。
+    -- 将旋转后的包围盒八角投影进取景框，厚重武器也为��缘留空。
     for xSign = -1, 1, 2 do
         for ySign = -1, 1, 2 do
             for zSign = -1, 1, 2 do
