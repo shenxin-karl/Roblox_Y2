@@ -57,7 +57,7 @@ local function KnockDown(humanoid, root, forward)
     end)
 end
 
---- 每层有独立的巡逻路线和攻击节奏；换批刷矿不重置守卫。
+--- 每层有独立的巡逻路线和攻击节奏；守卫接近可攻击的角色后按距离出拳。
 --- @param zone BasePart 当前矿层使用的刷矿地面。
 --- @param folder Folder 守卫运行时容器。
 --- @param levelId number 矿层配置 ID。
@@ -83,9 +83,6 @@ function Guard.Start(zone, folder, levelId)
     local nextAttack, swingAt, stepPhase = 0, 0, 0
     local swingEndedAt = -math.huge
     local target
-    local ray = RaycastParams.new()
-    ray.FilterType = Enum.RaycastFilterType.Exclude
-    ray.RespectCanCollide = true
 
     --- 仅驱动石像关节，巡逻和挥击不使用模型内的行为脚本。
     --- @param step number 当前步态摆动角。
@@ -98,19 +95,6 @@ function Guard.Start(zone, folder, levelId)
             * CFrame.Angles(swing or step, 0, 0) * rightShoulderRest.Rotation
         leftHip.C0 = CFrame.new(leftHipRest.Position) * CFrame.Angles(step, 0, 0) * leftHipRest.Rotation
         rightHip.C0 = CFrame.new(rightHipRest.Position) * CFrame.Angles(-step, 0, 0) * rightHipRest.Rotation
-    end
-
-    --- 起手和落拳都要求守卫和当前角色之间距离合适、视线畅通。
-    --- @param origin Vector3 守卫在角色高度的命中起点。
-    --- @param playerRoot BasePart 已确认可攻击的角色根部。
-    --- @return boolean 本次攻击是否有命中空间。
-    local function CanHit(origin, playerRoot)
-        local offset = playerRoot.Position - origin
-        if offset.Magnitude > AttackDistance then
-            return false
-        end
-        ray.FilterDescendantsInstances = {playerRoot.Parent}
-        return not workspace:Raycast(origin, offset, ray)
     end
 
     local chasedHumanoid
@@ -139,7 +123,7 @@ function Guard.Start(zone, folder, levelId)
                         forward = offset.Unit
                     end
                     if now >= swingAt then
-                        if CanHit(origin, playerRoot) then
+                        if (playerRoot.Position - origin).Magnitude <= AttackDistance then
                             KnockDown(target, playerRoot, forward)
                         end
                         target = nil
@@ -163,7 +147,7 @@ function Guard.Start(zone, folder, levelId)
                 if nearestTarget then
                     local point = surface:PointToObjectSpace(nearestTarget.Position)
                     destination, speed = Vector3.new(point.X, 0, point.Z), ChaseSpeed
-                    if now >= nextAttack and CanHit(origin, nearestTarget) then
+                    if now >= nextAttack and nearestDistance <= AttackDistance then
                         target = nearestTarget.Parent:FindFirstChildOfClass("Humanoid")
                         swingAt, nextAttack = now + WindupSeconds, now + AttackCooldown
                         swing = -0.9

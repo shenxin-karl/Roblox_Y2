@@ -6,11 +6,17 @@ local UserInputService = game:GetService("UserInputService")
 
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
+local Text = FX.Text
 local CMineRideTrapEffects = FXLoader:RequireFromParent(script, "CMineRideTrapEffects")
+local TranslationTexts = Text.Define("MineRide", {
+    Reverse = "Reverse",
+})
 local ACTION_LEFT = "MineRailLeft"
 local ACTION_RIGHT = "MineRailRight"
 local ACTION_FORWARD = "MineRailForward"
 local ACTION_BACKWARD = "MineRailBackward"
+local ACTION_TURN = "MineRailTurn"
+local TURN_KEY = Enum.KeyCode.R
 local THROTTLE_KEEPALIVE = 0.2
 local JOYSTICK_DEAD_ZONE = 0.35
 local CAMERA_STEP = "MineRideCamera"
@@ -33,6 +39,7 @@ local lastSentAt = 0
 local stopRideCamera
 local rideHumanoid
 local rideSeat
+local turnGui
 local inputBound = false
 local touchMode = "Buttons"
 local stickThrottle = 0
@@ -50,11 +57,8 @@ end
 local function UpdateThrottle()
     local backwardPressed = next(backwardInputs) ~= nil
     local nextBackwardHeld = backwardPressed or stickThrottle == -1
-    local nextThrottle = stickThrottle
-    local forwardPressed = next(forwardInputs) ~= nil
-    if forwardPressed or backwardPressed then
-        nextThrottle = (if forwardPressed then 1 else 0) - (if backwardPressed then 1 else 0)
-    end
+    local forwardPressed = next(forwardInputs) ~= nil or stickThrottle == 1
+    local nextThrottle = if forwardPressed and not nextBackwardHeld then 1 else 0
     if throttle ~= nextThrottle or backwardHeld ~= nextBackwardHeld then
         throttle, backwardHeld = nextThrottle, nextBackwardHeld
         SendThrottle()
@@ -72,7 +76,7 @@ local function ClearThrottle()
 end
 
 --- 按住时持续驱动，同一方向有多个键时等全部松开才停车。
---- @param actionName string 前进或倒车动作名。
+--- @param actionName string 前进或刹车动作名。
 --- @param inputState Enum.UserInputState 按键或触屏事件阶段。
 --- @param inputObject InputObject 触发该动作的输入。
 --- @return Enum.ContextActionResult 已消费当前方向输入。
@@ -100,12 +104,118 @@ local function SwitchRail(actionName, inputState)
     return Enum.ContextActionResult.Sink
 end
 
---- 将风切线放在车身两侧的世界空间中，并在高速换轨时从轮轨接触点发出火花。
---- @param seat BasePart 本地玩家乘坐的矿车座位。
---- @return function 更新风切线和换轨火花。
+--- 按钮和快捷键共用掉头请求，输入文字或下车后不发送。
+local function RequestTurn()
+    if rideHumanoid and not UserInputService:GetFocusedTextBox() then
+        FX.Network:SendMsgToServer("C2S_TurnMineRide")
+    end
+end
+
+--- 只在快捷键按下时掉头，松开时不重复请求。
+--- @param actionName string 矿车掉头动作名。
+--- @param inputState Enum.UserInputState 按键事件阶段。
+--- @return Enum.ContextActionResult 已消费当前掉头输入。
+local function TurnCart(actionName, inputState)
+    if inputState == Enum.UserInputState.Begin then
+        RequestTurn()
+    end
+    return Enum.ContextActionResult.Sink
+end
+
+--- 创建电脑和触屏共用的掉头按钮，乘车时由控制脚本显示。
+--- @param playerGui PlayerGui 本地玩家界面容器。
+--- @return ScreenGui 乘车时显示的掉头界面。
+local function CreateTurnGui(playerGui)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "MineRideTurnUI"
+    gui.ResetOnSpawn = false
+    gui.Enabled = false
+
+    local layout = Instance.new("Frame")
+    layout.Name = "TurnLayout"
+    layout.AnchorPoint = Vector2.new(1, 1)
+    layout.Size = UDim2.fromOffset(208, 96)
+    layout.BackgroundTransparency = 1
+    layout.Parent = gui
+
+    local scale = Instance.new("UIScale")
+    scale.Parent = layout
+
+    --- 触屏上缩小按钮，并把它放在跳跃键上方、避开右侧主界面入口。
+    local function UpdateTurnLayout()
+        local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+        local portrait = gui.AbsoluteSize.X < gui.AbsoluteSize.Y
+        scale.Scale = if touch then 0.5 else 1
+        layout.Position = if touch then UDim2.new(1, -12, 1, if portrait then -218 else -114)
+            else UDim2.new(1, -36, 1, -162)
+    end
+
+    UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(UpdateTurnLayout)
+    gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateTurnLayout)
+    UpdateTurnLayout()
+
+    local button = Instance.new("TextButton")
+    button.Name = "TurnButton"
+    button.Size = UDim2.fromScale(1, 1)
+    button.BackgroundColor3 = Color3.new(1, 1, 1)
+    button.BorderSizePixel = 0
+    button.Text = ""
+    button.Parent = layout
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 18)
+    corner.Parent = button
+
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 238, 157)),
+        ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 209, 75)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(239, 149, 37)),
+    })
+    gradient.Rotation = 90
+    gradient.Parent = button
+
+    local inkColor = Color3.fromRGB(58, 36, 22)
+    local outline = Instance.new("UIStroke")
+    outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    outline.Color = inkColor
+    outline.Thickness = 4
+    outline.Parent = button
+
+    local label = Instance.new("TextLabel")
+    label.Name = "TurnLabel"
+    label.AutoLocalize = false
+    label.BackgroundTransparency = 1
+    label.Position = UDim2.fromOffset(14, 0)
+    label.Size = UDim2.new(1, -28, 1, 0)
+    label.Font = Enum.Font.GothamBold
+    label.TextColor3 = inkColor
+    label.TextScaled = true
+    label.Parent = button
+
+    local textSize = Instance.new("UITextSizeConstraint")
+    textSize.MaxTextSize = 30
+    textSize.Parent = label
+
+    --- 云端译文加载完成或玩家切换语言时刷新按钮文案。
+    local function UpdateTurnText()
+        label.Text = Text.Tr(TranslationTexts.Reverse)
+    end
+
+    FC.Localization.Changed:Connect(UpdateTurnText)
+    UpdateTurnText()
+    button.Activated:Connect(RequestTurn)
+    gui.Parent = playerGui
+    return gui
+end
+
+--- 绑定驾驶者视角的切风线和高速换轨火花。
+--- @param seat BasePart 用作特效坐标原点的矿车座位。
+--- @param cart Model 本地玩家乘坐的矿车车身。
+--- @return function 根据实际车速和驾驶状态更新乘车特效。
 --- @return function 下车时移除本地特效。
-local function BindRideEffects(seat)
-    local cartSize = seat.Parent:GetExtentsSize()
+local function BindRideEffects(seat, cart)
+    local cartSize = cart:GetExtentsSize()
     local random = Random.new()
     local anchor = Instance.new("Part")
     anchor.Name = "MineRideSpeedEffects"
@@ -145,7 +255,7 @@ local function BindRideEffects(seat)
         }
     end
     local sparks = { [-1] = {}, [1] = {} }
-    for wheelIndex, wheel in seat.Parent:GetChildren() do
+    for wheelIndex, wheel in cart:GetChildren() do
         if wheel.Name ~= "Wheel" or not wheel:IsA("BasePart") then
             continue
         end
@@ -219,7 +329,7 @@ local function BindRideEffects(seat)
         end
     end
 
-    --- 下车后销毁风切线与火花发射点，下一次上车重新绑定当前车身。
+    --- 下车时回收驾驶者本地的风线和火花。
     local function StopEffects()
         anchor:Destroy()
     end
@@ -228,10 +338,9 @@ local function BindRideEffects(seat)
 end
 
 --- 乘车期间在本地隐藏站台车辆和它们的上车提示，覆盖乘车途中加载的站台部件。
---- @param seat BasePart 本地玩家乘坐的矿车座位。
+--- @param lanes Folder 当前矿车所在路线的轨道容器。
 --- @return function 下车时恢复站台车辆和上车提示。
-local function HideStationCarts(seat)
-    local lanes = seat.Parent.Parent.Parent
+local function HideStationCarts(lanes)
     local originalValues = {}
 
     --- 保存站台节点的原值，只处理站台车辆的车身和上车提示。
@@ -289,13 +398,14 @@ local function HideStationCarts(seat)
     end
 end
 
---- 管理乘车时的镜头、车身特效和站台车辆显示。
+--- 管理乘车镜头、车身特效和站台车辆显示，被等级门槛挡住时只播放撞击反馈。
 --- @param seat BasePart 本地玩家乘坐的矿车座位。
+--- @param cart Model 本地玩家乘坐的矿车车身。
+--- @param lanes Folder 当前矿车所在路线的轨道容器。
 --- @return function 下车时清理车身特效、解绑镜头更新并恢复原视野和站台车辆。
-local function BindRideCamera(seat)
-    local stepEffects, stopEffects = BindRideEffects(seat)
-    local stepTrap, stopTrap = CMineRideTrapEffects.Bind(seat)
-    local restoreStationCarts = HideStationCarts(seat)
+local function BindRideCamera(seat, cart, lanes)
+    local stepEffects, stopEffects = BindRideEffects(seat, cart)
+    local restoreStationCarts = HideStationCarts(lanes)
     local activeCamera
     local baseFov
     local appliedFov
@@ -318,11 +428,10 @@ local function BindRideCamera(seat)
         local forwardSpeed = velocity:Dot(cartPose.LookVector)
         local impact = seat:GetAttribute("MineGateImpact")
         local now = os.clock()
-        stepTrap(now)
         if impact ~= lastImpact then
             lastImpact = impact
             impactAt = now
-            charging = impact ~= nil and impact.X < 0
+            charging = impact ~= nil and impact.X < 0 and impact.Z == 0
         end
         local elapsed = now - impactAt
         charging = charging and throttle > 0 and elapsed < CHARGE_EFFECT_SECONDS
@@ -359,7 +468,6 @@ local function BindRideCamera(seat)
         RunService:UnbindFromRenderStep(CAMERA_STEP)
         restoreStationCarts()
         stopEffects()
-        stopTrap()
         RestoreFov()
     end
 end
@@ -427,6 +535,7 @@ local function BindRideInput()
         ContextActionService:UnbindAction(ACTION_RIGHT)
         ContextActionService:UnbindAction(ACTION_FORWARD)
         ContextActionService:UnbindAction(ACTION_BACKWARD)
+        ContextActionService:UnbindAction(ACTION_TURN)
         inputBound = false
     end
     UpdateThumbstickVisibility()
@@ -444,8 +553,9 @@ local function BindRideInput()
         Enum.KeyCode.W, Enum.KeyCode.Up, Enum.KeyCode.DPadUp)
     ContextActionService:BindActionAtPriority(ACTION_BACKWARD, Drive, showButtons, priority,
         Enum.KeyCode.S, Enum.KeyCode.Down, Enum.KeyCode.DPadDown)
+    ContextActionService:BindActionAtPriority(ACTION_TURN, TurnCart, false, priority, TURN_KEY)
     inputBound = true
-    if not showButtons then
+    if not showButtons or not UserInputService.TouchEnabled then
         return
     end
     ContextActionService:SetTitle(ACTION_LEFT, "◀")
@@ -453,18 +563,32 @@ local function BindRideInput()
     ContextActionService:SetTitle(ACTION_FORWARD, "▲")
     ContextActionService:SetTitle(ACTION_BACKWARD, "▼")
 
-    -- 将方向键排在触屏安全区右侧，给下方的跳跃按钮留出空间。
-    ContextActionService:SetPosition(ACTION_FORWARD, UDim2.new(1, -157, 1, -206))
-    ContextActionService:SetPosition(ACTION_LEFT, UDim2.new(1, -209, 1, -154))
-    ContextActionService:SetPosition(ACTION_RIGHT, UDim2.new(1, -105, 1, -154))
-    ContextActionService:SetPosition(ACTION_BACKWARD, UDim2.new(1, -157, 1, -102))
+    task.defer(function()
+        local leftButton = ContextActionService:GetButton(ACTION_LEFT)
+        local frame = leftButton and leftButton.Parent
+        if not frame or not rideHumanoid or touchMode ~= "Buttons" then
+            return
+        end
+
+        -- 原生触屏按钮以右侧容器为参照。换算到屏幕左侧，并给 HUD 侧栏与钱包留出空间。
+        local leftScale = frame.AnchorPoint.X - frame.Position.X.Scale / frame.Size.X.Scale
+        local leftOffset = 120 - frame.Position.X.Offset
+        ContextActionService:SetPosition(ACTION_FORWARD, UDim2.new(leftScale, leftOffset + 52, 1, -206))
+        ContextActionService:SetPosition(ACTION_LEFT, UDim2.new(leftScale, leftOffset, 1, -154))
+        ContextActionService:SetPosition(ACTION_RIGHT, UDim2.new(leftScale, leftOffset + 104, 1, -154))
+        ContextActionService:SetPosition(ACTION_BACKWARD, UDim2.new(leftScale, leftOffset + 52, 1, -102))
+    end)
 end
 
---- 上下车时同步控制和镜头，玩家切换输入方式时保留镜头状态。
+--- 等座位与轨道层级都复制后再绑定乘车控制，离开层级时立即清理。
 --- @param humanoid Humanoid? 当前角色。
 --- @param seat BasePart? 当前座位。
 local function UpdateControls(humanoid, seat)
-    local nextSeat = if seat and seat:GetAttribute("MineRideSeat") then seat else nil
+    local cart = seat and seat.Parent
+    local lane = cart and cart.Parent
+    local lanes = lane and lane.Parent
+    local nextSeat = if lanes and lanes.Name == "Lanes" and lanes:IsDescendantOf(workspace)
+        and seat:GetAttribute("MineRideSeat") then seat else nil
     if rideSeat == nextSeat then
         return
     end
@@ -475,9 +599,10 @@ local function UpdateControls(humanoid, seat)
         stopRideCamera = nil
     end
     rideHumanoid = if rideSeat then humanoid else nil
+    turnGui.Enabled = rideHumanoid ~= nil
     BindRideInput()
     if rideSeat then
-        stopRideCamera = BindRideCamera(rideSeat)
+        stopRideCamera = BindRideCamera(rideSeat, cart, lanes)
     end
 end
 
@@ -500,9 +625,12 @@ end
 
 --- 跟踪本地玩家的座位，重生后重新监听新角色。
 function CMineRideControls.Init()
+    CMineRideTrapEffects.Init()
     local player = Players.LocalPlayer
+    turnGui = CreateTurnGui(FXLoader:Player("PlayerGui"))
     local seatedConnection
     local seatAttributeConnection
+    local seatAncestryConnection
     UserInputService.WindowFocusReleased:Connect(ClearThrottle)
     UserInputService.TextBoxFocused:Connect(ClearThrottle)
     RunService.Heartbeat:Connect(function()
@@ -510,7 +638,7 @@ function CMineRideControls.Init()
             UpdateThumbstickVisibility()
             StepThumbstick()
         end
-        if throttle ~= 0 and os.clock() - lastSentAt >= THROTTLE_KEEPALIVE then
+        if (throttle ~= 0 or backwardHeld) and os.clock() - lastSentAt >= THROTTLE_KEEPALIVE then
             SendThrottle()
         end
     end)
@@ -525,15 +653,22 @@ function CMineRideControls.Init()
         if seatedConnection then
             seatedConnection:Disconnect()
         end
-        --- 座位引用和矿车标记可能在不同时间复制，两个状态齐备后才绑定。
+        --- 座位引用、矿车标记和层级可能分批复制，任意一项变化后重新确认。
         local function RefreshSeat()
             if seatAttributeConnection then
                 seatAttributeConnection:Disconnect()
                 seatAttributeConnection = nil
             end
+            if seatAncestryConnection then
+                seatAncestryConnection:Disconnect()
+                seatAncestryConnection = nil
+            end
             local seat = humanoid.SeatPart
-            if seat and not seat:GetAttribute("MineRideSeat") then
-                seatAttributeConnection = seat:GetAttributeChangedSignal("MineRideSeat"):Connect(RefreshSeat)
+            if seat then
+                if not seat:GetAttribute("MineRideSeat") then
+                    seatAttributeConnection = seat:GetAttributeChangedSignal("MineRideSeat"):Connect(RefreshSeat)
+                end
+                seatAncestryConnection = seat.AncestryChanged:Connect(RefreshSeat)
             end
             UpdateControls(humanoid, seat)
         end
@@ -551,6 +686,10 @@ function CMineRideControls.Init()
         if seatAttributeConnection then
             seatAttributeConnection:Disconnect()
             seatAttributeConnection = nil
+        end
+        if seatAncestryConnection then
+            seatAncestryConnection:Disconnect()
+            seatAncestryConnection = nil
         end
         UpdateControls(nil, nil)
     end)

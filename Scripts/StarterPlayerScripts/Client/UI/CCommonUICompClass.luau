@@ -1,3 +1,4 @@
+local TextService = game:GetService("TextService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FXLoader:RequireShared("Scripts.Framework.Shared.Core.FXText")
@@ -58,6 +59,59 @@ function UI:ShowColorfulLocalizedTips(definition)
     -- 边缘淡化放在整组，给文字标签留出彩色渐变。
     self._tipLabel.EdgeFade.Parent = self._tipGroup
     self._tipTextEffect = TextPrompt.AttachGradient(self._tipLabel)
+end
+
+--- 像 Y1 一样让底部提示随 HUD 缩放，长译文只在放不下时降低设计字号。
+--- @param owner table 持有布局监听并负责销毁提示的客户端组件。
+--- @param name string 提示容器名。
+--- @param rowOffset number 与底行之间的设计距离。
+--- @param height number 提示容器的设计高度。
+--- @return Frame 显隐和清理使用的容器。
+--- @return TextLabel 调用方写入译文的文字节点。
+--- @return table 调用方释放的渐变效果。
+function UI:CreateBottomNotice(owner, name, rowOffset, height)
+    local hudScale = FXLoader:PlayerGui("Main.HUD.Wallet.ResponsiveScale")
+    local band = Instance.new("Frame")
+    band.Name = name
+    band.BackgroundTransparency = 1
+    band.AnchorPoint = Vector2.new(0.5, 1)
+    band.Parent = self.Root
+    local responsiveScale = Instance.new("UIScale")
+    responsiveScale.Parent = band
+    local label, effect = TextPrompt.CreateReminder(band)
+    local designSize = label.TextSize
+
+    --- 在设计坐标中测量换行和行高，实际字号与描边交由 UIScale 一起缩放。
+    local function UpdateLayout()
+        local width = self.Root.AbsoluteSize.X * 0.9
+        local scale = hudScale.Scale
+        if width <= 0 or scale <= 0 then
+            return
+        end
+        local designWidth = width / scale
+        responsiveScale.Scale = scale
+        band.Size = UDim2.fromOffset(designWidth, height)
+        -- 触屏快捷栏有独立缩放，底行需保留至少原有的 78 像素间距。
+        band.Position = UDim2.new(0.5, 0, 1, -(78 * math.max(1, scale) + rowOffset * scale))
+        local content = label.ContentText
+        local lower, upper = 1, designSize
+        while lower < upper do
+            local middle = math.ceil((lower + upper) / 2)
+            local bounds = TextService:GetTextSize(content, middle, label.Font, Vector2.new(designWidth, 100000))
+            if bounds.X <= designWidth and bounds.Y * label.LineHeight <= height then
+                lower = middle
+            else
+                upper = middle - 1
+            end
+        end
+        label.TextSize = lower
+    end
+
+    owner:TrackConnection(self.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLayout))
+    owner:TrackConnection(hudScale:GetPropertyChangedSignal("Scale"):Connect(UpdateLayout))
+    owner:TrackConnection(label:GetPropertyChangedSignal("ContentText"):Connect(UpdateLayout))
+    UpdateLayout()
+    return band, label, effect
 end
 
 --- 提示替换、淡出结束或组件销毁时，先断开彩色文字动画。

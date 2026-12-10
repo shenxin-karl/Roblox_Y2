@@ -4,7 +4,6 @@ local Debris = game:GetService("Debris")
 local FX = _G.FX
 local Text = FX.Text
 -- 矿石模型自带彩虹标签，加载后由客户端更新材质颜色。
-FX.Loader:RequireShared("Scripts.Game.Shared.MutationVisual")
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local TranslationTexts = Text.Define("MineOreHud", {

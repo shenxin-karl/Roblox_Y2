@@ -50,7 +50,7 @@ return {
         "C2S_TeleportToMine",
         -- 单向(direction: -1 或 1)：仅请求本人正在乘坐的矿车向相邻轨道移动。
         "C2S_SwitchMineRail",
-        -- 单向(throttle: -1、0 或 1, backwardHeld: boolean)：同步油门和后退输入，返程时后退输入用于停车。
+        -- 单向(throttle: 0 或 1, backwardHeld: boolean)：同步油门和刹车输入。
         "C2S_SetMineRideThrottle",
         -- 无客户端参数；让本人正在乘坐的矿车自动沿轨道返回起点。
         "C2S_ReturnMineRide",
@@ -72,6 +72,8 @@ return {
         "C2S_MaxSmeltSize",
         -- 单向(slotId: 正整数, hadSword: boolean, placementId: string?)；服务端仅处理本人范围内且状态仍匹配的槽位。
         "C2S_TransferSlotSword",
+        -- 单向无客户端参数，仅请求本人正在手动驾驶的矿车掉头。
+        "C2S_TurnMineRide",
     },
     -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。

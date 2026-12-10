@@ -25,27 +25,40 @@ local TranslationTexts = Text.Define("FurnaceSmelt", {
 })
 local Manager = FX.Class("SMiningManagerClass", "FXObjectBaseClass")
 
---- 只允许营地地面上方的玩家传送，按脚下地形区分营地和与之重叠的矿洞。
+--- 按脚下地形区分营地和与之重叠的矿洞。
 --- @param position Vector3 玩家根部的服务器位置。
---- @return CFrame? 面向矿车的地面落点。
-function Manager:GetArrival(position)
-    if not self._cartArrival then
-        return nil
+--- @return boolean 玩家是否位于安全区内。
+function Manager:IsInSafeZone(position)
+    if not self._camp then
+        return false
     end
     local campPosition = self._campBounds:PointToObjectSpace(position)
     local half = self._campSize / 2
     if math.abs(campPosition.X) > half.X or math.abs(campPosition.Z) > half.Z
         or campPosition.Y < -half.Y or campPosition.Y > half.Y + 10 then
-        return nil
+        return false
     end
     local ground = workspace:Raycast(position, -Vector3.yAxis * (self._campSize.Y + 10), self._campGroundRay)
-    if ground and ground.Instance:IsDescendantOf(self._camp) then
+    return ground ~= nil and ground.Instance:IsDescendantOf(self._camp)
+end
+
+--- 只有安全区内的玩家能传送到矿车发车点。
+--- @param position Vector3 玩家根部的服务器位置。
+--- @return CFrame? 面向矿车的地面落点。
+function Manager:GetArrival(position)
+    if self:IsInSafeZone(position) then
         return self._cartArrival
     end
     return nil
 end
 
---- 初始化熔炼用矿石数据。地图有公共矿面时立即刷矿并安排换批。
+--- 返回营地草坪上的公共落点，供黑洞救援使用。
+--- @return CFrame? 角色在营地内的落点。
+function Manager:GetSafeZoneReturn()
+    return self._campReturn
+end
+
+--- 初始化营地判定、矿车落点和熔炼数据。地图有公共矿面时立即刷矿并安排换批。
 function Manager:Ctor()
     Manager.Super.Ctor(self)
     assert(Numerical.miningRefreshInterval > 0, "miningRefreshInterval must be positive")
@@ -53,10 +66,7 @@ function Manager:Ctor()
     local decorations = FXLoader:Workspace("Decorations")
     local camp = FXLoader:FindFromWorkspace("BlockMeshs.ground")
     local mine = FXLoader:FindFromWorkspace("BlockMeshs.mine")
-    local entrance = mine and FXLoader:Find(mine, "Level1.EntranceCave.CaveFloor.EntrancePlatform_2")
-    local centerSeat = FXLoader:Find(decorations, "MineRailRide.Lanes.Lane2.Cart.Seat")
-    local rightSeat = FXLoader:Find(decorations, "MineRailRide.Lanes.Lane3.Cart.Seat")
-    if camp and entrance and centerSeat and rightSeat then
+    if camp then
         self._camp = camp
         self._campBounds, self._campSize = camp:GetBoundingBox()
         local ray = RaycastParams.new()
@@ -64,10 +74,20 @@ function Manager:Ctor()
         ray.FilterDescendantsInstances = {camp, mine}
         ray.RespectCanCollide = true
         self._campGroundRay = ray
+        local above = self._campBounds.Position + Vector3.yAxis * (self._campSize.Y / 2 + 1)
+        local ground = workspace:Raycast(above, -Vector3.yAxis * (self._campSize.Y + 1), ray)
+        if ground and ground.Instance:IsDescendantOf(camp) then
+            self._campReturn = CFrame.new(ground.Position + Vector3.yAxis * 3.5)
+        end
+    end
+    local centerSeat = FXLoader:Find(decorations, "MineRailRide.Lanes.Lane2.Cart.Seat")
+    local rightSeat = FXLoader:Find(decorations, "MineRailRide.Lanes.Lane3.Cart.Seat")
+    if centerSeat and rightSeat then
         -- 在矿车开始移动前记录两个车位之间的空地。
+        local forward = centerSeat.CFrame.LookVector
         local arrival = (centerSeat.Position + rightSeat.Position) / 2
-            + entrance.CFrame.LookVector * 2.5 + Vector3.new(0, 1, 0)
-        self._cartArrival = CFrame.lookAlong(arrival, -entrance.CFrame.LookVector)
+            - forward * 2.5 + Vector3.yAxis
+        self._cartArrival = CFrame.lookAlong(arrival, forward)
     end
     self._ground = FXLoader:FindFromWorkspace(Settings.GroundPath)
     self._belt = self._ground and FXLoader:FindFromWorkspace(Settings.BeltPath)

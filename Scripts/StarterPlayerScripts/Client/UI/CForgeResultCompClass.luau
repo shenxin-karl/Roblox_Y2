@@ -123,10 +123,10 @@ function Comp:CloseStaleRecovery(recoveryId)
     end
 end
 
---- 延续锻造台的武器材质，交由 View 统一取景。
+--- 延续锻造台的武器模型，交由 View 统一取景。
 --- @return Model 以透明武器根部件为主部件的展示模型。
 function Comp:CreateWeaponModel()
-    local root = WeaponVisual.Create(self._quality, 4, self._mutationId, self._sizePercent, nil, true)
+    local root = WeaponVisual.Create(self._quality, 4, self._mutationId, self._sizePercent)
     local weapon = Instance.new("Model")
     weapon.Name = "ForgedWeapon"
     root.Parent = weapon

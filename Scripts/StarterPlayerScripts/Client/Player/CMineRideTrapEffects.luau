@@ -1,4 +1,6 @@
--- 只显示当前矿车由服务端生成的轨道黑洞。
+-- 在本地显示服务器为轨道生成的永久黑洞。
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
@@ -28,7 +30,7 @@ end
 
 --- 将黑洞贴在轨面上，用亮边和向内旋转的光束标明洞口。
 --- @param pose CFrame 黑洞在轨面上的位置与轨道朝向。
---- @return Folder 特效容器，驶过或下车时一起销毁。
+--- @return Folder 洞口的本地特效容器。
 --- @return Part 旋转光束和粒子的中心。
 local function CreateTrap(pose)
     local trap = Instance.new("Folder")
@@ -79,40 +81,26 @@ local function CreateTrap(pose)
     return trap, core
 end
 
---- 将座位上同步的黑洞位置转换成本地特效。
---- @param seat BasePart 本地玩家正在乘坐的矿车座位。
---- @return function 更新并旋转当前黑洞特效。
---- @return function 结束本次乘车时清理本地特效。
-function CMineRideTrapEffects.Bind(seat)
-    local trap
-    local core
-    local trapPose
-
-    --- 驶过黑洞或下车时回收本地特效。
-    local function ClearTrap()
-        if trap then
-            trap:Destroy()
-            trap = nil
+--- 监听轨道上的洞口，后来加入的玩家也能看到已生成的黑洞。
+function CMineRideTrapEffects.Init()
+    local cores = {}
+    --- @param marker CFrameValue 服务端同步的轨道黑洞位置。
+    local function AddTrap(marker)
+        if not cores[marker] then
+            local trap, core = CreateTrap(marker.Value)
+            cores[marker] = core
         end
     end
-
-    --- 按服务端同步的位置生成或移除特效，只更新本地旋转。
-    --- @param now number 客户端单调时钟。
-    local function StepTrap(now)
-        local pose = seat:GetAttribute("MineBlackHole")
-        if pose ~= trapPose then
-            ClearTrap()
-            trapPose = pose
-            if trapPose then
-                trap, core = CreateTrap(trapPose)
-            end
-        end
-        if trap then
-            core.CFrame = trapPose * CFrame.Angles(0, now * 2.8, 0) * DISC_ROTATION + Vector3.yAxis * 0.08
-        end
+    CollectionService:GetInstanceAddedSignal("MineRailBlackHole"):Connect(AddTrap)
+    for index, marker in CollectionService:GetTagged("MineRailBlackHole") do
+        AddTrap(marker)
     end
-
-    return StepTrap, ClearTrap
+    RunService.PreRender:Connect(function()
+        local rotation = CFrame.Angles(0, os.clock() * 2.8, 0) * DISC_ROTATION
+        for marker, core in cores do
+            core.CFrame = marker.Value * rotation + Vector3.yAxis * 0.08
+        end
+    end)
 end
 
 return CMineRideTrapEffects

@@ -224,12 +224,12 @@ return {
             Name = [[Gold]],
             ModelScale = 0.4375,
             SpawnWeight = 1116,
-            MutationId = [[Gold]],
-            MutationName = [[Gold]],
+            MutationId = [[Flame]],
+            MutationName = [[烈焰]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            IconId = [[rbxassetid://77978837493631]],
+            IconId = [[rbxassetid://135316051778860]],
             mutationMultiplier = 2,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Flame]],
             OreMutationName = [[烈焰]],
@@ -242,7 +242,7 @@ return {
             SpawnWeight = 502,
             MutationId = [[Frost]],
             MutationName = [[Frost]],
-            EffectPath = [[Assets.Effects.Aura.19_Frost]],
+            EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://106224256982724]],
@@ -258,7 +258,7 @@ return {
             SpawnWeight = 226,
             MutationId = [[Inferno]],
             MutationName = [[Inferno]],
-            EffectPath = [[Assets.Effects.Aura.20_Inferno]],
+            EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://131760910444430]],
@@ -274,7 +274,7 @@ return {
             SpawnWeight = 102,
             MutationId = [[Astral]],
             MutationName = [[Astral]],
-            EffectPath = [[Assets.Effects.Aura.25_Astral]],
+            EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://73900159742590]],
@@ -322,7 +322,7 @@ return {
             SpawnWeight = 0,
             MutationId = [[Storm]],
             MutationName = [[Storm]],
-            EffectPath = [[Assets.Effects.Aura.21_Storm]],
+            EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://120733919890929]],
@@ -1591,13 +1591,13 @@ return {
             LevelId = 2,
             GateHealth = 150,
             GateTemplate = [[Zone02]],
-            DoorwayPath = [[Level2.ContinuationCave.FrontConnection.ConnectionBeam]]
+            DoorwayPath = [[Level2.FrontConnection.ConnectionBeam]]
         },
         [3] = {
             LevelId = 3,
             GateHealth = 300,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level2.ContinuationCave.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level2.RearConnection.ConnectionBeam]]
         },
         [4] = {
             LevelId = 4,
@@ -1610,6 +1610,120 @@ return {
             GateHealth = 600,
             GateTemplate = [[Zone03]],
             DoorwayPath = [[Level4.RearConnection.ConnectionBeam]]
+        },
+        [6] = {
+            LevelId = 6,
+            GateHealth = 750,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level5.RearConnection.ConnectionBeam]]
+        },
+        [7] = {
+            LevelId = 7,
+            GateHealth = 900,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level6.RearConnection.ConnectionBeam]]
+        },
+        [8] = {
+            LevelId = 8,
+            GateHealth = 1050,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level7.RearConnection.ConnectionBeam]]
+        },
+        [9] = {
+            LevelId = 9,
+            GateHealth = 1200,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level8.RearConnection.ConnectionBeam]]
+        },
+        [10] = {
+            LevelId = 10,
+            GateHealth = 1350,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level9.RearConnection.ConnectionBeam]]
+        },
+        [11] = {
+            LevelId = 11,
+            GateHealth = 1500,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level10.RearConnection.ConnectionBeam]]
+        },
+        [12] = {
+            LevelId = 12,
+            GateHealth = 1650,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level11.RearConnection.ConnectionBeam]]
+        },
+        [13] = {
+            LevelId = 13,
+            GateHealth = 1800,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level12.RearConnection.ConnectionBeam]]
+        },
+        [14] = {
+            LevelId = 14,
+            GateHealth = 1950,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level13.RearConnection.ConnectionBeam]]
+        },
+        [15] = {
+            LevelId = 15,
+            GateHealth = 2100,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level14.RearConnection.ConnectionBeam]]
+        },
+        [16] = {
+            LevelId = 16,
+            GateHealth = 2250,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level15.RearConnection.ConnectionBeam]]
+        },
+        [17] = {
+            LevelId = 17,
+            GateHealth = 2400,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level16.RearConnection.ConnectionBeam]]
+        },
+        [18] = {
+            LevelId = 18,
+            GateHealth = 2550,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level17.RearConnection.ConnectionBeam]]
+        },
+        [19] = {
+            LevelId = 19,
+            GateHealth = 2700,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level18.RearConnection.ConnectionBeam]]
+        },
+        [20] = {
+            LevelId = 20,
+            GateHealth = 2850,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level19.RearConnection.ConnectionBeam]]
+        },
+        [21] = {
+            LevelId = 21,
+            GateHealth = 3000,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level20.RearConnection.ConnectionBeam]]
+        },
+        [22] = {
+            LevelId = 22,
+            GateHealth = 3150,
+            GateTemplate = [[Zone03]],
+            DoorwayPath = [[Level21.RearConnection.ConnectionBeam]]
         }
+    },
+    MinecartSkinData = {
+        [1] = [[Minecart_Lv01]],
+        [5] = [[Minecart_Lv02]],
+        [12] = [[Minecart_Lv03]],
+        [25] = [[Minecart_Lv04]],
+        [45] = [[Minecart_Lv05]],
+        [75] = [[Minecart_Lv06]],
+        [115] = [[Minecart_Lv07]],
+        [165] = [[Minecart_Lv08]],
+        [230] = [[Minecart_Lv09]],
+        [300] = [[Minecart_Lv10]]
     }
 }

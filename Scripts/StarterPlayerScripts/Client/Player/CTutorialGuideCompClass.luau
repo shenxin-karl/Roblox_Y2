@@ -14,7 +14,6 @@ local Mining = Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Workshop = Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local RideControls = Loader:RequireFromParent(script, "CMineRideControls")
 local TextPrompt = Loader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
-local UIRoot = Loader:RequireShared("Scripts.Framework.Client.FCUIRoot")
 local ActionButton = Loader:Require(script.Parent.Parent, "UI.CActionButton")
 local TranslationTexts = Text.Define("Y2Tutorial", {
     Mine = "Head to your minecart!",
@@ -133,25 +132,11 @@ function Guide:GetCompName()
     return "CTutorialGuideComp"
 end
 
---- 复用框架的黄色步骤说明和通用提示避让；按钮及高亮保留在项目层。
+--- 复用框架的顶部黄色引导，并在通用提示显示时让出位置。
 function Guide:OnReady()
     local playerGui = Loader:Here(self:GetPlayerNode(), "PlayerGui", math.huge)
-    self._instructionGui = Instance.new("ScreenGui")
-    self._instructionGui.Name = "TutorialGuideUI"
-    self._instructionGui.ResetOnSpawn = false
-    self._instructionGui.DisplayOrder = 101
-    self._instructionGui.Parent = playerGui
-    local band = Instance.new("Frame")
-    band.AnchorPoint = Vector2.new(0.5, 1)
-    band.Position = UDim2.new(0.5, 0, 1, -116)
-    band.Size = UDim2.new(0.9, 0, 0, 64)
-    band.BackgroundTransparency = 1
-    band.Parent = self._instructionGui
-    self._instruction, self._instructionEffect = TextPrompt.CreateReminder(band)
-    self._instruction.TextScaled = true
-    local textLimit = Instance.new("UITextSizeConstraint")
-    textLimit.MaxTextSize = 28
-    textLimit.Parent = self._instruction
+    local commonUI = self:RequireComponent("CCommonUICompClass")
+    self._instructionGui, self._instruction = TextPrompt.CreateInstruction(self, playerGui, commonUI.Tips)
     self._instructionDisplayOrder = self._instructionGui.DisplayOrder
     self._instruction.Visible = false
     self._instructionPadding = Instance.new("UIPadding")
@@ -226,16 +211,9 @@ function Guide:OnReady()
     highlight.FillColor = Yellow
     highlight.Parent = gui
     self._highlight = highlight
-    local noticeArea = Instance.new("Frame")
-    noticeArea.Name = "TutorialMilestoneNotice"
-    noticeArea.BackgroundTransparency = 1
-    noticeArea.AnchorPoint = Vector2.new(0.5, 1)
     -- 与矿石刷新扫光错开，两个提示同时出现时各占一行。
-    noticeArea.Position = UDim2.new(0.5, 0, 1, -158)
-    noticeArea.Size = UDim2.new(0.9, 0, 0, 64)
-    noticeArea.Parent = UIRoot.Get()
-    self._noticeArea = noticeArea
-    self._notice, self._noticeEffect = TextPrompt.CreateReminder(noticeArea)
+    self._noticeArea, self._notice, self._noticeEffect =
+        commonUI:CreateBottomNotice(self, "TutorialMilestoneNotice", 80, 64)
     self._pendingMilestones = {}
     self._contextSeen = {}
     self:CreateActionFocus(playerGui)
@@ -1195,11 +1173,8 @@ function Guide:HideGuideArrow()
     self._arrowOverlay = nil
 end
 
---- 释放步骤说明层、扫光、消息订阅及自建节点；箭头及引导订阅由基类释放。
+--- 释放步骤说明层、里程碑扫光、消息订阅及自建节点；箭头及引导订阅由基类释放。
 function Guide:Dtor()
-    if self._instructionEffect then
-        self._instructionEffect:Destroy()
-    end
     if self._noticeArea then
         FX.Network:UnRegServerMsgCallback("S2C_TutorialMilestone")
         self._noticeEffect:Destroy()

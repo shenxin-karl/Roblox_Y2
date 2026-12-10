@@ -87,7 +87,7 @@ function Comp:RefreshPreview()
         afterMutationName = target.MutationName,
         beforeIncomePerSecond = Utility.NumberToText(beforeIncome),
         afterIncomePerSecond = Utility.NumberToText(afterIncome),
-        sameMutation = mutationId == target.MutationId,
+        sameMutation = current.MutationId == target.MutationId,
         incomeDecreases = afterIncome < beforeIncome,
     }
 end

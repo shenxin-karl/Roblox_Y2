@@ -97,13 +97,14 @@ return {
         Type = "table", Key = "Inventory", DefVal = {},
         KVTable = PlayerKVEnum.ePlayerData, Sync = false,
     },
+    -- 手持矿石只属于当前会话，交付后的物品才进入持久背包。
     CarriedOreGrade = {
         Type = "number", Key = "CarriedOreGrade", DefVal = 0,
-        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
+        Sync = false,
     },
     CarriedOreRockId = {
         Type = "number", Key = "CarriedOreRockId", DefVal = 0,
-        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
+        Sync = false,
     },
     -- 已扣料但尚未入包的剑胚；不把奖励数据同步给客户端。
     PendingSmelt = {

@@ -2,6 +2,7 @@
 local GuiService = game:GetService("GuiService")
 local SocialService = game:GetService("SocialService")
 local TextService = game:GetService("TextService")
+local UserInputService = game:GetService("UserInputService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
@@ -45,11 +46,10 @@ function Component:OnReady()
     self:BindHomeNavigation()
     self:BindCommerceNavigation()
     self:BindMoneyMultiplierButton()
-    if FX.IsDeveloper(self:GetPlayerNode().UserId) then
-        self:CreateGMButton()
-    end
     self:BindEarningsHUD()
-    self:TrackConnection(FXLoader:Here(self._rootNode, "SettingsButton").Activated:Connect(function()
+    self._settingsButton = FXLoader:Here(self._rootNode, "SettingsButton")
+    self._settingsDefaultPosition = self._settingsButton.Position
+    self:TrackConnection(self._settingsButton.Activated:Connect(function()
         self:GetOwner():RequireComponent("SettingsUIComp"):Show()
     end))
     -- 侧栏只打开工坊组件，关闭及重复打开的刷新由生成 View 负责。
@@ -79,6 +79,9 @@ function Component:OnReady()
         self:RefreshLayout()
     end))
     self:TrackConnection(GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
+        self:RefreshLayout()
+    end))
+    self:TrackConnection(UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
         self:RefreshLayout()
     end))
     self:RefreshLayout()
@@ -272,8 +275,15 @@ function Component:GetVisibleItemDescription()
     return nil
 end
 
---- 将 GM 入口放在右上安全区，空间不足时避让现金倍率，锻造时仍可打开。
-function Component:CreateGMButton()
+--- 在加载页上方创建开发者入口，允许在服务端握手前打开面板。
+--- @param loading table 本次启动的加载页组件。
+function Component:CreateGMButton(loading)
+    local layer = Instance.new("ScreenGui")
+    layer.Name = "GMStartupUI"
+    layer.ResetOnSpawn = false
+    layer.DisplayOrder = loading:GetRootNode().DisplayOrder + 1
+    layer.Parent = self:GetPlayerNode():WaitForChild("PlayerGui")
+    self._gmStartupLayer = layer
     local button = Instance.new("TextButton")
     button.Name = "GMButton"
     button.AutoLocalize = false
@@ -290,11 +300,22 @@ function Component:CreateGMButton()
     corner.CornerRadius = UDim.new(0, 6)
     corner.Parent = button
     self:TrackConnection(button.Activated:Connect(function()
+        if self._gmStartupLayer then
+            loading:ClosePage()
+        end
         self:GetOwner():RequireComponent("CGMPanelUIComp"):Show()
     end))
-    button.Parent = self._rootNode.Parent
+    button.Position = UDim2.new(1, -68, 0, 10)
+    button.Parent = layer
     self._gmButton = button
+end
 
+--- 正常握手后沿用同一个按钮，恢复 HUD 中避让现金倍率的布局。
+function Component:AttachGMButtonToHUD()
+    local button = self._gmButton
+    button.Parent = self._rootNode.Parent
+    self._gmStartupLayer:Destroy()
+    self._gmStartupLayer = nil
     local multiplier = self._multiplierButton
     local defaultTop = 10
     local gap = 8
@@ -354,14 +375,27 @@ function Component:RefreshLayout()
 
     -- Main.HUD 从 CoreUISafeInsets 原点开始；GetInsetArea 在同一坐标系内返回顶栏区域。
     local topbarArea = GuiService:GetInsetArea(Enum.ScreenInsets.TopbarSafeInsets)
+    local topbarPadding = 12
+    local rightEdge = math.min(size.X, topbarArea.Max.X) - topbarPadding
+    local settingsPosition = self._settingsDefaultPosition
+    local settingsSize = self._settingsButton.Size
+    local settingsRight = size.X * settingsPosition.X.Scale + settingsPosition.X.Offset
+    local settingsLeft = settingsRight - settingsSize.X.Offset
+    -- 触屏上把设置放到顶栏右端，给下方倍率入口留出完整的点击区域。
+    if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+        and settingsLeft >= topbarArea.Min.X and settingsRight <= topbarArea.Max.X
+        and settingsSize.Y.Offset <= topbarArea.Height then
+        local settingsY = topbarArea.Min.Y + (topbarArea.Height - settingsSize.Y.Offset) / 2
+        settingsPosition = UDim2.new(settingsPosition.X, UDim.new(0, settingsY))
+        rightEdge = settingsLeft - topbarPadding
+    end
+    self._settingsButton.Position = settingsPosition
     if topbarArea.Height <= 0 then
         self._topNav.Position = self._topNavDefaultPosition
         return
     end
 
-    local topbarPadding = 12
     local leftEdge = math.max(0, topbarArea.Min.X) + topbarPadding
-    local rightEdge = math.min(size.X, topbarArea.Max.X) - topbarPadding
     local centerX = size.X / 2
     local halfWidth = self._topNav.Size.X.Offset * scale / 2
     local height = self._topNav.Size.Y.Offset * scale
@@ -537,6 +571,9 @@ function Component:Dtor()
     FX.Network:UnRegServerMsgCallback("S2C_TradeInviteClosed")
     if self._gmButton then
         self._gmButton:Destroy()
+    end
+    if self._gmStartupLayer then
+        self._gmStartupLayer:Destroy()
     end
     if self._characterToolConnection then
         self._characterToolConnection:Disconnect()

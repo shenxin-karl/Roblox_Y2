@@ -46,7 +46,7 @@ end
 --- @param mutation table 当前矿石的变异档位。
 function Settings.ApplyOreOverlay(model, mutation)
     local template = mutation.OreEffectPath and FXLoader:Shared(mutation.OreEffectPath)
-    Overlay.Apply(model, template)
+    Overlay.Apply(model.PrimaryPart, template, "OreMutationOverlay")
 end
 
 --- 复制矿区完整晶簇并焊接，保留钻石和多色矿石的各个切面。

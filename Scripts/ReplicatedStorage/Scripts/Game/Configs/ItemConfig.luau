@@ -59,7 +59,7 @@ return {
             HeldHandler = [[Image]],
             NumberArray = nil,
             KVTable = {
-                MutationId = [[Gold]]
+                MutationId = [[Flame]]
             }
         },
         [1303] = {
@@ -2273,10 +2273,10 @@ return {
         },
         [1302] = {
             Id = 1302,
-            Name = [[Gold Mutation Stone]],
-            Desc = [[Set forged sword mutation to Gold (×2 income multiplier).]],
+            Name = [[Flame Mutation Stone]],
+            Desc = [[Set forged sword mutation to Flame (×2 income multiplier).]],
             Quality = 1,
-            IconId = [[rbxassetid://131845221291707]],
+            IconId = [[rbxassetid://135316051778860]],
             DisplayModelId = nil
         },
         [1303] = {

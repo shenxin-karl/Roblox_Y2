@@ -10,11 +10,11 @@ end
 
 --- 独立等待界面复制，不阻塞客户端组件初始化或服务端握手。
 function Component:OpenDuringStartup()
-    if self._finished then
+    if self._finished or self._dismissed then
         return
     end
     Component.Super.OnReady(self)
-    if self._finished then
+    if self._finished or self._dismissed then
         return
     end
     self:BindUIData()
@@ -33,6 +33,7 @@ end
 
 --- 收起页面并停止演出，后台加载仍由启动入口推进。
 function Component:ClosePage()
+    self._dismissed = true
     if self._showing then
         self._showing = false
         self:StopForgeLoop()

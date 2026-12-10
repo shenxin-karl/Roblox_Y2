@@ -5,8 +5,6 @@ local Text = FX.Text
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local MiningEffects = FX.Loader:RequireFromParent(script, "CMiningEffects")
 local SmeltView = FX.Loader:Require(script.Parent.Parent, "UI.CSmeltView")
-local UIRoot = FX.Loader:RequireShared("Scripts.Framework.Client.FCUIRoot")
-local TextPrompt = FX.Loader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local TranslationTexts = Text.Define("MiningInteraction", {
     Refreshed = "Ore has refreshed!",
 })
@@ -18,29 +16,12 @@ function Comp:GetCompName()
     return "CMiningComp"
 end
 
---- 在共享画布底部显示 Y1 的彩色提示，留出快捷栏空间。
+--- 在快捷栏上方显示跟随 HUD 缩放的彩色换批提示。
 function Comp:CreateRefreshNotice()
-    local label = Instance.new("TextLabel")
-    label.Name = "OreRefreshNotice"
-    label.AnchorPoint = Vector2.new(0.5, 1)
-    label.Position = UDim2.new(0.5, 0, 1, -78)
-    label.Size = UDim2.new(0.9, 0, 0, 80)
-    label.BackgroundTransparency = 1
-    label.Font = Enum.Font.GothamBold
-    label.TextWrapped = true
-    label.TextYAlignment = Enum.TextYAlignment.Bottom
-    label.TextSize = 28
-    label.AutoLocalize = false
-    label.Text = Text.Tr(TranslationTexts.Refreshed)
-    label.Visible = false
-    label.Parent = UIRoot.Get()
-    local stroke = Instance.new("UIStroke")
-    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-    stroke.Color = Color3.new(0, 0, 0)
-    stroke.Thickness = 3
-    stroke.Parent = label
-    self._refreshNotice = label
-    self._refreshTextEffect = TextPrompt.AttachGradient(label)
+    local commonUI = self:RequireComponent("CCommonUICompClass")
+    self._refreshNoticeArea, self._refreshNotice, self._refreshTextEffect =
+        commonUI:CreateBottomNotice(self, "OreRefreshNotice", 0, 80)
+    self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
 end
 
 --- 初始化矿石表现、熔炼界面及同服刷新提示。
@@ -130,7 +111,7 @@ function Comp:Dtor()
     Comp.Super.Dtor(self)
     if self._refreshTextEffect then
         self._refreshTextEffect:Destroy()
-        self._refreshNotice:Destroy()
+        self._refreshNoticeArea:Destroy()
     end
 end
 

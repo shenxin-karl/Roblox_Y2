@@ -345,11 +345,12 @@ function Comp:MutateWeapon(weaponGrid, stoneGrid, weaponTool, stoneTool)
         or weaponTool:GetAttribute("WeaponLevel") ~= traits.Level then
         return nil
     end
-    if traits.MutationId == target.MutationId then
+    local current = SwordRules.GetMutation(traits.MutationId)
+    if current.MutationId == target.MutationId then
         return nil, "SameMutation"
     end
 
-    local beforeName = SwordRules.GetMutation(traits.MutationId).MutationName
+    local beforeName = current.MutationName
     local beforeIncome = SwordRules.GetIncome(traits)
     traits.MutationId = target.MutationId
     if not SwordRules.IsValid(traits) then

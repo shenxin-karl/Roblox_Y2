@@ -6,6 +6,9 @@ local Comp = FX.Class("CConfirmDialogUICompClass", "CConfirmDialogView")
 
 --- 初始化空请求，并在玩家切换语言后刷新文案。
 function Comp:OnReady()
+    if self._bound then
+        return
+    end
     self.State = {}
     Comp.Super.OnReady(self)
     self:BindUIData()
@@ -13,6 +16,7 @@ function Comp:OnReady()
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self:RefreshUI()
     end))
+    self._bound = true
 end
 
 --- 固定待确认的操作，避免弹窗打开期间被其他操作替换。

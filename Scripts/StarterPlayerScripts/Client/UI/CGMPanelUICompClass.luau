@@ -56,6 +56,9 @@ end
 
 --- 开关跟随服务端同步的玩家属性，首次保持关闭。
 function Component:OnReady()
+    if self._bound then
+        return
+    end
     Component.Super.OnReady(self)
     local player = self:GetPlayerNode()
     local function syncSwitches()
@@ -67,6 +70,7 @@ function Component:OnReady()
     self:TrackConnection(player:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(syncSwitches))
     syncSwitches()
     self:Hide()
+    self._bound = true
 end
 
 --- View 拒绝不合法输入时，用通用提示说明格式。

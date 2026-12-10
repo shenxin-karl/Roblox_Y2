@@ -206,7 +206,7 @@ function Comp:TryDeliverSmelt(manual)
     return blankId ~= nil
 end
 
---- 将地面矿石转入玩家搬运状态，之后换批仍可交付。
+--- 将地面矿石转入当前会话的搬运状态，矿场换批后仍可交付。
 --- @param grade number 来源矿区等级。
 --- @param rockId number 本块矿石抽中的矿种编号。
 --- @return boolean 是否成功接手矿石。
@@ -218,11 +218,8 @@ function Comp:TryCarryOre(grade, rockId)
         self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.CarryFull)
         return false
     end
-    if not self:GetPlayerObject():RunDataTransaction(function()
-        return self:SetNumber(Fields.CarriedOreGrade, grade) and self:SetNumber(Fields.CarriedOreRockId, rockId)
-    end) then
-        return false
-    end
+    self:SetNumber(Fields.CarriedOreRockId, rockId)
+    self:SetNumber(Fields.CarriedOreGrade, grade)
     local analytics = self:RequireComponent("SAnalyticsComp")
     analytics:MiningAction("Pickup")
     if _G.GameConfig.MiningRockData[rockId].MutationId ~= "Normal" then
@@ -232,7 +229,7 @@ function Comp:TryCarryOre(grade, rockId)
     return true
 end
 
---- 按原变异恢复背负外观，抵达安全区后一次性交付并清空搬运记录。
+--- 抵达安全区后把原矿种交付入包，背包已满时保留本次会话的搬运状态。
 function Comp:UpdateCarriedOre()
     local grade = self:GetNumber(Fields.CarriedOreGrade)
     if grade == 0 then
@@ -244,13 +241,14 @@ function Comp:UpdateCarriedOre()
         return
     end
     local player = self:GetPlayerObject()
-    if _G.SMiningManager:GetArrival(humanoid.RootPart.Position) then
+    if _G.SMiningManager:IsInSafeZone(humanoid.RootPart.Position) then
         local reward = player:RequireComponent("FSRewardComp")
         local items = {{Type = "Item", ItemId = Settings.OreItems[grade][rockId], Count = 1}}
         if reward:CanAddRewards(items) and player:RunDataTransaction(function()
-            return reward:AddRewards(items) and self:SetNumber(Fields.CarriedOreGrade, 0)
-                and self:SetNumber(Fields.CarriedOreRockId, 0)
+            return reward:AddRewards(items)
         end) then
+            self:SetNumber(Fields.CarriedOreGrade, 0)
+            self:SetNumber(Fields.CarriedOreRockId, 0)
             if self._oreVisual then
                 self._oreVisual:Destroy()
                 self._oreVisual = nil
@@ -316,9 +314,13 @@ function Comp:OnPlayerLogin()
     self._active = true
 end
 
---- 离服后拒绝后续交互，待领随玩家存档保存，由下一次会话自动发放。
+--- 离服后关闭矿场交互并清理背负外观，只有已入包物品和待领剑胚会保留。
 function Comp:OnPlayerLogout()
     self._active = false
+    if self._oreVisual then
+        self._oreVisual:Destroy()
+        self._oreVisual = nil
+    end
     self._smeltRound = nil
     self._smeltDelivery = nil
 end

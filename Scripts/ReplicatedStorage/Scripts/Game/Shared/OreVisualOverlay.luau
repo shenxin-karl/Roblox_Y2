@@ -1,13 +1,13 @@
--- 矿石视觉资产的可选挂载入口。矿种、变异和玩法编号由调用方选择。
+-- 矿石与武器共用的变异粒子挂载入口。
 local Overlay = {}
-local OverlayName = "OreMutationOverlay"
 
---- 在矿石底面挂载独立特效。再次调用可替换特效，传 nil 恢复无变异。
---- @param ore Model 矿石模板的展示副本，PrimaryPart 为覆盖矿体的 MiningBounds。
+--- 按展示部件的尺寸挂载独立特效。再次调用可替换特效，传 nil 恢复无变异。
+--- @param bounds BasePart 覆盖矿体或武器的展示部件。
 --- @param template BasePart? OreMutationEffects 下的模板，其尺寸定义特效参考空间。
-function Overlay.Apply(ore, template)
-    local bounds = ore.PrimaryPart
-    local previous = bounds:FindFirstChild(OverlayName)
+--- @param name string 调用方用于定位和替换特效的节点名称。
+--- @return Attachment? 挂载后的特效节点，无变异时返回 nil。
+function Overlay.Apply(bounds, template, name)
+    local previous = bounds:FindFirstChild(name)
     if previous then
         previous:Destroy()
     end
@@ -19,7 +19,7 @@ function Overlay.Apply(ore, template)
     -- 粒子是朝向镜头的面片，以矿体正面宽度为基准，避免薄矿体将特效压成小点。
     local particleScale = math.max(scale.X, scale.Z, scale.Y * 0.85)
     local root = template.Overlay:Clone()
-    root.Name = OverlayName
+    root.Name = name
     root.Position *= scale
     for index, node in ipairs(root:GetDescendants()) do
         if node:IsA("Attachment") then
@@ -35,6 +35,7 @@ function Overlay.Apply(ore, template)
         end
     end
     root.Parent = bounds
+    return root
 end
 
 return Overlay
