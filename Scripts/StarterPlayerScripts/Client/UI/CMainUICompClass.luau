@@ -460,14 +460,9 @@ function Component:RefreshSelectedTool()
         self._itemDescription:Hide()
         return
     end
-    local item = ItemConfig.Data[itemId]
-    local extraDataDefaults = ItemConfig.ExtraDataSchema[item.Type]
     local description = Text.TrSource(ItemConfig.Display[itemId].Desc)
-    local mutationId = tool:GetAttribute("MutationId") or (extraDataDefaults and extraDataDefaults.MutationId)
+    local mutationId = tool:GetAttribute("MutationId")
     local blankLuckLevel = tool:GetAttribute("blankLuckLevel")
-    if blankLuckLevel == nil and item.Type == "SwordBlank" then
-        blankLuckLevel = extraDataDefaults and extraDataDefaults.blankLuckLevel
-    end
     if mutationId and blankLuckLevel ~= nil then
         description = Text.Tr(TranslationTexts.Traits, {
             description = description,

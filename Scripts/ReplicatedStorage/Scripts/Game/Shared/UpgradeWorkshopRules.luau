@@ -4,59 +4,89 @@ local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig"
 local SwordRules = FX.Loader:RequireFromParent(script, "SwordRules")
 local Rules = {
     BasePrices = {
-        forge = {curve = Numerical.upgradePriceCurves, column = "forgingPrice"},
-        income = {curve = Numerical.upgradePriceCurves, column = "basePrice"},
-        strength = {curve = Numerical.strengthUpgradeCurves, column = "upgradeCost"},
+        forge = Numerical.forgeUpgradePriceCurve,
+        income = Numerical.incomeUpgradePriceCurve,
+        strength = Numerical.strengthUpgradePriceCurve,
     },
-    FurnaceLevel = Numerical.smeltingUpgradeCurves.input.min,
+    FurnaceLevel = 1, -- 当前游戏的熔炉固定为初始等级。
 }
 local blankLuckOffsetMax = 2
-local speedCurve = Numerical.speedUpgradeCurves
-local initialCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(speedCurve, "effect", speedCurve.input.min)
+local strengthCurve = Numerical.strengthUpgradeCurves
+local initialCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", strengthCurve.input.min)
+
+--- 每两个矿区为一档，按累计权重分摊整档预算，沿用上一档末价作为起价。
+--- @return table 显示等级到升一级金币价格的映射。
+local function BuildStrengthPrices()
+    local prices = {}
+    local startLevel = strengthCurve.input.min
+    local lastPrice = 0
+    local weights = Numerical.strengthUpgradeWeightCurve
+    local period = weights.input.max + 1
+    local budgets = Rules.BasePrices.strength
+    for tier = budgets.input.min, budgets.input.max do
+        local endLevel = FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", tier * 2)
+        local count = endLevel - startLevel
+        local budget = FX.CurveSampler:SampleCurve(budgets, tier)
+        local base = if lastPrice * count <= budget then lastPrice else 0
+        local remaining = budget - base * count
+        local weight, totalWeight = 0, 0
+        for level = startLevel, endLevel - 1 do
+            weight += math.max(0, FX.CurveSampler:SampleCurve(weights, level % period))
+            totalWeight += weight
+            prices[level] = totalWeight
+        end
+        local previous = 0
+        for level = startLevel, endLevel - 1 do
+            local share = if totalWeight > 0 then prices[level] / totalWeight else (level - startLevel + 1) / count
+            local cumulative = math.round(remaining * share)
+            lastPrice = base + cumulative - previous
+            prices[level] = lastPrice
+            previous = cumulative
+        end
+        startLevel = endLevel
+    end
+    return prices
+end
+
+local strengthPrices = BuildStrengthPrices()
 
 --- 各升级项受价格曲线限制，锻造还须覆盖每轮完整的武器品质区间。
 --- @param upgradeId string 固定升级 ID。
 --- @return number 该项存档等级上限。
 function Rules.GetMaxLevel(upgradeId)
-    local curveMax = Rules.BasePrices[upgradeId].curve.input.max
+    local curveMax = Rules.BasePrices[upgradeId].input.max
     if upgradeId == "forge" then
         return math.min(curveMax, Numerical.forgeQualityCurves.input.max - 1, SwordRules.GetMaxForgeUpgrades())
     elseif upgradeId == "income" then
         return math.min(curveMax, Numerical.incomeUpgradeCurves.input.max - 1)
     end
-    return curveMax - 1
+    return strengthCurve.input.max - 1
 end
 
---- 力量按目标等级报价，其余条目按购买前的显示等级报价。
+--- 按购买前的显示等级报价；力量逐级分摊，锻造和收益直接采样。
 --- @param upgradeId string 固定升级 ID。
 --- @param level number 当前整数等级。
 --- @return number 升到下一级的金币消耗。
 function Rules.GetPrice(upgradeId, level)
-    local price = Rules.BasePrices[upgradeId]
-    local sampleLevel = level + (if upgradeId == "strength" then 2 else 1)
-    return FX.CurveSampler:SampleCurveGroupColumn(price.curve, price.column, sampleLevel)
+    if upgradeId == "strength" then
+        return strengthPrices[level + 1]
+    end
+    return FX.CurveSampler:SampleCurve(Rules.BasePrices[upgradeId], level + 1)
 end
 
---- 旧档的超上限等级保留，收益效果取模拟器曲线的最后一档。
+--- 按当前收益升级次数采样对应的收益倍率。
 --- @param level number 当前整数等级。
 --- @return number 玩家收益倍率，不用于熔炉或锻造等级。
 function Rules.GetMultiplier(level)
     local curve = Numerical.incomeUpgradeCurves
-    return FX.CurveSampler:SampleCurveGroupColumn(curve, "effect", math.min(level + 1, curve.input.max))
+    return FX.CurveSampler:SampleCurveGroupColumn(curve, "effect", level + 1)
 end
 
 --- 把模拟器车速换算成相对初始车速的倍数，沿用 Roblox 轨道的基准速度。
---- 曲线只接受整数档位，在相邻车速之间插值以保留力量升级的连续收益。
---- @param level number 存档中的力量升级次数，完整力量区间映射到车速曲线区间。
+--- @param level number 存档中的力量升级次数。
 --- @return number 前进、倒车和冲刺使用的速度倍率。
 function Rules.GetCartSpeedMultiplier(level)
-    local progress = math.clamp(level / Rules.GetMaxLevel("strength"), 0, 1)
-    local input = speedCurve.input
-    local sampleLevel = input.min + (input.max - input.min) * progress
-    local lowerLevel = math.floor(sampleLevel)
-    local lowerSpeed = FX.CurveSampler:SampleCurveGroupColumn(speedCurve, "effect", lowerLevel)
-    local upperSpeed = FX.CurveSampler:SampleCurveGroupColumn(speedCurve, "effect", math.ceil(sampleLevel))
-    return (lowerSpeed + (upperSpeed - lowerSpeed) * (sampleLevel - lowerLevel)) / initialCartSpeed
+    return FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", level + 1) / initialCartSpeed
 end
 
 --- 读取此矿区入口要求的矿车力量等级。

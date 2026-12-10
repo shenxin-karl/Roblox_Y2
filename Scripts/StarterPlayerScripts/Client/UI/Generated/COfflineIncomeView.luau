@@ -13,7 +13,7 @@ Config（完整对象）：
 
 State（完整快照，不合并增量）：
   amount: number，必填，无默认值；非负有限待领金币。
-  actualSeconds / earnedSeconds: number?，本笔待领收益的实际离线与计入收益时长；旧存档缺失时两项均不显示。
+  actualSeconds / earnedSeconds: number?，本笔待领收益的实际离线与计入收益时长；待领金额大于零时必填。
   diamonds: number，必填，无默认值；非负有限钻石余额。
   failed: boolean，可选，省略为false；请求失败，保留金额并允许重试。
   数据未就绪时提供nil，清空动态文字并禁用领取。
@@ -160,7 +160,6 @@ function COfflineIncomeView:Render(state)
     local config = self:GetUIConfig()
     if self._actualTimeTxt and self._earnedTimeTxt then
         local showDuration = config ~= nil and state ~= nil and state.amount > 0
-            and state.actualSeconds ~= nil and state.earnedSeconds ~= nil
         self._actualTimeTitle.Text = showDuration and Text.Tr(TranslationTexts.ActualTime) or ""
         self._earnedTimeTitle.Text = showDuration and Text.Tr(TranslationTexts.EarnedTime) or ""
         self._actualTimeTxt.Text = showDuration and FormatDuration(state.actualSeconds) or ""

@@ -15,16 +15,6 @@ local Effects = {}
 Effects.__index = Effects
 local BeltTreadCount = 48
 local BeltTreadAngle = math.pi * 2 / BeltTreadCount
--- 原光环按 R6 身体分组；以身体包围盒为基准映射到矿石表面。
-local AuraReferenceSize = Vector3.new(4, 5, 2)
-local AuraOffsets = {
-    Head = Vector3.new(0, 2, 0),
-    Torso = Vector3.new(0, 0.5, 0),
-    ["Left Arm"] = Vector3.new(-1.5, 0.5, 0),
-    ["Right Arm"] = Vector3.new(1.5, 0.5, 0),
-    ["Left Leg"] = Vector3.new(-0.5, -1.5, 0),
-    ["Right Leg"] = Vector3.new(0.5, -1.5, 0),
-}
 
 --- 倒地、乘车或失去角色时，客户端同步收起挖掘提示和动作。
 --- @param player Player 本地玩家。
@@ -49,18 +39,6 @@ function Effects.New(owner)
     self._owner = owner
     self._player = owner:GetPlayerNode()
     self._templates = FX.Loader:Shared("Assets.Decorations.MiningEffects")
-    self._crystals = {}
-    for id, rockType in pairs(_G.GameConfig.MiningRockData) do
-        local template = FX.Loader:Shared(rockType.ModelPath)
-        local crystals = assert(template:FindFirstChild("Crystals", true), "Mining rock requires crystals")
-        self._crystals[id] = assert(crystals:FindFirstChildWhichIsA("BasePart"), "Mining rock requires a crystal part")
-    end
-    self._mutationTemplates = {}
-    for grade, mutation in pairs(_G.GameConfig.MiningRockData) do
-        if mutation.EffectPath then
-            self._mutationTemplates[mutation.MutationId] = FX.Loader:Shared(mutation.EffectPath)
-        end
-    end
     self._rocks = {}
     self._pending = {}
     self._fragments = {}
@@ -137,7 +115,7 @@ function Effects:AddRock(rock)
         Model = model, ModelScale = model:GetScale(),
         Visual = visual, Size = visual.Size,
         Hits = hits, MaxHits = maxHits,
-        Crystal = self._crystals[rockId],
+        Crystal = model.Crystals:FindFirstChildWhichIsA("BasePart"),
         Transparencies = {}, Lights = {},
     }
     self._rocks[rock] = entry
@@ -150,10 +128,11 @@ function Effects:AddRock(rock)
             node.Enabled = false
         end
     end
-    self:AddMutationEffect(entry, mutationId)
+    entry.Config = _G.GameConfig.MiningRockData[rockId]
+    Settings.ApplyOreOverlay(model, entry.Config)
     if prompt then
         entry.Prompt = prompt
-        entry.Config = _G.GameConfig.MiningRockData[rockId]
+        entry.Level = _G.GameConfig.MineLevelOreData[grade]
         self:CreateOreHud(rock, entry)
     end
     entry.Connection = rock:GetAttributeChangedSignal("RemainingHits"):Connect(function()
@@ -164,87 +143,12 @@ function Effects:AddRock(rock)
             self:PlayHitEffect(entry, remaining == 0)
             self:UpdateOreHealth(entry)
             if remaining == 0 then
-                self:ClearMutationEffect(entry)
                 model:Destroy()
             end
         end
     end)
 end
 
---- 将角色光环的粒子组挂到矿石附着点，保留嵌套节点和素材自身旋转。
---- @param entry table 本地矿石表现及原始尺寸。
---- @param mutationId string 服务器复制的固定变异 ID。
-function Effects:AddMutationEffect(entry, mutationId)
-    local template = self._mutationTemplates[mutationId]
-    if not template then
-        return
-    end
-    entry.AuraRoots = {}
-    entry.AuraAttachments = {}
-    entry.AuraEmitters = {}
-    local dimensions = entry.Size / AuraReferenceSize
-    entry.AuraSizeScale = math.min(dimensions.X, dimensions.Y, dimensions.Z)
-    for index, group in ipairs(template:GetChildren()) do
-        local anchor = Instance.new("Attachment")
-        anchor.Name = "MiningAura_" .. group.Name
-        local offset = assert(AuraOffsets[group.Name], "Unknown aura group: " .. group.Name)
-        table.insert(entry.AuraRoots, anchor)
-        table.insert(entry.AuraAttachments, {Node = anchor, Offset = offset / AuraReferenceSize})
-        for childIndex, child in ipairs(group:GetChildren()) do
-            child:Clone().Parent = anchor
-        end
-        for descendantIndex, node in ipairs(anchor:GetDescendants()) do
-            if node:IsA("Attachment") then
-                table.insert(entry.AuraAttachments, {Node = node, Offset = node.Position / AuraReferenceSize})
-            elseif node:IsA("ParticleEmitter") then
-                node.Enabled = true
-                node.LockedToPart = true
-                -- 沿用 Money 的加色混合，避免光效纹理露出黑色底框。
-                node.LightEmission = 1
-                node.Speed = NumberRange.new(node.Speed.Min * entry.AuraSizeScale, node.Speed.Max * entry.AuraSizeScale)
-                node.Acceleration *= entry.AuraSizeScale
-                table.insert(entry.AuraEmitters, {Node = node, Size = node.Size})
-            end
-        end
-        anchor.Parent = entry.Visual
-    end
-    self:UpdateMutationEffect(entry, 1)
-end
-
---- 从原始偏移和粒子尺寸缩放，不累计误差；静止矿石不重复构造序列。
---- @param entry table 持有本块矿石光环节点的表现记录。
---- @param scale number 当前受击和残血共同决定的缩放倍率。
-function Effects:UpdateMutationEffect(entry, scale)
-    if not entry.AuraRoots or entry.AuraScale == scale then
-        return
-    end
-    entry.AuraScale = scale
-    for index, attachment in ipairs(entry.AuraAttachments) do
-        attachment.Node.Position = attachment.Offset * entry.Visual.Size
-    end
-    local sizeScale = entry.AuraSizeScale * scale
-    for index, emitter in ipairs(entry.AuraEmitters) do
-        local points = {}
-        for pointIndex, point in ipairs(emitter.Size.Keypoints) do
-            points[pointIndex] = NumberSequenceKeypoint.new(point.Time, point.Value * sizeScale, point.Envelope * sizeScale)
-        end
-        emitter.Node.Size = NumberSequence.new(points)
-    end
-end
-
---- 挖完立即清掉存活粒子；其余移除路径随本地外观一起销毁。
---- @param entry table 当前矿石表现记录。
-function Effects:ClearMutationEffect(entry)
-    if not entry.AuraRoots then
-        return
-    end
-    for index, root in ipairs(entry.AuraRoots) do
-        root:Destroy()
-    end
-    entry.AuraRoots = nil
-    entry.AuraAttachments = nil
-    entry.AuraEmitters = nil
-end
 
 --- 世界文字由项目翻译后写入，避免 Roblox 重复翻译。
 --- @param parent Instance HUD 或血条底板。
@@ -322,8 +226,8 @@ end
 --- @param entry table 带挖矿交互和 HUD 的矿石表现记录。
 function Effects:LocalizeOre(entry)
     local config = entry.Config
-    entry.OreName.Text = Text.TrSource(_G.ItemConfig.Display[config.OreItemId].Name)
-    entry.MutationName.Text = Text.TrSource(config.MutationName)
+    entry.OreName.Text = Text.TrSource(entry.Level.OreName)
+    entry.MutationName.Text = Text.TrSource(config.OreMutationName)
     entry.Income.Text = Text.Tr(TranslationTexts.Income, {value = Utility.NumberToText(config.mutationMultiplier)})
     entry.Prompt.ActionText = Text.Tr(TranslationTexts.Mine)
 end
@@ -571,7 +475,6 @@ function Effects:Update()
             local direction = entry.Direction or Vector3.zAxis
             local tiltAxis = pose:VectorToObjectSpace(Vector3.yAxis:Cross(direction))
             entry.Model:ScaleTo(entry.ModelScale * scale)
-            self:UpdateMutationEffect(entry, scale)
             entry.Model:PivotTo(CFrame.new(position + direction * (0.18 * kick)) * pose.Rotation
                 * CFrame.fromAxisAngle(tiltAxis, math.rad(4) * kick))
             if progress == 1 then

@@ -1,6 +1,5 @@
 -- 基地武器：放置、卸下、在线积累和升级由服务端裁定，持久化沿用 BaseData。
 local CollectionService = game:GetService("CollectionService")
-local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 local FX, FS = _G.FX, _G.FS
 local FXLoader = FX.Loader
@@ -57,7 +56,7 @@ function Comp:OnPlayerLogin()
             if offline.Pending <= 0 then
                 offline.PendingActualSeconds = actualSeconds
                 offline.PendingEarnedSeconds = earnedSeconds
-            elseif offline.PendingActualSeconds ~= nil and offline.PendingEarnedSeconds ~= nil then
+            else
                 offline.PendingActualSeconds += actualSeconds
                 offline.PendingEarnedSeconds += earnedSeconds
             end
@@ -118,7 +117,7 @@ function Comp:CreateDisplay(slotId, slot, base, floorPart)
     display:SetAttribute("BaseId", base.Id)
     display:SetAttribute("SlotId", slotId)
     local swordData = self:GetSword(slotId)
-    display:SetAttribute("PlacementId", swordData.PlacementId or HttpService:GenerateGUID(false))
+    display:SetAttribute("PlacementId", swordData.PlacementId)
     local sword = WeaponVisual.Create(swordData.Quality, 4, swordData.MutationId, swordData.SizePercent)
     sword.Name = "Sword"
     sword.Anchored, sword.CanCollide, sword.CanTouch, sword.CanQuery = true, false, false, false
@@ -150,7 +149,7 @@ function Comp:GetSword(slotId)
     return nil
 end
 
---- 绑定本次入槽；旧档没有入槽 ID 时，使用本会话展示实例的唯一标识。
+--- 将目标绑定到武器本次入槽的标识。
 --- @param slotId number 服务端校验过的槽位编号。
 --- @return table? 当前有效的武器副本。
 --- @return string? 本次入槽标识。
@@ -161,7 +160,7 @@ function Comp:GetWeaponTarget(slotId)
     if not Rules.IsValid(sword) then
         return nil
     end
-    return sword, sword.PlacementId or view.Model:GetAttribute("PlacementId"), view.Sign
+    return sword, sword.PlacementId, view.Sign
 end
 
 --- 以所在楼层地板顶面定位交互板，展台变矮时也不会把板子埋进地板。
@@ -276,7 +275,7 @@ end
 --- 服务端按本人槽位和距离裁定转移，完成后提示武器去向。
 --- @param slotId number 本人基地的目标槽位。
 --- @param hadSword boolean 玩家执行操作时目标槽位是否已有武器。
---- @param placementId string? 玩家看到的入槽标识；旧档的武器可能没有此字段。
+--- @param placementId string? 玩家看到的入槽标识，空槽时为 nil。
 function Comp:Transfer(slotId, hadSword, placementId)
     local entry = self._prompts[slotId]
     if not entry or not self:IsNear(entry.Anchor, 6, entry.Prompt.MaxActivationDistance)
@@ -419,34 +418,17 @@ function Comp:GetNearbyUpgradePrice()
     for slotId, display in pairs(self._displays) do
         if self:IsNear(display.Sign, 6) then
             local sword = self:GetSword(slotId)
-            if Rules.IsValid(sword) and Rules.GetUpgradePrice(sword.Level + 1) < math.huge then
+            if Rules.IsValid(sword) and Rules.GetUpgradePrice(sword.Level + 1, sword.Quality) < math.huge then
                 local position = self:GetPlayerNode().Character:GetPivot().Position
                 local distance = (display.Sign.Position - position).Magnitude
                 if distance < closestDistance then
                     closestDistance = distance
-                    price = Rules.GetUpgradePrice(sword.Level)
+                    price = Rules.GetUpgradePrice(sword.Level, sword.Quality)
                 end
             end
         end
     end
     return price
-end
-
---- 计算指定级数内可升级到的等级和累计金币费用，碰到等级上限时提前结束。
---- @param level number 当前武器等级。
---- @param upgradeCount number 最多要提升的等级数。
---- @return number 可达到的目标等级。
---- @return number 目标等级对应的累计升级费用。
-local function GetUpgradeTarget(level, upgradeCount)
-    local targetLevel, total = level, 0
-    for step = 1, upgradeCount do
-        if Rules.GetUpgradePrice(targetLevel + 1) >= math.huge then
-            break
-        end
-        total += Rules.GetUpgradePrice(targetLevel)
-        targetLevel += 1
-    end
-    return targetLevel, total
 end
 
 --- 校验单级或十级升级费用并原子提交，达成引导里程碑时使用成功反馈。
@@ -476,7 +458,7 @@ function Comp:Upgrade(slotId, upgradeCount)
         player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
         return
     end
-    local targetLevel, total = GetUpgradeTarget(sword.Level, upgradeCount)
+    local targetLevel, total = Rules.GetUpgradeTarget(sword.Level, sword.Quality, upgradeCount)
     if targetLevel == sword.Level then
         player:ShowLocalizedTips(TranslationTexts.MaxLevel)
         return
@@ -525,14 +507,12 @@ function Comp:Publish()
         local display = view.Model
         display:SetAttribute("HasSword", sword ~= nil)
         if sword then
-            local targetLevel, upgradeTenPrice = GetUpgradeTarget(sword.Level, 10)
-            if sword.PlacementId then
-                display:SetAttribute("PlacementId", sword.PlacementId)
-            end
+            local targetLevel, upgradeTenPrice = Rules.GetUpgradeTarget(sword.Level, sword.Quality, 10)
+            display:SetAttribute("PlacementId", sword.PlacementId)
             display:SetAttribute("Locked", sword.Locked == true)
             display:SetAttribute("Level", sword.Level)
             display:SetAttribute("Income", Rules.GetIncome(sword) * incomeMultiplier)
-            display:SetAttribute("UpgradePrice", Rules.GetUpgradePrice(sword.Level))
+            display:SetAttribute("UpgradePrice", Rules.GetUpgradePrice(sword.Level, sword.Quality))
             display:SetAttribute("UpgradeTenPrice", if targetLevel > sword.Level then upgradeTenPrice else nil)
             display:SetAttribute("StoredMoney", sword.StoredMoney)
             display:SetAttribute("Quality", sword.Quality)

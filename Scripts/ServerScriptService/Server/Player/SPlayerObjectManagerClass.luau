@@ -302,9 +302,7 @@ function Manager:RegSettingsMsg()
             end
         end
         local mode = settings.mineRideTouchMode
-        if mode == nil then
-            mode = player:GetTable(Fields.Settings).mineRideTouchMode or Fields.Settings.DefVal.mineRideTouchMode
-        elseif mode ~= "Buttons" and mode ~= "Joystick" then
+        if mode ~= "Buttons" and mode ~= "Joystick" then
             return
         end
         player:SetTable(Fields.Settings, {

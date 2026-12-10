@@ -102,7 +102,7 @@ return {
             return false
         end
         local targetLevel = entry.TargetLevel or sword.Level + 1
-        if targetLevel <= sword.Level or SwordRules.GetUpgradePrice(targetLevel) >= math.huge then
+        if targetLevel <= sword.Level or SwordRules.GetUpgradePrice(targetLevel, sword.Quality) >= math.huge then
             return false
         end
         local levelsGained = targetLevel - sword.Level

@@ -12,9 +12,7 @@
   diamonds: table，必填。
     rewardId: string，必填；稳定每日钻石奖励业务 ID。
     loginAmount: number，必填；登录奖励钻石数量。
-    premiumAmount: number，必填；会员加成钻石数量。
-    friendAmount: number，必填；每位好友加成钻石数量。
-    friendCap: number，必填；好友加成上限，单位钻石，不是好友人数。
+    passes: {Pass}，按展示顺序提供两张周卡。
     上述数值仅用于说明卡，View 不据此计算可领数量或资格。
   groups: {Group}，必填有序连续数组；online/signin/task 各一组，kind 不重复。
     Group.kind: "online" | "signin" | "task"，必填；分组稳定标识。
@@ -62,7 +60,8 @@
 【四、最小完整数据（接入 Ctor 调用父构造之后）】
   self.Config = {
       diamonds = { rewardId = "daily_diamonds", loginAmount = 100,
-          premiumAmount = 50, friendAmount = 10, friendCap = 100 },
+          passes = {{name = "Pass A", amount = 50, remaining = 0, claimedToday = false},
+                    {name = "Pass B", amount = 100, remaining = 0, claimedToday = false}} },
       groups = {
           { kind = "online", page = "OnlineBox", columns = 3,
             gapX = 16, gapY = 12, items = {} },
@@ -111,7 +110,6 @@
   GetRewardDisplay 可返回 image:string?，View 替换对应奖励图片节点，省略沿用设计占位。
   Config.allowUnavailableAction:boolean?，true 灰色未达标或已领取按钮仍允许点击解释原因。
   diamonds/Entry.errorText:string? 最终译文，优先于error原文。
-  Config.diamonds.passes:{Pass}?，两项分别替代原Premium/Friends说明卡；提供时旧加成字段不再必填。
     Pass.name:string 原文；amount:number 每日钻石；remaining:number 剩余领取天数；claimedToday:boolean 今日已领。
   Render / RenderButton / RenderDiamonds 继承，不能在接入层重复展示。
   父类默认 GetUIConfig/GetUIState 已可读取上述数据。
@@ -170,8 +168,6 @@ local TranslationTexts = Text.Define("WelfareHub", {
     Countdown = "{minutes}:{seconds}",
     DiamondAmount = "×{amount} Diamonds",
     DiamondBonus = "+{amount} Diamonds",
-    DiamondPerFriend = "+{amount} per friend",
-    DiamondCap = "Up to +{amount} Diamonds",
     NoDiamonds = "No diamonds available today",
     DiamondsClaimed = "Today's diamonds claimed · Come back tomorrow",
     ReadyToClaim = "Ready to claim",
@@ -656,9 +652,6 @@ function CWelfareView:RenderDiamonds(state)
     page.Visible = self.ActiveTab == "diamonds"
     local amountTxt = Loader:Here(page, "AmountTxt")
     local loginAmountTxt = Loader:Here(page, "LoginBonusImg.AmountTxt")
-    local premiumAmountTxt = Loader:Here(page, "PremiumBonusImg.AmountTxt")
-    local friendAmountTxt = Loader:Here(page, "FriendsBonusImg.AmountTxt")
-    local friendHintTxt = Loader:Here(page, "FriendsBonusImg.HintTxt")
     local statusTxt = Loader:Here(page, "StatusTxt")
     amountTxt.Text = Text.Tr(TranslationTexts.DiamondAmount, {
         amount = self:FormatNumber(state.amount),
@@ -666,25 +659,19 @@ function CWelfareView:RenderDiamonds(state)
     loginAmountTxt.Text = Text.Tr(TranslationTexts.DiamondBonus, {
         amount = self:FormatNumber(config.loginAmount),
     })
-    if config.passes then
-        for index, path in ipairs({"PremiumBonusImg", "FriendsBonusImg"}) do
-            local pass = config.passes[index]
-            local box = Loader:Here(page, path)
-            Loader:Here(box, "TitleTxt").Text = Text.TrSource(pass.name)
-            Loader:Here(box, "AmountTxt").Text = Text.Tr(TranslationTexts.DailyAmount, {value = self:FormatNumber(pass.amount)})
-            local hint = Text.Tr(TranslationTexts.PassInactive)
-            if pass.remaining > 0 then
-                hint = Text.Tr(TranslationTexts.PassRemaining, {
-                    days = pass.remaining,
-                    status = Text.Tr(pass.claimedToday and TranslationTexts.PassTomorrow or TranslationTexts.ReadyToClaim),
-                })
-            end
-            Loader:Here(box, "HintTxt").Text = hint
+    for index, path in ipairs({"PremiumBonusImg", "FriendsBonusImg"}) do
+        local pass = config.passes[index]
+        local box = Loader:Here(page, path)
+        Loader:Here(box, "TitleTxt").Text = Text.TrSource(pass.name)
+        Loader:Here(box, "AmountTxt").Text = Text.Tr(TranslationTexts.DailyAmount, {value = self:FormatNumber(pass.amount)})
+        local hint = Text.Tr(TranslationTexts.PassInactive)
+        if pass.remaining > 0 then
+            hint = Text.Tr(TranslationTexts.PassRemaining, {
+                days = pass.remaining,
+                status = Text.Tr(pass.claimedToday and TranslationTexts.PassTomorrow or TranslationTexts.ReadyToClaim),
+            })
         end
-    else
-        premiumAmountTxt.Text = Text.Tr(TranslationTexts.DiamondBonus, {amount = self:FormatNumber(config.premiumAmount)})
-        friendAmountTxt.Text = Text.Tr(TranslationTexts.DiamondPerFriend, {amount = self:FormatNumber(config.friendAmount)})
-        friendHintTxt.Text = Text.Tr(TranslationTexts.DiamondCap, {amount = self:FormatNumber(config.friendCap)})
+        Loader:Here(box, "HintTxt").Text = hint
     end
     local label = Text.Tr(TranslationTexts.Locked)
     local hint = Text.Tr(TranslationTexts.NoDiamonds)

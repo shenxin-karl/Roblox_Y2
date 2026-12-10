@@ -10,6 +10,7 @@ local MiningSettings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSetting
 local Fields = _G.PlayerDataConfig
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
+local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local GameConfig = _G.GameConfig
 local TranslationTexts = FX.Text.Define("MineRide", {
     RequiresStrength = "Upgrade minecart strength to level {level:int} to pass.",
@@ -434,7 +435,8 @@ local function StepRide(ride, rides, damage, deltaTime, now)
     end
     local forwardSpeed = if ride.chargeGate then CHARGE_SPEED else FORWARD_SPEED
     local acceleration = if ride.chargeGate then CHARGE_ACCELERATION else ACCELERATION
-    local targetSpeed = if ride.returning then -CHARGE_SPEED elseif ride.throttle < 0 then -REVERSE_SPEED
+    local targetSpeed = if ride.returning then -FORWARD_SPEED * Numerical.cartReturnSpeedMultiplier
+        elseif ride.throttle < 0 then -REVERSE_SPEED
         else ride.throttle * forwardSpeed
     targetSpeed *= ride.speedMultiplier
     local speedStep = (if targetSpeed == 0 or ride.speed * targetSpeed < 0 then BRAKING else acceleration) * deltaTime

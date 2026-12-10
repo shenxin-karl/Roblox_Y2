@@ -47,9 +47,10 @@ function CWelfarePreview:Ctor(owner)
     self.Config.diamonds = {
         rewardId = "daily_diamonds",
         loginAmount = 100,
-        premiumAmount = 50,
-        friendAmount = 10,
-        friendCap = 100,
+        passes = {
+            {name = "Pass A", amount = 50, remaining = 0, claimedToday = false},
+            {name = "Pass B", amount = 150, remaining = 3, claimedToday = false},
+        },
     }
     self.State = { onlineMinutes = 12, signInDay = 1, entries = {} }
     self.State.diamonds = { amount = 250, status = "Claimable" }

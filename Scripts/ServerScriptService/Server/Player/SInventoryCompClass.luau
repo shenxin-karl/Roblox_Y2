@@ -3,8 +3,8 @@ local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Items = _G.ItemConfig
 local WeaponVisual = FX.Loader:RequireShared("Scripts.Game.Shared.WeaponVisual")
+local Mining = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
-local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local GameUtility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SItemToolVisual = FX.Loader:RequireFromParent(script, "SItemToolVisual")
 local Text = FX.Text
@@ -38,10 +38,6 @@ function Comp:Ctor(owner)
         inventoryCapacity = config.BackpackCapacity,
     }
     self._tools = {}
-    self._oreModels = {}
-    for grade, rockType in pairs(_G.GameConfig.MiningRockData) do
-        self._oreModels[rockType.OreItemId] = FX.Loader:Shared(rockType.ModelPath)
-    end
 end
 
 --- 与统一奖励组件共用同一私有背包字段，不新增库存存档。
@@ -97,17 +93,21 @@ function Comp:CreateTool(itemId, extra)
     if item.HeldHandler == "Sword" then
         local quality = itemId == SwordRules.ItemId and extra.Quality or 1
         tool.TextureId = _G.GameConfig.WeaponData[quality].IconId
-        local sizePercent = SmeltRules.GetSizePercent(extra and extra.SizePercent)
+        local sizePercent = extra.SizePercent
         handle = WeaponVisual.Create(quality, 4, mutationId, sizePercent)
         tool:SetAttribute("Quality", quality)
         tool:SetAttribute("SizePercent", sizePercent)
         local gripPoint = SwordGripPointOverrides[quality] or DefaultSwordGripPoint
         tool.Grip = CFrame.new(gripPoint * handle.Size.Y) * SwordGripRotation
     else
-        local model = self._oreModels[itemId]:Clone()
+        local variant = item.KVTable
+        local level = _G.GameConfig.MineLevelOreData[variant.LevelId]
+        local mutation = _G.GameConfig.MiningRockData[variant.MutationGrade]
+        local model = FX.Loader:Shared(level.OreModelPath):Clone()
         local size = model:GetExtentsSize()
         model:ScaleTo(model:GetScale() * 3.2 / math.max(size.X, size.Y, size.Z))
         model:PivotTo(CFrame.identity)
+        Mining.ApplyOreOverlay(model, mutation)
         handle = model.PrimaryPart
         handle.Transparency = 1
         handle.Parent = tool
@@ -157,7 +157,7 @@ function Comp:SyncTools()
             or (Items.Data[entry.itemId].HeldHandler == "Sword"
                 and (tool:GetAttribute("Quality") ~= (entry.itemId == SwordRules.ItemId and entry.extraData.Quality or 1)
                     or tool:GetAttribute("MutationId") ~= (entry.extraData and entry.extraData.MutationId)
-                    or tool:GetAttribute("SizePercent") ~= SmeltRules.GetSizePercent(entry.extraData and entry.extraData.SizePercent)))
+                    or tool:GetAttribute("SizePercent") ~= entry.extraData.SizePercent))
             or (tool.Parent ~= backpack and tool.Parent ~= player.Character)) then
             tool:Destroy()
             self._tools[grid] = nil

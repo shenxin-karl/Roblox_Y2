@@ -18,7 +18,6 @@ local TranslationTexts = Text.Define("WeaponStealResult", {
     Cancelled = "The weapon purchase was cancelled. No Diamonds were spent.",
     BackpackFull = "Your backpack is full. No Diamonds were spent.",
     InsufficientDiamonds = "You do not have enough Diamonds.",
-    DeliveryFailed = "The weapon could not be delivered. No Diamonds were spent.",
 })
 
 --- 按成品武器自身等级计算正式偷取价格。
@@ -292,87 +291,12 @@ local function ResumeOnlineBuyer(buyer, session, purchase)
     end
 end
 
---- 恢复买家一侧；旧记录可能已经入包，必须按原协议恢复，不可直接撤销。
---- @param buyer table 本次档案会话的买家。
---- @param session string 工作开始时的会话。
-local function ResumeBuyer(buyer, session)
-    local purchase = buyer:GetTable(Fields.WeaponSteal).Purchase
-    if not purchase then
-        return
-    end
-    if purchase.BuyerId then
-        ResumeOnlineBuyer(buyer, session, purchase)
-        return
-    end
-    local id = buyer:GetPlayerId()
-    local storage = FS.PlayerKVDataManager
-    local terminal = purchase.Result
-    if not terminal then
-        local ok, state = Read(purchase.Id)
-        if not ok or not storage:IsSessionActive(id, session) then
-            return
-        end
-        if not state and os.time() >= purchase.Expires then
-            state = Advance(purchase.Id, nil, "Cancelled")
-            if not storage:IsSessionActive(id, session) then
-                return
-            end
-        end
-        if state == "Cancelled" then
-            terminal = state
-        elseif type(state) == "table" and state.Status == "Ready" then
-            local reward = buyer:RequireComponent("FSRewardComp")
-            local rewards = Rewards(state.Sword)
-            local costs = {{Type = "Money", Currency = "Diamonds", Count = purchase.Price}}
-            local data = buyer:GetTable(Fields.WeaponSteal)
-            local result = "Purchased"
-            if not reward:CanConsumeRewards(costs) then
-                result = "InsufficientDiamonds"
-            elseif not reward:CanAddRewards(rewards) then
-                result = "BackpackFull"
-            end
-            data.Purchase.Result = result
-            if not buyer:RunDataTransaction(function()
-                return buyer:SetTable(Fields.WeaponSteal, data)
-                    and (result ~= "Purchased" or reward:ExchangeRewards(costs, rewards))
-            end) then
-                if not storage:IsSessionActive(id, session) then
-                    return
-                end
-                result = "DeliveryFailed"
-                data.Purchase.Result = result
-                if not buyer:SetTable(Fields.WeaponSteal, data) then
-                    return
-                end
-            end
-            terminal = result
-        end
-    end
-    if not terminal then
-        return
-    end
-    if terminal ~= "Cancelled" then
-        if not storage:Save(id, session) or not storage:IsSessionActive(id, session)
-            or Advance(purchase.Id, "Ready", terminal) ~= terminal
-            or not storage:IsSessionActive(id, session) then
-            return
-        end
-    end
-    local data = buyer:GetTable(Fields.WeaponSteal)
-    if data.Purchase and data.Purchase.Id == purchase.Id then
-        data.Purchase = nil
-        if buyer:SetTable(Fields.WeaponSteal, data) then
-            buyer:ShowLocalizedTips(TranslationTexts[terminal])
-        end
-    end
-end
-
 --- 原主先保存暂存武器；成交结算后提示被偷，撤销时恢复到原槽。
 --- @param owner table 本次档案会话的原主。
 --- @param session string 工作开始时的会话。
 local function ResumeOwner(owner, session)
     local escrow = owner:GetTable(Fields.WeaponSteal).Escrow
-    if not escrow then
+    if not escrow or not escrow.BuyerSession or not escrow.OwnerSession then
         return
     end
     local id = owner:GetPlayerId()
@@ -382,14 +306,14 @@ local function ResumeOwner(owner, session)
         return
     end
     local ready = type(state) == "table" and state.Status == "Ready"
-    if escrow.BuyerId and (not state or ready) and not BothOnline(escrow) then
+    if (not state or ready) and not BothOnline(escrow) then
         state = Advance(escrow.Id, ready and "Ready" or nil, "Cancelled")
     elseif not state then
         if os.time() >= escrow.Expires then
             state = Advance(escrow.Id, nil, "Cancelled")
         elseif storage:Save(id, session) and storage:IsSessionActive(id, session) then
             state = Advance(escrow.Id, nil, {Status = "Ready", Sword = escrow.Sword}, function()
-                return not escrow.BuyerId or BothOnline(escrow)
+                return BothOnline(escrow)
             end)
         end
     end
@@ -398,7 +322,7 @@ local function ResumeOwner(owner, session)
     end
     local data = owner:GetTable(Fields.WeaponSteal)
     data.Escrow = nil
-    if state == "Purchased" or state == "Committed" then
+    if state == "Committed" then
         local settled = owner:RunDataTransaction(function()
             return owner:SetTable(Fields.WeaponSteal, data)
                 and (escrow.Sword.StoredMoney == 0 or owner:AddNumber(Fields.Money, escrow.Sword.StoredMoney))
@@ -423,7 +347,10 @@ end
 --- @param player table 当前服务端玩家。
 --- @param session string 本次工作所属档案会话。
 function Transfer.Resume(player, session)
-    ResumeBuyer(player, session)
+    local purchase = player:GetTable(Fields.WeaponSteal).Purchase
+    if purchase and purchase.BuyerSession and purchase.OwnerSession then
+        ResumeOnlineBuyer(player, session, purchase)
+    end
     if FS.PlayerKVDataManager:IsSessionActive(player:GetPlayerId(), session) then
         ResumeOwner(player, session)
     end

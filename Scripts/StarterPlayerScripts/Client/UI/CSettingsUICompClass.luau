@@ -6,16 +6,10 @@ local MineRideControls = FXLoader:Require(script.Parent.Parent, "Player.CMineRid
 FXLoader:RequireFromParent(script, "Generated.CSettingsView")
 local Component = FX.Class("CSettingsUICompClass", "CSettingsView")
 
---- 就绪时读取已同步的设置，为旧存档补上触屏驾驶方式。
+--- 就绪时应用已同步的声音与触屏驾驶设置。
 function Component:OnReady()
     Component.Super.OnReady(self)
-    local settings = self:GetTable(fields.Settings)
-    local defaults = fields.Settings.DefVal
-    self.State = {
-        musicVolume = settings.musicVolume or defaults.musicVolume,
-        soundEffectsVolume = settings.soundEffectsVolume or defaults.soundEffectsVolume,
-        mineRideTouchMode = if settings.mineRideTouchMode == "Joystick" then "Joystick" else defaults.mineRideTouchMode,
-    }
+    self.State = self:GetTable(fields.Settings)
     self._sound = self:GetOwner():RequireComponent("CSoundComp")
     self._sound:SetSettingsVolume(self.State.musicVolume, self.State.soundEffectsVolume)
     MineRideControls.SetTouchMode(self.State.mineRideTouchMode)

@@ -1,6 +1,7 @@
 -- 公共矿场的场景路径、矿石标记和刷新规则。
 local FX = _G.FX
 local FXLoader = FX.Loader
+local Overlay = FXLoader:RequireFromParent(script, "OreVisualOverlay")
 
 local Settings = {
     GroundPath = "Decorations.MiningAreaDecorations.QuarryGround.InnerMiningSurface",
@@ -16,6 +17,21 @@ local Settings = {
     MineBlackHoleRadius = 5,
 }
 
+-- 每个矿区、变异组合对应一个可独立堆叠的道具。编号由道具源表维护。
+Settings.OreItems = {}
+for itemId, item in pairs(_G.ItemConfig.Data) do
+    if item.Type == "Ore" then
+        local levelId, grade = item.KVTable.LevelId, item.KVTable.MutationGrade
+        local variants = Settings.OreItems[levelId]
+        if not variants then
+            variants = {}
+            Settings.OreItems[levelId] = variants
+        end
+        assert(not variants[grade], "Duplicate ore item for level and mutation")
+        variants[grade] = itemId
+    end
+end
+
 --- 倒地和起身期间禁止采矿、追击命中和传送。
 --- @param humanoid Humanoid 当前角色控制器。
 --- @return boolean 角色是否尚未起身。
@@ -25,21 +41,38 @@ function Settings.IsKnockedDown(humanoid)
         or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.GettingUp
 end
 
---- 按矿种复制水晶外观，用于掉落和背负。
---- @param rockId number 对应矿种的配置编号。
---- @return BasePart 水晶部件。
-function Settings.CreateOreCrystal(rockId)
-    local template = FXLoader:Shared(_G.GameConfig.MiningRockData[rockId].ModelPath)
-    local crystal = template:FindFirstChild("Crystals", true):FindFirstChildWhichIsA("BasePart"):Clone()
-    for _, node in crystal:GetDescendants() do
-        if node:IsA("JointInstance") or node:IsA("Constraint") then
-            node:Destroy()
+--- 按变异配置挂上可独立移除的矿石粒子层。
+--- @param model Model 已完成尺寸调整的矿石副本。
+--- @param mutation table 当前矿石的变异档位。
+function Settings.ApplyOreOverlay(model, mutation)
+    local template = mutation.OreEffectPath and FXLoader:Shared(mutation.OreEffectPath)
+    Overlay.Apply(model, template)
+end
+
+--- 复制矿区完整晶簇并焊接，保留钻石和多色矿石的各个切面。
+--- @param grade number 原矿区编号。
+--- @param rockId number 矿石变异档位。
+--- @return Model 可焊到角色上的矿石副本。
+function Settings.CreateCarriedOre(grade, rockId)
+    local mutation = _G.GameConfig.MiningRockData[rockId]
+    local level = _G.GameConfig.MineLevelOreData[grade]
+    local model = FXLoader:Shared(level.OreModelPath):Clone()
+    local root = model.PrimaryPart
+    model:ScaleTo(model:GetScale() * 1.8 / math.max(root.Size.X, root.Size.Y, root.Size.Z))
+    for index, part in ipairs(model:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.Anchored = false
+            part.Massless = true
+            part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+            if part ~= root then
+                local weld = Instance.new("WeldConstraint")
+                weld.Part0, weld.Part1 = root, part
+                weld.Parent = root
+            end
         end
     end
-    crystal.Size *= 1.8 / math.max(crystal.Size.X, crystal.Size.Y, crystal.Size.Z)
-    crystal.CanCollide, crystal.CanTouch, crystal.CanQuery = false, false, false
-    crystal.Massless = true
-    return crystal
+    Settings.ApplyOreOverlay(model, mutation)
+    return model
 end
 
 --- 按横放的椭圆矿面判断刷新区，距地太远也不算在矿区内。

@@ -2,7 +2,6 @@
 local FX = _G.FX
 local GameEnum = FX.Loader:RequireFromParent(script, "GameEnum")
 local MutationVisual = FX.Loader:RequireFromParent(script, "MutationVisual")
-local SmeltRules = FX.Loader:RequireFromParent(script, "SmeltRules")
 local Templates = {}
 for quality, weapon in pairs(_G.GameConfig.WeaponData) do
     Templates[quality] = FX.Loader:Shared(weapon.ModelPath)
@@ -76,7 +75,9 @@ end
 function Visual.Create(quality, height, mutationId, sizePercent, maxHeight, forgeFinish)
     local sizeTier = math.floor((quality - 1) / GameEnum.WeaponQualitiesPerSizeTier)
     height *= 1 + sizeTier * GameEnum.WeaponSizeGrowthPerTier
-    height *= SmeltRules.GetSizePercent(sizePercent) / 100
+    if sizePercent then
+        height *= sizePercent / 100
+    end
     if maxHeight then
         height = math.min(height, maxHeight)
     end

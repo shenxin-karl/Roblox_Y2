@@ -239,19 +239,14 @@ function Comp:UpdateCarriedOre()
         return
     end
     local rockId = self:GetNumber(Fields.CarriedOreRockId)
-    if rockId == 0 then
-        -- 旧存档把矿种编号直接存在等级字段。
-        rockId = grade
-    end
     local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
     if not character then
         return
     end
     local player = self:GetPlayerObject()
     if _G.SMiningManager:GetArrival(humanoid.RootPart.Position) then
-        local config = _G.GameConfig.MiningRockData[rockId]
         local reward = player:RequireComponent("FSRewardComp")
-        local items = {{Type = "Item", ItemId = config.OreItemId, Count = 1}}
+        local items = {{Type = "Item", ItemId = Settings.OreItems[grade][rockId], Count = 1}}
         if reward:CanAddRewards(items) and player:RunDataTransaction(function()
             return reward:AddRewards(items) and self:SetNumber(Fields.CarriedOreGrade, 0)
                 and self:SetNumber(Fields.CarriedOreRockId, 0)
@@ -275,15 +270,15 @@ function Comp:UpdateCarriedOre()
         if self._oreVisual then
             self._oreVisual:Destroy()
         end
-        local crystal = Settings.CreateOreCrystal(rockId)
+        local crystal = Settings.CreateCarriedOre(grade, rockId)
         crystal:SetAttribute("RockGrade", grade)
         crystal:SetAttribute("MutationId", _G.GameConfig.MiningRockData[rockId].MutationId)
         crystal.Name = "CarriedOre"
-        crystal.Anchored = false
-        crystal.CFrame = torso.CFrame * CFrame.new(0, 0, (torso.Size.Z + crystal.Size.Z) / 2)
+        local root = crystal.PrimaryPart
+        crystal:PivotTo(torso.CFrame * CFrame.new(0, 0, (torso.Size.Z + root.Size.Z) / 2))
         local weld = Instance.new("WeldConstraint")
-        weld.Part0, weld.Part1 = torso, crystal
-        weld.Parent = crystal
+        weld.Part0, weld.Part1 = torso, root
+        weld.Parent = root
         crystal.Parent = character
         self._oreVisual = crystal
     end

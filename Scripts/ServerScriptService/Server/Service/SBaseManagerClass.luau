@@ -127,7 +127,7 @@ function Manager:Allocate(userId)
     return available
 end
 
---- 服务端按底层地板坐标和模板层高克隆上层，旧版模板缺少传送环时沿用底层样式。
+--- 服务端按底层地板坐标和模板层高克隆上层。
 --- @param base table 已分配的场景基地。
 --- @param floorIndex number 需要生成的实际楼层，范围为 2 到配置上限。
 --- @return table 新建楼层的场景与槽位缓存。
@@ -137,12 +137,7 @@ function Manager:CreateUpperFloor(base, floorIndex)
     local model = self._upperTemplate:Clone()
     model.Name = "Floor" .. floorIndex
     model:PivotTo(target * self._upperFloor.CFrame:ToObjectSpace(self._upperTemplate:GetPivot()))
-    local ring = model:FindFirstChild("TeleportRing")
-    if not ring then
-        ring = lower.Ring:Clone()
-        ring:PivotTo(target * lower.Part.CFrame:ToObjectSpace(lower.Ring:GetPivot()))
-        ring.Parent = model
-    end
+    local ring = FXLoader:Here(model, "TeleportRing")
     DisableShadows(model)
     local floor = {
         Model = model, Part = FXLoader:Here(model, "Architecture.UpperFloor"), Ring = ring,

@@ -7,10 +7,6 @@ local Display = FXLoader:RequireFromParent(script, "CInventoryDisplay")
 local Items = FXLoader:RequireShared("Scripts.Game.Configs.ItemConfig")
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Inventory = FX.Class("CInventoryCompClass", "FCInventoryCompClass")
-local OreMutations = {}
-for grade, mutation in pairs(_G.GameConfig.MiningRockData) do
-    OreMutations[mutation.OreItemId] = mutation
-end
 
 local Text = FX.Text
 local TranslationTexts = Text.Define("Y2InventoryCategories", {
@@ -78,13 +74,14 @@ function Inventory:OnSlotsChanged(slots)
             end)
         end
         local mutationId = tool:GetAttribute("MutationId")
-        local mutation = if item and item.Type == "Ore" then OreMutations[itemId]
+        local ore = item and item.Type == "Ore"
+        local mutation = if ore then _G.GameConfig.MiningRockData[item.KVTable.MutationGrade]
             else mutationId and SwordRules.GetMutation(mutationId)
         displaySlots[grid] = {
             token = slot.tool,
             name = slot.name,
             icon = slot.icon,
-            badgeIcon = mutation and mutation.IconId,
+            badgeIcon = if ore then mutation.OreIconId else mutation and mutation.IconId,
             count = slot.count,
             equipped = slot.equipped,
             itemType = item and item.Type,

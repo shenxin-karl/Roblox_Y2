@@ -67,7 +67,7 @@ function Rules.GetDailyAmount(data)
     return amount
 end
 
---- 旧档案和昨天的任务进度按未开始展示。
+--- 跨日后任务进度从零开始。
 --- @param data table 玩家每日任务存档。
 --- @param day number 当前福利 UTC 日。
 --- @param id string 任务 ID。
@@ -76,7 +76,7 @@ function Rules.GetTaskProgress(data, day, id)
     return data.Day == day and (data.Progress[id] or 0) or 0
 end
 
---- 独立读取赠送次数；换版当天的旧存档用已有任务进度起算。
+--- 赠送次数按 UTC 日独立累计。
 --- @param data table 玩家每日任务存档。
 --- @param day number 当前 UTC 日。
 --- @return number 当天累计赠送次数。
@@ -84,7 +84,7 @@ local function GetGiftCount(data, day)
     if data.Day ~= day then
         return 0
     end
-    return data.GiftCount or data.Progress.gift or 0
+    return data.GiftCount or 0
 end
 
 --- 免费次数与每日任务目标分别由玩法表和活动表配置。

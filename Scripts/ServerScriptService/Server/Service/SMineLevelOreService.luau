@@ -200,6 +200,8 @@ local function DropOre(position, parent, grade, rock)
         end
     end
 
+    Settings.ApplyOreOverlay(drop, rock.Config)
+
     local highlight = Instance.new("Highlight")
     highlight.Adornee = drop
     highlight.DepthMode = Enum.HighlightDepthMode.Occluded
@@ -210,7 +212,7 @@ local function DropOre(position, parent, grade, rock)
 
     local prompt = Instance.new("ProximityPrompt")
     prompt.ActionText = TranslationTexts.PickUp.Source
-    prompt.ObjectText = _G.ItemConfig.Display[rock.Config.OreItemId].Name
+    prompt.ObjectText = GameConfig.MineLevelOreData[grade].OreName
     prompt.MaxActivationDistance = Settings.OreHitDistance
     prompt.Parent = anchor
     local claimed = false
@@ -390,7 +392,7 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
     end
 end
 
---- 按导出的关卡记录启动刷矿，矿种沿用 MiningRockData 的模型和耐久配置。
+--- 每个矿区固定一种基础模型，独立按本区权重抽取变异和结算档位。
 function Service.Init()
     local pickaxe = FXLoader:Shared("Assets.Decorations.MiningPickaxe")
     local root = Instance.new("Folder")
@@ -400,7 +402,6 @@ function Service.Init()
     local guards = Instance.new("Folder")
     guards.Name = "MineGuards"
     guards.Parent = decorations
-    local templates = {}
     local zones = {}
     for levelId, config in pairs(GameConfig.MineLevelOreData) do
         local zone = FXLoader:FindFromWorkspace(config.ZonePath)
@@ -412,32 +413,28 @@ function Service.Init()
             "Invalid ore refresh settings for " .. config.ZonePath)
         local rocks, weights = {}, {}
         local diameter = 0
+        local template = FXLoader:Shared(config.OreModelPath)
+        assert(template:IsA("Model") and template.PrimaryPart, "Invalid ore model: " .. config.OreModelPath)
+        local bounds, size = template:GetBoundingBox()
+        local boundsToPivot = bounds:ToObjectSpace(template:GetPivot())
         for index, entry in ipairs(config.RockPool) do
-            local rock = templates[entry.RockId]
-            if not rock then
-                local rockConfig = assert(GameConfig.MiningRockData[entry.RockId], "Unknown rock in " .. config.ZonePath)
-                local template = FXLoader:Shared(rockConfig.ModelPath)
-                assert(template:IsA("Model") and template.PrimaryPart, "Invalid rock model: " .. rockConfig.ModelPath)
-                local bounds, size = template:GetBoundingBox()
-                local scale = rockConfig.ModelScale
-                local boundsToPivot = bounds:ToObjectSpace(template:GetPivot())
-                local hits = GameConfig.CommonConfig.MiningRockHits * rockConfig.HitsMultiplier
-                local count = GameConfig.CommonConfig.MiningOrePerHit * rockConfig.OreCountMultiplier
-                assert(scale > 0 and hits > 0 and hits % 1 == 0, "Invalid scale or hit count: " .. rockConfig.ModelPath)
-                assert(count > 0 and count % 1 == 0, "Invalid mining reward: " .. rockConfig.ModelPath)
-                rock = {
-                    Config = rockConfig,
-                    Template = template,
-                    Height = size.Y * scale,
-                    Diameter = Vector2.new(size.X, size.Z).Magnitude * scale,
-                    BoundsToPivot = CFrame.new(boundsToPivot.Position * scale) * boundsToPivot.Rotation,
-                    Hits = hits,
-                    Count = count,
-                }
-                templates[entry.RockId] = rock
-            end
-            rocks[index], weights[index] = rock, entry.Weight
-            diameter = math.max(diameter, rock.Diameter)
+            local rockConfig = assert(GameConfig.MiningRockData[entry.RockId], "Unknown mutation in " .. config.ZonePath)
+            local scale = rockConfig.ModelScale
+            local hits = GameConfig.CommonConfig.MiningRockHits * rockConfig.HitsMultiplier
+            local count = GameConfig.CommonConfig.MiningOrePerHit * rockConfig.OreCountMultiplier
+            local rockDiameter = Vector2.new(size.X, size.Z).Magnitude * scale
+            assert(scale > 0 and hits > 0 and hits % 1 == 0 and count > 0 and count % 1 == 0, config.ZonePath)
+            rocks[index] = {
+                Config = rockConfig,
+                Template = template,
+                Height = size.Y * scale,
+                Diameter = rockDiameter,
+                BoundsToPivot = CFrame.new(boundsToPivot.Position * scale) * boundsToPivot.Rotation,
+                Hits = hits,
+                Count = count,
+            }
+            weights[index] = entry.Weight
+            diameter = math.max(diameter, rockDiameter)
         end
         local lottery = {weights = weights}
         -- 在创建矿石前验证配置并预编译抽取权重。

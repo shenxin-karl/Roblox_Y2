@@ -49,7 +49,8 @@ function Component:ResolveReward(reward)
             offset = Randomizer:NextInteger(reward.luckOffsetMin, reward.luckOffsetMax)
         end
         return {Type = "Item", ItemId = reward.id, Count = reward.amount,
-            ExtraData = {MutationId = "Normal", blankLuckLevel = math.max(1, level + offset)}}
+            ExtraData = {MutationId = "Normal", blankLuckLevel = math.max(1, level + offset),
+                SizePercent = _G.ItemConfig.ExtraDataSchema.SwordBlank.SizePercent}}
     elseif reward.type == "Item" then
         return {Type = "Item", ItemId = reward.id, Count = reward.amount}
     end

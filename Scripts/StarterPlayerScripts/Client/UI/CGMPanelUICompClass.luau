@@ -34,11 +34,13 @@ end
 function Component:Ctor(owner)
     Component.Super.Ctor(self, owner)
     local oreOptions = {}
-    for grade, rock in pairs(_G.GameConfig.MiningRockData) do
-        table.insert(oreOptions, {grade = grade, id = rock.OreItemId, name = Text.TrSource(rock.MutationName)})
+    for id, item in pairs(_G.ItemConfig.Data) do
+        if item.Type == "Ore" then
+            table.insert(oreOptions, {id = id, name = Text.TrSource(_G.ItemConfig.Display[id].Name)})
+        end
     end
     table.sort(oreOptions, function(left, right)
-        return left.grade < right.grade
+        return left.id < right.id
     end)
     self.Config = {
         oreOptions = oreOptions,

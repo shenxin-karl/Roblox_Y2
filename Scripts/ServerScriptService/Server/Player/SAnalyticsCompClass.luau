@@ -233,7 +233,7 @@ function Comp:ObserveSlotResults(current, previous)
     end
     if current.LastUpgrade and (current.WeaponUpgrades or 0) > (previous.WeaponUpgrades or 0) then
         local result = current.LastUpgrade
-        self:Event("WeaponUpgrade", result.At, (result.Round or "LegacyOrStarter") .. "/" .. result.From .. "/" .. result.To)
+        self:Event("WeaponUpgrade", result.At, result.Round .. "/" .. result.From .. "/" .. result.To)
         if previous.Reached["18"] then
             self:FirstPostUpgrade("weapon")
         end
@@ -500,7 +500,7 @@ function Comp:SelectTarget(progress, base, count)
             end
             local preferred = step == 6 and sword.ForgeRoundId == progress.FirstRound
             local oldSword = upgrade and base.SlotData[tostring(upgrade)]
-            if Sword.GetUpgradePrice(sword.Level + 1) < math.huge
+            if Sword.GetUpgradePrice(sword.Level + 1, sword.Quality) < math.huge
                 and (not upgrade or preferred
                     or (step ~= 6 or oldSword.ForgeRoundId ~= progress.FirstRound) and id < upgrade) then
                 upgrade = id
@@ -526,7 +526,8 @@ function Comp:SelectTarget(progress, base, count)
         end
     elseif (step == 6 or step == 10) and upgrade then
         target.type, target.slot = "Upgrade", upgrade
-        SetPrice(Sword.GetUpgradePrice(base.SlotData[tostring(upgrade)].Level))
+        local sword = base.SlotData[tostring(upgrade)]
+        SetPrice(Sword.GetUpgradePrice(sword.Level, sword.Quality))
     elseif step == 7 then
         target.type = "Strength"
     elseif step == 8 then

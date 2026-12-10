@@ -61,33 +61,19 @@ end
 function Component:GrantItem(action, payload)
     if action == "GiveSword" then
         action = "GiveBlank"
-        payload = {id = SwordRules.BlankItemId, quantity = 1}
+        payload = {quality = 1, quantity = 1}
     end
     local itemId, count, extraData
-    if action == "GiveBlank" and IsPositiveInteger(payload.quantity, 100) then
-        if payload.quality ~= nil then
-            if IsPositiveInteger(payload.quality, WorkshopRules.GetMaxBlankLuckLevel()) then
-                itemId, count = SwordRules.BlankItemId, payload.quantity
-                extraData = {MutationId = "Normal", blankLuckLevel = payload.quality}
-            end
-        elseif IsPositiveInteger(payload.id, 2147483647) then
-            -- 保留旧版面板及快捷按钮的发放方式。
-            local rock = GameConfig.MiningRockData[payload.id]
-            if payload.id == SwordRules.BlankItemId then
-                rock = SwordRules.GetMutation("Normal")
-            end
-            if rock then
-                itemId, count = SwordRules.BlankItemId, payload.quantity
-                extraData = {MutationId = rock.MutationId, blankLuckLevel = 1}
-            end
-        end
+    if action == "GiveBlank" and IsPositiveInteger(payload.quantity, 100)
+        and IsPositiveInteger(payload.quality, WorkshopRules.GetMaxBlankLuckLevel()) then
+        itemId, count = SwordRules.BlankItemId, payload.quantity
+        extraData = {MutationId = "Normal", blankLuckLevel = payload.quality,
+            SizePercent = _G.ItemConfig.ExtraDataSchema.SwordBlank.SizePercent}
     elseif action == "GiveOre" and IsPositiveInteger(payload.id, 2147483647)
         and IsPositiveInteger(payload.quantity, 100) then
-        for grade, rock in pairs(GameConfig.MiningRockData) do
-            if rock.OreItemId == payload.id then
-                itemId, count = rock.OreItemId, payload.quantity
-                break
-            end
+        local item = _G.ItemConfig.Data[payload.id]
+        if item and item.Type == "Ore" then
+            itemId, count = payload.id, payload.quantity
         end
     elseif action == "GiveLevelOneSword" then
         local quality = 1
@@ -95,6 +81,8 @@ function Component:GrantItem(action, payload)
             extraData = {
                 MutationId = "Normal",
                 blankLuckLevel = 1,
+                SizePercent = _G.ItemConfig.ExtraDataSchema.ForgedSword.SizePercent,
+                ForgeRoundId = _G.ItemConfig.ExtraDataSchema.ForgedSword.ForgeRoundId,
                 Quality = quality,
                 Level = 1,
                 StoredMoney = 0,

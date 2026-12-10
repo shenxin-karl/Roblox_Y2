@@ -102,7 +102,6 @@ function Manager:Ctor()
     self._rocks = {}
     self._batchId = 0
     self._rockTemplates = {}
-    self._oreTypes = {}
     local rockTypes = _G.GameConfig.MiningRockData
     -- 按列名读取变异抽奖权重，曲线组调整列顺序时不会影响刷矿。
     for index, column in ipairs(Numerical.mutationCurves.columns) do
@@ -115,15 +114,8 @@ function Manager:Ctor()
     for id in ipairs(self._mutationLottery.weights) do
         assert(rockTypes[id], "Missing spawnable mining rock ID: " .. id)
     end
-    -- 保留不再刷新的变异，旧矿石仍可熔炼成原变异的剑胚。
-    for id, rockType in pairs(rockTypes) do
-        assert(id == rockType.Id, "Invalid mining rock ID: " .. id)
-        local template = FXLoader:Shared(rockType.ModelPath)
-        assert(template:IsA("Model") and template.PrimaryPart, "Mining rock requires a model with bounds")
-        assert(_G.ItemConfig.Data[rockType.OreItemId].Type == "Ore" and not self._oreTypes[rockType.OreItemId],
-            "Mining rock requires a distinct ore item: " .. id)
-        self._rockTemplates[id] = template
-        self._oreTypes[rockType.OreItemId] = rockType
+    for levelId, level in pairs(_G.GameConfig.MineLevelOreData) do
+        self._rockTemplates[levelId] = FXLoader:Shared(level.OreModelPath)
     end
     self._random = Random.new()
     if self._ground then
@@ -134,7 +126,8 @@ end
 --- 生成仅用于展示的场景矿石，不阻挡玩家或其他矿石。
 --- @param rock table 当前批次的一块矿石。
 function Manager:PlaceRock(rock)
-    local model = self._rockTemplates[rock.Grade]:Clone()
+    local model = self._rockTemplates[rock.LevelId]:Clone()
+    model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
     local config = _G.GameConfig.MiningRockData[rock.Grade]
     model.Name = "Rock_" .. rock.Id
     model:ScaleTo(model:GetScale() * config.ModelScale)
@@ -209,9 +202,10 @@ function Manager:ReplaceGroundRocks(includeAllGrades)
         local grade = if slot <= guaranteedCount then slot else FX.CurveSampler:SampleLotteryPrize(curve)
         local config = _G.GameConfig.MiningRockData[grade]
         local id = tostring(self._batchId) .. "_" .. slot
-        local height = self._rockTemplates[grade].PrimaryPart.Size.Y * config.ModelScale / 2
+        local levelId = (slot - 1) % #self._rockTemplates + 1
+        local height = self._rockTemplates[levelId].PrimaryPart.Size.Y * config.ModelScale / 2
         local rotation = CFrame.Angles(0, self._random:NextNumber(0, math.pi * 2), 0)
-        local rock = {Id = id, Grade = grade}
+        local rock = {Id = id, Grade = grade, LevelId = levelId}
         if self._belt then
             rock.Height = height
             rock.Rotation = rotation
@@ -269,13 +263,13 @@ function Manager:PrepareSmelt(player, humanoid)
     local inventory = player:RequireComponent("FSInventoryComp")
     local items = inventory:GetData()
     local held = items[inventory:GetEquippedGrid()]
-    local ore = held and self._oreTypes[held.itemId]
-    if not ore then
+    local item = held and _G.ItemConfig.Data[held.itemId]
+    if not item or item.Type ~= "Ore" then
         player:RequireComponent("SAnalyticsComp"):Record("MissingOre")
         player:ShowLocalizedTips(TranslationTexts.EquipOre)
         return
     end
-    return ore, hearth
+    return {OreItemId = held.itemId, MutationId = _G.GameConfig.MiningRockData[item.KVTable.MutationGrade].MutationId}, hearth
 end
 
 --- 判定确认时原子扣料并保存唯一剑胚；不提前占用库存格。

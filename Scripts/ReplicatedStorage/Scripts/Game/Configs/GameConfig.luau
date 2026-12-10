@@ -11,7 +11,7 @@ return {
         MiningRockHits = 3,
         MiningSpawnProbability = 0.8,
         MiningOrePerHit = 1,
-        MiningOreItemId = 1001,
+        MiningOreItemId = 20010,
         FurnaceOreCost = 5,
         SwordBlankItemId = 1002,
         SwordSellIncomeSeconds = 60,
@@ -190,7 +190,6 @@ return {
         [1] = {
             Id = 1,
             Name = [[Gray]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_01_Gray]],
             ModelScale = 0.4375,
             SpawnWeight = 5509,
             MutationId = [[Normal]],
@@ -198,14 +197,15 @@ return {
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1001,
             IconId = nil,
-            mutationMultiplier = 1
+            mutationMultiplier = 1,
+            OreEffectPath = nil,
+            OreMutationName = [[无变异]],
+            OreIconId = nil
         },
         [2] = {
             Id = 2,
             Name = [[Silver]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_02_Silver]],
             ModelScale = 0.4375,
             SpawnWeight = 2479,
             MutationId = [[Silver]],
@@ -213,14 +213,15 @@ return {
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1106,
             IconId = [[rbxassetid://73943238782407]],
-            mutationMultiplier = 1.5
+            mutationMultiplier = 1.5,
+            OreEffectPath = [[Assets.Decorations.OreMutationEffects.Poison]],
+            OreMutationName = [[剧毒]],
+            OreIconId = [[rbxassetid://82654871547747]]
         },
         [3] = {
             Id = 3,
             Name = [[Gold]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_03_Gold]],
             ModelScale = 0.4375,
             SpawnWeight = 1116,
             MutationId = [[Gold]],
@@ -228,14 +229,15 @@ return {
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1107,
             IconId = [[rbxassetid://77978837493631]],
-            mutationMultiplier = 2
+            mutationMultiplier = 2,
+            OreEffectPath = [[Assets.Decorations.OreMutationEffects.Flame]],
+            OreMutationName = [[烈焰]],
+            OreIconId = [[rbxassetid://135316051778860]]
         },
         [4] = {
             Id = 4,
             Name = [[Blue]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_03_Blue]],
             ModelScale = 0.4375,
             SpawnWeight = 502,
             MutationId = [[Frost]],
@@ -243,14 +245,15 @@ return {
             EffectPath = [[Assets.Effects.Aura.19_Frost]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1102,
             IconId = [[rbxassetid://106224256982724]],
-            mutationMultiplier = 3
+            mutationMultiplier = 3,
+            OreEffectPath = [[Assets.Decorations.OreMutationEffects.Frostbite]],
+            OreMutationName = [[冰蚀]],
+            OreIconId = [[rbxassetid://74291867447858]]
         },
         [5] = {
             Id = 5,
             Name = [[Red]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_07_Red]],
             ModelScale = 0.4375,
             SpawnWeight = 226,
             MutationId = [[Inferno]],
@@ -258,14 +261,15 @@ return {
             EffectPath = [[Assets.Effects.Aura.20_Inferno]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1103,
             IconId = [[rbxassetid://131760910444430]],
-            mutationMultiplier = 5
+            mutationMultiplier = 5,
+            OreEffectPath = [[Assets.Decorations.OreMutationEffects.Thunderstorm]],
+            OreMutationName = [[雷暴]],
+            OreIconId = [[rbxassetid://100580763193644]]
         },
         [6] = {
             Id = 6,
             Name = [[Astral]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_06_Astral]],
             ModelScale = 0.4375,
             SpawnWeight = 102,
             MutationId = [[Astral]],
@@ -273,14 +277,15 @@ return {
             EffectPath = [[Assets.Effects.Aura.25_Astral]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1105,
             IconId = [[rbxassetid://73900159742590]],
-            mutationMultiplier = 8
+            mutationMultiplier = 8,
+            OreEffectPath = [[Assets.Decorations.OreMutationEffects.Rainbow]],
+            OreMutationName = [[彩虹]],
+            OreIconId = [[rbxassetid://101455415103241]]
         },
         [7] = {
             Id = 7,
             Name = [[Diamond]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_07_Diamond]],
             ModelScale = 0.4375,
             SpawnWeight = 46,
             MutationId = [[Diamond]],
@@ -288,14 +293,15 @@ return {
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1108,
             IconId = [[rbxassetid://105211433135609]],
-            mutationMultiplier = 15
+            mutationMultiplier = 15,
+            OreEffectPath = [[Assets.Decorations.OreMutationEffects.Starlight]],
+            OreMutationName = [[星辉]],
+            OreIconId = [[rbxassetid://111616851412146]]
         },
         [8] = {
             Id = 8,
             Name = [[Rainbow]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_08_Rainbow]],
             ModelScale = 0.4375,
             SpawnWeight = 20,
             MutationId = [[Rainbow]],
@@ -303,14 +309,15 @@ return {
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1109,
             IconId = [[rbxassetid://72403336030668]],
-            mutationMultiplier = 20
+            mutationMultiplier = 20,
+            OreEffectPath = [[Assets.Decorations.OreMutationEffects.DarkCorrosion]],
+            OreMutationName = [[暗蚀]],
+            OreIconId = [[rbxassetid://118182815368293]]
         },
         [10] = {
             Id = 10,
             Name = [[Orange]],
-            ModelPath = [[Assets.Decorations.MiningRockGrades.CrystalGeode_05_Orange]],
             ModelScale = 0.4375,
             SpawnWeight = 0,
             MutationId = [[Storm]],
@@ -318,9 +325,11 @@ return {
             EffectPath = [[Assets.Effects.Aura.21_Storm]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
-            OreItemId = 1104,
             IconId = [[rbxassetid://120733919890929]],
-            mutationMultiplier = 1
+            mutationMultiplier = 1,
+            OreEffectPath = nil,
+            OreMutationName = [[Storm]],
+            OreIconId = nil
         }
     },
     WeaponData = {
@@ -648,7 +657,7 @@ return {
     MineLevelOreData = {
         [1] = {
             LevelId = 1,
-            ZonePath = [[BlockMeshs.mine.Level1.EntranceCave.CaveFloor.OreSpawnZone]],
+            ZonePath = [[BlockMeshs.mine.Level1.CaveFloor.OreSpawnZone]],
             RefreshSeconds = 180,
             SpawnCount = 10,
             RockPool = {
@@ -684,11 +693,13 @@ return {
                     RockId = 8,
                     Weight = 20
                 },
-            }
+            },
+            OreName = [[石英]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_01_Quartz]]
         },
         [2] = {
             LevelId = 2,
-            ZonePath = [[BlockMeshs.mine.Level2.ContinuationCave.CaveFloor.OreSpawnZone]],
+            ZonePath = [[BlockMeshs.mine.Level2.CaveFloor.OreSpawnZone]],
             RefreshSeconds = 180,
             SpawnCount = 10,
             RockPool = {
@@ -724,7 +735,9 @@ return {
                     RockId = 8,
                     Weight = 20
                 },
-            }
+            },
+            OreName = [[铜矿]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_02_Copper]]
         },
         [3] = {
             LevelId = 3,
@@ -764,7 +777,9 @@ return {
                     RockId = 8,
                     Weight = 20
                 },
-            }
+            },
+            OreName = [[铁矿]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_03_Iron]]
         },
         [4] = {
             LevelId = 4,
@@ -804,7 +819,9 @@ return {
                     RockId = 8,
                     Weight = 20
                 },
-            }
+            },
+            OreName = [[翡翠]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_04_Jade]]
         },
         [5] = {
             LevelId = 5,
@@ -844,7 +861,723 @@ return {
                     RockId = 8,
                     Weight = 20
                 },
-            }
+            },
+            OreName = [[蓝晶]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_05_BlueCrystal]]
+        },
+        [6] = {
+            LevelId = 6,
+            ZonePath = [[BlockMeshs.mine.Level6.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[紫晶]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_06_Amethyst]]
+        },
+        [7] = {
+            LevelId = 7,
+            ZonePath = [[BlockMeshs.mine.Level7.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[黄玉]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_07_Topaz]]
+        },
+        [8] = {
+            LevelId = 8,
+            ZonePath = [[BlockMeshs.mine.Level8.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[粉晶]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_08_RoseQuartz]]
+        },
+        [9] = {
+            LevelId = 9,
+            ZonePath = [[BlockMeshs.mine.Level9.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[黑曜]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_09_Obsidian]]
+        },
+        [10] = {
+            LevelId = 10,
+            ZonePath = [[BlockMeshs.mine.Level10.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[白银]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_10_Silver]]
+        },
+        [11] = {
+            LevelId = 11,
+            ZonePath = [[BlockMeshs.mine.Level11.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[黄金]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_11_Gold]]
+        },
+        [12] = {
+            LevelId = 12,
+            ZonePath = [[BlockMeshs.mine.Level12.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[钻石]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_12_Diamond]]
+        },
+        [13] = {
+            LevelId = 13,
+            ZonePath = [[BlockMeshs.mine.Level13.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[冰霜]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_13_Frost]]
+        },
+        [14] = {
+            LevelId = 14,
+            ZonePath = [[BlockMeshs.mine.Level14.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[烈焰]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_14_Flame]]
+        },
+        [15] = {
+            LevelId = 15,
+            ZonePath = [[BlockMeshs.mine.Level15.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[雷鸣]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_15_Thunder]]
+        },
+        [16] = {
+            LevelId = 16,
+            ZonePath = [[BlockMeshs.mine.Level16.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[星辉]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_16_Starlight]]
+        },
+        [17] = {
+            LevelId = 17,
+            ZonePath = [[BlockMeshs.mine.Level17.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[霓虹]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_17_Neon]]
+        },
+        [18] = {
+            LevelId = 18,
+            ZonePath = [[BlockMeshs.mine.Level18.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[月蚀]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_18_Eclipse]]
+        },
+        [19] = {
+            LevelId = 19,
+            ZonePath = [[BlockMeshs.mine.Level19.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[深渊]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_19_Abyss]]
+        },
+        [20] = {
+            LevelId = 20,
+            ZonePath = [[BlockMeshs.mine.Level20.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[彩虹]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_20_Rainbow]]
+        },
+        [21] = {
+            LevelId = 21,
+            ZonePath = [[BlockMeshs.mine.Level21.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[星界]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_21_Astral]]
+        },
+        [22] = {
+            LevelId = 22,
+            ZonePath = [[BlockMeshs.mine.Level22.CaveFloor.OreSpawnZone]],
+            RefreshSeconds = 180,
+            SpawnCount = 10,
+            RockPool = {
+                [1] = {
+                    RockId = 1,
+                    Weight = 5509
+                },
+                [2] = {
+                    RockId = 2,
+                    Weight = 2479
+                },
+                [3] = {
+                    RockId = 3,
+                    Weight = 1116
+                },
+                [4] = {
+                    RockId = 4,
+                    Weight = 502
+                },
+                [5] = {
+                    RockId = 5,
+                    Weight = 226
+                },
+                [6] = {
+                    RockId = 6,
+                    Weight = 102
+                },
+                [7] = {
+                    RockId = 7,
+                    Weight = 46
+                },
+                [8] = {
+                    RockId = 8,
+                    Weight = 20
+                },
+            },
+            OreName = [[神耀]],
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_22_Divine]]
         }
     },
     MineLevelData = {
