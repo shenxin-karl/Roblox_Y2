@@ -815,6 +815,9 @@ return {
       },
     },
   },
+  luckyFirstStrikePercent = 20,
+  luckyForgeMinQualityOffset = 2,
+  luckyForgeMaxQualityOffset = 4,
   forgeQualityCurves = {
     input = {
       min = 1,

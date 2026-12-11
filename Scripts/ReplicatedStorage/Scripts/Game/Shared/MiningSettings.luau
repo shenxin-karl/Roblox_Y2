@@ -14,7 +14,7 @@ local Settings = {
     RequestCooldown = 0.4,
     RefreshAttribute = "PublicOreRefreshAt",
     QuarryVerticalRange = 12,
-    MineBlackHoleRadius = 5,
+    MineBombRadius = 5,
 }
 
 -- 每个矿区、变异组合对应一个可独立堆叠的道具。编号由道具源表维护。

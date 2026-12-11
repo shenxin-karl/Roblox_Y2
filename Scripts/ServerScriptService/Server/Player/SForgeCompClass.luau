@@ -3,6 +3,7 @@ local HttpService = game:GetService("HttpService")
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
+local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local WorkshopRules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Text = FX.Text
@@ -69,6 +70,28 @@ function Comp:PlaceEquippedBlank()
     return success
 end
 
+--- 普通锤击沿用原有概率、保底和损毁恢复规则。
+--- @param data table 待提交的本轮锻造数据。
+--- @param random Random 服务端随机源。
+--- @param guaranteed boolean 是否保证普通结果成功。
+local function ResolveOrdinaryStrike(data, random, guaranteed)
+    local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
+    local roll = random:NextNumber(0, 100)
+    if probabilities.success == 100 or roll < probabilities.success then
+        data.Quality = Rules.GetNextForgeQuality(data)
+        data.Outcome = "Success"
+        data.Finished = data.Quality >= Rules.GetForgeQualityCap(data.forgeLevel)
+    elseif roll < probabilities.success + probabilities.unchanged then
+        data.Outcome = "Unchanged"
+    elseif roll < probabilities.success + probabilities.unchanged + probabilities.broken then
+        data.Outcome, data.Finished = "Broken", true
+        data.RecoveryId = HttpService:GenerateGUID(false)
+    else
+        data.Outcome, data.Active, data.Finished = "Destroyed", false, true
+        data.RecoveryId = HttpService:GenerateGUID(false)
+    end
+end
+
 --- 只敲台上未完成的武器，品质达到本轮锻炉上限时自动出炉。
 --- @return table? 本锤提交的武器快照；未敲击则不返回结果。
 function Comp:ResolveStrike()
@@ -81,24 +104,21 @@ function Comp:ResolveStrike()
         if not data.Active or data.Finished then
             return
         end
-        local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
-            or self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true
-        local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
-        local roll = self._random:NextNumber(0, 100)
-        data.HammerCount += 1
-        if probabilities.success == 100 or roll < probabilities.success then
-            data.Quality = Rules.GetNextForgeQuality(data)
+        local firstStrike = data.HammerCount == 0
+        local luckyPercent = Rules.GetLuckyStrikePercent(data.HammerCount,
+            self:GetPlayerNode():GetAttribute("GMLuckyForge") == true)
+        data.LuckyStrike = (luckyPercent == 100 or (luckyPercent > 0
+            and self._random:NextNumber(0, 100) < luckyPercent)) or nil
+        if data.LuckyStrike then
+            local offset = self._random:NextInteger(Numerical.luckyForgeMinQualityOffset, Numerical.luckyForgeMaxQualityOffset)
+            data.Quality = Rules.GetForgeQualityFloor(data.forgeLevel) + offset
             data.Outcome = "Success"
-            data.Finished = data.Quality >= Rules.GetForgeQualityCap(data.forgeLevel)
-        elseif roll < probabilities.success + probabilities.unchanged then
-            data.Outcome = "Unchanged"
-        elseif roll < probabilities.success + probabilities.unchanged + probabilities.broken then
-            data.Outcome, data.Finished = "Broken", true
-            data.RecoveryId = HttpService:GenerateGUID(false)
         else
-            data.Outcome, data.Active, data.Finished = "Destroyed", false, true
-            data.RecoveryId = HttpService:GenerateGUID(false)
+            local guaranteed = (data.TutorialFirstWeapon and firstStrike)
+                or self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true
+            ResolveOrdinaryStrike(data, self._random, guaranteed)
         end
+        data.HammerCount += 1
         if not self:SetTable(Fields.ForgeData, data) then
             return
         end

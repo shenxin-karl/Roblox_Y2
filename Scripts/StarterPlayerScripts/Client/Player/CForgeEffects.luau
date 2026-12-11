@@ -190,28 +190,25 @@ function Effects:SetQuality(quality, mutationId, sizePercent)
     end
     self._quality, self._mutationId, self._sizePercent = quality, mutationId, sizePercent
     local oldSword = self._sword
-    local oldMeshPending = self._pendingMesh ~= nil
+    if oldSword then
+        self:SetWeaponVisible(false)
+    end
     self._sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength)
     self._sword.Name = "ForgeSword"
-    -- 网格和剑身贴图分别下载；两者都就绪后再显示完整武器。
+    -- 新剑立即参与绘制；网格和贴图就绪前保留上一次稳定显示的剑。
     local model = self._sword:FindFirstChildOfClass("Model")
     local mesh = model:FindFirstChildWhichIsA("MeshPart", true)
-    self._pendingMesh = nil
+    self._pendingMesh = mesh
+    self._readyAge = nil
     if mesh and not IsWeaponReady(mesh) then
-        self._pendingMesh = mesh
-        mesh.LocalTransparencyModifier = 1
         -- 交给引擎按 MeshPart 的属性类型请求网格和贴图。
         task.defer(function()
             ContentProvider:PreloadAsync({mesh})
         end)
-        if not self._loadingSword and not oldMeshPending then
-            if self._previousSteel then
-                self._loadingSword, self._previousSteel = self._previousSteel, nil
-            elseif oldSword then
-                self._loadingSword, oldSword = oldSword, nil
-            end
-        end
-    elseif self._loadingSword then
+    end
+    if mesh and not self._loadingSword then
+        self._loadingSword, oldSword = oldSword, nil
+    elseif not mesh and self._loadingSword then
         self._loadingSword:Destroy()
         self._loadingSword = nil
     end
@@ -250,7 +247,7 @@ function Effects:SetWeaponVisible(visible)
     end
     for index, node in ipairs(self._sword:GetDescendants()) do
         if node:IsA("BasePart") then
-            node.LocalTransparencyModifier = visible and node ~= self._pendingMesh and 0 or 1
+            node.LocalTransparencyModifier = visible and 0 or 1
         end
     end
     local aura = self._sword:FindFirstChild("MutationAura")
@@ -281,10 +278,6 @@ function Effects:ApplyWeapon(quality, visible, upgradeFrom, mutationId, sizePerc
         return
     end
     self._weaponUpgrade = nil
-    if self._previousSteel then
-        self._previousSteel:Destroy()
-        self._previousSteel = nil
-    end
     if upgradeFrom then
         self:SetQuality(upgradeFrom, mutationId, sizePercent)
         self:SetWeaponVisible(true)
@@ -350,13 +343,20 @@ end
 --- 让旧剑完整变白再换模型，自动出炉的成品也保留短暂展示时间。
 --- @param deltaTime number 当前渲染帧经过的秒数。
 function Effects:UpdateWeapon(deltaTime)
-    if self._pendingMesh and IsWeaponReady(self._pendingMesh) then
-        self._pendingMesh = nil
-        if self._loadingSword then
+    -- 下载完成和首帧绘制不同步；让新剑在台上显示一个揭晓窗口后再撤下旧剑。
+    if self._pendingMesh and self._weaponVisible and IsWeaponReady(self._pendingMesh) then
+        if self._readyAge == nil then
+            self._readyAge = 0
+        else
+            self._readyAge += deltaTime
+        end
+        if self._readyAge >= RevealDuration then
+            self._pendingMesh = nil
             self._loadingSword:Destroy()
             self._loadingSword = nil
         end
-        self:SetWeaponVisible(self._weaponVisible)
+    else
+        self._readyAge = nil
     end
     if self._damageAge then
         self._damageAge += deltaTime
@@ -409,19 +409,6 @@ function Effects:UpdateWeapon(deltaTime)
     elseif not upgrade.RevealAge then
         upgrade.Age += deltaTime
         if upgrade.Age >= WhitenDuration + WhiteHoldDuration then
-            if self._quality ~= upgrade.Quality then
-                -- 留下不带变异光环的旧剑虚影，让轮廓变化在短揭晓窗口内仍然可辨。
-                self:SetWeaponVisible(false)
-                self._previousSteel = self._sword
-                self._previousSteel.Name = "PreviousSteelSilhouette"
-                self._sword = nil
-                for index, part in ipairs(self._previousSteel:GetDescendants()) do
-                    if part:IsA("BasePart") then
-                        part.LocalTransparencyModifier = part == self._pendingMesh and 1 or 0.82
-                    end
-                end
-                self._previousSteel.CFrame += self._base.UpVector * 0.1
-            end
             self:SetQuality(upgrade.Quality, upgrade.MutationId, upgrade.SizePercent)
             self:SetWeaponVisible(true)
             upgrade.RevealAge = 0
@@ -433,10 +420,6 @@ function Effects:UpdateWeapon(deltaTime)
         self._weaponHighlight.OutlineTransparency = 0.3 + reveal * 0.7
         self._weaponHighlight.FillColor = SteelWhite:Lerp(SteelHeat, reveal)
         if upgrade.RevealAge >= RevealDuration then
-            if self._previousSteel then
-                self._previousSteel:Destroy()
-                self._previousSteel = nil
-            end
             self._weaponUpgrade = nil
             self._heat = 0.5
             self:SetWeaponVisible(upgrade.Visible)

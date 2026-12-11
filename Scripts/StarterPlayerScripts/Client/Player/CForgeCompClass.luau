@@ -11,6 +11,7 @@ local Settings = FXLoader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local Rules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Effects = FXLoader:RequireFromParent(script, "CForgeEffects")
+local LuckyFilm = FXLoader:RequireFromParent(script, "CLuckyForgeFilm")
 local ForgeView = FXLoader:Require(script.Parent.Parent, "UI.CForgeView")
 local ActionButton = FXLoader:Require(script.Parent.Parent, "UI.CActionButton")
 local DiamondPurchase = FXLoader:Require(script.Parent.Parent, "UI.CDiamondPurchase")
@@ -58,7 +59,7 @@ end
 --- @return string? 当前步骤说明的文案键。
 --- @return number? 当前目标所在的结果页层级。
 function Comp:GetTutorialFocus()
-    if not self._effects then
+    if not self._effects or self._luckyFilm then
         return nil
     end
     local resultView = self:RequireComponent("CForgeResultComp")
@@ -150,6 +151,18 @@ function Comp:OnReady()
             self:RequireComponent("CSoundComp"):PlayForgeContact("Set")
         end
         local strike = self._pendingStrike
+        if self._luckyFilm then
+            if data.RoundId == self._luckyFilm.RoundId and data.Active and data.LuckyStrike and not data.Finished then
+                return
+            end
+            self:EndLuckyFilm()
+        end
+        -- 只消费本地发起的首锤。状态先于回执到达时，也不会先展示新品质。
+        if strike and data.LuckyStrike and data.HammerCount == 1 and data.Active and not data.Finished
+            and strike.before.HammerCount == 0 and data.RoundId == strike.before.RoundId then
+            self:RevealStrike()
+            return
+        end
         if strike and not strike.impacted then
             strike.displayData = data
             return
@@ -412,7 +425,7 @@ end
 --- 台上有剑即可主动出炉；提交时取消已缓冲的下一锤。
 --- @param recoveryId string? 破损结果页发起时，必须与当前轮次的恢复标识相符。
 function Comp:FinishSword(recoveryId)
-    if not self._effects or self._pendingStrike or self._effects:IsBusy() then
+    if not self._effects or self._luckyFilm or self._pendingStrike or self._effects:IsBusy() then
         return
     end
     local data = self:GetTable(Fields.ForgeData)
@@ -429,11 +442,23 @@ end
 --- 命中后等待回执和对应锤序同步，避免连锤使用上一锤的数据。
 function Comp:RevealStrike()
     local strike = self._pendingStrike
-    if not strike.impacted or (not strike.outcome and not strike.rejected) then
+    if not strike or not strike.impacted then
+        return
+    end
+    local data = self:GetTable(Fields.ForgeData)
+    if data.LuckyStrike and data.HammerCount == 1 and data.Active and not data.Finished
+        and strike.before.HammerCount == 0 and data.RoundId == strike.before.RoundId then
+        self._pendingStrike, self._queuedStrikeRound = nil, nil
+        self._luckyFilm = LuckyFilm.New(self._station, self._effects, self:RequireComponent("CSoundComp"),
+            strike.before, data)
+        self._view:SetFilmPlaying(true)
+        self._strikeCount += 1
+        return
+    end
+    if not strike.outcome and not strike.rejected then
         return
     end
     if strike.outcome then
-        local data = self:GetTable(Fields.ForgeData)
         if data.RoundId ~= strike.before.RoundId or data.HammerCount <= strike.before.HammerCount then
             return
         end
@@ -452,7 +477,7 @@ end
 --- 台上有剑才挥锤；忙碌时只为当前未结束的剑缓冲一次输入。
 --- @param powerful boolean 沿用动画接口，实际锻造固定使用普通敲击。
 function Comp:Strike(powerful)
-    if not self._effects or self:RequireComponent("CForgeResultComp"):IsOpen() then
+    if not self._effects or self._luckyFilm or self:RequireComponent("CForgeResultComp"):IsOpen() then
         return
     end
     local data = self:GetTable(Fields.ForgeData)
@@ -481,7 +506,7 @@ function Comp:Strike(powerful)
         strike.impacted = true
         self:RequireComponent("CSoundComp"):PlayForgeHit(strike.outcome)
         self:RevealStrike()
-        if strike.displayData then
+        if strike.displayData and not self._luckyFilm then
             self:ApplyForgeData(strike.displayData, strike.before)
         end
     end) then
@@ -495,12 +520,20 @@ end
 
 --- 挥锤期间也允许退出，提交离开时丢弃缓冲输入。
 function Comp:RequestLeave()
-    if not self._effects or os.clock() - self._lastRequest < Settings.RequestCooldown then
+    if not self._effects or self._luckyFilm or os.clock() - self._lastRequest < Settings.RequestCooldown then
         return
     end
     self._lastRequest = os.clock()
     self._queuedStrikeRound = nil
     FX.Network:SendMsgToServer("C2S_LeaveForge")
+end
+
+--- 收回演出占用的锻造物件和输入，恢复时以当前服务端快照为准。
+function Comp:EndLuckyFilm()
+    self._luckyFilm:Destroy()
+    self._luckyFilm = nil
+    self._queuedStrikeRound = nil
+    self._view:SetFilmPlaying(false)
 end
 
 --- 更新锻造近景，并在本锤结算和冷却完成后消费一次同轮输入。
@@ -532,6 +565,13 @@ function Comp:UpdateView(deltaTime)
         end
     end
     self._effects:Update(deltaTime)
+    if self._luckyFilm then
+        if self._luckyFilm:Update(camera) then
+            return
+        end
+        self:EndLuckyFilm()
+        self:ApplyForgeData(self:GetTable(Fields.ForgeData))
+    end
     -- 网络层限流时不会派发回包；不让已经落下的一锤永久锁住操作。
     local strike = self._pendingStrike
     local now = os.clock()
@@ -574,6 +614,9 @@ function Comp:CloseView()
         return
     end
     ContextActionService:UnbindAction(self._actionName)
+    if self._luckyFilm then
+        self:EndLuckyFilm()
+    end
     if not self._destroyed then
         self:RequireComponent("CForgeResultComp"):Hide()
     end

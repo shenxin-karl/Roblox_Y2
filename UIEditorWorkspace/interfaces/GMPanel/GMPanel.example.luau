@@ -12,10 +12,12 @@ function Preview:Ctor(owner)
             {id = 1108, name = "钻石"}, {id = 1109, name = "彩虹"}, {id = 1104, name = "风暴"},
         },
         blankQualityMax = 34,
+        cartLevelMax = 100,
     }
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
+        luckyForge = false,
         resetPending = false,
         grantPending = false,
     }
@@ -36,9 +38,13 @@ function Preview:OnUIAction(action, payload)
         self.State.freeUpgrades = payload.enabled
     elseif action == "SetGuaranteedForge" then
         self.State.guaranteedForge = payload.enabled
+    elseif action == "SetLuckyForge" then
+        self.State.luckyForge = payload.enabled
     end
     if action == "GiveOre" or action == "GiveBlank" or action == "GiveDiamonds" then
         print(string.format("GM action: %s, quantity: %d", action, payload.quantity))
+    elseif action == "SetCartPower" then
+        print("GM cart level:", payload.level)
     else
         print("GM action: " .. action)
     end

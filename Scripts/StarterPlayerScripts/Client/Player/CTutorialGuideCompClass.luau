@@ -24,7 +24,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     ForwardKeys = "W or ↑",
     ForwardButtons = "▲",
     ForwardJoystick = "Push the joystick forward.",
-    Trap = "Watch out for black holes! Switch tracks to avoid them!",
+    Trap = "Watch out for bombs! Switch tracks to avoid them!",
     SwitchKeys = "A/D or ←/→",
     SwitchButtons = "◀ / ▶",
     SwitchJoystick = "Move the joystick left or right.",
@@ -235,7 +235,7 @@ function Guide:OnReady()
         local human = character and character:FindFirstChildOfClass("Humanoid")
         local seat = human and human.SeatPart
         local danger = human and (Mining.IsKnockedDown(human) or human:GetAttribute("GuardZone")
-            or seat and (seat:GetAttribute("MineBlackHole") or seat:GetAttribute("TutorialCartFalling")))
+            or seat and (seat:GetAttribute("MineBomb") or seat:GetAttribute("MineBombHit")))
         self._noticeArea.Visible = not blocked and not danger
         if (blocked or danger) and self._notice.Visible then
             self._noticeUntil += dt
@@ -771,13 +771,13 @@ function Guide:ShowMining(target, humanoid, root)
         and localPos.X <= zone.Size.X * 1.5 and (not dockDistance or dockDistance > 22)
     local key, anchor, control
     local knockdowns = humanoid:GetAttribute("GuardKnockdowns") or 0
-    if seat and seat:GetAttribute("TutorialCartFalling") or Mining.IsKnockedDown(humanoid) then
+    if seat and seat:GetAttribute("MineBombHit") or Mining.IsKnockedDown(humanoid) then
         self._instruction.Visible = false
         self:HideGuideArrow()
         return
     elseif target.bagFull then
         key = "BagFull"
-    elseif riding and seat:GetAttribute("MineBlackHole") and first and not target.trapDone then
+    elseif riding and seat:GetAttribute("MineBomb") and first and not target.trapDone then
         key, control = "Trap", "Switch"
     elseif riding and seat:GetAttribute("AutoReturning") then
         self._instruction.Visible = false
@@ -988,7 +988,7 @@ function Guide:Refresh()
     end
     local seat = humanoid.SeatPart
     local danger = humanoid:GetAttribute("GuardZone") or Mining.IsKnockedDown(humanoid)
-        or seat and (seat:GetAttribute("MineBlackHole") or seat:GetAttribute("TutorialCartFalling"))
+        or seat and (seat:GetAttribute("MineBomb") or seat:GetAttribute("MineBombHit"))
     if self._notice.Visible and not danger then
         self._instruction.Visible = false
         if forgeKey == "ForgeLeave" then

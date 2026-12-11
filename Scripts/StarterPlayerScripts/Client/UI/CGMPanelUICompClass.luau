@@ -16,6 +16,7 @@ local CommandMessages = {
     ["GM.SaveFailed"] = "存档尚未确认保存，请稍后重试。",
     ["GM.Success"] = "操作成功。",
     ["GM.InvalidGrant"] = "请检查所选类型、品质和数量。",
+    ["GM.InvalidCartLevel"] = "请输入有效的矿车动力等级。",
     ["GM.GrantFailed"] = "发放失败，请检查背包空间。",
     ["GM.NoNearbySword"] = "请靠近自己摆放的剑，再补足升级材料。",
     ["GM.NoActiveForge"] = "请先开始锻造，再测试锻造损毁。",
@@ -45,10 +46,12 @@ function Component:Ctor(owner)
     self.Config = {
         oreOptions = oreOptions,
         blankQualityMax = WorkshopRules.GetMaxBlankLuckLevel(),
+        cartLevelMax = WorkshopRules.GetLevel(WorkshopRules.GetMaxLevel("strength")),
     }
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
+        luckyForge = false,
         resetPending = false,
         grantPending = false,
     }
@@ -64,10 +67,12 @@ function Component:OnReady()
     local function syncSwitches()
         self.State.freeUpgrades = player:GetAttribute("GMFreeUpgrades") == true
         self.State.guaranteedForge = player:GetAttribute("GMGuaranteedForge") == true
+        self.State.luckyForge = player:GetAttribute("GMLuckyForge") == true
         self:RefreshUI()
     end
     self:TrackConnection(player:GetAttributeChangedSignal("GMFreeUpgrades"):Connect(syncSwitches))
     self:TrackConnection(player:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(syncSwitches))
+    self:TrackConnection(player:GetAttributeChangedSignal("GMLuckyForge"):Connect(syncSwitches))
     syncSwitches()
     self:Hide()
     self._bound = true
@@ -79,7 +84,8 @@ function Component:OnInvalidInput(action)
     local message = if action == "GiveBlank"
         then string.format("品质须为 1–%d 的整数，数量须为 1–100 的整数。", self.Config.blankQualityMax)
         elseif action == "GiveDiamonds" then "钻石数量须为 1–2,147,483,647 的整数。"
-        else "请选择矿石类型，并输入 1–100 的整数数量。"
+        elseif action == "SetCartPower" then string.format("矿车动力等级须为 1–%d 的整数。", self.Config.cartLevelMax)
+        else "请选择矿石，数量可留空或填写 1–100 的整数。"
     self:GetPlayerObject():RequireComponent("FCCommonUIComp"):ShowTips(message)
 end
 
@@ -87,7 +93,7 @@ end
 --- @param action string View 发出的稳定命令名。
 --- @param payload table View 读取的表单或开关参数。
 function Component:OnUIAction(action, payload)
-    if action == "GiveBlank" or action == "GiveOre" or action == "GiveDiamonds" then
+    if action == "GiveBlank" or action == "GiveOre" or action == "GiveDiamonds" or action == "SetCartPower" then
         if self.State.grantPending then
             return
         end

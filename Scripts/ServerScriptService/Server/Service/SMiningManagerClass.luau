@@ -52,7 +52,7 @@ function Manager:GetArrival(position)
     return nil
 end
 
---- 返回营地草坪上的公共落点，供黑洞救援使用。
+--- 返回营地草坪上的公共落点，供矿车撞上炸弹后返回安全区使用。
 --- @return CFrame? 角色在营地内的落点。
 function Manager:GetSafeZoneReturn()
     return self._campReturn

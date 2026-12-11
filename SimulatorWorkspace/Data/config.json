@@ -723,6 +723,33 @@
       }
     }
   },
+  "luckyFirstStrikePercent": {
+    "kind": "number",
+    "value": 20,
+    "editor": {
+      "displayName": "幸运首锤概率（%）",
+      "folder": "手动打造",
+      "display": { "kind": "number", "min": 0, "max": 100, "step": 1 }
+    }
+  },
+  "luckyForgeMinQualityOffset": {
+    "kind": "number",
+    "value": 2,
+    "editor": {
+      "displayName": "幸运首锤品质增量下限",
+      "folder": "手动打造",
+      "display": { "kind": "number", "min": 1, "max": 6, "step": 1 }
+    }
+  },
+  "luckyForgeMaxQualityOffset": {
+    "kind": "number",
+    "value": 4,
+    "editor": {
+      "displayName": "幸运首锤品质增量上限",
+      "folder": "手动打造",
+      "display": { "kind": "number", "min": 1, "max": 6, "step": 1 }
+    }
+  },
   "forgeQualityCurves": {
     "kind": "curveGroup",
     "input": {

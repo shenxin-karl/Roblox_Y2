@@ -6,6 +6,24 @@ local SmeltRules = FX.Loader:RequireFromParent(script, "SmeltRules")
 local Rules = {ItemId = 1003, BlankItemId = Config.SwordBlankItemId, StartingQuality = 1}
 local forgeCurve = Numerical.forgeQualityCurves
 
+--- 首级曲线的基准点为 0，实际武器品质从 1 开始。
+--- @param forgeLevel number 开锻时的锻造等级。
+--- @return number 本轮品质下限。
+function Rules.GetForgeQualityFloor(forgeLevel)
+    return math.max(Rules.StartingQuality, FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", forgeLevel))
+end
+
+--- 幸运判定只在首锤生效，GM 强制开关与常规概率共用此规则。
+--- @param hammerCount number 当前轮次已敲击的次数。
+--- @param forceLucky boolean 是否启用 GM 强制幸运首锤。
+--- @return number 本锤触发幸运结果的百分比。
+function Rules.GetLuckyStrikePercent(hammerCount, forceLucky)
+    if hammerCount ~= 0 then
+        return 0
+    end
+    return if forceLucky then 100 else Numerical.luckyFirstStrikePercent
+end
+
 --- 前三层的第 9、10 个槽位保护其中的武器，槽位编号沿楼层连续排列。
 --- @param slotId number? 基地全局槽位编号。
 --- @return boolean 是否为安全槽位。

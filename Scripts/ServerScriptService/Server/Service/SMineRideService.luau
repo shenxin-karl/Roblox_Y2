@@ -27,21 +27,20 @@ local CHARGE_SPEED = 64
 local CHARGE_ACCELERATION = 300
 local CART_GAP = 2
 local SWITCH_SECONDS = 0.45
-local BLACK_HOLE_SPAWN_INTERVAL = 4
-local BLACK_HOLE_WARNING_SECONDS = 1.5
-local BLACK_HOLE_FALL_SECONDS = 1
-local BLACK_HOLE_FALL_DEPTH = 18
-local BLACK_HOLE_LANDING_OWNERSHIP_SECONDS = 0.25
+local BOMB_SPAWN_INTERVAL = 4
+local BOMB_WARNING_SECONDS = 1.5
+local BOMB_EFFECT_SECONDS = 0.35
+local BASE_GATE_BOMB_CLEAR_DISTANCE = 96
+local RETURN_OWNERSHIP_SECONDS = 0.25
 local PLAYER_COLLISION_GROUP = "MineRidePlayer"
 local RIDER_COLLISION_GROUP = "MineRideRider"
-local FALL_COLLISION_GROUP = "MineRideFalling"
 local SPATIAL_EFFECT_TAG = "GameSpatialSoundEffect"
 local CRACK_TIPS = {
     Vector2.new(-0.95, -0.68), Vector2.new(-0.97, 0.28), Vector2.new(-0.65, 0.93),
     Vector2.new(-0.09, 0.98), Vector2.new(0.65, 0.91), Vector2.new(0.98, 0.34), Vector2.new(0.95, -0.74),
 }
 local random = Random.new()
-local blackHoles = {}
+local bombs = {}
 
 local SMineRideService = {}
 local characterCollisionGroups = setmetatable({}, {__mode = "k"})
@@ -88,26 +87,40 @@ local function ReplaceCartBody(ride, template)
     cart:SetAttribute("VisualLevel", replacement:GetAttribute("VisualLevel"))
     replacement:Destroy()
     ride.templateName = template.Name
-    ride.trailing, ride.boosting = nil, nil
+    ride.trailing, ride.reverseTrailing, ride.boosting = nil, nil, nil
 end
 
---- 服务端按真实前进速度切换车尾特效，附近玩家共享同一辆车的状态。
+--- 按实际轨道速度切换拖尾，倒车时用轨道展示车的连续尾迹补充皮肤粒子。
 --- @param ride table 当前个人矿车。
 local function UpdateCartWake(ride)
     local seat = ride.seat
-    local speed = if seat.Occupant and not ride.fallStartedAt
-        then seat.AssemblyLinearVelocity:Dot(seat.CFrame.LookVector) else 0
+    local longitudinalSpeed = if seat.Occupant and not ride.bombReturnAt
+        then seat.AssemblyLinearVelocity:Dot(ride.direction) else 0
+    local speed = math.abs(longitudinalSpeed)
     local trailing = speed >= (if ride.trailing then 12 else 16)
-    local boosting = ride.throttle > 0 and speed > 0 and (ride.chargeGate ~= nil or speed >= 14)
-    if trailing == ride.trailing and boosting == ride.boosting then
+    local reverseTrailing = trailing and longitudinalSpeed < 0
+    local driveDirection = if ride.returning then -1 else ride.throttle
+    local boosting = driveDirection * longitudinalSpeed > 0 and (ride.chargeGate ~= nil or speed >= 14)
+    if trailing == ride.trailing and reverseTrailing == ride.reverseTrailing and boosting == ride.boosting then
         return
     end
-    ride.trailing, ride.boosting = trailing, boosting
+    ride.trailing, ride.reverseTrailing, ride.boosting = trailing, reverseTrailing, boosting
     local chassis = seat.Parent.Chassis
     for index, socket in {chassis.MineRideBoostLeft, chassis.MineRideBoostRight} do
         socket.SpeedRibbon.Enabled = trailing
         socket.Wake.Enabled = boosting
         socket.Flecks.Enabled = boosting
+        local reverseTrail = socket:FindFirstChild("ReverseTrail")
+        if reverseTrailing and not reverseTrail then
+            reverseTrail = ride.wakeTemplate[socket.Name].SpeedRibbon:Clone()
+            reverseTrail.Name = "ReverseTrail"
+            reverseTrail.Attachment0 = socket
+            reverseTrail.Attachment1 = chassis[socket.Name .. "Edge"]
+            reverseTrail.Parent = socket
+        end
+        if reverseTrail then
+            reverseTrail.Enabled = reverseTrailing
+        end
     end
 end
 
@@ -119,13 +132,12 @@ local function SetPlayerPartCollisionGroup(part, group)
         return
     end
     local previous = part.CollisionGroup
-    if previous == "Default" or previous == PLAYER_COLLISION_GROUP or previous == RIDER_COLLISION_GROUP
-        or previous == FALL_COLLISION_GROUP then
+    if previous == "Default" or previous == PLAYER_COLLISION_GROUP or previous == RIDER_COLLISION_GROUP then
         part.CollisionGroup = group
     end
 end
 
---- 上下车或坠落时切换角色碰撞组，新加入的角色部件也跟随当前状态。
+--- 上下车时切换角色碰撞组，新加入的角色部件也跟随当前状态。
 --- @param character Model 当前乘客的角色。
 --- @param group string 角色当前使用的矿车碰撞组。
 local function SetCharacterCollisionGroup(character, group)
@@ -365,7 +377,7 @@ end
 --- @return number 保留安全车距后可到达的位置。
 local function LimitTravel(ride, rides, targetDistance)
     for rideIndex, other in rides do
-        if other == ride or other.fallStartedAt then
+        if other == ride then
             continue
         end
         local sharesLane = ride.lane == other.lane or ride.switchTo == other.lane
@@ -397,7 +409,7 @@ local function RequestSwitch(lanes, rides, ride, direction)
         return
     end
     for rideIndex, other in rides do
-        if other ~= ride and not other.fallStartedAt and (other.lane == lane or other.switchTo == lane)
+        if other ~= ride and (other.lane == lane or other.switchTo == lane)
             and math.abs(other.distance - ride.distance) < GetClearance(ride, other) then
             return
         end
@@ -412,6 +424,23 @@ end
 local function UpdateRideFacing(ride)
     local yaw = if ride.returning then math.pi else 0
     ride.orientation.CFrame = ride.dock.Rotation * CFrame.Angles(0, yaw, 0)
+end
+
+--- 共享矿门破碎时，按炸弹所在轨道的门框后沿清除前方障碍。
+local function ClearBombsBehindGate(gate, clearDistance)
+    for index = #bombs, 1, -1 do
+        local bomb = bombs[index]
+        for _, crossing in bomb.track.crossings do
+            if crossing.gate == gate then
+                local distance = bomb.distance - crossing.gateEnd
+                if distance >= 0 and distance <= clearDistance then
+                    table.remove(bombs, index)
+                    bomb.marker:Destroy()
+                end
+                break
+            end
+        end
+    end
 end
 
 --- 驱动矿车并在抵达矿洞或返程到站时卸客，按乘客等级结算撞门和回弹。
@@ -429,8 +458,8 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
     if occupant ~= ride.rider then
         if ride.rider then
             SetCharacterCollisionGroup(ride.riderCharacter, PLAYER_COLLISION_GROUP)
-            ride.blackHolePose = nil
-            ride.seat:SetAttribute("MineBlackHole", nil)
+            ride.bombPose = nil
+            ride.seat:SetAttribute("MineBomb", nil)
             ride.rider = nil
             ride.riderCharacter = nil
             ride.riderPlayer = nil
@@ -466,7 +495,7 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
             ride.blockedGate = nil
             ride.blockedImpactGate = nil
             ride.resumeAt = now
-            ride.nextBlackHoleAt = now + BLACK_HOLE_SPAWN_INTERVAL
+            ride.nextBombAt = now + BOMB_SPAWN_INTERVAL
             ride.previousTrapPosition = ride.seat.Position
             if ride.seat:CanSetNetworkOwnership() then
                 ride.seat:SetNetworkOwner(nil)
@@ -483,7 +512,7 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
         ride.switchProgress = alpha * alpha * (3 - 2 * alpha)
         if alpha == 1 then
             ride.lane = ride.switchTo
-            if ride.blackHolePose then
+            if ride.bombPose then
                 ride.riderPlayer:RequireComponent("SAnalyticsComp"):Record("TrapSwitch", "TrapSwitch")
             end
             ride.switchTo = nil
@@ -540,18 +569,18 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
     ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
     local wantedDistance = ride.distance + ride.speed * deltaTime
     if ride.returning then
-        local margin = ride.cartLength + MiningSettings.MineBlackHoleRadius
-        for index, hole in blackHoles do
-            local gap = ride.distance - hole.distance
-            if (hole.track == ride.lane or hole.track == ride.switchTo) and gap >= -MiningSettings.MineBlackHoleRadius
-                and wantedDistance <= hole.distance + margin + MiningSettings.MineBlackHoleRadius then
+        local margin = ride.cartLength + MiningSettings.MineBombRadius
+        for index, bomb in bombs do
+            local gap = ride.distance - bomb.distance
+            if (bomb.track == ride.lane or bomb.track == ride.switchTo) and gap >= -MiningSettings.MineBombRadius
+                and wantedDistance <= bomb.distance + margin + MiningSettings.MineBombRadius then
                 if not ride.switchTo then
                     RequestSwitch(tracks, rides, ride, -1)
                     if not ride.switchTo then
                         RequestSwitch(tracks, rides, ride, 1)
                     end
                 end
-                wantedDistance = math.max(wantedDistance, math.min(ride.distance, hole.distance + margin))
+                wantedDistance = math.max(wantedDistance, math.min(ride.distance, bomb.distance + margin))
                 if wantedDistance == ride.distance then
                     ride.speed = 0
                 end
@@ -597,6 +626,7 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
                     ride.resumeAt = now + RETREAT_SECONDS
                     return
                 end
+                ClearBombsBehindGate(gate, BASE_GATE_BOMB_CLEAR_DISTANCE * ride.speedMultiplier)
                 ride.riderPlayer:RequireComponent("SAnalyticsComp"):Record("GateBroken", "GateBroken")
             elseif blocked then
                 ride.speed = 0
@@ -636,27 +666,27 @@ local function StepRide(ride, rides, tracks, damage, deltaTime, now)
     end
 end
 
---- 刷洞前确认相邻轨道从换轨起点到越过洞口都有通行空间。
+--- 生成炸弹前确认相邻轨道从换轨起点到越过炸弹都有通行空间。
 --- @param track table? 待检查的相邻轨道。
 --- @param ride table 正在驾驶的矿车。
 --- @param rides table 当前路线上的全部矿车。
 --- @param startDistance number 换轨起点的轨道距离。
---- @param endDistance number 越过洞口后的轨道距离。
+--- @param endDistance number 越过炸弹后的轨道距离。
 --- @return boolean 相邻轨道是否可用。
-local function IsBlackHoleEscapeClear(track, ride, rides, startDistance, endDistance)
+local function IsBombEscapeClear(track, ride, rides, startDistance, endDistance)
     if not track or endDistance >= track.length then
         return false
     end
-    local margin = ride.cartLength + MiningSettings.MineBlackHoleRadius
-    for index, hole in blackHoles do
-        if hole.track == track and hole.distance + margin >= startDistance and hole.distance - margin <= endDistance then
+    local margin = ride.cartLength + MiningSettings.MineBombRadius
+    for index, bomb in bombs do
+        if bomb.track == track and bomb.distance + margin >= startDistance and bomb.distance - margin <= endDistance then
             return false
         end
     end
     for index, other in rides do
-        if other ~= ride and not other.fallStartedAt and (other.lane == track or other.switchTo == track) then
+        if other ~= ride and (other.lane == track or other.switchTo == track) then
             local clearance = GetClearance(ride, other)
-            local projectedDistance = other.distance + other.speed * BLACK_HOLE_WARNING_SECONDS
+            local projectedDistance = other.distance + other.speed * BOMB_WARNING_SECONDS
             if math.max(other.distance, projectedDistance) + clearance >= startDistance
                 and math.min(other.distance, projectedDistance) - clearance <= endDistance then
                 return false
@@ -666,12 +696,12 @@ local function IsBlackHoleEscapeClear(track, ride, rides, startDistance, endDist
     return true
 end
 
---- 服务端沿相邻物理帧之间的路径判定命中，并在留足换轨距离时生成洞口。
+--- 服务端沿相邻物理帧之间的路径判定命中，并在留足换轨距离时生成炸弹。
 --- @param ride table 当前载客的车辆。
 --- @param tracks table 从左到右排列的轨道数据。
---- @param rides table 全部矿车，用于检查洞口和相邻轨道的车距。
+--- @param rides table 全部矿车，用于检查炸弹和相邻轨道的车距。
 --- @param now number 服务器单调时钟。
-local function StepBlackHole(ride, tracks, rides, now)
+local function StepBomb(ride, tracks, rides, now)
     local seat = ride.seat
     local rider = ride.rider
     if not rider or rider ~= seat.Occupant or not rider.Sit or rider.Health <= 0 then
@@ -682,42 +712,48 @@ local function StepBlackHole(ride, tracks, rides, now)
     local previous = ride.previousTrapPosition
     ride.previousTrapPosition = position
     local movingBackward = ride.returning or ride.speed < 0 or (ride.speed == 0 and ride.throttle < 0)
-    local radius = MiningSettings.MineBlackHoleRadius
+    local radius = MiningSettings.MineBombRadius
     local margin = ride.cartLength + radius
-    -- 按冲刺极速留出预警距离，避免低速或刚起步时把洞口刷到车头。
-    local warningDistance = margin + CHARGE_SPEED * ride.speedMultiplier * BLACK_HOLE_WARNING_SECONDS
+    -- 按冲刺极速留出预警距离，避免低速或刚起步时把炸弹刷到车头。
+    local warningDistance = margin + CHARGE_SPEED * ride.speedMultiplier * BOMB_WARNING_SECONDS
     local warning
     local nearestGap = math.huge
-    for index, hole in blackHoles do
-        local center = hole.pose.Position
+    for index, bomb in bombs do
+        local center = bomb.pose.Position
         local from = Vector2.new(previous.X - center.X, previous.Z - center.Z)
         local travel = Vector2.new(position.X - previous.X, position.Z - previous.Z)
         local lengthSquared = travel:Dot(travel)
         local alpha = if lengthSquared > 0 then math.clamp(-from:Dot(travel) / lengthSquared, 0, 1) else 0
         local closest = from + travel * alpha
         if closest:Dot(closest) <= radius ^ 2 then
-            ride.fallStartedAt = now
-            seat:SetAttribute("TutorialCartFalling", true)
-            ride.fallOrigin = position
+            table.remove(bombs, index)
+            bomb.marker:Destroy()
+            local explosion = Instance.new("Explosion")
+            explosion.Position = center + Vector3.yAxis * (radius / 2)
+            explosion.BlastPressure = 0
+            explosion.DestroyJointRadiusPercent = 0
+            explosion.ExplosionType = Enum.ExplosionType.NoCraters
+            explosion.Parent = workspace
+            Debris:AddItem(explosion, 2)
+
+            ride.bombReturnAt = now + BOMB_EFFECT_SECONDS
+            -- 等待回收期间，按停住的车座位置保留车距和换轨占位。
+            ride.distance = (position - ride.lane.dock.Position):Dot(ride.direction)
+            ride.speed = 0
+            seat:SetAttribute("MineBombHit", true)
             ride.drive.Position = position
             seat.AssemblyLinearVelocity = Vector3.zero
-            SetCharacterCollisionGroup(ride.riderCharacter, FALL_COLLISION_GROUP)
-            for index, part in seat.Parent:GetDescendants() do
-                if part:IsA("BasePart") then
-                    part.CollisionGroup = FALL_COLLISION_GROUP
-                end
-            end
             return
         end
         local gap = (center - position):Dot(ride.direction) * (if movingBackward then -1 else 1)
-        if hole.track == ride.lane and gap >= 0 and gap <= warningDistance
+        if bomb.track == ride.lane and gap >= 0 and gap <= warningDistance
             and gap < nearestGap then
-            nearestGap, warning = gap, hole.pose
+            nearestGap, warning = gap, bomb.pose
         end
     end
-    if warning ~= ride.blackHolePose then
-        ride.blackHolePose = warning
-        seat:SetAttribute("MineBlackHole", warning)
+    if warning ~= ride.bombPose then
+        ride.bombPose = warning
+        seat:SetAttribute("MineBomb", warning)
     end
     if movingBackward or warning or ride.switchTo or now < ride.resumeAt
         or ride.distance < ride.cartLength + CART_GAP then
@@ -725,10 +761,10 @@ local function StepBlackHole(ride, tracks, rides, now)
     end
 
     local forwardSpeed = seat.AssemblyLinearVelocity:Dot(ride.direction)
-    if now < ride.nextBlackHoleAt or forwardSpeed <= 0 then
+    if now < ride.nextBombAt or forwardSpeed <= 0 then
         return
     end
-    ride.nextBlackHoleAt = now + 0.25
+    ride.nextBombAt = now + 0.25
 
     local track = ride.lane
     local seatDistance = (position - track.dock.Position):Dot(track.direction)
@@ -742,35 +778,35 @@ local function StepBlackHole(ride, tracks, rides, now)
             return
         end
     end
-    -- 在所有轨道之间预留换轨空间，防止永久洞口横排封路。
+    -- 在所有轨道之间预留换轨空间，防止炸弹横排封路。
     local clearance = 2 * margin
-    for index, hole in blackHoles do
-        if math.abs(distance - hole.distance) < clearance then
+    for index, bomb in bombs do
+        if math.abs(distance - bomb.distance) < clearance then
             return
         end
     end
     for index, other in rides do
-        if other ~= ride and math.abs(distance - other.distance) < clearance + math.abs(other.speed) * BLACK_HOLE_WARNING_SECONDS then
+        if other ~= ride and math.abs(distance - other.distance) < clearance + math.abs(other.speed) * BOMB_WARNING_SECONDS then
             return
         end
     end
     local escapeStart = math.min(seatDistance, ride.distance)
-    if not IsBlackHoleEscapeClear(tracks[track.laneIndex - 1], ride, rides, escapeStart, escapeEnd)
-        and not IsBlackHoleEscapeClear(tracks[track.laneIndex + 1], ride, rides, escapeStart, escapeEnd) then
+    if not IsBombEscapeClear(tracks[track.laneIndex - 1], ride, rides, escapeStart, escapeEnd)
+        and not IsBombEscapeClear(tracks[track.laneIndex + 1], ride, rides, escapeStart, escapeEnd) then
         return
     end
 
     local point = track.dock.Position + track.direction * distance
     local center = Vector3.new(point.X, track.railTop + 0.05, point.Z)
-    ride.blackHolePose = CFrame.lookAlong(center, track.direction)
-    table.insert(blackHoles, {track = track, distance = distance, pose = ride.blackHolePose})
+    ride.bombPose = CFrame.lookAlong(center, track.direction)
     local marker = Instance.new("CFrameValue")
-    marker.Name = "MineBlackHole"
-    marker.Value = ride.blackHolePose
-    marker:AddTag("MineRailBlackHole")
+    marker.Name = "MineBomb"
+    marker.Value = ride.bombPose
+    marker:AddTag("MineRailBomb")
     marker.Parent = game:GetService("ReplicatedStorage")
-    ride.nextBlackHoleAt = now + BLACK_HOLE_SPAWN_INTERVAL
-    seat:SetAttribute("MineBlackHole", ride.blackHolePose)
+    table.insert(bombs, {track = track, distance = distance, pose = ride.bombPose, marker = marker})
+    ride.nextBombAt = now + BOMB_SPAWN_INTERVAL
+    seat:SetAttribute("MineBomb", ride.bombPose)
 end
 
 --- 回收矿车前恢复乘客角色碰撞，覆盖下车和回收发生在同一帧的情况。
@@ -782,12 +818,12 @@ local function DestroyRide(ride)
     ride.seat.Parent:Destroy()
 end
 
---- 带乘客下落一秒，提前离座时立即救援；短暂由服务端同步落点和速度。
---- @param ride table 正在下落的矿车状态。
+--- 爆炸特效开始后将乘客送回安全区，短暂由服务端同步落点和速度。
+--- @param ride table 撞上炸弹的矿车状态。
 --- @param character Model? 车主当前的角色，用于确认乘客期间未重生。
 --- @param now number 服务器单调时钟。
 --- @return boolean 本车是否已经回收，可以从车辆表移除。
-local function StepBlackHoleFall(ride, character, now)
+local function StepBombReturn(ride, character, now)
     local rider = ride.rider
     local root = rider.RootPart
     if character ~= ride.riderCharacter or rider.Parent ~= character or rider.Health <= 0 or not root then
@@ -795,9 +831,7 @@ local function StepBlackHoleFall(ride, character, now)
         return true
     end
 
-    local progress = (now - ride.fallStartedAt) / BLACK_HOLE_FALL_SECONDS
-    if progress < 1 and ride.seat.Occupant == rider then
-        ride.drive.Position = ride.fallOrigin - Vector3.yAxis * (BLACK_HOLE_FALL_DEPTH * progress ^ 2)
+    if now < ride.bombReturnAt and ride.seat.Occupant == rider then
         return false
     end
     rider.Sit = false
@@ -814,7 +848,7 @@ local function StepBlackHoleFall(ride, character, now)
         if canSetOwner then
             local player = ride.owner
             --- 等落点同步后释放物理控制权，避开这期间的重生或换座。
-            task.delay(BLACK_HOLE_LANDING_OWNERSHIP_SECONDS, function()
+            task.delay(RETURN_OWNERSHIP_SECONDS, function()
                 if player.Character == character and rider.RootPart == root and not rider.SeatPart
                     and root:IsDescendantOf(workspace) and root:CanSetNetworkOwnership() then
                     root:SetNetworkOwnershipAuto()
@@ -872,7 +906,7 @@ local function GetRiddenCart(rides, userId)
     end
     for rideIndex, ride in rides do
         local occupant = ride.seat.Occupant
-        if ride.owner == player and not ride.fallStartedAt and occupant and occupant.Parent == character
+        if ride.owner == player and not ride.bombReturnAt and occupant and occupant.Parent == character
             and occupant.Health > 0 then
             return ride
         end
@@ -880,7 +914,7 @@ local function GetRiddenCart(rides, userId)
     return nil
 end
 
---- 将门体或门框的包围盒投影到轨道上，为黑洞生成保留完整的过门空间。
+--- 将门体或门框的包围盒投影到轨道上，为炸弹生成保留完整的过门空间。
 --- @param part BasePart 要投影的门体或门框。
 --- @param origin Vector3 轨道距离的起点。
 --- @param direction Vector3 轨道的单位前进方向。
@@ -902,16 +936,13 @@ function SMineRideService.Init()
         return
     end
 
-    for index, group in {PLAYER_COLLISION_GROUP, RIDER_COLLISION_GROUP, FALL_COLLISION_GROUP} do
+    for index, group in {PLAYER_COLLISION_GROUP, RIDER_COLLISION_GROUP} do
         if not PhysicsService:IsCollisionGroupRegistered(group) then
             PhysicsService:RegisterCollisionGroup(group)
         end
     end
     PhysicsService:CollisionGroupSetCollidable(RIDER_COLLISION_GROUP, PLAYER_COLLISION_GROUP, false)
     PhysicsService:CollisionGroupSetCollidable(RIDER_COLLISION_GROUP, RIDER_COLLISION_GROUP, false)
-    for index, group in PhysicsService:GetRegisteredCollisionGroups() do
-        PhysicsService:CollisionGroupSetCollidable(FALL_COLLISION_GROUP, group.name, false)
-    end
     Players.PlayerAdded:Connect(WatchPlayerCollision)
     for index, player in Players:GetPlayers() do
         WatchPlayerCollision(player)
@@ -997,6 +1028,7 @@ function SMineRideService.Init()
         end)
         local track = {
             dock = seat.CFrame,
+            wakeTemplate = seat.Parent.Chassis,
             laneIndex = laneIndex,
             railTop = rail.Position.Y + rail.Size.Y / 2,
             cartLength = seat.Parent:GetExtentsSize().Z,
@@ -1135,8 +1167,8 @@ function SMineRideService.Init()
             local ride = rides[index]
             local character = ride.owner.Character
             local root = character and character:FindFirstChild("HumanoidRootPart")
-            if ride.owner.Parent == Players and ride.fallStartedAt then
-                if StepBlackHoleFall(ride, character, now) then
+            if ride.owner.Parent == Players and ride.bombReturnAt then
+                if StepBombReturn(ride, character, now) then
                     table.remove(rides, index)
                 end
             elseif ride.owner.Parent ~= Players or (not ride.seat.Occupant and (ride.returned or not root
@@ -1145,7 +1177,7 @@ function SMineRideService.Init()
                 DestroyRide(ride)
             else
                 StepRide(ride, rides, tracks, damage, math.min(deltaTime, 0.1), now)
-                StepBlackHole(ride, tracks, rides, now)
+                StepBomb(ride, tracks, rides, now)
                 UpdateCartWake(ride)
             end
         end

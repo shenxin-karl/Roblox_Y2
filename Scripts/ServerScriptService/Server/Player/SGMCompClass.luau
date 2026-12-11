@@ -8,6 +8,7 @@ local TranslationTexts = Text.Define("GM", {
     SaveFailed = "Save failed. Please try again.",
     Success = "Operation completed.",
     InvalidGrant = "Check the item selection, quality, and quantity.",
+    InvalidCartLevel = "Enter a valid cart power level.",
     GrantFailed = "Could not grant the item. Check your backpack space.",
     NoNearbySword = "Stand near one of your placed swords to top up its upgrade cost.",
     NoActiveForge = "Start forging a sword before testing breakage.",
@@ -19,6 +20,7 @@ local GameConfig = _G.GameConfig
 local SwitchAttributes = {
     SetFreeUpgrades = "GMFreeUpgrades",
     SetGuaranteedForge = "GMGuaranteedForge",
+    SetLuckyForge = "GMLuckyForge",
 }
 local Component = FX.Class("SGMCompClass", "FSPlayerCompClass")
 
@@ -41,7 +43,7 @@ function Component:OnPlayerLogin()
     self._active = true
 end
 
---- 停止玩法命令，两个开关随本次 Player 会话结束。
+--- 停止玩法命令，调试开关随本次 Player 会话结束。
 function Component:OnPlayerLogout()
     self._active = false
 end
@@ -131,6 +133,14 @@ function Component:RequestGameplay(action, payload)
         local success = self:RequireComponent("FSRewardComp"):AddRewards({
             {Type = "Money", Currency = "Diamonds", Count = payload.quantity},
         })
+        return {success = success, key = success and TranslationTexts.Success or TranslationTexts.Unknown}
+    end
+    if action == "SetCartPower" then
+        local maxLevel = WorkshopRules.GetLevel(WorkshopRules.GetMaxLevel("strength"))
+        if not IsPositiveInteger(payload.level, maxLevel) then
+            return {success = false, key = TranslationTexts.InvalidCartLevel}
+        end
+        local success = self:SetTableFields(Fields.UpgradeWorkshop, {strength = payload.level - 1})
         return {success = success, key = success and TranslationTexts.Success or TranslationTexts.Unknown}
     end
     if action == "PrepareUpgrade" then

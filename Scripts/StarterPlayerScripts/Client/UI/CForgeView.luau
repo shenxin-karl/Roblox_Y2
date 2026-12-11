@@ -220,11 +220,14 @@ function View.New(root)
     self._hint = FXLoader:Here(self._controls, "Hint")
     self._tweens = {}
     self._count, self._stationId = 0, 0
-    self._gmChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(function()
+    --- 开关变化时只刷新当前展示中的概率栏。
+    local function RefreshGMChance()
         if self._root.Enabled then
             self:RefreshText()
         end
-    end)
+    end
+    self._gmChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(RefreshGMChance)
+    self._gmLuckyConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMLuckyForge"):Connect(RefreshGMChance)
     return self
 end
 
@@ -278,6 +281,13 @@ end
 --- @return Frame? 当前打开的木牌面板。
 function View:GetTutorialToggleParent()
     return self._surface.Enabled and self._surface.Adornee and self._panel or nil
+end
+
+--- 电影接管输入和镜头时收起木牌、操作键与引导挂点。
+--- @param playing boolean 是否正在展示幸运一锤。
+function View:SetFilmPlaying(playing)
+    self._root.Enabled = not playing
+    self._surface.Enabled = not playing
 end
 
 --- 锻造忙碌时只禁用出炉；敲击按钮仍可接收下一锤的输入。
@@ -451,6 +461,15 @@ function View:RefreshText()
         local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
             or Players.LocalPlayer:GetAttribute("GMGuaranteedForge") == true
         probabilities = Rules.GetForgeProbabilities(data, guaranteed)
+        local luckyPercent = Rules.GetLuckyStrikePercent(data.HammerCount,
+            Players.LocalPlayer:GetAttribute("GMLuckyForge") == true)
+        if luckyPercent > 0 then
+            local ordinaryChance = 1 - luckyPercent / 100
+            for outcome, chance in pairs(probabilities) do
+                probabilities[outcome] = chance * ordinaryChance
+            end
+            probabilities.success += luckyPercent
+        end
     end
     local offset = 0
     for index, name in ipairs(OutcomeNames) do
@@ -502,6 +521,7 @@ end
 --- 组件释放时只关闭本视图和自有补间。
 function View:Destroy()
     self._gmChanceConnection:Disconnect()
+    self._gmLuckyConnection:Disconnect()
     self:Close()
     self._incomeGroup:Destroy()
     self.RecoveryButton:Destroy()
