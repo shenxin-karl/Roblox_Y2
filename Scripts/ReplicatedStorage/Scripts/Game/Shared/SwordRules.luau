@@ -107,22 +107,22 @@ function Rules.GetIncome(sword)
         * mutationMultiplier * sizeMultiplier
 end
 
---- 连续武器品质必须覆盖每个锻造等级完整的 +0 到 +8 区间。
+--- 开放到首次覆盖最高武器品质的锻炉等级。
 --- @return number 武器资源支持的最多锻造升级次数。
 function Rules.GetMaxForgeUpgrades()
     for level = forgeCurve.input.min, forgeCurve.input.max do
-        if FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityCap", level) > #_G.GameConfig.WeaponData then
-            return level - 2
+        if FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityCap", level) >= #_G.GameConfig.WeaponData then
+            return level - 1
         end
     end
     return forgeCurve.input.max - 1
 end
 
---- 当前锻炉允许敲出的最高品质由配置曲线决定。
+--- 最高一档锻炉以实际配置的最后一把剑封顶。
 --- @param forgeLevel number 开锻时的锻造等级，从 1 开始。
 --- @return number 自动出炉的品质。
 function Rules.GetForgeQualityCap(forgeLevel)
-    return FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityCap", forgeLevel)
+    return math.min(FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityCap", forgeLevel), #_G.GameConfig.WeaponData)
 end
 
 --- 预览和结算共用同一次成功锤击的品质换算。

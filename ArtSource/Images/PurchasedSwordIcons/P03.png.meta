@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "c90bb05b87c346fd956523130d5c41b3",
+  "kind": "Image",
+  "tags": [],
+  "uploads": [
+    {
+      "ownerType": "user",
+      "ownerId": "2563885143",
+      "sha256": "88ef1f3053e6a417501392a7616a981de4e6cd6c0b7c141bb92ed3b669b3f5d8",
+      "assetType": "Image",
+      "assetId": "91524584890428",
+      "uploadedAt": "2026-12-11T08:43:37.580827+00:00",
+      "grantedUniverseId": "10773636924"
+    }
+  ]
+}
