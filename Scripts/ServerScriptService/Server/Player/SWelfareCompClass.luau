@@ -7,6 +7,7 @@ local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Component = FX.Class("SWelfareCompClass", "FSPlayerCompClass")
 local Randomizer = Random.new()
+local GroupService = game:GetService("GroupService")
 
 --- @return string 玩家福利组件协作名。
 function Component:GetCompName()
@@ -132,6 +133,42 @@ function Component:ClaimSignIn(id, day)
     end)
 end
 
+--- 宝箱和福利页共用永久标记。查群组列表后重新读取福利，避免覆盖等待期间的进度。
+function Component:ClaimGroupReward()
+    if self:GetTableView(Fields.WelfareData).GroupClaimed then
+        return false, "AlreadyClaimed"
+    end
+    if self._checkingGroup or os.clock() < (self._nextGroupCheck or 0) then
+        return false
+    end
+    local userId = self:GetPlayerId()
+    local player = self:GetPlayerObject()
+    local storage = FS.PlayerKVDataManager
+    local session = storage:GetSessionToken(userId)
+    self._checkingGroup = true
+    self._nextGroupCheck = os.clock() + 1
+    local ok, groups = pcall(GroupService.GetGroupsAsync, GroupService, userId)
+    self._checkingGroup = nil
+    if not ok or not storage:IsSessionActive(userId, session) or FS.PlayerManager:GetPlayerObject(userId) ~= player then
+        return false
+    end
+    for _, group in ipairs(groups) do
+        if group.Id == Rules.GroupId then
+            local data = self:GetTable(Fields.WelfareData)
+            if data.GroupClaimed then
+                return false, "AlreadyClaimed"
+            end
+            data.GroupClaimed = true
+            local config = Rules.GroupReward
+            local reward = {Type = config.Type, Currency = config.Id, Count = config.Count}
+            return player:RunDataTransaction(function()
+                return self:RequireComponent("FSRewardComp"):AddRewards({reward}) and self:SetTable(Fields.WelfareData, data)
+            end)
+        end
+    end
+    return false, "JoinGroup"
+end
+
 --- 服务端按稳定奖励 ID 判断领取资格，并单独标记已结算的重复领取。
 --- @param kind any diamonds、signin、online 或 task。
 --- @param id any 配置内的奖励 ID。
@@ -144,6 +181,9 @@ function Component:Claim(kind, id)
     local player = self:GetPlayerObject()
     local now = os.time()
     self:UpdateClock(now)
+    if kind == "group" and id == "group_gift" then
+        return self:ClaimGroupReward()
+    end
     if kind == "signin" then
         return self:ClaimSignIn(id, Rules.GetDay(now))
     end

@@ -167,5 +167,13 @@ return {
                 Count = 5
             }
         }
+    },
+    CommonConfig = {
+        RewardGroupId = 7.71149851e+8,
+        GroupRewardChestReward = {
+            Type = [[Money]],
+            Id = [[Diamonds]],
+            Count = 30
+        }
     }
 }

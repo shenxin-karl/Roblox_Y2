@@ -2,6 +2,8 @@
 local FX, FC = _G.FX, _G.FC
 local Loader = FX.Loader
 local Fields = _G.PlayerDataConfig
+local CollectionService = game:GetService("CollectionService")
+local GroupService = game:GetService("GroupService")
 local Welfare = Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local NotificationBadge = Loader:RequireFromParent(script, "CNotificationBadge")
@@ -10,6 +12,8 @@ local Component = FX.Class("CWelfareUICompClass", "CWelfareView")
 local Text = FX.Text
 local TranslationTexts = Text.Define("Y2Welfare", {
     ClaimFailed = "A reward could not be claimed. Please try again.",
+    GroupClaimed = "Group gift claimed! +{amount} Diamonds",
+    MembershipPending = "Group membership is still updating. Please try again shortly.",
     HighLuckMold = "High-Luck Mold",
     FirstPlacement = "Your second sign-in gives you a high-luck mold. Can you forge a better weapon?",
 })
@@ -19,7 +23,7 @@ function Component:OnReady()
     Component.Super.OnReady(self)
     self:Hide()
     self._rewardBadge = NotificationBadge.Create(Loader:PlayerGui("Main.HUD.SideNav.Shop"))
-    for index, field in ipairs({Fields.WelfareData, Fields.WelfareTasks, Fields.SevenDaySignIn}) do
+    for index, field in ipairs({Fields.WelfareData, Fields.WelfareTasks, Fields.SevenDaySignIn, Fields.OfflineIncome}) do
         self:WatchDataChanged(field, function()
             self:UpdateWelfare()
         end)
@@ -35,11 +39,87 @@ function Component:OnReady()
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self:UpdateWelfare()
     end))
+    self:TrackConnection(CollectionService:GetInstanceAddedSignal("GroupRewardChest"):Connect(function(chest)
+        self:BindChest(chest)
+    end))
+    self:TrackConnection(CollectionService:GetInstanceRemovedSignal("GroupRewardChest"):Connect(function(chest)
+        if chest == self._chest then
+            self:UnbindChest()
+        end
+    end))
+    for _, chest in ipairs(CollectionService:GetTagged("GroupRewardChest")) do
+        self:BindChest(chest)
+    end
+end
+
+--- 地图流送移除宝箱时解除本次绑定。
+function Component:UnbindChest()
+    if self._chest then
+        self._click:Disconnect()
+        self._prompt:Disconnect()
+        self._chest = nil
+    end
+end
+
+--- 原子流送的宝箱允许点击或按键领取，已领玩家只在本机移除模型。
+--- @param chest Model 当前地图中的群组宝箱。
+function Component:BindChest(chest)
+    self:UnbindChest()
+    if self:GetTable(Fields.WelfareData).GroupClaimed then
+        chest:Destroy()
+        return
+    end
+    self._chest = chest
+    local function Claim(player)
+        if player == self:GetPlayerNode() then
+            self:ClaimGroupReward()
+        end
+    end
+    self._click = Loader:Here(chest, "ClickDetector").MouseClick:Connect(Claim)
+    self._prompt = Loader:Here(chest, "Root.Interaction.GroupRewardClaim").Triggered:Connect(Claim)
+end
+
+--- 仅在服务端确认尚未入群时弹出申请，加入成功后再次请求服务端核验。
+function Component:ClaimGroupReward()
+    if self._groupRequest or self:GetTable(Fields.WelfareData).GroupClaimed then
+        return
+    end
+    self._groupRequest = true
+    local ok, claimed, reason = pcall(function()
+        local success, result = FX.Network:InvokeServer("C2S_ClaimWelfare", "group", "group_gift")
+        if success or result ~= "JoinGroup" or not self:GetOwner() then
+            return success, result
+        end
+        local status = GroupService:PromptJoinAsync(Welfare.GroupId)
+        if status ~= Enum.GroupMembershipStatus.Joined and status ~= Enum.GroupMembershipStatus.AlreadyMember then
+            return false, "Cancelled"
+        end
+        task.wait(1)
+        if self:GetOwner() then
+            return FX.Network:InvokeServer("C2S_ClaimWelfare", "group", "group_gift")
+        end
+    end)
+    self._groupRequest = nil
+    if not self:GetOwner() or reason == "Cancelled" or reason == "AlreadyClaimed" then
+        return
+    end
+    local common = self:RequireComponent("CCommonUICompClass")
+    if ok and claimed then
+        common:ShowLocalizedTips(TranslationTexts.GroupClaimed, {amount = self:FormatNumber(Welfare.GroupReward.Count)})
+    else
+        common:ShowLocalizedTips(reason == "JoinGroup" and TranslationTexts.MembershipPending or TranslationTexts.ClaimFailed)
+    end
 end
 
 --- 由同步档案生成 View 需要的分组、资格和剩余领取次数。
 function Component:UpdateWelfare()
     local data = self:GetTable(Fields.WelfareData)
+    local offline = self:GetTable(Fields.OfflineIncome)
+    if data.GroupClaimed and self._chest then
+        local chest = self._chest
+        self:UnbindChest()
+        chest:Destroy()
+    end
     local tasks = self:GetTable(Fields.WelfareTasks)
     local signIn = self:GetTable(Fields.SevenDaySignIn)
     self._signInUtcDay = Welfare.GetDay(workspace:GetServerTimeNow())
@@ -57,7 +137,7 @@ function Component:UpdateWelfare()
     }
     local amount = data.Day >= 0 and Welfare.GetDailyAmount(data) or 0
     local diamondStatus = data.Day < 0 and "Locked" or (amount > 0 and "Claimable" or "Claimed")
-    local hasClaimable = diamondStatus == "Claimable"
+    local hasClaimable = diamondStatus == "Claimable" or offline.Pending > 0 or not data.GroupClaimed
     local onlineMinutes = data.OnlineSeconds / 60
     local entries = {}
     for index, group in ipairs(Welfare.Groups) do
@@ -80,6 +160,9 @@ function Component:UpdateWelfare()
         end
     end
     self.State = {diamonds = {amount = amount, status = diamondStatus},
+        groupClaimed = data.GroupClaimed == true, groupAmount = Welfare.GroupReward.Count,
+        offlineAmount = offline.Pending, offlineSeconds = offline.PendingActualSeconds or 0,
+        doubleCost = _G.GameConfig.CommonConfig.OfflineDoubleClaimDiamondCost,
         onlineMinutes = onlineMinutes, signInDay = signInItem and signInItem.day or signIn.ClaimedCount, entries = entries}
     self._rewardBadge.Visible = hasClaimable
     self:RefreshUI()
@@ -122,6 +205,13 @@ end
 --- @param action string Claim 或 ClaimDiamonds。
 --- @param payload table View 提供的奖励 ID 与可选分类。
 function Component:OnUIAction(action, payload)
+    if action == "ClaimGroup" then
+        self:ClaimGroupReward()
+        return
+    elseif action == "ClaimOffline" then
+        self:RequireComponent("COfflineIncomeUICompClass"):OnUIAction("Claim", payload)
+        return
+    end
     if action ~= "Claim" and action ~= "ClaimDiamonds" then
         return
     end
@@ -154,6 +244,7 @@ end
 
 --- 清理主界面徽标。
 function Component:Dtor()
+    self:UnbindChest()
     if self._rewardBadge then
         self._rewardBadge:Destroy()
     end

@@ -13,6 +13,7 @@ local TranslationTexts = Text.Define("OfflineIncomePurchase", {
     Title = "Double Offline Earnings",
     Category = "OFFLINE EARNINGS",
     Description = "Spend diamonds to claim twice the pending offline cash.",
+    ClaimFailed = "Could not claim offline earnings. Please try again.",
 })
 
 --- 父构造后准备静态价格与回执序号，待领取金额由存档提供。
@@ -52,6 +53,8 @@ function Component:BindUIData()
         self:UpdateState()
         if insufficientDiamonds == true then
             DiamondPurchase.Open()
+        elseif not self:GetRootNode().Enabled then
+            self:RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.ClaimFailed)
         end
     end)
     self:WatchDataChanged(Fields.OfflineIncome, function()

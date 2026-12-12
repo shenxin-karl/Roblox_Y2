@@ -52,7 +52,7 @@ function CWelfarePreview:Ctor(owner)
             {name = "Pass B", amount = 150, remaining = 3, claimedToday = false},
         },
     }
-    self.State = { onlineMinutes = 12, signInDay = 1, entries = {} }
+    self.State = { groupClaimed = false, groupAmount = 30, offlineAmount = 1250, offlineSeconds = 3600, doubleCost = 380, onlineMinutes = 12, signInDay = 1, entries = {} }
     self.State.diamonds = { amount = 250, status = "Claimable" }
     self.FailNextClaim = false
     for _, group in ipairs(self.Config.groups) do
@@ -114,6 +114,15 @@ end
 -- @param action string View 发出的动作
 -- @param payload table kind 与 rewardId
 function CWelfarePreview:OnUIAction(action, payload)
+    if action == "ClaimGroup" or action == "ClaimOffline" then
+        if action == "ClaimGroup" then
+            self.State.groupClaimed = true
+        else
+            self.State.offlineAmount = 0
+        end
+        self:RefreshUI()
+        return
+    end
     if action == "ClaimDiamonds" then
         assert(payload.rewardId == self.Config.diamonds.rewardId, "Unknown diamond reward")
         local state = self.State.diamonds
