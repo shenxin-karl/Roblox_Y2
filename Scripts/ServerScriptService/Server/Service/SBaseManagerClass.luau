@@ -65,7 +65,9 @@ function Manager:Ctor()
     self._safeDisplay = FXLoader:Find(FXLoader:Shared("Assets.BlockMeshs"), "SafeDisplay.StandardDisplay")
     self._upperTemplate = FXLoader:Shared("Assets.BlockMeshs.BaseUpper.BaseUpper")
     self._upperFloor = FXLoader:Here(self._upperTemplate, "Architecture.UpperFloor")
-    local templateLowerFloor = FXLoader:Shared("Assets.BlockMeshs.BaseLower.BaseLower.Architecture.LowerFloor")
+    self._skins = FXLoader:Shared("Assets.Decorations.BaseSkins")
+    self._lowerTemplate = FXLoader:Shared("Assets.BlockMeshs.BaseLower.BaseLower")
+    local templateLowerFloor = FXLoader:Here(self._lowerTemplate, "Architecture.LowerFloor")
     self._floorHeight = templateLowerFloor.CFrame:ToObjectSpace(self._upperFloor.CFrame).Position.Y
     assert(self._floorHeight > 0, "基地楼层模板的地板高度不正确")
     for slotId = 1, Rules.BaseSlotsPerFloor * Rules.BaseMaxFloors do
@@ -172,6 +174,25 @@ function Manager:SetUnlockedSlots(floor, unlockedSlots)
     end
 end
 
+--- 只同步建筑配色，保留已绑定的槽位、工坊和传送触发器。
+--- @param base table 当前场景基地。
+--- @param skinName string? 留空时恢复空闲基地原色。
+function Manager:ApplySkin(base, skinName)
+    local skin = skinName and self._skins[skinName]
+    for floorIndex, floor in ipairs(base.Floors) do
+        local template = floorIndex == 1 and self._lowerTemplate or self._upperTemplate
+        if skin then
+            template = floorIndex == 1 and skin.BaseLower or skin.BaseUpper
+        end
+        for index, groupName in ipairs({"Architecture", "Walkways", "TeleportRing"}) do
+            local target = floor.Model[groupName]
+            for partIndex, part in ipairs(template[groupName]:GetChildren()) do
+                target[part.Name].Color = part.Color
+            end
+        end
+    end
+end
+
 --- 同步基地的公开归属和坐标，让方向提示不依赖基地模型是否已流送。
 function Manager:Publish()
     local states = {}
@@ -192,9 +213,10 @@ function Manager:Release(userId)
     if not base then
         return
     end
+    base.Floors = {[1] = base.Floors[1]}
+    self:ApplySkin(base, nil)
     base.Runtime:Destroy()
     base.Runtime = nil
-    base.Floors = {[1] = base.Floors[1]}
     base.Floors[1].Trigger = nil
     self:SetUnlockedSlots(base.Floors[1], {})
     base.OwnerUserId, base.UnlockedSlotCount, base.FloorCount = 0, 0, 1

@@ -16,6 +16,11 @@ local Text = FX.Text
 local TranslationTexts = Text.Define("BaseInteraction", {
     HomeUnavailable = "Your base is not ready yet. Please try again shortly.",
     SlotUnlocked = "Weapon slot {slot:int} unlocked!",
+    Jade = "Your base now has the Jade skin!",
+    Glacier = "Your base now has the Glacier skin!",
+    Sakura = "Your base now has the Sakura skin!",
+    Eclipse = "Your base now has the Eclipse skin!",
+    Inferno = "Your base now has the Inferno skin!",
     SlotNotEnoughCash = "Not enough cash to unlock this slot. You need ${value}.",
     SlotUnlockFailed = "Couldn't unlock the weapon slot. Please try again.",
 })
@@ -396,7 +401,8 @@ function Comp:UnlockSlot(slotId)
     end
     self._lastUnlock = os.clock()
     local config = GameConfig.BaseSlotData[slotId]
-    if not config or self:GetTable(Fields.BaseData).UnlockedSlots[tostring(slotId)] then
+    local data = self:GetTableView(Fields.BaseData)
+    if not config or data.UnlockedSlots[tostring(slotId)] then
         return false
     end
     local costs = {}
@@ -411,9 +417,11 @@ function Comp:UnlockSlot(slotId)
     end
     local guideTarget = self:GetTableView(Fields.Guide).target
     local guidedUnlock = guideTarget.type == "Unlock" and guideTarget.firstUnlock and guideTarget.slot == slotId
+    local nextConfig = GameConfig.BaseSlotData[data.UnlockedSlotCount + 1]
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
         {{Type = "BaseSlotUnlock", SlotId = slotId}})
-    if not success or not guidedUnlock then
+    -- 通用提示只显示一条，换肤时由 Refresh 提示，避免普通解锁消息覆盖它。
+    if not success or (not guidedUnlock and not (nextConfig and nextConfig.BaseSkin)) then
         playerObject:ShowLocalizedTips(success and TranslationTexts.SlotUnlocked or TranslationTexts.SlotUnlockFailed,
             success and {slot = slotId} or nil)
     end
@@ -465,15 +473,39 @@ function Comp:UpdateRingTeleport()
                 self._lastTeleport = now
                 character:PivotTo(target.Arrival)
                 root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
-                local stars = Instance.new("Sparkles")
-                stars.SparkleColor = Color3.fromRGB(70, 170, 255)
-                stars.Parent = root
-                Debris:AddItem(stars, 2)
+                local burst = Instance.new("ParticleEmitter")
+                burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+                burst.Color = ColorSequence.new(target.Ring.CyanSegment_0.Color, Color3.new(1, 1, 1))
+                burst.LightEmission = 0.8
+                burst.Lifetime = NumberRange.new(0.35, 0.65)
+                burst.Speed = NumberRange.new(4, 9)
+                burst.SpreadAngle = Vector2.new(100, 100)
+                burst.Size = NumberSequence.new(0.9, 0)
+                burst.Transparency = NumberSequence.new(0, 1)
+                burst.Rate = 120
+                burst.Parent = root
+                FX.Task:Delay(0.2, function()
+                    burst.Enabled = false
+                end)
+                Debris:AddItem(burst, 1)
             end
             return
         end
     end
     self._ringFloor = nil
+end
+
+--- 按已解锁总数回查最近的皮肤档位，允许同层内任意顺序解锁。
+--- @param count number 已解锁的槽位总数。
+--- @return string? 首档之前使用默认外观。
+local function GetBaseSkin(count)
+    for slotCount = count, 1, -1 do
+        local skin = GameConfig.BaseSlotData[slotCount].BaseSkin
+        if skin then
+            return skin
+        end
+    end
+    return nil
 end
 
 --- 本层买满后生成下一层预览；登录恢复与进度重置共用此入口。
@@ -483,8 +515,9 @@ function Comp:Refresh()
         return
     end
     local data = self:GetTable(Fields.BaseData)
-    local count = data.UnlockedSlotCount
-    assert(count % 1 == 0 and count >= 1 and count <= Rules.BaseSlotsPerFloor * Rules.BaseMaxFloors, "基地存档槽位数量越界")
+    -- 旧四层存档只展示当前开放的楼层，不改写超出上限的槽位数据。
+    local count = math.min(data.UnlockedSlotCount, Rules.BaseSlotsPerFloor * Rules.BaseMaxFloors)
+    assert(count % 1 == 0 and count >= 1, "基地存档槽位数量越界")
     local floorCount = math.min(math.floor(count / Rules.BaseSlotsPerFloor) + 1, Rules.BaseMaxFloors)
     if floorCount < base.FloorCount then
         local character = self:GetPlayerNode().Character
@@ -516,6 +549,17 @@ function Comp:Refresh()
                 self:CreateSlotPrompt(slotId, slot)
             end
             self._slotPrompts[slotId].Enabled = not slot.Unlocked
+        end
+    end
+    local previous = base.UnlockedSlotCount
+    if count ~= previous then
+        local skin = GetBaseSkin(count)
+        local changed = skin ~= GetBaseSkin(previous)
+        if changed or floorCount > base.FloorCount then
+            self._manager:ApplySkin(base, skin)
+        end
+        if changed and skin and previous > 0 and count > previous then
+            self:GetPlayerObject():ShowLocalizedTips(TranslationTexts[skin])
         end
     end
     base.UnlockedSlotCount, base.FloorCount = count, floorCount

@@ -6,6 +6,7 @@ local FXLoader = FX.Loader
 local Text = FX.Text
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local ModelAnimation = FXLoader:Require(script.Parent.Parent, "CModelAnimation")
+local RainbowAura = FXLoader:RequireFromParent(script, "CRainbowAura")
 local MoneyRain = FXLoader:Require(script.Parent.Parent, "UI.CMoneyRain")
 local WeaponCommerce = FXLoader:RequireFromParent(script, "CWeaponCommerce")
 local CollectAllGoods = _G.GoodsConfig.GemGoodsData[201]
@@ -199,11 +200,12 @@ function Comp:GetButtonContact()
     return hit and hit.Instance
 end
 
---- 每帧处理升级长按、踩压和武器漂浮；未购买的一键领取踩住半秒后只弹一次确认。
+--- 每帧处理升级长按、踩压、武器漂浮和彩虹流光；未购买的一键领取踩住半秒后只弹一次确认。
 --- @param deltaTime number 距离上一渲染帧的秒数。
 function Comp:UpdateAnimations(deltaTime)
     local hit = self:GetButtonContact()
     local now = os.clock()
+    RainbowAura.Update(now)
     local camera = workspace.CurrentCamera
     local playerId = self:GetPlayerId()
     for display, view in pairs(self._views) do

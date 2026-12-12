@@ -16,6 +16,29 @@ for grade, mutation in pairs(_G.GameConfig.MiningRockData) do
 end
 local Visual = {}
 
+--- 彩虹武器只沿用矿石的薄雾，客户端以它的显隐状态控制光带和星光。
+--- @param root Part 已按品质和体型缩放的武器根部件。
+--- @param template BasePart 配置指定的彩虹矿石特效模板。
+local function ApplyRainbow(root, template)
+    local height = root.Size.Y
+    local aura = Instance.new("Attachment")
+    aura.Name = "MutationAura"
+    aura.Position = Vector3.new(0, -height * 0.23, 0)
+    local mist = FXLoader:Here(template, "Overlay.PrismMist1.PrismMist1"):Clone()
+    mist.Rate = 3
+    mist.LockedToPart = true
+    mist.Speed = NumberRange.new(height * 0.22, height * 0.4)
+    mist.Size = NumberSequence.new(height * 0.16, height * 0.28)
+    mist.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.28, 0.85),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    mist:AddTag("RainbowWeaponMist")
+    mist.Parent = aura
+    aura.Parent = root
+end
+
 --- 按品质和体型缩放模型；有长度限制的展示场景可在缩放前封顶。
 --- @param quality number 配置中存在的武器品质。
 --- @param height number 基础展示高度，单位 stud。
@@ -57,7 +80,9 @@ function Visual.Create(quality, height, mutationId, sizePercent, maxHeight)
     model.Parent = root
     local mutation = mutationId and SwordRules.GetMutation(mutationId)
     local template = mutation and MutationTemplates[mutation.MutationId]
-    if template then
+    if template and template.Name == "Rainbow" then
+        ApplyRainbow(root, template)
+    elseif template then
         local aura = Overlay.Apply(root, template, "MutationAura")
         for index, node in ipairs(aura:GetDescendants()) do
             if node:IsA("ParticleEmitter") then
