@@ -12,6 +12,7 @@ local TranslationTexts = Text.Define("ForgeView", {
     NextIncome = "Next Level · +{quality:int}",
     IncomeGrowth = "{percent} Income",
     StrikeSuccess = "SUCCESS! +{quality:int} · {gain}",
+    LuckyForge = "LUCKY FORGE +{quality:int} · {gain}",
     Strikes = "Strikes",
     Ready = "Equip a mold to start forging. You can smelt one at the furnace.",
     BlankPlaced = "Mold placed. Strike to start forging.",
@@ -262,7 +263,7 @@ end
 function View:Close()
     self:CancelTweens()
     self:StopIncomeRoll()
-    self._strikeGain = nil
+    self._strikeGain, self._multiGain = nil, nil
     self._root.Enabled, self._surface.Enabled = false, false
     local panel = self._surface.Adornee
     if panel and self._boardCanQuery ~= nil then
@@ -375,6 +376,10 @@ function View:PlayIncomeRoll(previous, data)
     local fromIncome = GetIncome(previous, previous.Quality)
     local gain = GetIncome(data, data.Quality) - fromIncome
     self._strikeGain = gain
+    local delta = data.Quality - previous.Quality
+    if not data.LuckyStrike and data.HammerCount == previous.HammerCount + 1 and _G.GameConfig.MultiForgeData[delta] then
+        self._multiGain = delta
+    end
     self._rollingIncome = fromIncome
     self._previewQuality = previous.Quality
     local elapsed = 0
@@ -447,10 +452,10 @@ function View:RefreshText()
         and (data.Outcome == "Success" or self._incomeRoll ~= nil)
     if showGain then
         local gainSign = self._strikeGain >= 0 and "+" or "−"
-        self._labels.Result.Text = Text.Tr(TranslationTexts.StrikeSuccess, {
-            quality = data.Quality, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
+        self._labels.Result.Text = Text.Tr(self._multiGain and TranslationTexts.LuckyForge or TranslationTexts.StrikeSuccess, {
+            quality = self._multiGain or data.Quality, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
         })
-        resultColor = IncomeGreen
+        resultColor = if self._multiGain then Color3.fromRGB(255, 212, 88) else IncomeGreen
     else
         self._labels.Result.Text = Text.Tr(resultKey)
     end
@@ -499,7 +504,7 @@ function View:SetForgeData(data)
     local newStrike = sameRound and data.HammerCount > previous.HammerCount
     if not sameRound or newStrike or (data.Outcome ~= "Success" and data.Outcome ~= "Finished") then
         self:StopIncomeRoll()
-        self._strikeGain = nil
+        self._strikeGain, self._multiGain = nil, nil
         self._labels.Result.Position = self._resultPosition
     end
     if self._root.Enabled and newStrike and previous.Active and data.Quality > previous.Quality

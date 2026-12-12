@@ -5,6 +5,7 @@ local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
 local Drag = FXLoader:RequireFromParent(script, "CInventoryDrag")
+local ItemDescription = FXLoader:RequireShared("Scripts.Framework.Client.FCItemDescription")
 local Display = {}
 Display.__index = Display
 
@@ -12,6 +13,8 @@ local TranslationTexts = Text.Define("Y2Inventory", {
     Empty = "No items in the backpack.",
     EmptyCategory = "No items in this category.",
     All = "All",
+    MoreCategory = "{category} >>",
+    IncomeValue = "${value}/s",
 })
 
 local AllTab = {id = "All", label = TranslationTexts.All}
@@ -19,6 +22,14 @@ local DesignHeight = 720
 local HorizontalMargin = 24
 local SlotSize = 64
 local SlotGap = 4
+local BackpackSlotSize = 100
+local BackpackColumns = 6
+local BackpackRows = 3
+local BackpackStep = BackpackSlotSize + 6
+local VisibleTabs = 3
+local TabWidth = 96
+local SidebarWidth = TabWidth + 14
+local AccentColor = Color3.fromRGB(159, 234, 255)
 local PanelColor = Color3.fromRGB(17, 19, 22)
 local ControlColor = Color3.fromRGB(42, 46, 52)
 local OutlineColor = Color3.fromRGB(8, 9, 11)
@@ -68,7 +79,7 @@ local function styleInventory(bar, panel, list)
     barPadding.PaddingLeft = UDim.new(0, 0)
     barPadding.PaddingRight = UDim.new(0, 0)
 
-    panel.Size = UDim2.fromOffset(724, 304)
+    panel.Size = UDim2.fromOffset(686 + SidebarWidth, 70 + BackpackRows * BackpackStep)
     panel.Position = UDim2.new(0.5, 0, 1, -(SlotSize + 20))
     panel.BackgroundColor3 = PanelColor
     panel.BackgroundTransparency = 0.24
@@ -110,9 +121,12 @@ local function styleInventory(bar, panel, list)
     list.Size = UDim2.new(1, 0, 1, -46)
     list.CanvasSize = UDim2.fromOffset(0, 0)
     list.AutomaticCanvasSize = Enum.AutomaticSize.None
-    local grid = FXLoader:Here(list, "UIGridLayout")
-    grid.CellSize = UDim2.fromOffset(SlotSize, SlotSize)
-    grid.CellPadding = UDim2.fromOffset(SlotGap, SlotGap)
+    list.ScrollBarThickness = 8
+    list.ScrollBarImageColor3 = AccentColor
+    list.Active = true
+    list.ScrollingEnabled = true
+    list.ScrollingDirection = Enum.ScrollingDirection.Y
+    list.ClipsDescendants = true
 end
 
 --- 为快捷格和背包格绑定图标、变异角标和绿色堆叠数量。
@@ -137,6 +151,7 @@ local function bindSlot(button)
     key.TextTransparency = 0
     local count = key:Clone()
     count.Name = "Count"
+    count.AutoLocalize = false
     count.AnchorPoint = Vector2.new(1, 1)
     count.Position = UDim2.new(1, -4, 1, -5)
     count.Size = UDim2.new(1, -8, 0, 14)
@@ -211,7 +226,13 @@ local function renderSlot(cell, slot)
     cell.refreshBadgeImage()
     cell.name.Text = if slot and slot.icon == "" then
         (if slot.label then Text.Tr(slot.label) else Text.TrSource(slot.name)) else ""
-    cell.count.Text = slot and slot.count and slot.count > 1 and ("X" .. tostring(slot.count)) or ""
+    local income = not cell.isShortcut and slot and slot.income
+    if not cell.isShortcut then
+        cell.icon.Position = UDim2.fromScale(0.5, if income then 0.39 else 0.46)
+        cell.count.TextXAlignment = if income then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+    end
+    cell.count.Text = if income then Text.Tr(TranslationTexts.IncomeValue, {value = income})
+        elseif slot and slot.count and slot.count > 1 then "X" .. tostring(slot.count) else ""
     local equipped = slot ~= nil and slot.equipped
     local selected = (equipped and cell.isShortcut == true) or (slot ~= nil and slot.focused == true)
     cell.indicator.Visible = equipped and not cell.isShortcut
@@ -280,27 +301,24 @@ function Display:_RefreshShortcutVisibility()
     self._resize()
 end
 
---- 分类放到标题下方，让空提示和物品区域都对齐面板中心。
+--- 右侧常驻三个分类，展开更多分类时保留六列物品宽度。
 --- @param list ScrollingFrame 背包格子列表。
 function Display:_CreateBackpackTabs(list)
-    local tabs = Instance.new("ScrollingFrame")
+    local tabs = Instance.new("Frame")
     tabs.Name = "FilterTabs"
     tabs.BackgroundTransparency = 1
     tabs.BorderSizePixel = 0
-    tabs.ScrollingDirection = Enum.ScrollingDirection.X
-    tabs.ScrollBarThickness = 2
-    tabs.CanvasSize = UDim2.fromOffset(0, 0)
-    tabs.AutomaticCanvasSize = Enum.AutomaticSize.X
-    tabs.Position = list.Position
-    tabs.Size = UDim2.new(1, 0, 0, 34)
+    tabs.Position = UDim2.new(1, -TabWidth, 0, 46)
+    tabs.Size = UDim2.new(0, TabWidth, 1, -46)
     tabs.Parent = self._panel
     self._tabs = tabs
-    list.Position += UDim2.fromOffset(0, 42)
-    list.Size -= UDim2.fromOffset(0, 42)
+    list.Size -= UDim2.fromOffset(SidebarWidth, 0)
+    self._emptyLabel.Position = UDim2.new(0.5, -SidebarWidth / 2, 0.5, 23)
+    self._emptyLabel.Size = UDim2.new(1, -SidebarWidth - 20, 0, 42)
 
     local layout = Instance.new("UIListLayout")
-    layout.FillDirection = Enum.FillDirection.Horizontal
-    layout.Padding = UDim.new(0, 6)
+    layout.FillDirection = Enum.FillDirection.Vertical
+    layout.Padding = UDim.new(0, 8)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
     layout.Parent = tabs
     for index, tab in ipairs(self._backpackTabs) do
@@ -310,36 +328,72 @@ function Display:_CreateBackpackTabs(list)
         button.AutoButtonColor = false
         button.BorderSizePixel = 0
         button.Font = Enum.Font.GothamMedium
-        button.TextSize = 14
-        button.TextTruncate = Enum.TextTruncate.AtEnd
-        button.Size = UDim2.fromOffset(124, 30)
-        button.LayoutOrder = index
+        button.TextSize = 15
+        button.TextWrapped = true
+        button.Size = UDim2.new(1, 0, 0, if UserInputService.TouchEnabled then 46 else 36)
+        button.LayoutOrder = if index > VisibleTabs then index + 1 else index
         local corner = Instance.new("UICorner")
         corner.CornerRadius = UDim.new(0, 8)
         corner.Parent = button
         button.Activated:Connect(function()
-            if self._activeTab == tab then
-                return
+            if self._activeTab ~= tab then
+                self:_SelectBackpackTab(tab)
             end
-            self:_SelectBackpackTab(tab)
         end)
         button.Parent = tabs
         self._tabButtons[index] = button
+    end
+    local more = self._tabButtons[1]:Clone()
+    more.Name = "MoreTabs"
+    more.LayoutOrder = VisibleTabs + 1
+    more.Visible = #self._backpackTabs > VisibleTabs
+    more.Parent = tabs
+    self._moreTabs = more
+    more.Activated:Connect(function()
+        self._expanded = not self._expanded
+        self:_RefreshTabs()
+    end)
+    self:_RefreshTabs()
+end
+
+--- 收起更多分类时在展开按钮上保留当前选中分类。
+function Display:_RefreshTabs()
+    local more = self._moreTabs
+    more.Text = if self._expanded then "<<" else ">>"
+    more.BackgroundColor3 = ControlColor
+    more.TextColor3 = AccentColor
+    more.Font = Enum.Font.GothamBold
+    for index, button in ipairs(self._tabButtons) do
+        local tab = self._backpackTabs[index]
+        local selected = tab == self._activeTab
+        button.Visible = index <= VisibleTabs or self._expanded
+        button.Text = Text.Tr(tab.label)
+        button.BackgroundColor3 = if selected then AccentColor else ControlColor
+        button.TextColor3 = if selected then PanelColor else TextColor
+        button.Font = if selected then Enum.Font.GothamBold else Enum.Font.GothamMedium
+        if selected and not button.Visible then
+            more.Text = Text.Tr(TranslationTexts.MoreCategory, {category = button.Text})
+            more.BackgroundColor3 = AccentColor
+            more.TextColor3 = PanelColor
+        end
     end
 end
 
 --- 切换实际筛选时，使旧页签上发起的拖入反馈失效。
 --- @param tab table 要显示的背包页签。
-function Display:_SelectBackpackTab(tab)
+--- @param revealGrid number? 切换后需要显示的真实格号。
+function Display:_SelectBackpackTab(tab, revealGrid)
     self._drag:Cancel()
     self._activeTab = tab
     self._backpackViewRevision += 1
     self._backpackList.CanvasPosition = Vector2.zero
-    self:_RefreshBackpack()
+    self:_RefreshTabs()
+    self:_RefreshBackpack(revealGrid)
 end
 
---- 只把有道具的真实格号交给虚拟列表，首个空格号只用于拖拽落点。
-function Display:_RefreshBackpack()
+--- 按筛选后的顺序滚动，首个空格号只用于拖拽落点。
+--- @param revealGrid number? 用筛选后的索引定位新入包道具。
+function Display:_RefreshBackpack(revealGrid)
     local activeTab = self._activeTab
     local showAll = activeTab == AllTab
     local grids = self._backpackGrids
@@ -350,19 +404,17 @@ function Display:_RefreshBackpack()
         local slot = self._slots[grid]
         if slot and (showAll or activeTab.matches(slot)) then
             table.insert(grids, grid)
+            if grid == revealGrid then
+                self._revealRow = math.floor((#grids - 1) / BackpackColumns)
+            end
         elseif not slot and not self._firstEmptyBackpackGrid then
             self._firstEmptyBackpackGrid = grid
         end
     end
 
-    for index, button in ipairs(self._tabButtons) do
-        local tab = self._backpackTabs[index]
-        local selected = tab == activeTab
-        button.Text = Text.Tr(tab.label)
-        button.BackgroundColor3 = if selected then Color3.fromRGB(60, 66, 74) else ControlColor
-        button.TextColor3 = TextColor
-    end
     local empty = #grids == 0
+    local rows = math.ceil(#grids / BackpackColumns)
+    self._backpackList.CanvasSize = UDim2.fromOffset(0, rows * BackpackStep)
     self._emptyLabel.Visible = empty
     if empty then
         self._emptyLabel.Text = Text.Tr(if showAll then TranslationTexts.Empty else TranslationTexts.EmptyCategory)
@@ -372,75 +424,109 @@ function Display:_RefreshBackpack()
     end
 end
 
---- 按实际道具数调整画布，滚动或筛选时复用同一批格子及输入监听。
-function Display:_RefreshBackpackGrid()
+--- 根据鼠标所在的可见格显示说明，滚动复用格子时重新核对道具。
+function Display:_RefreshHover()
+    local point = self._mousePosition
+    local list = self._backpackList
+    local tip = self._tip
+    local slot, button
+    if point and self._panel.Visible and self._panel.Parent.Enabled and not self._ghost.Visible then
+        local offset = point - list.AbsolutePosition
+        if offset.X >= 0 and offset.X < list.AbsoluteSize.X and offset.Y >= 0 and offset.Y < list.AbsoluteSize.Y then
+            for index, cell in ipairs(self._backpackCells) do
+                local delta = point - cell.button.AbsolutePosition
+                local size = cell.button.AbsoluteSize
+                if cell.grid and delta.X >= 0 and delta.X < size.X and delta.Y >= 0 and delta.Y < size.Y then
+                    slot = self._slots[cell.grid]
+                    button = cell.button
+                    break
+                end
+            end
+        end
+    end
+    if slot ~= self._hoverSlot then
+        self._hoverSlot = slot
+        if slot then
+            tip:Show(self._describeSlot(slot))
+        else
+            tip:Hide()
+        end
+    end
+    if not slot then
+        return
+    end
+    local screen = tip.Root.Parent
+    local size = screen.AbsoluteSize
+    local origin = button.AbsolutePosition - screen.AbsolutePosition
+    local width, height = tip.Root.Size.X.Offset, tip.Root.Size.Y.Offset
+    local x = math.clamp(origin.X + button.AbsoluteSize.X / 2, width / 2, math.max(width / 2, size.X - width / 2))
+    local y = origin.Y - height - 8
+    if y < 0 then
+        y = origin.Y + button.AbsoluteSize.Y + 8
+    end
+    tip.Root.Position = UDim2.fromOffset(x, math.clamp(y, 0, math.max(0, size.Y - height)))
+end
+
+--- 只绘制视口内的行，滚动到半行时额外复用一行格子。
+--- @param scrolling boolean? 同一行内滚动只更新悬浮卡位置和内容。
+function Display:_RefreshBackpackGrid(scrolling)
     if not self._panel.Visible then
         return
     end
     local list = self._backpackList
     local grids = self._backpackGrids
     local cells = self._backpackCells
-    local visibleCount = 0
-    if #grids == 0 then
-        list.CanvasSize = UDim2.fromOffset(0, 0)
-        list.CanvasPosition = Vector2.zero
-    else
-        local window = list.AbsoluteWindowSize
-        if window.X <= 0 or window.Y <= 0 then
-            return
+    local rows = math.ceil(#grids / BackpackColumns)
+    local scale = self._panelScale.Scale
+    local lastStart = math.max(0, rows - BackpackRows)
+    if self._revealRow then
+        local row = math.min(self._revealRow, lastStart)
+        self._revealRow = nil
+        list.CanvasPosition = Vector2.new(0, row * BackpackStep * scale)
+    end
+    local firstRow = math.clamp(math.floor(list.CanvasPosition.Y / (BackpackStep * scale)), 0, lastStart)
+    if scrolling and self._firstRow == firstRow then
+        self:_RefreshHover()
+        return
+    end
+    self._firstRow = firstRow
+    local offset = firstRow * BackpackColumns
+    local visibleCount = math.min((BackpackRows + 1) * BackpackColumns, #grids - offset)
+    for index = 1, visibleCount do
+        local cell = cells[index]
+        if not cell then
+            cell = self:_CreateBackpackCell()
+            cells[index] = cell
         end
-        local scale = self._panelScale.Scale
-        local padding = self._backpackPadding
-        local left, right = padding.PaddingLeft.Offset, padding.PaddingRight.Offset
-        local top, bottom = padding.PaddingTop.Offset, padding.PaddingBottom.Offset
-        local step = SlotSize + SlotGap
-        local columns = math.max(1, math.floor((window.X / scale - left - right + SlotGap) / step))
-        local rows = math.ceil(#grids / columns)
-        local canvasHeight = top + bottom + rows * step - SlotGap
-        list.CanvasSize = UDim2.fromOffset(0, canvasHeight)
-        local windowHeight = window.Y / scale
-        local maxScroll = math.max(0, canvasHeight - windowHeight)
-        local scrollTop = math.min(list.CanvasPosition.Y / scale, maxScroll)
-        local revealIndex = self._revealGrid and table.find(grids, self._revealGrid)
-        if revealIndex then
-            self._revealGrid = nil
-            scrollTop = math.min(top + math.floor((revealIndex - 1) / columns) * step, maxScroll)
-            list.CanvasPosition = Vector2.new(0, scrollTop * scale)
-        end
-        local firstRow = math.max(0, math.floor((scrollTop - top) / step) - 1)
-        local lastRow = math.min(rows - 1, math.ceil((scrollTop + windowHeight - top) / step))
-        local lastIndex = math.min(#grids, (lastRow + 1) * columns)
-        for index = firstRow * columns + 1, lastIndex do
-            visibleCount += 1
-            local cell = cells[visibleCount]
-            if not cell then
-                cell = self:_CreateBackpackCell()
-                cells[visibleCount] = cell
-            end
-            local column = (index - 1) % columns
-            local row = math.floor((index - 1) / columns)
-            cell.grid = grids[index]
-            cell.button.Position = UDim2.fromOffset(left + column * step, top + row * step)
-            renderSlot(cell, self._slots[cell.grid])
-            cell.button.Visible = true
-        end
+        local column = (index - 1) % BackpackColumns
+        local row = firstRow + math.floor((index - 1) / BackpackColumns)
+        cell.grid = grids[offset + index]
+        cell.button.Position = UDim2.fromOffset(3 + column * BackpackStep, 3 + row * BackpackStep)
+        renderSlot(cell, self._slots[cell.grid])
+        cell.button.Visible = true
     end
     for index = visibleCount + 1, #cells do
         local cell = cells[index]
         cell.grid = nil
         cell.button.Visible = false
     end
+    self:_RefreshHover()
 end
 
---- 格子首次进入池时绑定输入，滚动和换页只更换它对应的真实格号。
+--- 格子首次进入池时绑定输入，滚动只更换它对应的真实格号。
 --- @return table 可复用的背包格子。
 function Display:_CreateBackpackCell()
     local list = self._backpackList
     local button = self._templateButton:Clone()
     button.Visible = false
-    button.Size = UDim2.fromOffset(SlotSize, SlotSize)
+    button.Size = UDim2.fromOffset(BackpackSlotSize, BackpackSlotSize)
     FXLoader:Here(button, "Key").Visible = false
     local cell = bindSlot(button)
+    cell.count.Size = UDim2.new(1, -8, 0, 20)
+    cell.count.TextScaled = true
+    local constraint = Instance.new("UITextSizeConstraint")
+    constraint.MaxTextSize = 18
+    constraint.Parent = cell.count
     self._drag:RegisterSlot(button, function()
         return cell.grid
     end, list)
@@ -450,9 +536,9 @@ end
 
 --- 接管现有 SvnHotbar 的展示，不依赖库存存档或网络协议。
 --- @param root ScreenGui 当前玩家的 SvnHotbar。
---- @param config table 槽位容量、背包分类及独立木棍格的选择回调。
+--- @param config table 槽位容量、背包分类和物品说明回调。
 --- 页签按数组顺序创建，每项包含唯一 id、Text.Define 文案 label 和筛选函数 matches(slot)。
---- All 由展示层创建；不提供分类时保留原背包布局。
+--- All 由展示层创建，始终可查看全部物品。
 --- @param onSelect function 库存格点击或快捷格按键回调。
 --- @param onSwap function 拖拽交换回调。
 --- @return table 背包展示对象。
@@ -465,6 +551,8 @@ function Display.new(root, config, onSelect, onSwap)
         _backpackCapacity = config.backpackCapacity,
         _usedBackpackSlots = 0,
         _activeTab = AllTab,
+        _expanded = false,
+        _describeSlot = config.describeSlot,
         _tabButtons = {},
         _backpackGrids = {},
         _backpackCells = {},
@@ -501,6 +589,7 @@ function Display.new(root, config, onSelect, onSwap)
     ghost.ZIndex = 20
     ghost.Visible = false
     ghost.Parent = dragLayer
+    self._ghost = ghost
     local templateButton = FXLoader:Here(bar, "Slot1"):Clone()
     self._templateButton = templateButton
     local ghostName = FXLoader:Here(templateButton, "ToolName"):Clone()
@@ -512,12 +601,13 @@ function Display.new(root, config, onSelect, onSwap)
     end, onSelect, function(sourceGrid, targetGrid, slot)
         local tab = self._activeTab
         local reveal
+        local filteredOut = tab ~= AllTab and not tab.matches(slot)
         if self._panel.Visible and targetGrid == self._firstEmptyBackpackGrid
-            and tab ~= AllTab and not tab.matches(slot) then
+            and (filteredOut or #self._backpackGrids >= BackpackRows * BackpackColumns) then
             local revision = self._backpackViewRevision
             reveal = function()
                 if self._backpackViewRevision == revision then
-                    self:_SelectBackpackTab(AllTab)
+                    self:_SelectBackpackTab(if filteredOut then AllTab else tab, targetGrid)
                 end
             end
         end
@@ -556,21 +646,24 @@ function Display.new(root, config, onSelect, onSwap)
     local panelScale = FXLoader:Here(panel, "Scale")
     self._panelScale = panelScale
     if config.backpackCapacity > 0 then
+        self._tip = ItemDescription.New()
+        self._tip.Root.Name = "BackpackHover"
+        self._tip.Root.ZIndex = 5
+        self._tip.Root.Interactable = false
         self._backpackLayout = FXLoader:Here(list, "UIGridLayout")
         self._backpackPadding = FXLoader:Here(list, "UIPadding")
         self._backpackLayout.Parent = nil
         self._backpackPadding.Parent = nil
-        if config.backpackTabs and #config.backpackTabs > 0 then
-            self._backpackTabs = table.clone(config.backpackTabs)
-            table.insert(self._backpackTabs, 1, AllTab)
-            self:_CreateBackpackTabs(list)
-        end
+        self._backpackTabs = table.clone(config.backpackTabs or {})
+        table.insert(self._backpackTabs, 1, AllTab)
+        self:_CreateBackpackTabs(list)
         self._drag:RegisterDropArea(list, function()
             return self._firstEmptyBackpackGrid
         end)
     end
 
     local barScale = FXLoader:Here(bar, "Scale")
+    local wallet = FXLoader:Here(root.Parent, "Main.HUD.Wallet")
     local barCount = config.shortcutCapacity
     local barWidth = SlotSize * barCount + SlotGap * math.max(0, barCount - 1)
     local contentWidth = math.max(barWidth, panel.Size.X.Offset)
@@ -580,7 +673,7 @@ function Display.new(root, config, onSelect, onSwap)
         {node = panel, scale = panelScale, position = panel.Position, baseScale = panelScale.Scale},
     }
     root.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-    --- 桌面沿用原缩放；触屏快捷栏独立按可见格数适配宽度，并给底边留出触控空间。
+    --- 横屏触控时给钱包、移动摇杆和跳跃键留出两侧空间，背包再使用快捷栏上方的高度。
     local function resize()
         local size = root.AbsoluteSize
         if size.X <= 0 or size.Y <= 0 then
@@ -594,15 +687,23 @@ function Display.new(root, config, onSelect, onSwap)
         if touchEnabled then
             local count = math.max(1, self._visibleShortcutCount or barCount)
             local visibleWidth = SlotSize * count + SlotGap * (count - 1)
+            local sideGap = HorizontalMargin / 2
+            if size.X > size.Y then
+                local walletRight = wallet.AbsolutePosition.X - root.AbsolutePosition.X + wallet.AbsoluteSize.X
+                sideGap = math.max(116, walletRight + 10)
+            end
             shortcutScale = math.min(1.2, math.max(1, size.Y / DesignHeight),
-                math.max(1, size.X - HorizontalMargin) / (visibleWidth * barEntry.baseScale))
+                math.max(1, size.X - 2 * sideGap) / (visibleWidth * barEntry.baseScale))
             bottomGap = 16
         end
         bar.Position = UDim2.new(0.5, 0, 1, -bottomGap)
         barScale.Scale = barEntry.baseScale * shortcutScale
         local panelPosition = scaleOffsets(panelEntry.position, scale)
         if touchEnabled then
-            panelPosition = UDim2.new(0.5, 0, 1, -(bottomGap + SlotSize * barScale.Scale + 12))
+            local reserved = bottomGap + SlotSize * barScale.Scale + 12
+            panelPosition = UDim2.new(0.5, 0, 1, -reserved)
+            scale = math.min(1.4, size.X / (contentWidth + HorizontalMargin),
+                math.max(1, size.Y - reserved - 8) / (panel.Size.Y.Offset * panelEntry.baseScale))
         end
         panel.Position = panelPosition
         panelScale.Scale = panelEntry.baseScale * scale
@@ -617,6 +718,8 @@ function Display.new(root, config, onSelect, onSwap)
     end
     self._connections = {
         root:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize),
+        wallet:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize),
+        wallet:GetPropertyChangedSignal("AbsolutePosition"):Connect(resize),
         UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resize),
         UserInputService.InputBegan:Connect(function(input, processed)
             if processed or not root.Enabled or input.UserInputType ~= Enum.UserInputType.Keyboard then
@@ -633,16 +736,35 @@ function Display.new(root, config, onSelect, onSwap)
             end
         end),
         FC.Localization.Changed:Connect(function()
+            if self._tabs then
+                self:_RefreshTabs()
+                self._hoverSlot = nil
+                self._tip:Hide()
+            end
             self:Render(self._slots, self._usedBackpackSlots)
         end),
     }
     if self._backpackCapacity > 0 then
+        --- 滚动或窗口变化时重新计算可见行。
         local function refreshGrid()
-            self:_RefreshBackpackGrid()
+            self:_RefreshBackpackGrid(true)
+        end
+        --- 切换窗口、隐藏背包或开始拖动时清除上一次鼠标位置。
+        local function clearHover()
+            self._mousePosition = nil
+            self:_RefreshHover()
         end
         table.insert(self._connections, list:GetPropertyChangedSignal("CanvasPosition"):Connect(refreshGrid))
-        table.insert(self._connections, list:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(refreshGrid))
-        table.insert(self._connections, panelScale:GetPropertyChangedSignal("Scale"):Connect(refreshGrid))
+        table.insert(self._connections, list:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshGrid))
+        table.insert(self._connections, UserInputService.InputChanged:Connect(function(input)
+            if panel.Visible and root.Enabled and input.UserInputType == Enum.UserInputType.MouseMovement then
+                self._mousePosition = Vector2.new(input.Position.X, input.Position.Y)
+                self:_RefreshHover()
+            end
+        end))
+        table.insert(self._connections, UserInputService.WindowFocusReleased:Connect(clearHover))
+        table.insert(self._connections, root:GetPropertyChangedSignal("Enabled"):Connect(clearHover))
+        table.insert(self._connections, ghost:GetPropertyChangedSignal("Visible"):Connect(clearHover))
         local close = Instance.new("TextButton")
         close.Name = "CloseBackpack"
         close.AutoLocalize = false
@@ -755,18 +877,19 @@ function Display:ToggleBackpack(visible)
     if self._panel.Visible then
         self:_RefreshBackpackGrid()
     else
+        self._mousePosition = nil
+        self:_RefreshHover()
         self._drag:Cancel()
     end
 end
 
---- 收到非快捷格道具时切到全部并滚到对应格，仅做视觉定位。
+--- 收到非快捷格道具时切到全部并滚到对应行。
 --- @param grid number 已实际入包的真实格号。
 function Display:RevealReceivedGrid(grid)
     if grid <= self._shortcutCapacity then
         return
     end
-    self._revealGrid = grid
-    self:_SelectBackpackTab(AllTab)
+    self:_SelectBackpackTab(AllTab, grid)
     self:ToggleBackpack(true)
 end
 
@@ -797,6 +920,7 @@ function Display:Destroy()
         self._closeButton:Destroy()
     end
     if self._tabs then
+        self._tip:Destroy()
         self._tabs:Destroy()
     end
     if self._backpackLayout then

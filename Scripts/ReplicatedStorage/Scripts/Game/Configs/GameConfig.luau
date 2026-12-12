@@ -728,8 +728,8 @@ return {
         [50] = {
             Quality = 50,
             Name = [[Worldsend Greatsword]],
-            ModelPath = [[Assets.WeaponList.40_WorldsendGreatsword]],
-            IconId = [[rbxassetid://84820570103940]],
+            ModelPath = [[Assets.Decorations.PurchasedSwordPack.P35]],
+            IconId = [[rbxassetid://126093643550265]],
             BlankIconId = [[rbxassetid://139685104058778]],
             CollectionCashReward = 50
         }
@@ -1805,5 +1805,107 @@ return {
         [165] = [[Minecart_Lv08]],
         [230] = [[Minecart_Lv09]],
         [300] = [[Minecart_Lv10]]
+    },
+    MultiForgeData = {
+        [2] = {
+            Gain = 2,
+            Chance = {
+                [1] = 0,
+                [2] = 20,
+                [3] = 30,
+                [4] = 25,
+                [5] = 25,
+            },
+            Style = [[Echo]],
+            Name = [[Forge Echo]],
+            Duration = 1,
+            Color = {
+                x = 255,
+                y = 192,
+                z = 47
+            },
+            HammerScale = 1,
+            Fov = 40
+        },
+        [4] = {
+            Gain = 4,
+            Chance = {
+                [1] = 0,
+                [2] = 0,
+                [3] = 0,
+                [4] = 10,
+                [5] = 12,
+            },
+            Style = [[Twin]],
+            Name = [[Phantom Hammers]],
+            Duration = 1,
+            Color = {
+                x = 64,
+                y = 198,
+                z = 255
+            },
+            HammerScale = 1.05,
+            Fov = 43
+        },
+        [6] = {
+            Gain = 6,
+            Chance = {
+                [1] = 0,
+                [2] = 0,
+                [3] = 0,
+                [4] = 5,
+                [5] = 7,
+            },
+            Style = [[Thunder]],
+            Name = [[Thunder Tempering]],
+            Duration = 1,
+            Color = {
+                x = 183,
+                y = 95,
+                z = 255
+            },
+            HammerScale = 0,
+            Fov = 46
+        },
+        [8] = {
+            Gain = 8,
+            Chance = {
+                [1] = 0,
+                [2] = 0,
+                [3] = 0,
+                [4] = 0,
+                [5] = 4,
+            },
+            Style = [[Divine]],
+            Name = [[Divine Hammer]],
+            Duration = 1.2,
+            Color = {
+                x = 255,
+                y = 171,
+                z = 34
+            },
+            HammerScale = 1.75,
+            Fov = 50
+        },
+        [10] = {
+            Gain = 10,
+            Chance = {
+                [1] = 0,
+                [2] = 0,
+                [3] = 0,
+                [4] = 0,
+                [5] = 2,
+            },
+            Style = [[Deity]],
+            Name = [[God of the Forge]],
+            Duration = 1.6,
+            Color = {
+                x = 255,
+                y = 196,
+                z = 42
+            },
+            HammerScale = 2.1,
+            Fov = 56
+        }
     }
 }

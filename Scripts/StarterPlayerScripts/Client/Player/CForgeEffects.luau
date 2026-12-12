@@ -20,15 +20,49 @@ local ColdCrack = Color3.fromRGB(68, 43, 32)
 local CrackPath = {Vector2.new(-0.14, 0.03), Vector2.new(0.04, 0.07),
     Vector2.new(-0.03, 0.11), Vector2.new(0.15, 0.16)}
 
-local function IsAssetReady(id)
-    return id == "" or ContentProvider:GetAssetFetchStatus(id) == Enum.AssetFetchStatus.Success
+local Preloads = {}
+
+--- 按模板合并并发请求。单项下载失败或请求异常时释放标记，允许下次重新请求。
+--- @param quality number 配置中的武器品质。
+function Effects.PreloadWeapon(quality)
+    local weapon = _G.GameConfig.WeaponData[quality]
+    if not weapon or Preloads[weapon.ModelPath] then
+        return
+    end
+    local path = weapon.ModelPath
+    Preloads[path] = "Loading"
+    task.defer(function()
+        local success = true
+        local ok, message = pcall(function()
+            local template = FXLoader:Shared(path)
+            ContentProvider:PreloadAsync(template:GetDescendants(), function(assetId, status)
+                if status ~= Enum.AssetFetchStatus.Success then
+                    success = false
+                end
+            end)
+        end)
+        Preloads[path] = ok and success and "Ready" or nil
+        if not ok then
+            warn("锻造预加载失败", path, message)
+        end
+    end)
 end
 
-local function IsWeaponReady(mesh)
-    return IsAssetReady(mesh.MeshId) and IsAssetReady(mesh.TextureID)
+--- 只等模型几何体，贴图由引擎在显示后继续补齐。
+--- @param meshes {MeshPart} 新剑中仍需检查的网格部件。
+--- @return boolean 所有非空网格是否均已加载。
+local function AreMeshesReady(meshes)
+    for index, mesh in ipairs(meshes) do
+        if mesh.MeshId ~= "" and ContentProvider:GetAssetFetchStatus(mesh.MeshId) ~= Enum.AssetFetchStatus.Success then
+            return false
+        end
+    end
+    return true
 end
 
--- 首次进台还没有上一把剑时，用原生零件拼出剑胚，不依赖网格或贴图。
+--- 首次进台没有上一把剑时，用原生零件拼出与目标共用轴心的剑胚。
+--- @param sword Part 尚在加载的武器根部件。
+--- @return Model 可随多重锻造镜头一起抬升的占位剑胚。
 local function CreatePlainBlank(sword)
     local blank = Instance.new("Model")
     blank.Name = "ForgeBlank"
@@ -45,6 +79,7 @@ local function CreatePlainBlank(sword)
     addPart("Blade", 0.12, Vector3.new(width * 0.42, length * 0.76, sword.Size.Z * 0.4))
     addPart("Guard", -0.26, Vector3.new(width, length * 0.06, sword.Size.Z * 0.5))
     addPart("Grip", -0.38, Vector3.new(width * 0.23, length * 0.24, sword.Size.Z * 0.5))
+    blank.WorldPivot = sword.CFrame
     return blank
 end
 
@@ -73,6 +108,7 @@ function Effects.New(station)
     self._root.Name = "ForgePresentation"
 
     local localBoard = board:Clone()
+    self._localBoard = localBoard
     localBoard.Name = "EnlargedBoard"
     self._boardPanel = FXLoader:Here(localBoard, "BlankWoodPanel")
     local bottom = FXLoader:Here(localBoard, "BottomTimberFrame")
@@ -180,6 +216,20 @@ function Effects.New(station)
     return self
 end
 
+--- 多重锻造留出新网格首帧绘制的时间，旧外观在同一位置短暂淡出。
+--- @param sword Instance 被替换的武器或占位剑胚。
+function Effects:RetireSword(sword)
+    if self._multiFilm then
+        if self._fadingSword then
+            self._fadingSword:Destroy()
+        end
+        self._fadingSword = sword
+        self._fadeStart = os.clock()
+    else
+        sword:Destroy()
+    end
+end
+
 --- 重建台上的本地剑并限制展示长度，按缩放后的厚度对齐锤头和火星。
 --- @param quality number 服务端同步的当前品质。
 --- @param mutationId string? 本次锻造的变异 ID，换剑后继续沿用。
@@ -192,28 +242,41 @@ function Effects:SetQuality(quality, mutationId, sizePercent)
     local oldSword = self._sword
     if oldSword then
         self:SetWeaponVisible(false)
+        -- 连续升级时只交接上一帧真正展示的外观，丢弃尚未显示的模型。
+        if self._loadingSword then
+            oldSword:Destroy()
+            oldSword, self._loadingSword = self._loadingSword, nil
+        end
     end
-    self._sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength)
+    local prepared = self._prepared
+    if prepared and prepared.Quality == quality and prepared.MutationId == mutationId
+        and prepared.SizePercent == sizePercent and prepared.Sword then
+        self._sword = prepared.Sword
+        self._prepared = nil
+    else
+        self._sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength)
+    end
     self._sword.Name = "ForgeSword"
-    -- 新剑立即参与绘制；网格和贴图就绪前保留上一次稳定显示的剑。
+    -- 新剑资源未就绪时继续显示上一把剑。
     local model = self._sword:FindFirstChildOfClass("Model")
-    local mesh = model:FindFirstChildWhichIsA("MeshPart", true)
-    self._pendingMesh = mesh
-    self._readyAge = nil
-    if mesh and not IsWeaponReady(mesh) then
-        -- 交给引擎按 MeshPart 的属性类型请求网格和贴图。
-        task.defer(function()
-            ContentProvider:PreloadAsync({mesh})
-        end)
+    local meshes = {}
+    for index, node in ipairs(model:GetDescendants()) do
+        if node:IsA("MeshPart") then
+            table.insert(meshes, node)
+        end
     end
-    if mesh and not self._loadingSword then
-        self._loadingSword, oldSword = oldSword, nil
-    elseif not mesh and self._loadingSword then
-        self._loadingSword:Destroy()
-        self._loadingSword = nil
-    end
-    if oldSword then
-        oldSword:Destroy()
+    self._pendingMeshes = nil
+    if not AreMeshesReady(meshes) then
+        self._pendingMeshes = meshes
+        self._retried = false
+        local path = _G.GameConfig.WeaponData[quality].ModelPath
+        if Preloads[path] == "Ready" then
+            Preloads[path] = nil
+        end
+        Effects.PreloadWeapon(quality)
+        self._loadingSword = oldSword
+    elseif oldSword then
+        self:RetireSword(oldSword)
     end
     self._swordHeight = self._desktopHalfHeight + self._sword.Size.Z / 2 + 0.03
     local contactHeight = self._swordHeight + self._sword.Size.Z / 2
@@ -225,25 +288,61 @@ function Effects:SetQuality(quality, mutationId, sizePercent)
     WeaponVisual.SetCFrame(self._sword, self._base * CFrame.new(-0.35, self._swordHeight, 0.8)
         * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0))
     self._sword.Parent = self._root
-    if self._pendingMesh and not self._loadingSword then
+    if self._pendingMeshes and not self._loadingSword then
         self._loadingSword = CreatePlainBlank(self._sword)
         self._loadingSword.Parent = self._root
     end
     self._weaponHighlight.Adornee = model
 end
 
---- 隐藏本人近景中的剑时，同时关闭变异特效并清理已发出的粒子。
+--- 白光换剑前保留已备好的目标，换完再为下一锤克隆一把，不挂入场景。
+--- @param quality number? 下一次普通成功的品质，结束时传 nil。
+--- @param mutationId string? 当前剑胚的变异。
+--- @param sizePercent number? 当前剑胚的体型百分数。
+function Effects:PrepareNext(quality, mutationId, sizePercent)
+    if quality then
+        Effects.PreloadWeapon(quality)
+    end
+    local upgrade = self._weaponUpgrade
+    if upgrade and not upgrade.RevealAge then
+        upgrade.NextQuality = quality
+        return
+    end
+    local prepared = self._prepared
+    if prepared and prepared.Quality == quality and prepared.MutationId == mutationId
+        and prepared.SizePercent == sizePercent then
+        return
+    end
+    if prepared and prepared.Sword then
+        prepared.Sword:Destroy()
+    end
+    self._prepared = nil
+    if not quality then
+        return
+    end
+    local nextSword = {Quality = quality, MutationId = mutationId, SizePercent = sizePercent}
+    self._prepared = nextSword
+    task.defer(function()
+        if self._prepared == nextSword then
+            nextSword.Sword = WeaponVisual.Create(quality, 5.5, mutationId, sizePercent, MaxSwordLength)
+        end
+    end)
+end
+
+--- 占位外观与新剑互斥显示，隐藏新剑时同步关闭变异特效。
 --- @param visible boolean 是否显示本地外观。
 function Effects:SetWeaponVisible(visible)
     self._weaponVisible = visible
     visible = visible or self._damageAge ~= nil
     if self._loadingSword then
         local model = self._loadingSword:FindFirstChildOfClass("Model") or self._loadingSword
-        for _, part in ipairs(model:GetDescendants()) do
+        self._weaponHighlight.Adornee = model
+        for index, part in ipairs(model:GetDescendants()) do
             if part:IsA("BasePart") then
                 part.LocalTransparencyModifier = visible and 0 or 1
             end
         end
+        visible = false
     end
     for index, node in ipairs(self._sword:GetDescendants()) do
         if node:IsA("BasePart") then
@@ -343,20 +442,16 @@ end
 --- 让旧剑完整变白再换模型，自动出炉的成品也保留短暂展示时间。
 --- @param deltaTime number 当前渲染帧经过的秒数。
 function Effects:UpdateWeapon(deltaTime)
-    -- 下载完成和首帧绘制不同步；让新剑在台上显示一个揭晓窗口后再撤下旧剑。
-    if self._pendingMesh and self._weaponVisible and IsWeaponReady(self._pendingMesh) then
-        if self._readyAge == nil then
-            self._readyAge = 0
-        else
-            self._readyAge += deltaTime
-        end
-        if self._readyAge >= RevealDuration then
-            self._pendingMesh = nil
-            self._loadingSword:Destroy()
-            self._loadingSword = nil
-        end
-    else
-        self._readyAge = nil
+    -- 新网格就绪后才交接占位外观。
+    if self._pendingMeshes and AreMeshesReady(self._pendingMeshes) then
+        self._pendingMeshes = nil
+        self:RetireSword(self._loadingSword)
+        self._loadingSword = nil
+        self._weaponHighlight.Adornee = self._sword:FindFirstChildOfClass("Model")
+        self:SetWeaponVisible(self._weaponVisible)
+    elseif self._pendingMeshes and not self._retried and not Preloads[_G.GameConfig.WeaponData[self._quality].ModelPath] then
+        self._retried = true
+        Effects.PreloadWeapon(self._quality)
     end
     if self._damageAge then
         self._damageAge += deltaTime
@@ -412,6 +507,7 @@ function Effects:UpdateWeapon(deltaTime)
             self:SetQuality(upgrade.Quality, upgrade.MutationId, upgrade.SizePercent)
             self:SetWeaponVisible(true)
             upgrade.RevealAge = 0
+            self:PrepareNext(upgrade.NextQuality, upgrade.MutationId, upgrade.SizePercent)
         end
     else
         upgrade.RevealAge += deltaTime
@@ -484,6 +580,7 @@ end
 
 --- 落锤沿用现有火星池，叠加当前档位的短粒子反馈。
 function Effects:EmitImpact()
+    self._suspendSparks = false
     self:RefreshImpactStyle()
     self._heat = 1
     self._pulseAge = 0
@@ -592,11 +689,54 @@ function Effects:Update(deltaTime)
             self._swingAge, self._onImpact = nil, nil
         end
     end
-    self:UpdateSparks(sparkDelta)
+    -- 多重锻造蓄力时让首锤火星悬停，追加落锤后恢复正常速度。
+    self:UpdateSparks(if self._suspendSparks then sparkDelta * 0.12 else sparkDelta)
     local flash = math.max(0, 1 - math.max(0, self._pulseAge - 0.025) / (self._powerful and 0.14 or 0.1))
     self:UpdateWeapon(deltaTime)
     self._light.Brightness = flash * flash * (self._powerful and 3.5 or 2)
     self._bloom.Intensity = flash * (self._powerful and 0.28 or 0.18)
+end
+
+--- 多重分镜暂时收起普通锤和木牌，避免仰拍时挡住虚影。
+--- @param playing boolean 是否进入分镜。
+--- @return CFrame 当前剑面落锤点，局部 X 指向画面右侧。
+function Effects:SetMultiFilm(playing)
+    self._multiFilm = playing
+    if not playing and self._fadingSword then
+        self._fadingSword:Destroy()
+        self._fadingSword = nil
+    end
+    self._suspendSparks = playing
+    local parent = if playing then nil else self._root
+    self._hammer.Parent, self._localBoard.Parent = parent, parent
+    return self._impactAnchor.CFrame * CFrame.Angles(0, math.pi, 0)
+end
+
+--- 成品、未加载完时的占位剑和淡出中的旧剑共用同一姿态，避免换剑时跳回台面。
+--- @param height number 相对桌面的额外抬升。
+function Effects:LiftWeapon(height)
+    local pose = self._base * CFrame.new(-0.35, self._swordHeight + height, 0.8)
+        * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.Angles(math.pi / 2 - height * 0.12, height * 0.65, 0)
+    self._sword.CFrame = pose
+    if self._loadingSword then
+        self._loadingSword:PivotTo(pose)
+    end
+    local fading = self._fadingSword
+    if fading then
+        local fade = (os.clock() - self._fadeStart) / RevealDuration
+        if fade >= 1 then
+            fading:Destroy()
+            self._fadingSword = nil
+            return
+        end
+        fading:PivotTo(pose)
+        local model = fading:FindFirstChildOfClass("Model") or fading
+        for index, part in ipairs(model:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.LocalTransparencyModifier = fade
+            end
+        end
+    end
 end
 
 --- 返回衰减的近景轻震动，不直接接管玩家相机。
@@ -616,6 +756,10 @@ function Effects:Destroy()
     end
     self._destroyed = true
     self._onImpact = nil
+    if self._prepared and self._prepared.Sword then
+        self._prepared.Sword:Destroy()
+    end
+    self._prepared = nil
     for part, transparency in pairs(self._hidden) do
         if part.Parent then
             part.LocalTransparencyModifier = transparency

@@ -1,4 +1,5 @@
 -- 乘坐矿车时绑定驾驶输入、镜头和三维速度特效。
+local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -6,6 +7,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
+local Text = FX.Text
+local TranslationTexts = Text.Define("MineRideControls", {
+    GateLevel = "Required Lv. {level:int}",
+})
 local CMineRideTrapEffects = FXLoader:RequireFromParent(script, "CMineRideTrapEffects")
 local ACTION_LEFT = "MineRailLeft"
 local ACTION_RIGHT = "MineRailRight"
@@ -15,7 +20,6 @@ local THROTTLE_KEEPALIVE = 0.2
 local JOYSTICK_DEAD_ZONE = 0.35
 local CAMERA_STEP = "MineRideCamera"
 local IMPACT_SECONDS = 0.24
-local CHARGE_EFFECT_SECONDS = 0.95
 local WIND_STREAK_COUNT = 18
 local WIND_COLOR = ColorSequence.new(Color3.fromRGB(212, 242, 255), Color3.fromRGB(130, 199, 239))
 local WIND_TRANSPARENCY = NumberSequence.new({
@@ -180,15 +184,13 @@ local function BindRideEffects(seat, cart)
     --- @param cartPose CFrame 当前矿车座位的位置和朝向。
     --- @param forwardSpeed number 车身前进速度，倒车时为负数。
     --- @param lateralSpeed number 车身横移速度，向右为正数。
-    --- @param charging boolean 是否正在反弹后的冲门窗口内。
-    local function StepEffects(deltaTime, cartPose, forwardSpeed, lateralSpeed, charging)
+    local function StepEffects(deltaTime, cartPose, forwardSpeed, lateralSpeed)
         anchor.CFrame = cartPose
-        local boost = if charging then 0.38 * math.clamp((forwardSpeed - 12) / 30, 0, 1) else 0
-        local targetWind = math.clamp((forwardSpeed - 14) / 42 + boost, 0, 1)
+        local targetWind = math.clamp((forwardSpeed - 14) / 42, 0, 1)
         wind += (targetWind - wind) * (1 - math.exp(-14 * deltaTime))
         local density = wind * WIND_STREAK_COUNT
         local flowSpeed = 0.5 + 2.2 * wind
-        local length = cartSize.Z * (0.22 + 0.48 * wind + boost)
+        local length = cartSize.Z * (0.22 + 0.48 * wind)
         for index, streak in streaks do
             local show = math.clamp(density - index + 1, 0, 1)
             streak.beam.Enabled = wind > 0.01 and show > 0
@@ -300,7 +302,6 @@ local function BindRideCamera(seat, cart, lanes)
     local speedFov = 0
     local lastImpact = seat:GetAttribute("MineGateImpact")
     local impactAt = -math.huge
-    local charging = false
 
     --- 只回收矿车最后一次写入的视野，保留其他镜头系统刚设置的值。
     local function RestoreFov()
@@ -319,12 +320,9 @@ local function BindRideCamera(seat, cart, lanes)
         if impact ~= lastImpact then
             lastImpact = impact
             impactAt = now
-            charging = impact ~= nil and impact.X < 0 and impact.Z == 0
         end
         local elapsed = now - impactAt
-        charging = charging and throttle > 0 and elapsed < CHARGE_EFFECT_SECONDS
-        stepEffects(deltaTime, cartPose, forwardSpeed, velocity:Dot(cartPose.RightVector),
-            charging and elapsed >= IMPACT_SECONDS)
+        stepEffects(deltaTime, cartPose, forwardSpeed, velocity:Dot(cartPose.RightVector))
 
         local camera = workspace.CurrentCamera
         if camera ~= activeCamera or (camera and camera.CameraType == Enum.CameraType.Scriptable) then
@@ -508,9 +506,25 @@ function CMineRideControls.SetTouchMode(mode)
     end
 end
 
---- 跟踪本地玩家的座位，重生后重新监听新角色。
+--- 按服务器实际放行等级显示墙面文字，兼容矿区流式加载。
+--- @param label TextLabel 矿石门上带有等级属性的文字节点。
+local function RefreshGateLevel(label)
+    label.Text = Text.Tr(TranslationTexts.GateLevel, {level = label:GetAttribute("RequiredStrength")})
+end
+
+--- 切换语言时刷新当前已加载的门。
+local function RefreshGateLevels()
+    for index, label in CollectionService:GetTagged("MineGateLevel") do
+        RefreshGateLevel(label)
+    end
+end
+
+--- 初始化矿石门等级显示，跟踪本地玩家座位并在重生后重新监听角色。
 function CMineRideControls.Init()
     CMineRideTrapEffects.Init()
+    CollectionService:GetInstanceAddedSignal("MineGateLevel"):Connect(RefreshGateLevel)
+    FC.Localization.Changed:Connect(RefreshGateLevels)
+    RefreshGateLevels()
     local player = Players.LocalPlayer
     local seatedConnection
     local seatAttributeConnection

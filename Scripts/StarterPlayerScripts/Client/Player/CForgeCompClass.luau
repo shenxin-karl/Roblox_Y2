@@ -1,5 +1,4 @@
 -- 锻造交互与本地表现：起锤请求服务端结算，落锤揭晓结果。
-local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -9,9 +8,15 @@ local Text = FX.Text
 local Fields = _G.PlayerDataConfig
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local Rules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
+local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Effects = FXLoader:RequireFromParent(script, "CForgeEffects")
+-- 加载页期间先请求剑胚和前两次普通升级，不等待玩家数据或阻塞握手。
+for quality = Rules.StartingQuality, Rules.StartingQuality + 2 do
+    Effects.PreloadWeapon(quality)
+end
 local LuckyFilm = FXLoader:RequireFromParent(script, "CLuckyForgeFilm")
+local MultiFilm = FXLoader:RequireFromParent(script, "CMultiForgeFilm")
 local ForgeView = FXLoader:Require(script.Parent.Parent, "UI.CForgeView")
 local ActionButton = FXLoader:Require(script.Parent.Parent, "UI.CActionButton")
 local DiamondPurchase = FXLoader:Require(script.Parent.Parent, "UI.CDiamondPurchase")
@@ -30,22 +35,6 @@ local PersonalActions = {
     {PartPath = Settings.PersonalFurnacePart, Text = TranslationTexts.PersonalSmelt, Message = "C2S_SmeltSword"},
 }
 local Comp = FX.Class("CForgeCompClass", "FCUICompClass")
-local RequestedWeaponPreloads = {}
-
---- 提前请求武器的网格和贴图；每个模型只请求一次，锻造不等下载完成。
---- @param quality number 要预加载的武器品质；没有对应模型时跳过。
-local function PreloadWeapon(quality)
-    local weapon = _G.GameConfig.WeaponData[quality]
-    if not weapon or RequestedWeaponPreloads[weapon.ModelPath] then
-        return
-    end
-    local path = weapon.ModelPath
-    RequestedWeaponPreloads[path] = true
-    task.defer(function()
-        local template = FXLoader:Shared(path)
-        ContentProvider:PreloadAsync(template:GetDescendants())
-    end)
-end
 
 --- 返回锻造按钮的稳定组件名。
 --- @return string 组件名称。
@@ -90,13 +79,37 @@ function Comp:GetTutorialToggleParent()
     return self._view and self._view:GetTutorialToggleParent()
 end
 
+--- 只为本人发起且锤序相符的成功锤播放电影，首锤幸运优先于相同增量的多重锻造。
+--- @param strike table 本地待揭晓的锤击。
+--- @param data table 最新权威锻造状态。
+--- @return table? 本次锤击对应的演出模块。
+local function GetStrikeFilm(strike, data)
+    local before = strike.before
+    if data.RoundId ~= before.RoundId or data.HammerCount ~= before.HammerCount + 1
+        or not data.Active or data.Finished or data.Outcome ~= "Success" then
+        return nil
+    end
+    if data.LuckyStrike then
+        return LuckyFilm
+    end
+    if _G.GameConfig.MultiForgeData[data.Quality - before.Quality] then
+        return MultiFilm
+    end
+    return nil
+end
+
 --- 数据就绪后绑定锻造界面、连锤输入和服务端结算。
 function Comp:OnReady()
     -- 连锤间隔短于网格的首次下载时间，在进台前请求剑胚和本级锻炉能展示的品质。
+    --- 首锤幸运结果按开锻等级和配置偏移计算，可能超出普通升级范围。
     local function preloadForgeRange()
         local level = WorkshopRules.GetLevel(self:GetTable(Fields.UpgradeWorkshop).forge)
+        local floor = Rules.GetForgeQualityFloor(level)
+        for offset = Numerical.luckyForgeMinQualityOffset, Numerical.luckyForgeMaxQualityOffset do
+            Effects.PreloadWeapon(floor + offset)
+        end
         for quality = Rules.StartingQuality, Rules.GetForgeQualityCap(level) do
-            PreloadWeapon(quality)
+            Effects.PreloadWeapon(quality)
         end
     end
     preloadForgeRange()
@@ -152,14 +165,14 @@ function Comp:OnReady()
         end
         local strike = self._pendingStrike
         if self._luckyFilm then
-            if data.RoundId == self._luckyFilm.RoundId and data.Active and data.LuckyStrike and not data.Finished then
+            if data.RoundId == self._luckyFilm.RoundId and data.HammerCount == self._filmHammerCount
+                and data.Active and not data.Finished and data.Outcome == "Success" then
                 return
             end
             self:EndLuckyFilm()
         end
-        -- 只消费本地发起的首锤。状态先于回执到达时，也不会先展示新品质。
-        if strike and data.LuckyStrike and data.HammerCount == 1 and data.Active and not data.Finished
-            and strike.before.HammerCount == 0 and data.RoundId == strike.before.RoundId then
+        -- 即使状态先于回执到达，也要等演出落锤再展示新品质。
+        if strike and GetStrikeFilm(strike, data) then
             self:RevealStrike()
             return
         end
@@ -226,12 +239,11 @@ function Comp:ApplyForgeData(data, previous)
     local upgradeFrom = upgraded and (previous.HammerCount == 0 and 1 or previous.Quality) or nil
     local visible = data.Active == true and data.Outcome ~= "Destroyed"
     if visible or upgraded then
-        PreloadWeapon(displayQuality)
-    end
-    if visible and not data.Finished then
-        PreloadWeapon(Rules.GetNextForgeQuality(data))
+        Effects.PreloadWeapon(displayQuality)
     end
     self._effects:ApplyWeapon(displayQuality, visible, upgradeFrom, data.MutationId, data.SizePercent)
+    local nextQuality = visible and not data.Finished and Rules.GetNextForgeQuality(data) or nil
+    self._effects:PrepareNext(nextQuality, data.MutationId, data.SizePercent)
     local resultView = self:RequireComponent("CForgeResultComp")
     if previous and previous.RecoveryId and previous.RecoveryId ~= data.RecoveryId then
         DiamondPurchase.CloseConfirmation(RecoveryOfferId)
@@ -446,10 +458,11 @@ function Comp:RevealStrike()
         return
     end
     local data = self:GetTable(Fields.ForgeData)
-    if data.LuckyStrike and data.HammerCount == 1 and data.Active and not data.Finished
-        and strike.before.HammerCount == 0 and data.RoundId == strike.before.RoundId then
+    local film = GetStrikeFilm(strike, data)
+    if film then
         self._pendingStrike, self._queuedStrikeRound = nil, nil
-        self._luckyFilm = LuckyFilm.New(self._station, self._effects, self:RequireComponent("CSoundComp"),
+        self._filmHammerCount = data.HammerCount
+        self._luckyFilm = film.New(self._station, self._effects, self:RequireComponent("CSoundComp"),
             strike.before, data)
         self._view:SetFilmPlaying(true)
         self._strikeCount += 1
@@ -531,7 +544,7 @@ end
 --- 收回演出占用的锻造物件和输入，恢复时以当前服务端快照为准。
 function Comp:EndLuckyFilm()
     self._luckyFilm:Destroy()
-    self._luckyFilm = nil
+    self._luckyFilm, self._filmHammerCount = nil, nil
     self._queuedStrikeRound = nil
     self._view:SetFilmPlaying(false)
 end

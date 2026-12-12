@@ -6,6 +6,7 @@ FXLoader:RequireShared("Scripts.Framework.Client.Player.FCInventoryCompClass")
 local Display = FXLoader:RequireFromParent(script, "CInventoryDisplay")
 local Items = FXLoader:RequireShared("Scripts.Game.Configs.ItemConfig")
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
+local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local Inventory = FX.Class("CInventoryCompClass", "FCInventoryCompClass")
 
 local Text = FX.Text
@@ -14,7 +15,56 @@ local TranslationTexts = Text.Define("Y2InventoryCategories", {
     SwordBlank = "Molds",
     ForgedSword = "Forged Swords",
     MutationStone = "Mutation Stones",
+    SwordStats = "Lv. {level:int} · {mutation} · {size:int}%\n${income}/s",
+    MoldStats = "{mutation} · Luck Lv. {level:int}",
+    Stack = "{name} ×{count:int}",
 })
+
+--- 成品格与悬浮说明共用单把基础秒收益，等待属性复制完整后再计算。
+--- @param tool Tool 已同步的成品剑。
+--- @param mutationId string 成品剑的变异编号。
+--- @return string? 不含玩家加成的格式化秒收益。
+local function getSwordIncome(tool, mutationId)
+    local quality = tool:GetAttribute("Quality")
+    local level = tool:GetAttribute("WeaponLevel")
+    local size = tool:GetAttribute("SizePercent")
+    if quality and level and size then
+        local income = SwordRules.GetIncome({
+            Quality = quality, Level = level, SizePercent = size, MutationId = mutationId,
+        })
+        return GameUtility.NumberToText(income)
+    end
+    return nil
+end
+
+--- 悬停时读取当前道具的公开属性。
+--- @param slot table 当前格的展示快照。
+--- @return table 已翻译的名称、说明和图标。
+local function describeSlot(slot)
+    local tool = slot.token
+    local display = Items.Display[tool:GetAttribute("FrameworkItemId")]
+    local title = Text.TrSource(tool:GetAttribute("DisplayNameSource") or slot.name)
+    if slot.count and slot.count > 1 then
+        title = Text.Tr(TranslationTexts.Stack, {name = title, count = slot.count})
+    end
+    local description = if display then Text.TrSource(display.Desc) else ""
+    local mutationId = tool:GetAttribute("MutationId")
+    local mutation = mutationId and SwordRules.GetMutation(mutationId)
+    if mutation and slot.income then
+        description = Text.Tr(TranslationTexts.SwordStats, {
+            level = tool:GetAttribute("WeaponLevel"), mutation = Text.TrSource(mutation.MutationName),
+            size = tool:GetAttribute("SizePercent"), income = slot.income,
+        })
+    elseif mutation and slot.itemType == "SwordBlank" then
+        local luck = tool:GetAttribute("blankLuckLevel")
+        if luck then
+            description = Text.Tr(TranslationTexts.MoldStats, {
+                level = luck, mutation = Text.TrSource(mutation.MutationName),
+            })
+        end
+    end
+    return {Title = title, Description = description, Icon = slot.icon}
+end
 
 --- 将本项目的道具类型适配为通用页签规则。
 --- @param itemType string ItemConfig 的道具类型，同时用作页签 ID。
@@ -61,7 +111,8 @@ function Inventory:OnSlotsChanged(slots)
         seenTools[tool] = true
         if not self._badgeConnections[tool] then
             self._badgeConnections[tool] = tool.AttributeChanged:Connect(function(attribute)
-                if attribute == "FrameworkItemId" or attribute == "MutationId" or attribute == "BlankId" then
+                if attribute == "FrameworkItemId" or attribute == "MutationId" or attribute == "BlankId"
+                    or attribute == "WeaponLevel" or attribute == "Quality" or attribute == "SizePercent" then
                     self:_QueueRefresh()
                 end
             end)
@@ -81,6 +132,7 @@ function Inventory:OnSlotsChanged(slots)
             token = slot.tool,
             name = slot.name,
             icon = slot.icon,
+            income = if item and item.Type == "ForgedSword" and mutation then getSwordIncome(tool, mutationId) else nil,
             badgeIcon = if ore then mutation.OreIconId else mutation and mutation.IconId,
             count = slot.count,
             equipped = slot.equipped,
@@ -133,6 +185,7 @@ function Inventory:OnReady()
         shortcutCapacity = self._shortcutCapacity,
         backpackCapacity = self._backpackCapacity,
         backpackTabs = BackpackTabs,
+        describeSlot = describeSlot,
     }, function(grid, expectedSlot)
         self:_SelectGrid(grid, expectedSlot.token)
     end, function(sourceGrid, targetGrid, expectedSlot, reveal)

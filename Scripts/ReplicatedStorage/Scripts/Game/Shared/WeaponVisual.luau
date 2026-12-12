@@ -62,6 +62,17 @@ function Visual.Create(quality, height, mutationId, sizePercent, maxHeight)
         for index, node in ipairs(aura:GetDescendants()) do
             if node:IsA("ParticleEmitter") then
                 node.LockedToPart = true
+                -- 毒雾的四个发射点在细长模型上会重叠，保留气泡亮度，用薄雾衬托轮廓。
+                if node.Name == "CoilingVenom" or node.Name == "ToxicVapour" then
+                    node.Rate *= 0.6
+                    local points = {}
+                    for pointIndex, point in ipairs(node.Transparency.Keypoints) do
+                        points[pointIndex] = NumberSequenceKeypoint.new(
+                            point.Time, 1 - (1 - point.Value) * 0.4, point.Envelope * 0.4
+                        )
+                    end
+                    node.Transparency = NumberSequence.new(points)
+                end
             end
         end
     end

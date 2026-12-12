@@ -66,7 +66,7 @@ end
 function Provider:GetInventoryConfig()
     return {
         ShortcutCapacity = 10,
-        BackpackCapacity = 10,
+        BackpackCapacity = 100,
     }
 end
 

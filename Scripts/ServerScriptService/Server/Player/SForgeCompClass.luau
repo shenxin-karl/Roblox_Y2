@@ -70,7 +70,7 @@ function Comp:PlaceEquippedBlank()
     return success
 end
 
---- 普通锤击沿用原有概率、保底和损毁恢复规则。
+--- 下限前必升，复用本锤抽样判定增量；达到下限后按普通成功与损毁概率结算。
 --- @param data table 待提交的本轮锻造数据。
 --- @param random Random 服务端随机源。
 --- @param guaranteed boolean 是否保证普通结果成功。
@@ -78,7 +78,7 @@ local function ResolveOrdinaryStrike(data, random, guaranteed)
     local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
     local roll = random:NextNumber(0, 100)
     if probabilities.success == 100 or roll < probabilities.success then
-        data.Quality = Rules.GetNextForgeQuality(data)
+        data.Quality += Rules.GetForgeGain(data, roll)
         data.Outcome = "Success"
         data.Finished = data.Quality >= Rules.GetForgeQualityCap(data.forgeLevel)
     elseif roll < probabilities.success + probabilities.unchanged then

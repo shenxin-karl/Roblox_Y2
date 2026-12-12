@@ -24,6 +24,26 @@ function Rules.GetLuckyStrikePercent(hammerCount, forceLucky)
     return if forceLucky then 100 else Numerical.luckyFirstStrikePercent
 end
 
+--- 各档使用独立的百分比区间，会达到或越过下限的档位将整段概率让给普通 +1。
+--- @param data table 当前剑胚的品质与开锻等级。
+--- @param roll number 服务端在 [0, 100) 的一次抽样。
+--- @return number 本锤成功时应提升的品质档数。
+function Rules.GetForgeGain(data, roll)
+    local gap = Rules.GetForgeQualityFloor(data.forgeLevel) - data.Quality
+    if gap <= 1 then
+        return 1
+    end
+    for gain, tier in pairs(_G.GameConfig.MultiForgeData) do
+        if gain < gap then
+            roll -= tier.Chance[math.min(data.forgeLevel, #tier.Chance)]
+            if roll < 0 then
+                return gain
+            end
+        end
+    end
+    return 1
+end
+
 --- 前三层的第 9、10 个槽位保护其中的武器，槽位编号沿楼层连续排列。
 --- @param slotId number? 基地全局槽位编号。
 --- @return boolean 是否为安全槽位。
