@@ -39,6 +39,14 @@ function Effects.New(owner)
     self._player = owner:GetPlayerNode()
     self._templates = FX.Loader:Shared("Assets.Decorations.MiningEffects")
     self._rocks = {}
+    self._drops = {}
+    self._dropRemoved = CollectionService:GetInstanceRemovedSignal("TimedOreDrop"):Connect(function(drop)
+        local entry = self._drops[drop]
+        if entry then
+            entry.Hud:Destroy()
+            self._drops[drop] = nil
+        end
+    end)
     self._pending = {}
     self._fragments = {}
     self._fragmentPool = {}
@@ -172,30 +180,43 @@ local function AddOreLabel(parent, name, y, height, color)
     return label
 end
 
---- HUD 固定在服务器矿石包围盒上方，受击模型缩放时文字仍保持稳定。
+--- 矿石与掉落物共用矿名、变异和收益，掉落物在顶部额外显示剩余秒数。
 --- @param rock Model 客户端收到的服务器矿石。
 --- @param entry table 该矿石的客户端表现记录。
 function Effects:CreateOreHud(rock, entry)
     local bounds, size = rock:GetBoundingBox()
+    local isDrop = not entry.Prompt
+    local height = if isDrop then 3.7 else 3.05
     local hud = Instance.new("BillboardGui")
     hud.Name = "MineOreHud"
     hud.Adornee = rock.PrimaryPart
-    hud.Size = UDim2.fromScale(6.2, 3.05)
-    hud.StudsOffsetWorldSpace = bounds.Position - rock.PrimaryPart.Position + Vector3.new(0, size.Y / 2 + 1.8, 0)
-    hud.MaxDistance = 36
+    hud.Size = UDim2.fromScale(6.2, height)
+    hud.StudsOffsetWorldSpace = bounds.Position - rock.PrimaryPart.Position + Vector3.new(0, size.Y / 2 + height / 2 + 0.275, 0)
+    hud.MaxDistance = if isDrop then 65 else 36
     hud.AlwaysOnTop = true
     hud.LightInfluence = 0
 
     entry.Hud = hud
-    entry.OreName = AddOreLabel(hud, "OreName", 0, 0.30, Color3.fromRGB(249, 250, 255))
-    entry.MutationName = AddOreLabel(hud, "Mutation", 0.29, 0.24, entry.Crystal.Color:Lerp(Color3.new(1, 1, 1), 0.36))
-    entry.Income = AddOreLabel(hud, "IncomeMultiplier", 0.53, 0.24, Color3.fromRGB(166, 255, 102))
+    entry.OreName = AddOreLabel(hud, "OreName", if isDrop then 0.34 else 0, if isDrop then 0.24 else 0.30, Color3.fromRGB(249, 250, 255))
+    entry.MutationName = AddOreLabel(hud, "Mutation", if isDrop then 0.58 else 0.29, if isDrop then 0.2 else 0.24, entry.Crystal.Color:Lerp(Color3.new(1, 1, 1), 0.36))
+    entry.Income = AddOreLabel(hud, "IncomeMultiplier", if isDrop then 0.8 else 0.53, if isDrop then 0.2 else 0.24, Color3.fromRGB(166, 255, 102))
     entry.Income.TextStrokeTransparency = 1
     local incomeStroke = Instance.new("UIStroke")
     incomeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
     incomeStroke.Color = Color3.new(0, 0, 0)
     incomeStroke.Thickness = 3
     incomeStroke.Parent = entry.Income
+    self:LocalizeOre(entry)
+    hud.Parent = rock.PrimaryPart
+    if isDrop then
+        entry.Seconds = AddOreLabel(hud, "Seconds", 0, 0.32, Color3.fromRGB(255, 20, 20))
+        entry.Seconds.Font = Enum.Font.FredokaOne
+        entry.Seconds.TextStrokeTransparency = 1
+        local outline = incomeStroke:Clone()
+        outline.Thickness = 4
+        outline.Parent = entry.Seconds
+        return
+    end
     local track = Instance.new("Frame")
     track.Name = "Health"
     track.Position = UDim2.fromScale(0.14, 0.82)
@@ -216,9 +237,34 @@ function Effects:CreateOreHud(rock, entry)
     entry.HealthText.ZIndex = 2
 
     entry.Prompt.AutoLocalize = false
-    self:LocalizeOre(entry)
     self:UpdateOreHealth(entry)
-    hud.Parent = rock.PrimaryPart
+end
+
+--- 掉落模型沿用原矿区和变异，首次收到完整属性时创建 HUD。
+--- @param drop Model 已击碎或手动放下的矿石。
+--- @param seconds number 服务端截止时间换算出的剩余秒数。
+function Effects:UpdateDropHud(drop, seconds)
+    local entry = self._drops[drop]
+    if not entry then
+        local grade = drop:GetAttribute("RockGrade")
+        local mutationId = drop:GetAttribute("MutationId")
+        if not grade or not mutationId then
+            return
+        end
+        for _, config in _G.GameConfig.MiningRockData do
+            if config.MutationId == mutationId then
+                entry = {
+                    Config = config,
+                    Level = _G.GameConfig.MineLevelOreData[grade],
+                    Crystal = drop.Crystals:FindFirstChildWhichIsA("BasePart"),
+                }
+                self:CreateOreHud(drop, entry)
+                self._drops[drop] = entry
+                break
+            end
+        end
+    end
+    entry.Seconds.Text = tostring(seconds)
 end
 
 --- 从配置读取矿名、变异和收益倍率，切换语言时刷新文字。
@@ -228,11 +274,16 @@ function Effects:LocalizeOre(entry)
     entry.OreName.Text = Text.TrSource(entry.Level.OreName)
     entry.MutationName.Text = Text.TrSource(config.OreMutationName)
     entry.Income.Text = Text.Tr(TranslationTexts.Income, {value = Utility.NumberToText(config.mutationMultiplier)})
-    entry.Prompt.ActionText = Text.Tr(TranslationTexts.Mine)
+    if entry.Prompt then
+        entry.Prompt.ActionText = Text.Tr(TranslationTexts.Mine)
+    end
 end
 
 --- 客户端语言变化时刷新所有仍在流式范围内的矿石。
 function Effects:RefreshOreLanguage()
+    for _, entry in self._drops do
+        self:LocalizeOre(entry)
+    end
     for rock, entry in pairs(self._rocks) do
         if entry.Hud then
             self:LocalizeOre(entry)
@@ -502,6 +553,10 @@ end
 
 --- 断开矿石监听并销毁本地矿石表现与碎片池。
 function Effects:Destroy()
+    self._dropRemoved:Disconnect()
+    for _, entry in self._drops do
+        entry.Hud:Destroy()
+    end
     self._added:Disconnect()
     self._removed:Disconnect()
     for rock in pairs(self._pending) do

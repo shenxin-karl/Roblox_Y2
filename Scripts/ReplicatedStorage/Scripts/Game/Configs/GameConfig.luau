@@ -22,7 +22,8 @@ return {
         DailyFreeGiftCount = 2,
         GiftDiamondCost = 5,
         FriendIncomeBonusPerPlayer = 0.25,
-        FriendIncomeBonusMaxPlayers = 4
+        FriendIncomeBonusMaxPlayers = 4,
+        MiningDropSeconds = 30
     },
     BaseSlotData = {
         [1] = {

@@ -10,7 +10,6 @@ local Rules = {
     },
     FurnaceLevel = 1, -- 当前游戏的熔炉固定为初始等级。
 }
-local blankLuckOffsetMax = 2
 local strengthCurve = Numerical.strengthUpgradeCurves
 local initialCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", strengthCurve.input.min)
 
@@ -103,31 +102,10 @@ function Rules.GetLevel(level)
     return level + 1
 end
 
---- 返回最高熔炉可产出的剑胚幸运等级，供 GM 两端使用同一范围。
+--- 剑胚继承矿石等级，GM 两端使用当前矿区的等级范围。
 --- @return number 剑胚幸运等级上限。
 function Rules.GetMaxBlankLuckLevel()
-    return Rules.FurnaceLevel + blankLuckOffsetMax
-end
-
---- 五档按模拟器权重抽取，低于1的结果夹到1，变异由矿石原样继承。
---- @param furnaceLevel number 本次制作使用的实际熔炉等级 L。
---- @param random Random 服务端持有的随机数发生器。
---- @return number 本次剑胚幸运等级 W，与矿石变异无关。
-function Rules.RollBlankLuckLevel(furnaceLevel, random)
-    local total, weights = 0, {}
-    for offset = -blankLuckOffsetMax, blankLuckOffsetMax do
-        local weight = FX.CurveSampler:SampleCurve(Numerical.smeltingLuckWeightCurve, offset + 2)
-        weights[offset] = weight
-        total += weight
-    end
-    local roll = random:NextNumber() * total
-    for offset = -blankLuckOffsetMax, blankLuckOffsetMax do
-        roll -= weights[offset]
-        if roll < 0 then
-            return math.max(1, furnaceLevel + offset)
-        end
-    end
-    return furnaceLevel + blankLuckOffsetMax
+    return #_G.GameConfig.MineLevelOreData
 end
 
 return Rules

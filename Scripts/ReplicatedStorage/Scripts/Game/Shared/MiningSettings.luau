@@ -32,6 +32,21 @@ for itemId, item in pairs(_G.ItemConfig.Data) do
     end
 end
 
+--- 放下按钮与服务端都只认脚下实际命中的刷矿地面。
+--- @param character Model 搬运矿石的角色。
+--- @param root BasePart 角色根部件。
+--- @return Vector3? 矿区内允许放下的位置。
+function Settings.GetOreDropPosition(character, root)
+    local ray = RaycastParams.new()
+    ray.FilterDescendantsInstances = {character}
+    ray.RespectCanCollide = true
+    local floor = workspace:Raycast(root.Position, Vector3.new(0, -Settings.OreHitDistance, 0), ray)
+    if floor and floor.Instance:HasTag("MineOreFloor") then
+        return floor.Position
+    end
+    return nil
+end
+
 --- 倒地和起身期间禁止采矿、追击命中和传送。
 --- @param humanoid Humanoid 当前角色控制器。
 --- @return boolean 角色是否尚未起身。

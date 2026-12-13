@@ -437,6 +437,11 @@ end
 --- @param floor table 场景单层缓存。
 --- @param floorIndex number 当前圆环所属楼层。
 function Comp:BindRing(floor, floorIndex)
+    for index, segment in ipairs(floor.Ring:GetChildren()) do
+        if segment.Name:match("^CyanSegment_") then
+            segment.Material = Enum.Material.Neon
+        end
+    end
     local bounds = floor.Ring:GetBoundingBox()
     local trigger = Instance.new("Part")
     trigger.Name = "TeleportTrigger" .. floorIndex
@@ -481,18 +486,28 @@ function Comp:UpdateRingTeleport()
                 local burst = Instance.new("ParticleEmitter")
                 burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
                 burst.Color = ColorSequence.new(target.Ring.CyanSegment_0.Color, Color3.new(1, 1, 1))
-                burst.LightEmission = 0.8
-                burst.Lifetime = NumberRange.new(0.35, 0.65)
-                burst.Speed = NumberRange.new(4, 9)
-                burst.SpreadAngle = Vector2.new(100, 100)
-                burst.Size = NumberSequence.new(0.9, 0)
-                burst.Transparency = NumberSequence.new(0, 1)
-                burst.Rate = 120
+                burst.LightEmission = 0.5
+                burst.Brightness = 2.5
+                burst.LockedToPart = true
+                burst.Lifetime = NumberRange.new(0.6, 0.85)
+                burst.Speed = NumberRange.new(2, 4)
+                burst.SpreadAngle = Vector2.new(180, 180)
+                burst.Size = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 2),
+                    NumberSequenceKeypoint.new(0.5, 1.8),
+                    NumberSequenceKeypoint.new(1, 0),
+                })
+                burst.Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0),
+                    NumberSequenceKeypoint.new(0.5, 0),
+                    NumberSequenceKeypoint.new(1, 1),
+                })
+                burst.Rate = 180
                 burst.Parent = root
-                FX.Task:Delay(0.2, function()
+                FX.Task:Delay(0.35, function()
                     burst.Enabled = false
                 end)
-                Debris:AddItem(burst, 1)
+                Debris:AddItem(burst, 1.3)
             end
             return
         end

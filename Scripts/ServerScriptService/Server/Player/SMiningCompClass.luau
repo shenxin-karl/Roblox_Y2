@@ -206,11 +206,12 @@ function Comp:TryDeliverSmelt(manual)
     return blankId ~= nil
 end
 
---- 将地面矿石转入当前会话的搬运状态，矿场换批后仍可交付。
+--- 拾取前预检对应矿石能否入包，不预占格子，回营交付时再检查。
 --- @param grade number 来源矿区等级。
 --- @param rockId number 本块矿石抽中的矿种编号。
+--- @param remaining number 拾取时剩余的地面保留秒数。
 --- @return boolean 是否成功接手矿石。
-function Comp:TryCarryOre(grade, rockId)
+function Comp:TryCarryOre(grade, rockId, remaining)
     if not self._active then
         return false
     end
@@ -218,6 +219,13 @@ function Comp:TryCarryOre(grade, rockId)
         self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.CarryFull)
         return false
     end
+    local player = self:GetPlayerObject()
+    local items = {{Type = "Item", ItemId = Settings.OreItems[grade][rockId], Count = 1}}
+    if not player:RequireComponent("FSRewardComp"):CanAddRewards(items) then
+        player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+        return false
+    end
+    self._oreRemaining = remaining
     self:SetNumber(Fields.CarriedOreRockId, rockId)
     self:SetNumber(Fields.CarriedOreGrade, grade)
     local analytics = self:RequireComponent("SAnalyticsComp")
@@ -229,8 +237,14 @@ function Comp:TryCarryOre(grade, rockId)
     return true
 end
 
---- 放下和入包共用清理流程，避免旧外观和背包提示残留。
+--- 死亡、放下和入包时结束本次搬运。
 function Comp:ClearCarriedOre()
+    self._oreRemaining = nil
+    self._oreCarrier = nil
+    if self._oreDeathConnection then
+        self._oreDeathConnection:Disconnect()
+        self._oreDeathConnection = nil
+    end
     self:SetNumber(Fields.CarriedOreGrade, 0)
     self:SetNumber(Fields.CarriedOreRockId, 0)
     if self._oreVisual then
@@ -245,26 +259,25 @@ end
 --- @return Vector3? 可放下时返回脚下的地面位置。
 --- @return number? 原矿区编号。
 --- @return number? 原矿种编号。
+--- @return number? 继续计时的剩余秒数。
 function Comp:DropCarriedOre(visual)
     if not self._active or not visual or visual ~= self._oreVisual
         or os.clock() - self._lastRequest < Settings.RequestCooldown then
         return
     end
     local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
-    if not character or visual.Parent ~= character or Settings.IsKnockedDown(humanoid) then
+    if not character or visual.Parent ~= character or humanoid.SeatPart or Settings.IsKnockedDown(humanoid) then
         return
     end
     self._lastRequest = os.clock()
-    local ray = RaycastParams.new()
-    ray.FilterDescendantsInstances = {character}
-    ray.RespectCanCollide = true
-    local floor = workspace:Raycast(humanoid.RootPart.Position, Vector3.new(0, -Settings.OreHitDistance, 0), ray)
-    if not floor then
+    local position = Settings.GetOreDropPosition(character, humanoid.RootPart)
+    if not position then
         return
     end
     local grade, rockId = self:GetNumber(Fields.CarriedOreGrade), self:GetNumber(Fields.CarriedOreRockId)
+    local remaining = self._oreRemaining
     self:ClearCarriedOre()
-    return floor.Position, grade, rockId
+    return position, grade, rockId, remaining
 end
 
 --- 抵达安全区后把原矿种交付入包，背包已满时保留本次会话的搬运状态。
@@ -275,8 +288,21 @@ function Comp:UpdateCarriedOre()
     end
     local rockId = self:GetNumber(Fields.CarriedOreRockId)
     local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
+    local carrier = self._oreCarrier
+    if carrier and (carrier.Health <= 0 or carrier.Parent ~= self:GetPlayerNode().Character) then
+        self:ClearCarriedOre()
+        return
+    end
     if not character then
         return
+    end
+    if not carrier then
+        self._oreCarrier = humanoid
+        self._oreDeathConnection = humanoid.Died:Once(function()
+            if self._oreCarrier == humanoid then
+                self:ClearCarriedOre()
+            end
+        end)
     end
     local player = self:GetPlayerObject()
     if _G.SMiningManager:IsInSafeZone(humanoid.RootPart.Position) then
@@ -350,6 +376,11 @@ end
 --- 离服后关闭矿场交互并清理背负外观，只有已入包物品和待领剑胚会保留。
 function Comp:OnPlayerLogout()
     self._active = false
+    self._oreCarrier = nil
+    if self._oreDeathConnection then
+        self._oreDeathConnection:Disconnect()
+        self._oreDeathConnection = nil
+    end
     if self._oreVisual then
         self._oreVisual:Destroy()
         self._oreVisual = nil

@@ -156,22 +156,32 @@ function Comp:RefreshToolNames()
     end
 end
 
---- 刷新公共倒计时和换批提示，并保持背包道具名称本地化。
+--- 刷新地面矿石和公共倒计时、换批提示及背包道具名称。
 function Comp:Refresh()
     local now = os.clock()
+    local serverTime = workspace:GetServerTimeNow()
+    for _, drop in CollectionService:GetTagged("TimedOreDrop") do
+        local expiresAt = drop:GetAttribute("OreExpiresAt")
+        if expiresAt and drop.PrimaryPart then
+            self._effects:UpdateDropHud(drop, math.max(0, math.ceil(expiresAt - serverTime)))
+        end
+    end
     local deadline = workspace:GetAttribute(Settings.RefreshAttribute)
     if deadline and self._miningDeadline and deadline > self._miningDeadline then
         self._refreshNoticeUntil = now + 4
     end
     self._miningDeadline = deadline
     local character = self:GetPlayerNode().Character
-    self._dropArea.Visible = not self._smeltView:IsOpen() and character ~= nil
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    self._dropArea.Visible = not self._smeltView:IsOpen() and humanoid ~= nil
         and character:FindFirstChild("CarriedOre") ~= nil
+        and humanoid.RootPart ~= nil and not humanoid.SeatPart
+        and Settings.GetOreDropPosition(character, humanoid.RootPart) ~= nil
     self._refreshNotice.Position = UDim2.new(0.5, 0, 1, if self._dropArea.Visible then -80 else 0)
     self._refreshNotice.Visible = not self._smeltView:IsOpen()
         and self._refreshNoticeUntil ~= nil and now < self._refreshNoticeUntil
     if deadline then
-        local seconds = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
+        local seconds = math.max(0, math.ceil(deadline - serverTime))
         self._countdown.Text = string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
     else
         self._countdown.Text = ""

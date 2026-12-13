@@ -6,9 +6,8 @@ local Guard = {}
 local PatrolSpeed = 8
 local ChaseSpeed = 15
 local AttackDistance = 6
-local WindupSeconds = 0.42
 local AttackCooldown = 3
-local KnockdownSeconds = 0.5
+local KnockdownSeconds = 0.25
 local ZoneHeight = 10
 
 --- 角色必须在这层刷矿区的地表范围内；车上的玩家继续由矿车系统控制。
@@ -29,11 +28,12 @@ local function GetTargetRoot(zone, humanoid)
     return nil
 end
 
---- 沿用旧版木棍的倒地控制方式；固定短暂的物理归属确保击退由服务端施加。
+--- 服务端短暂接管击退，倒地结束时按受击前朝向扶正角色，保留击退速度。
 --- @param humanoid Humanoid 命中的当前角色控制器。
 --- @param root BasePart 命中的角色根部。
 --- @param forward Vector3 守卫面向的水平单位向量。
 local function KnockDown(humanoid, root, forward)
+    local _, yaw = root.CFrame:ToOrientation()
     local canSetOwner = root:CanSetNetworkOwnership()
     if canSetOwner then
         root:SetNetworkOwner(nil)
@@ -42,14 +42,17 @@ local function KnockDown(humanoid, root, forward)
     humanoid.PlatformStand = true
     humanoid:ChangeState(Enum.HumanoidStateType.PlatformStanding)
     root:ApplyImpulse((forward * 12 + Vector3.new(0, 5, 0)) * root.AssemblyMass)
-    root:ApplyAngularImpulse(Vector3.yAxis:Cross(forward) * root.AssemblyMass * 5)
+    root:ApplyAngularImpulse(Vector3.yAxis:Cross(forward) * root.AssemblyMass * 2)
     task.delay(KnockdownSeconds, function()
         if humanoid.RootPart ~= root or not root:IsDescendantOf(workspace) then
             return
         end
         if humanoid.Health > 0 then
+            root.AssemblyAngularVelocity = Vector3.zero
+            root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
             humanoid.PlatformStand = false
-            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            humanoid:ChangeState(if humanoid.FloorMaterial == Enum.Material.Air
+                then Enum.HumanoidStateType.Freefall else Enum.HumanoidStateType.Running)
         end
         if canSetOwner and root:CanSetNetworkOwnership() then
             root:SetNetworkOwnershipAuto()
@@ -80,9 +83,8 @@ function Guard.Start(zone, folder, levelId)
     local route = {Vector3.new(-x, 0, -z), Vector3.new(x, 0, -z), Vector3.new(x, 0, z), Vector3.new(-x, 0, z)}
     local waypoint, position = 2, route[1]
     local forward = surface.RightVector
-    local nextAttack, swingAt, stepPhase = 0, 0, 0
-    local swingEndedAt = -math.huge
-    local target
+    local nextAttack, stepPhase = 0, 0
+    local swingStartedAt = -math.huge
 
     --- 仅驱动石像关节，巡逻和挥击不使用模型内的行为脚本。
     --- @param step number 当前步态摆动角。
@@ -112,66 +114,44 @@ function Guard.Start(zone, folder, levelId)
             local nearestTarget, nearestDistance
             local swing
             local step = 0
-            if target then
-                local character = target.Parent
-                local playerRoot = character and Players:GetPlayerFromCharacter(character) and GetTargetRoot(zone, target)
-                if not playerRoot then
-                    target = nil
-                else
-                    local offset = (playerRoot.Position - world) * Vector3.new(1, 0, 1)
-                    if offset.Magnitude > 0.01 then
-                        forward = offset.Unit
-                    end
-                    if now >= swingAt then
-                        if (playerRoot.Position - origin).Magnitude <= AttackDistance then
-                            KnockDown(target, playerRoot, forward)
-                        end
-                        target = nil
-                        swingEndedAt = now
-                    else
-                        swing = -0.9
+            for index, player in ipairs(Players:GetPlayers()) do
+                local character = player.Character
+                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                local root = GetTargetRoot(zone, humanoid)
+                if root then
+                    local distance = (root.Position - origin).Magnitude
+                    if not nearestDistance or distance < nearestDistance then
+                        nearestTarget, nearestDistance = root, distance
                     end
                 end
-            else
-                for index, player in ipairs(Players:GetPlayers()) do
-                    local character = player.Character
-                    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-                    local root = GetTargetRoot(zone, humanoid)
-                    if root then
-                        local distance = (root.Position - origin).Magnitude
-                        if not nearestDistance or distance < nearestDistance then
-                            nearestTarget, nearestDistance = root, distance
-                        end
-                    end
-                end
-                if nearestTarget then
-                    local point = surface:PointToObjectSpace(nearestTarget.Position)
-                    destination, speed = Vector3.new(point.X, 0, point.Z), ChaseSpeed
-                    if now >= nextAttack and nearestDistance <= AttackDistance then
-                        target = nearestTarget.Parent:FindFirstChildOfClass("Humanoid")
-                        swingAt, nextAttack = now + WindupSeconds, now + AttackCooldown
-                        swing = -0.9
-                    end
-                elseif (destination - position).Magnitude < 0.1 then
-                    waypoint = waypoint % #route + 1
-                    destination = route[waypoint]
-                end
+            end
+            if nearestTarget then
+                local point = surface:PointToObjectSpace(nearestTarget.Position)
+                destination, speed = Vector3.new(point.X, 0, point.Z), ChaseSpeed
+            elseif (destination - position).Magnitude < 0.1 then
+                waypoint = waypoint % #route + 1
+                destination = route[waypoint]
+            end
 
-                local offset = destination - position
-                if offset.Magnitude > 0.01 then
-                    forward = surface:VectorToWorldSpace(offset.Unit)
-                    local move = math.min(speed * elapsed, math.max(0, offset.Magnitude - (nearestTarget and 3.3 or 0)))
-                    if not target and move > 0 then
-                        position += offset.Unit * move
-                        stepPhase += move * 2.7
-                        step = math.sin(stepPhase) * 0.42
-                    end
+            local offset = destination - position
+            if offset.Magnitude > 0.01 then
+                forward = surface:VectorToWorldSpace(offset.Unit)
+                local move = math.min(speed * elapsed, math.max(0, offset.Magnitude - (nearestTarget and 3.3 or 0)))
+                if move > 0 then
+                    position += offset.Unit * move
+                    stepPhase += move * 2.7
+                    step = math.sin(stepPhase) * 0.42
                 end
             end
-            if not swing and now - swingEndedAt < 0.18 then
-                swing = 1.6 * (1 - (now - swingEndedAt) / 0.18)
+            local chasing = nearestTarget and nearestTarget.Parent:FindFirstChildOfClass("Humanoid")
+            if chasing and now >= nextAttack and nearestDistance <= AttackDistance then
+                KnockDown(chasing, nearestTarget, forward)
+                nextAttack = now + AttackCooldown
+                swingStartedAt = now
             end
-            local chasing = target or (nearestTarget and nearestTarget.Parent:FindFirstChildOfClass("Humanoid"))
+            if now - swingStartedAt < 0.18 then
+                swing = 1.6 * (1 - (now - swingStartedAt) / 0.18)
+            end
             if chasing ~= chasedHumanoid then
                 if chasedHumanoid and chasedHumanoid:GetAttribute("GuardZone") == levelId then
                     chasedHumanoid:SetAttribute("GuardZone", nil)

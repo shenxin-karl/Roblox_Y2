@@ -4,7 +4,6 @@ local FXLoader = FX.Loader
 local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local ForgeSettings = FXLoader:RequireShared("Scripts.Game.Shared.ForgeSettings")
-local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Config = _G.GameConfig.CommonConfig
 local Fields = _G.PlayerDataConfig
 local Tutorial = FXLoader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
@@ -306,10 +305,10 @@ function Manager:Smelt(player, ore, sizePercent)
         player:ShowLocalizedTips(TranslationTexts.NeedOre)
         return nil
     end
-    local furnaceLevel = WorkshopRules.FurnaceLevel
+    local oreLevel = _G.ItemConfig.Data[ore.OreItemId].KVTable.LevelId
     local blankId = HttpService:GenerateGUID(false)
     local blank = {MutationId = ore.MutationId, BlankMakerUserId = player:GetPlayerId(), BlankId = blankId,
-        SizePercent = sizePercent, blankLuckLevel = WorkshopRules.RollBlankLuckLevel(furnaceLevel, self._random)}
+        SizePercent = sizePercent, blankLuckLevel = oreLevel}
     if not player:RunDataTransaction(function()
         return inventory:RemoveItemById(ore.OreItemId, Tutorial.RequiredOre)
             and player:SetTable(Fields.PendingSmelt, blank)

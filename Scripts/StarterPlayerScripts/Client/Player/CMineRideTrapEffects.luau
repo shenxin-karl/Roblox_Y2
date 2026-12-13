@@ -24,6 +24,9 @@ local function CreatePart(parent, shape, size, color, material, pose)
     return part
 end
 
+--- 在轨道陷阱上方显示朝向镜头的警示，方便玩家提前判断换轨方向。
+--- @param pose CFrame 轨道陷阱的定位。
+--- @return Folder 包含警示标记的本地显示容器。
 local function CreateBomb(pose)
     local bomb = Instance.new("Folder")
     bomb.Name = "LocalMineRideBomb"
@@ -75,6 +78,32 @@ local function CreateBomb(pose)
     sparks.Lifetime = NumberRange.new(0.15, 0.3)
     sparks.SpreadAngle = Vector2.new(55, 55)
     sparks.Parent = tip
+
+    local warning = Instance.new("BillboardGui")
+    warning.Name = "TrackWarning"
+    warning.Size = UDim2.fromOffset(42, 42)
+    warning.StudsOffsetWorldSpace = Vector3.new(0, 2.5, 0)
+    warning.MaxDistance = 150
+    warning.AlwaysOnTop = true
+    warning.Parent = tip
+    local icon = Instance.new("TextLabel")
+    icon.AutoLocalize = false
+    icon.Size = UDim2.fromScale(1, 1)
+    icon.BackgroundColor3 = Color3.fromRGB(215, 25, 34)
+    icon.BorderSizePixel = 0
+    icon.Font = Enum.Font.GothamBlack
+    icon.Text = "!"
+    icon.TextScaled = true
+    icon.TextColor3 = Color3.new(1, 1, 1)
+    icon.Parent = warning
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0.5, 0)
+    corner.Parent = icon
+    local border = Instance.new("UIStroke")
+    border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    border.Color = Color3.fromRGB(255, 225, 65)
+    border.Thickness = 3
+    border.Parent = icon
     bomb.Parent = workspace
     return bomb
 end

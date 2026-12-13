@@ -15,6 +15,12 @@ local TranslationTexts = Text.Define("FinishSword", {
 })
 local Comp = FX.Class("SForgeCompClass", "FSPlayerCompClass")
 
+-- 抽奖编号从 1 开始，首项对应配置的最小品质偏移。
+local luckyOffsetWeights = {}
+for offset = Numerical.luckyForgeMinQualityOffset, Numerical.luckyForgeMaxQualityOffset do
+    table.insert(luckyOffsetWeights, FX.CurveSampler:SampleCurve(Numerical.luckyForgeOffsetWeightCurve, offset))
+end
+
 --- 每次登录重新分配会话，不将台位写入存档。
 --- @param owner table 当前服务端玩家对象。
 function Comp:Ctor(owner)
@@ -110,7 +116,8 @@ function Comp:ResolveStrike()
         data.LuckyStrike = (luckyPercent == 100 or (luckyPercent > 0
             and self._random:NextNumber(0, 100) < luckyPercent)) or nil
         if data.LuckyStrike then
-            local offset = self._random:NextInteger(Numerical.luckyForgeMinQualityOffset, Numerical.luckyForgeMaxQualityOffset)
+            local index = FX.CurveSampler:SampleLotteryPrize(luckyOffsetWeights)
+            local offset = Numerical.luckyForgeMinQualityOffset + index - 1
             data.Quality = Rules.GetForgeQualityFloor(data.forgeLevel) + offset
             data.Outcome = "Success"
         else

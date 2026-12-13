@@ -1,6 +1,7 @@
 -- 乘坐矿车时绑定驾驶输入、镜头和三维速度特效。
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -521,6 +522,51 @@ local function RefreshGateLevels()
     end
 end
 
+--- 只隐藏本人已打破的门。流式加载时恢复外观，不重复播放破门演出。
+--- @param model Model 整体加载的轨道矿门。
+--- @param playEffect boolean? 本次是否刚刚撞破。
+local function RefreshMineGate(model, playEffect)
+    local hit = Players.LocalPlayer:GetAttribute("MineGateBroken" .. model.Name)
+    if not hit then
+        return
+    end
+    local barrier = FXLoader:Here(model, "Barrier")
+    local wall = FXLoader:Here(model, "StoneBlocks")
+    barrier.CanCollide = false
+    barrier.CanQuery = false
+    FXLoader:Here(barrier, "GateHUD").Enabled = false
+    for index, stone in wall:GetChildren() do
+        stone.LocalTransparencyModifier = 1
+    end
+    if not playEffect then
+        return
+    end
+
+    local impact = FXLoader:Here(barrier, "Impact")
+    impact.Position = Vector3.new(hit.X, hit.Y, barrier.Size.Z / 2)
+    impact.BreakSound:Play()
+    local strength = hit.Z
+    impact.Dust:Emit(math.round(42 * strength))
+    local direction = barrier.CFrame.LookVector
+    local random = Random.new()
+    local side = direction:Cross(Vector3.yAxis)
+    for stoneIndex, stone in wall:GetChildren() do
+        local fragment = stone:Clone()
+        fragment.Name = "StoneFragment"
+        fragment.LocalTransparencyModifier = 0
+        fragment.Size *= random:NextNumber(0.45, 0.93)
+        fragment.CanCollide = false
+        fragment.CanTouch = false
+        fragment.CanQuery = false
+        fragment.Anchored = false
+        fragment.Parent = workspace
+        fragment.AssemblyLinearVelocity = direction * (random:NextNumber(26, 44) * strength)
+            + side * random:NextNumber(-17, 17) + Vector3.yAxis * random:NextNumber(7, 24)
+        fragment.AssemblyAngularVelocity = Vector3.new(random:NextNumber(-9, 9), random:NextNumber(-8, 8), random:NextNumber(-9, 9))
+        Debris:AddItem(fragment, 2.4)
+    end
+end
+
 --- 初始化矿石门等级显示，跟踪本地玩家座位并在重生后重新监听角色。
 function CMineRideControls.Init()
     CMineRideTrapEffects.Init()
@@ -528,6 +574,21 @@ function CMineRideControls.Init()
     FC.Localization.Changed:Connect(RefreshGateLevels)
     RefreshGateLevels()
     local player = Players.LocalPlayer
+    CollectionService:GetInstanceAddedSignal("MineRideGate"):Connect(RefreshMineGate)
+    for index, model in CollectionService:GetTagged("MineRideGate") do
+        RefreshMineGate(model)
+    end
+    player.AttributeChanged:Connect(function(name)
+        if not name:match("^MineGateBroken") then
+            return
+        end
+        for index, model in CollectionService:GetTagged("MineRideGate") do
+            if name == "MineGateBroken" .. model.Name then
+                RefreshMineGate(model, true)
+                return
+            end
+        end
+    end)
     local seatedConnection
     local seatAttributeConnection
     local seatAncestryConnection

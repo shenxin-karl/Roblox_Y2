@@ -672,9 +672,23 @@
   },
   "luckyForgeMinQualityOffset": {
     "kind": "number",
-    "value": 2,
+    "value": 0,
     "editor": {
       "displayName": "幸运首锤品质增量下限",
+      "folder": "手动打造",
+      "display": {
+        "kind": "number",
+        "min": 0,
+        "max": 6,
+        "step": 1
+      }
+    }
+  },
+  "luckyForgeMaxQualityOffset": {
+    "kind": "number",
+    "value": 2,
+    "editor": {
+      "displayName": "幸运首锤品质增量上限",
       "folder": "手动打造",
       "display": {
         "kind": "number",
@@ -684,17 +698,57 @@
       }
     }
   },
-  "luckyForgeMaxQualityOffset": {
-    "kind": "number",
-    "value": 4,
+  "luckyForgeOffsetWeightCurve": {
+    "kind": "curve",
+    "input": {
+      "key": "offset",
+      "min": 0,
+      "max": 2
+    },
+    "formula": {
+      "kind": "Power",
+      "base": 0,
+      "multiplier": {
+        "kind": "linear",
+        "ranges": [
+          {
+            "fromInput": 0,
+            "toInput": 0,
+            "fromValue": 20,
+            "toValue": 20
+          },
+          {
+            "fromInput": 1,
+            "toInput": 1,
+            "fromValue": 70,
+            "toValue": 70
+          },
+          {
+            "fromInput": 2,
+            "toInput": 2,
+            "fromValue": 10,
+            "toValue": 10
+          }
+        ]
+      },
+      "power": {
+        "kind": "constant",
+        "value": 0
+      },
+      "rounding": "none"
+    },
     "editor": {
-      "displayName": "幸运首锤品质增量上限",
+      "displayName": "幸运首锤品质增量权重",
       "folder": "手动打造",
       "display": {
-        "kind": "number",
-        "min": 1,
-        "max": 6,
-        "step": 1
+        "kind": "curve",
+        "xLabel": "品质下限上的增量",
+        "yLabel": "抽取权重",
+        "sampleRange": {
+          "min": 0,
+          "max": 2,
+          "step": 1
+        }
       }
     }
   },

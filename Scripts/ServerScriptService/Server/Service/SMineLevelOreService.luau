@@ -172,8 +172,8 @@ end
 --- @param parent Folder 本批矿石容器。
 --- @param grade number 矿区编号。
 --- @param rock table 当前矿种的模型模板和配置。
---- @return Model 已绑定拾取交互的地面矿石。
-local function DropOre(position, parent, grade, rock)
+--- @param remaining number 本次落地后剩余的保留秒数。
+local function DropOre(position, parent, grade, rock, remaining)
     local drop = rock.Template:Clone()
     drop.Name = "DroppedOre"
     drop.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -202,6 +202,9 @@ local function DropOre(position, parent, grade, rock)
     end
 
     Settings.ApplyOreOverlay(drop, rock.Config)
+    local deadline = workspace:GetServerTimeNow() + remaining
+    drop:SetAttribute("OreExpiresAt", deadline)
+    drop:AddTag("TimedOreDrop")
 
     local highlight = Instance.new("Highlight")
     highlight.Adornee = drop
@@ -238,21 +241,29 @@ local function DropOre(position, parent, grade, rock)
         if workspace:Raycast(origin, offset, ray) then
             return
         end
+        local secondsLeft = deadline - workspace:GetServerTimeNow()
+        if secondsLeft <= 0 then
+            return
+        end
         claimed = true
-        if player:RequireComponent("SMiningComp"):TryCarryOre(grade, rock.Config.Id) then
+        if player:RequireComponent("SMiningComp"):TryCarryOre(grade, rock.Config.Id, secondsLeft) then
             drop:Destroy()
         else
             claimed = false
         end
     end)
     drop.Parent = parent
+    task.delay(remaining, function()
+        if drop.Parent then
+            drop:Destroy()
+        end
+    end)
     local bob = TweenService:Create(anchor, DropBobTween, {CFrame = anchor.CFrame + DropBobDistance})
     drop.Destroying:Once(function()
         bob:Cancel()
         bob:Destroy()
     end)
     bob:Play()
-    return drop
 end
 
 --- 起手和下砸时都确认角色仍持镐，并且能在同一矿区内触及目标。
@@ -326,7 +337,8 @@ local function AttachMiningPrompt(model, rock, zone)
         end
         applying = true
         for index = 1, rock.Count do
-            DropOre(spots[index].Position, model.Parent, model:GetAttribute("RockGrade"), rock)
+            DropOre(spots[index].Position, model.Parent, model:GetAttribute("RockGrade"), rock,
+                GameConfig.CommonConfig.MiningDropSeconds)
         end
         applying = false
         model:SetAttribute("RemainingHits", 0)
@@ -362,7 +374,11 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
     local jitterX, jitterZ = (cellWidth - diameter) / 2, (cellDepth - diameter) / 2
     local surface = zone.CFrame * CFrame.new(0, size.Y / 2, 0)
 
-    folder:ClearAllChildren()
+    for _, child in folder:GetChildren() do
+        if not child:HasTag("TimedOreDrop") then
+            child:Destroy()
+        end
+    end
     for index = 1, count do
         local rock = rocks[FX.CurveSampler:SampleLotteryPrize(lottery)]
         local x = ((index - 1) % columns + 0.5) * cellWidth - size.X / 2 + random:NextNumber(-jitterX, jitterX)
@@ -405,6 +421,8 @@ function Service.Init()
     guards.Name = "MineGuards"
     guards.Parent = decorations
     local zones = {}
+    local refreshByZone = {}
+    local refreshSeconds = GameConfig.MineLevelOreData[1].RefreshSeconds
     local rocksByLevel = {}
     for levelId, config in pairs(GameConfig.MineLevelOreData) do
         local zone = FXLoader:FindFromWorkspace(config.ZonePath)
@@ -412,7 +430,7 @@ function Service.Init()
             warn("Missing ore spawn zone: " .. config.ZonePath)
             continue
         end
-        assert(config.RefreshSeconds > 0 and config.SpawnCount > 0 and config.SpawnCount % 1 == 0,
+        assert(refreshSeconds > 0 and config.SpawnCount > 0 and config.SpawnCount % 1 == 0,
             "Invalid ore refresh settings for " .. config.ZonePath)
         local rocks, weights = {}, {}
         rocksByLevel[levelId] = {}
@@ -448,18 +466,30 @@ function Service.Init()
         local folder = Instance.new("Folder")
         folder.Name = "Level" .. levelId
         folder.Parent = root
+        zone:AddTag("MineOreFloor")
         table.insert(zones, zone)
         Guard.Start(zone, guards, levelId)
-        task.spawn(function()
-            while zone:IsDescendantOf(workspace) do
+        refreshByZone[zone] = function()
+            if zone:IsDescendantOf(workspace) then
                 RefreshZone(zone, folder, config, rocks, lottery, diameter)
-                task.wait(config.RefreshSeconds)
+            else
+                folder:Destroy()
+                refreshByZone[zone] = nil
             end
-            folder:Destroy()
-        end)
+        end
     end
 
-    --- 手动放下的矿石可能已远离原矿区，保留一个完整刷新周期供重新拾取。
+    -- 全矿区共用第一区的刷新周期，每轮统一触发。
+    task.spawn(function()
+        while next(refreshByZone) do
+            for _, refresh in pairs(refreshByZone) do
+                task.spawn(refresh)
+            end
+            task.wait(refreshSeconds)
+        end
+    end)
+
+    --- 手动放下沿用拾取时的剩余时间，防止反复拾取重置倒计时。
     --- @param userId number 网络层认证的玩家编号。
     --- @param visual any 客户端点击时的搬运模型。
     FX.Network:RegClientMsgCallback("C2S_DropCarriedOre", function(userId, visual)
@@ -467,10 +497,9 @@ function Service.Init()
         if not player then
             return
         end
-        local position, grade, rockId = player:RequireComponent("SMiningComp"):DropCarriedOre(visual)
+        local position, grade, rockId, remaining = player:RequireComponent("SMiningComp"):DropCarriedOre(visual)
         if position then
-            local drop = DropOre(position, root, grade, rocksByLevel[grade][rockId])
-            game:GetService("Debris"):AddItem(drop, GameConfig.MineLevelOreData[grade].RefreshSeconds)
+            DropOre(position, root, grade, rocksByLevel[grade][rockId], remaining)
         end
     end)
     Players.PlayerRemoving:Connect(RemovePickaxe)

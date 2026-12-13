@@ -191,16 +191,16 @@ function Rules.GetForgeProbabilities(data, guaranteed)
     if guaranteed or step < 0 then
         return {success = 100, unchanged = 0, broken = 0, destroy = 0}
     end
-    local index = step + 1
-    local success = ({94, 93, 91, 88, 70, 50, 30, 10})[index]
-    local unchanged = ({5, 5, 5, 5, 5, 15, 25, 40})[index]
-    local destroy = ({0, 0, 0, 0, 3, 5, 10, 15})[index]
-    if step >= 4 then
-        local luckDifference = math.clamp(data.blankLuckLevel - data.forgeLevel, -10, 10)
-        success = luckDifference > 0 and math.min(success * (1 + 0.2 * luckDifference), 100 - unchanged - destroy)
-            or success * (1 + 0.05 * luckDifference)
+    -- +0 和 +1 共用首档。低等级剑胚只有冲击超过适用上限的品质时才扣减。
+    local rates = FX.CurveSampler:SampleCurveGroup(Numerical.forgeHammerCurves, math.max(1, step))
+    local gap = 2 * data.forgeLevel - data.blankLuckLevel
+    local adjustment = 0
+    if gap < 0 or Rules.GetNextForgeQuality(data) > Rules.GetForgeQualityCap(math.ceil(data.blankLuckLevel / 2)) then
+        adjustment = FX.CurveSampler:SampleCurve(Numerical.forgeBlankAdjustmentCurve, gap)
     end
-    return {success = success, unchanged = unchanged, broken = 100 - unchanged - destroy - success, destroy = destroy}
+    local available = 100 - rates.unchanged - rates.destroy
+    local success = math.clamp(rates.success + adjustment, Numerical.forgeMinSuccess, available)
+    return {success = success, unchanged = rates.unchanged, broken = available - success, destroy = rates.destroy}
 end
 
 --- 出售仅回收武器自身一分钟收益和未领金币，不受玩家及付费倍率影响。

@@ -23,15 +23,16 @@ local RETREAT_SPEED = FORWARD_SPEED * 2
 local IMPACT_SPEED_CAP = 64
 local CART_GAP = 2
 local SWITCH_SECONDS = 0.45
+local MAX_RIDE_STEP = 0.1
 local BOMB_SPAWN_INTERVAL = 4
 local BOMB_WARNING_SECONDS = 1.5
 local BOMB_EFFECT_SECONDS = 0.35
-local BASE_GATE_BOMB_CLEAR_DISTANCE = 96
+local BASE_GATE_BOMB_NO_SPAWN_DISTANCE = 96
 local RETURN_OWNERSHIP_SECONDS = 0.25
 local PLAYER_COLLISION_GROUP = "MineRidePlayer"
 local RIDER_COLLISION_GROUP = "MineRideRider"
 local SPATIAL_EFFECT_TAG = "GameSpatialSoundEffect"
-local random = Random.new()
+local GATE_COLLISION_GROUP = "MineRideGate"
 local bombs = {}
 
 local SMineRideService = {}
@@ -163,7 +164,6 @@ end
 --- 复用门模板的等级字样，将其固定在朝向来车的墙面上。
 --- @param barrier BasePart 矿石门的碰撞面。
 --- @param requiredStrength number 通行所需的矿车力量等级。
---- @return SurfaceGui 破门时一并移除的等级标识。
 local function CreateGateHUD(barrier, requiredStrength)
     local billboard = FXLoader:Here(barrier, "HUDAnchor.GateHUD")
     local label = FXLoader:Here(billboard, "RecommendedLevel")
@@ -185,45 +185,6 @@ local function CreateGateHUD(barrier, requiredStrength)
     label.Parent = hud
     hud.Parent = barrier
     billboard:Destroy()
-    return hud
-end
-
---- 未达标仅播放撞击反馈，达标时立即解除阻挡并让整面石墙碎开。
---- @param gate table 矿石门的场景节点和通行状态。
---- @param blocked boolean 乘客的矿车力量是否不足。
---- @param position Vector3 车头接触点。
---- @param direction Vector3 矿车前进方向。
---- @param strength number 随撞击速度变化的表现强度。
-local function HitGate(gate, blocked, position, direction, strength)
-    gate.impact.Position = gate.barrier.CFrame:PointToObjectSpace(position)
-    local sound = if blocked then gate.hitSound else gate.breakSound
-    sound:Play()
-    gate.impact.Dust:Emit(math.round((if blocked then 13 else 42) * strength))
-    if blocked then
-        return
-    end
-
-    gate.broken = true
-    gate.barrier.CanCollide = false
-    gate.barrier.CanQuery = false
-    gate.hud:Destroy()
-    local side = direction:Cross(Vector3.yAxis)
-    for stoneIndex, stone in gate.wall:GetChildren() do
-        local fragment = stone:Clone()
-        fragment.Name = "StoneFragment"
-        fragment.Size *= random:NextNumber(0.45, 0.93)
-        fragment.CanCollide = false
-        fragment.CanTouch = false
-        fragment.CanQuery = false
-        fragment.Anchored = false
-        fragment.Parent = gate.effects
-        fragment:SetNetworkOwner(nil)
-        fragment.AssemblyLinearVelocity = direction * (random:NextNumber(26, 44) * strength)
-            + side * random:NextNumber(-17, 17) + Vector3.yAxis * random:NextNumber(7, 24)
-        fragment.AssemblyAngularVelocity = Vector3.new(random:NextNumber(-9, 9), random:NextNumber(-8, 8), random:NextNumber(-9, 9))
-        Debris:AddItem(fragment, 2.4)
-    end
-    gate.wall:Destroy()
 end
 
 --- 更新物理约束的目标，由引擎驱动车身和乘客并插值显示位置。
@@ -305,21 +266,34 @@ local function UpdateRideFacing(ride)
     ride.orientation.CFrame = ride.dock.Rotation * CFrame.Angles(0, yaw, 0)
 end
 
---- 共享矿门破碎时，按炸弹所在轨道的门框后沿清除前方障碍。
-local function ClearBombsBehindGate(gate, clearDistance)
-    for index = #bombs, 1, -1 do
-        local bomb = bombs[index]
-        for _, crossing in bomb.track.crossings do
-            if crossing.gate == gate then
-                local distance = bomb.distance - crossing.gateEnd
-                if distance >= 0 and distance <= clearDistance then
-                    table.remove(bombs, index)
-                    bomb.marker:Destroy()
-                end
-                break
+--- 刷弹和自动返程都需要确认相邻轨道的整段绕行空间。
+--- @param track table? 待检查的相邻轨道。
+--- @param ride table 正在驾驶的矿车。
+--- @param rides table 当前路线上的全部矿车。
+--- @param startDistance number 检查区间的较小轨道距离。
+--- @param endDistance number 检查区间的较大轨道距离。
+--- @return boolean 相邻轨道是否可用。
+local function IsBombEscapeClear(track, ride, rides, startDistance, endDistance)
+    if not track or endDistance >= track.length then
+        return false
+    end
+    local margin = ride.cartLength + MiningSettings.MineBombRadius
+    for index, bomb in bombs do
+        if bomb.track == track and bomb.distance + margin >= startDistance and bomb.distance - margin <= endDistance then
+            return false
+        end
+    end
+    for index, other in rides do
+        if other ~= ride and (other.lane == track or other.switchTo == track) then
+            local clearance = GetClearance(ride, other)
+            local projectedDistance = other.distance + other.speed * BOMB_WARNING_SECONDS
+            if math.max(other.distance, projectedDistance) + clearance >= startDistance
+                and math.min(other.distance, projectedDistance) - clearance <= endDistance then
+                return false
             end
         end
     end
+    return true
 end
 
 --- 驱动矿车并在抵达矿洞或返程到站时卸客，按乘客等级结算撞门和回弹。
@@ -441,22 +415,37 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
     local wantedDistance = ride.distance + ride.speed * deltaTime
     if ride.returning then
-        local margin = ride.cartLength + MiningSettings.MineBombRadius
+        local radius = MiningSettings.MineBombRadius
+        local margin = ride.cartLength + radius
+        local nearest
         for index, bomb in bombs do
-            local gap = ride.distance - bomb.distance
-            if (bomb.track == ride.lane or bomb.track == ride.switchTo) and gap >= -MiningSettings.MineBombRadius
-                and wantedDistance <= bomb.distance + margin + MiningSettings.MineBombRadius then
-                if not ride.switchTo then
-                    RequestSwitch(tracks, rides, ride, -1)
-                    if not ride.switchTo then
-                        RequestSwitch(tracks, rides, ride, 1)
+            if (bomb.track == ride.lane or bomb.track == ride.switchTo)
+                and bomb.distance <= ride.distance + radius and (not nearest or bomb.distance > nearest.distance) then
+                nearest = bomb
+            end
+        end
+        if nearest then
+            local stopDistance = nearest.distance + margin
+            -- 本帧还未横移，按返程速度为后续完整换轨留出距离。
+            local switchDistance = math.max(-ride.speed, -targetSpeed) * SWITCH_SECONDS
+            if not ride.switchTo and wantedDistance <= stopDistance + switchDistance + radius then
+                local escapeStart = math.max(firstDistance, nearest.distance - margin)
+                for direction = -1, 1, 2 do
+                    local lane = tracks[ride.lane.laneIndex + direction]
+                    if IsBombEscapeClear(lane, ride, rides, escapeStart, ride.distance) then
+                        RequestSwitch(tracks, rides, ride, direction)
+                        if ride.switchTo then
+                            break
+                        end
                     end
                 end
-                wantedDistance = math.max(wantedDistance, math.min(ride.distance, bomb.distance + margin))
+            end
+            -- 邻轨被堵或临近炸弹才开始横移时，仍保护两条占用轨道。
+            if wantedDistance <= stopDistance then
+                wantedDistance = math.max(wantedDistance, math.min(ride.distance, stopDistance))
                 if wantedDistance == ride.distance then
                     ride.speed = 0
                 end
-                break
             end
         end
     end
@@ -464,9 +453,9 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     for gateIndex, crossing in ride.crossings do
         local gate = crossing.gate
         if ride.speed > 0 and ride.distance <= crossing.distance and nextDistance >= crossing.distance then
-            -- 门的破损状态全服共享，通行仍使用当前乘客自己的已购等级。
+            -- 每次过门都复核动力，首次达标时仅记录车主本次会话的破门状态。
             local blocked = strength < gate.requiredStrength
-            if blocked or not gate.broken then
+            if blocked or not ride.owner:GetAttribute(gate.breakKey) then
                 local position = ride.bumper.WorldPosition
                 if (crossing.front - position):Dot(ride.direction) > 0.8 then
                     MoveCart(ride, crossing.distance)
@@ -476,11 +465,14 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
                 if blocked then
                     impactStrength *= 0.6
                 end
-                HitGate(gate, blocked, position, ride.direction, impactStrength)
+                local contact = gate.barrier.CFrame:PointToObjectSpace(position)
                 ride.impactCount += 1
                 ride.seat:SetAttribute("MineGateImpact", Vector3.new(if blocked then -ride.impactCount else ride.impactCount,
                     impactStrength, if blocked then 1 else 0))
                 if blocked then
+                    gate.impact.Position = contact
+                    gate.hitSound:Play()
+                    gate.impact.Dust:Emit(math.round(13 * impactStrength))
                     MoveCart(ride, crossing.distance)
                     ride.speed = 0
                     ride.blockedImpactGate = gate
@@ -493,7 +485,8 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
                     ride.riderPlayer:ShowLocalizedTips(TranslationTexts.RequiresStrength, {level = gate.requiredStrength})
                     return
                 end
-                ClearBombsBehindGate(gate, BASE_GATE_BOMB_CLEAR_DISTANCE * ride.speedMultiplier)
+                -- 门面内的撞击坐标和表现强度供车主播放本地碎裂效果。
+                ride.owner:SetAttribute(gate.breakKey, Vector3.new(contact.X, contact.Y, impactStrength))
                 ride.riderPlayer:RequireComponent("SAnalyticsComp"):Record("GateBroken", "GateBroken")
             end
             if ride.owner:GetAttribute("TutorialGateName") == gate.model.Name then
@@ -529,42 +522,13 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     end
 end
 
---- 生成炸弹前确认相邻轨道从换轨起点到越过炸弹都有通行空间。
---- @param track table? 待检查的相邻轨道。
---- @param ride table 正在驾驶的矿车。
---- @param rides table 当前路线上的全部矿车。
---- @param startDistance number 换轨起点的轨道距离。
---- @param endDistance number 越过炸弹后的轨道距离。
---- @return boolean 相邻轨道是否可用。
-local function IsBombEscapeClear(track, ride, rides, startDistance, endDistance)
-    if not track or endDistance >= track.length then
-        return false
-    end
-    local margin = ride.cartLength + MiningSettings.MineBombRadius
-    for index, bomb in bombs do
-        if bomb.track == track and bomb.distance + margin >= startDistance and bomb.distance - margin <= endDistance then
-            return false
-        end
-    end
-    for index, other in rides do
-        if other ~= ride and (other.lane == track or other.switchTo == track) then
-            local clearance = GetClearance(ride, other)
-            local projectedDistance = other.distance + other.speed * BOMB_WARNING_SECONDS
-            if math.max(other.distance, projectedDistance) + clearance >= startDistance
-                and math.min(other.distance, projectedDistance) - clearance <= endDistance then
-                return false
-            end
-        end
-    end
-    return true
-end
-
 --- 服务端沿相邻物理帧之间的路径判定命中，并在留足换轨距离时生成炸弹。
 --- @param ride table 当前载客的车辆。
 --- @param tracks table 从左到右排列的轨道数据。
 --- @param rides table 全部矿车，用于检查炸弹和相邻轨道的车距。
 --- @param now number 服务器单调时钟。
-local function StepBomb(ride, tracks, rides, now)
+--- @param wasRetreating boolean 本帧开始时是否仍处于撞门回退。
+local function StepBomb(ride, tracks, rides, now, wasRetreating)
     local seat = ride.seat
     local rider = ride.rider
     if not rider or rider ~= seat.Occupant or not rider.Sit or rider.Health <= 0 then
@@ -574,6 +538,14 @@ local function StepBomb(ride, tracks, rides, now)
     local position = seat.Position
     local previous = ride.previousTrapPosition
     ride.previousTrapPosition = position
+    -- 起止帧都只更新车座位置，不补判回退途中经过的炸弹。
+    if wasRetreating or ride.retreatStart then
+        if ride.bombPose then
+            ride.bombPose = nil
+            seat:SetAttribute("MineBomb", nil)
+        end
+        return
+    end
     local movingBackward = ride.returning or ride.speed < 0 or (ride.speed == 0 and ride.throttle < 0)
     local radius = MiningSettings.MineBombRadius
     local margin = ride.cartLength + radius
@@ -598,6 +570,17 @@ local function StepBomb(ride, tracks, rides, now)
             explosion.ExplosionType = Enum.ExplosionType.NoCraters
             explosion.Parent = workspace
             Debris:AddItem(explosion, 2)
+
+            -- 独立声源留在爆点，矿车回收后仍能播完。
+            local source = Instance.new("Attachment")
+            source.Parent = workspace.Terrain
+            source.WorldPosition = explosion.Position
+            local sound = Instance.new("Sound")
+            sound.SoundId = "rbxasset://sounds/impact_explosion_03.mp3"
+            sound:AddTag(SPATIAL_EFFECT_TAG)
+            sound.Parent = source
+            sound:Play()
+            Debris:AddItem(source, 5)
 
             ride.bombReturnAt = now + BOMB_EFFECT_SECONDS
             -- 等待回收期间，按停住的车座位置保留车距和换轨占位。
@@ -632,31 +615,48 @@ local function StepBomb(ride, tracks, rides, now)
     local track = ride.lane
     local seatDistance = (position - track.dock.Position):Dot(track.direction)
     local distance = seatDistance + warningDistance
-    local escapeEnd = distance + margin
-    if distance < ride.cartLength + CART_GAP + margin or escapeEnd >= track.length then
-        return
-    end
-    for index, crossing in track.crossings do
-        if distance + margin >= crossing.gateStart and distance - margin <= crossing.gateEnd then
-            return
-        end
-    end
-    -- 在所有轨道之间预留换轨空间，防止炸弹横排封路。
+    -- 去程从低里程侧接近，返程从高里程侧接近。为完整换轨和一次判定步长留出空间。
+    local baseReturnSpeed = FORWARD_SPEED * Numerical.cartReturnSpeedMultiplier
+    local returnSpeed = baseReturnSpeed * ride.speedMultiplier
     local clearance = 2 * margin
-    for index, bomb in bombs do
-        if math.abs(distance - bomb.distance) < clearance then
-            return
-        end
-    end
     for index, other in rides do
         if other ~= ride and math.abs(distance - other.distance) < clearance + math.abs(other.speed) * BOMB_WARNING_SECONDS then
             return
         end
+        if other.returning and other.distance >= distance then
+            local speed = math.max(-other.speed, baseReturnSpeed * other.speedMultiplier)
+            local lead = other.cartLength + 2 * radius + speed * (SWITCH_SECONDS + MAX_RIDE_STEP)
+            if (other.lane == track or other.switchTo == track) and other.distance - distance <= lead then
+                return
+            end
+            returnSpeed = math.max(returnSpeed, speed)
+        end
     end
-    local escapeStart = math.min(seatDistance, ride.distance)
-    if not IsBombEscapeClear(tracks[track.laneIndex - 1], ride, rides, escapeStart, escapeEnd)
-        and not IsBombEscapeClear(tracks[track.laneIndex + 1], ride, rides, escapeStart, escapeEnd) then
+    local escapeEnd = distance + margin + radius + returnSpeed * (SWITCH_SECONDS + MAX_RIDE_STEP)
+    if distance < ride.cartLength + CART_GAP + margin or escapeEnd >= track.length then
         return
+    end
+    -- 门前允许刷新到炸弹边缘接近门框，门后按车速倍率预留通行距离。
+    local noSpawnDistance = BASE_GATE_BOMB_NO_SPAWN_DISTANCE * ride.speedMultiplier
+    for index, crossing in track.crossings do
+        if distance + radius >= crossing.gateStart and distance <= crossing.gateEnd + noSpawnDistance then
+            return
+        end
+    end
+    -- 在所有轨道之间预留换轨空间，防止炸弹横排封路。
+    for index, bomb in bombs do
+        if math.abs(distance - bomb.distance) < clearance
+            or (bomb.escapeLane == track and distance >= bomb.escapeStart and distance <= bomb.escapeEnd) then
+            return
+        end
+    end
+    local escapeStart = math.min(seatDistance, ride.distance, distance - margin)
+    local escapeLane = tracks[track.laneIndex - 1]
+    if not IsBombEscapeClear(escapeLane, ride, rides, escapeStart, escapeEnd) then
+        escapeLane = tracks[track.laneIndex + 1]
+        if not IsBombEscapeClear(escapeLane, ride, rides, escapeStart, escapeEnd) then
+            return
+        end
     end
 
     local point = track.dock.Position + track.direction * distance
@@ -667,7 +667,11 @@ local function StepBomb(ride, tracks, rides, now)
     marker.Value = ride.bombPose
     marker:AddTag("MineRailBomb")
     marker.Parent = game:GetService("ReplicatedStorage")
-    table.insert(bombs, {track = track, distance = distance, pose = ride.bombPose, marker = marker})
+    -- 后续刷弹不得占用已选绕行段，炸弹移除时同步释放。
+    table.insert(bombs, {
+        track = track, distance = distance, pose = ride.bombPose, marker = marker,
+        escapeLane = escapeLane, escapeStart = escapeStart - margin, escapeEnd = escapeEnd + margin,
+    })
     ride.nextBombAt = now + BOMB_SPAWN_INTERVAL
     seat:SetAttribute("MineBomb", ride.bombPose)
 end
@@ -799,21 +803,21 @@ function SMineRideService.Init()
         return
     end
 
-    for index, group in {PLAYER_COLLISION_GROUP, RIDER_COLLISION_GROUP} do
+    for index, group in {PLAYER_COLLISION_GROUP, RIDER_COLLISION_GROUP, GATE_COLLISION_GROUP} do
         if not PhysicsService:IsCollisionGroupRegistered(group) then
             PhysicsService:RegisterCollisionGroup(group)
         end
     end
     PhysicsService:CollisionGroupSetCollidable(RIDER_COLLISION_GROUP, PLAYER_COLLISION_GROUP, false)
     PhysicsService:CollisionGroupSetCollidable(RIDER_COLLISION_GROUP, RIDER_COLLISION_GROUP, false)
+    -- 步行角色仍被门挡住，矿车和乘客的通行由轨道判定控制。
+    PhysicsService:CollisionGroupSetCollidable(GATE_COLLISION_GROUP, RIDER_COLLISION_GROUP, false)
+    PhysicsService:CollisionGroupSetCollidable(GATE_COLLISION_GROUP, "Default", false)
     Players.PlayerAdded:Connect(WatchPlayerCollision)
     for index, player in Players:GetPlayers() do
         WatchPlayerCollision(player)
     end
 
-    local effects = Instance.new("Folder")
-    effects.Name = "Fragments"
-    effects.Parent = route
     local mine = FXLoader:Workspace("BlockMeshs.mine")
     local gateFolder = FXLoader:Here(route, "Gates")
     local gateTemplates = FXLoader:Shared("Assets.Decorations.MineRailGates")
@@ -826,10 +830,12 @@ function SMineRideService.Init()
         local template = FXLoader:Here(gateTemplates, config.GateTemplate)
         local model = template:Clone()
         model.Name = string.format("Zone%02d", levelId)
+        model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
         model:SetAttribute("Zone", levelId)
         -- 保留门相对出口门框的安装偏移，跟随门框的位置和朝向。
         model:PivotTo(doorway.CFrame * template:GetAttribute("DoorwayOffset"))
         local barrier = FXLoader:Here(model, "Barrier")
+        barrier.CollisionGroup = GATE_COLLISION_GROUP
         local wall = FXLoader:Here(model, "StoneBlocks")
         local material = Enum.Material[config.GateMaterial]
         local color = Color3.fromHex(config.GateColor)
@@ -844,17 +850,15 @@ function SMineRideService.Init()
             retreatCenter = oreZone.Position,
             doorway = doorway,
             barrier = barrier,
-            wall = wall,
-            effects = effects,
+            breakKey = "MineGateBroken" .. model.Name,
             impact = FXLoader:Here(barrier, "Impact"),
             hitSound = FXLoader:Here(barrier, "Impact.HitSound"),
-            breakSound = FXLoader:Here(barrier, "Impact.BreakSound"),
             requiredStrength = WorkshopRules.GetMineRequiredStrength(levelId),
-            broken = false,
         }
-        gate.hud = CreateGateHUD(barrier, gate.requiredStrength)
+        CreateGateHUD(barrier, gate.requiredStrength)
         gate.hitSound:AddTag(SPATIAL_EFFECT_TAG)
-        gate.breakSound:AddTag(SPATIAL_EFFECT_TAG)
+        FXLoader:Here(barrier, "Impact.BreakSound"):AddTag(SPATIAL_EFFECT_TAG)
+        model:AddTag("MineRideGate")
         model.Parent = gateFolder
         table.insert(gates, gate)
     end
@@ -1071,14 +1075,15 @@ function SMineRideService.Init()
                     ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)
                 end
             else
-                StepRide(ride, rides, tracks, math.min(deltaTime, 0.1), now)
+                local wasRetreating = ride.retreatStart ~= nil
+                StepRide(ride, rides, tracks, math.min(deltaTime, MAX_RIDE_STEP), now)
                 if ride.returnOnBoard then
                     if ride.rider == ride.returnOnBoard and ride.seat.Occupant == ride.rider then
                         StartReturn(ride)
                     end
                     ride.returnOnBoard = nil
                 end
-                StepBomb(ride, tracks, rides, now)
+                StepBomb(ride, tracks, rides, now, wasRetreating)
                 UpdateCartWake(ride)
             end
         end
