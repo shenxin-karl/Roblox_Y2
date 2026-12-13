@@ -19,8 +19,7 @@ local FORWARD_SPEED = 44
 local ACCELERATION = 56
 local BRAKING = 155
 local THROTTLE_TIMEOUT = 0.7
-local BLOCKED_RETREAT_DISTANCE = 2.5
-local RETREAT_SECONDS = 0.34
+local RETREAT_SPEED = FORWARD_SPEED * 2
 local IMPACT_SPEED_CAP = 64
 local CART_GAP = 2
 local SWITCH_SECONDS = 0.45
@@ -399,14 +398,15 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     -- 保留其他矿车的起点站位，换过轨的车可倒车至站位前方。
     local firstDistance = ride.cartLength + CART_GAP
     if ride.retreatStart then
-        local alpha = math.clamp(1 - (ride.resumeAt - now) / RETREAT_SECONDS, 0, 1)
-        local eased = alpha * alpha * (3 - 2 * alpha)
-        local target = math.max(firstDistance, ride.retreatStart - BLOCKED_RETREAT_DISTANCE * eased)
-        MoveCart(ride, LimitTravel(ride, rides, math.min(ride.distance, target)))
-        if alpha < 1 then
+        local remaining = math.clamp((ride.resumeAt - now) / ride.retreatDuration, 0, 1)
+        local target = ride.retreatTarget + (ride.retreatStart - ride.retreatTarget) * remaining ^ 2
+        local distance = LimitTravel(ride, rides, math.min(ride.distance, target))
+        MoveCart(ride, distance)
+        if remaining > 0 and distance <= target then
             return
         end
         ride.retreatStart = nil
+        ride.resumeAt = now
     end
 
     if now >= ride.throttleExpiresAt then
@@ -485,7 +485,9 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
                     ride.speed = 0
                     ride.blockedImpactGate = gate
                     ride.retreatStart = ride.distance
-                    ride.resumeAt = now + RETREAT_SECONDS
+                    ride.retreatTarget = math.clamp(crossing.retreatTarget, firstDistance, ride.distance)
+                    ride.retreatDuration = math.max(0.34, (ride.distance - ride.retreatTarget) / RETREAT_SPEED)
+                    ride.resumeAt = now + ride.retreatDuration
                     ride.owner:SetAttribute("TutorialGateName", gate.model.Name)
                     ride.owner:SetAttribute("TutorialGateLevel", gate.requiredStrength)
                     ride.riderPlayer:ShowLocalizedTips(TranslationTexts.RequiresStrength, {level = gate.requiredStrength})
@@ -829,8 +831,17 @@ function SMineRideService.Init()
         model:PivotTo(doorway.CFrame * template:GetAttribute("DoorwayOffset"))
         local barrier = FXLoader:Here(model, "Barrier")
         local wall = FXLoader:Here(model, "StoneBlocks")
+        local material = Enum.Material[config.GateMaterial]
+        local color = Color3.fromHex(config.GateColor)
+        for stoneIndex, stone in wall:GetChildren() do
+            stone.Material = material
+            stone.Color = stone.Color:Lerp(color, 0.8)
+        end
+        -- 入口门挡住的是上一矿区的出口，回弹到该矿区的采矿区中心。
+        local oreZone = FXLoader:Workspace(GameConfig.MineLevelOreData[levelId - 1].ZonePath)
         local gate = {
             model = model,
+            retreatCenter = oreZone.Position,
             doorway = doorway,
             barrier = barrier,
             wall = wall,
@@ -871,6 +882,7 @@ function SMineRideService.Init()
                 gate = gate,
                 front = front,
                 distance = (front - bumper.WorldPosition):Dot(direction),
+                retreatTarget = (gate.retreatCenter - seat.Position):Dot(direction),
                 gateStart = math.min(doorStart, barrierStart),
                 gateEnd = math.max(doorEnd, barrierEnd),
             })

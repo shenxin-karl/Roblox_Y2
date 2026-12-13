@@ -172,6 +172,7 @@ end
 --- @param parent Folder 本批矿石容器。
 --- @param grade number 矿区编号。
 --- @param rock table 当前矿种的模型模板和配置。
+--- @return Model 已绑定拾取交互的地面矿石。
 local function DropOre(position, parent, grade, rock)
     local drop = rock.Template:Clone()
     drop.Name = "DroppedOre"
@@ -251,6 +252,7 @@ local function DropOre(position, parent, grade, rock)
         bob:Destroy()
     end)
     bob:Play()
+    return drop
 end
 
 --- 起手和下砸时都确认角色仍持镐，并且能在同一矿区内触及目标。
@@ -403,6 +405,7 @@ function Service.Init()
     guards.Name = "MineGuards"
     guards.Parent = decorations
     local zones = {}
+    local rocksByLevel = {}
     for levelId, config in pairs(GameConfig.MineLevelOreData) do
         local zone = FXLoader:FindFromWorkspace(config.ZonePath)
         if not zone or not zone:IsA("BasePart") then
@@ -412,6 +415,7 @@ function Service.Init()
         assert(config.RefreshSeconds > 0 and config.SpawnCount > 0 and config.SpawnCount % 1 == 0,
             "Invalid ore refresh settings for " .. config.ZonePath)
         local rocks, weights = {}, {}
+        rocksByLevel[levelId] = {}
         local diameter = 0
         local template = FXLoader:Shared(config.OreModelPath)
         assert(template:IsA("Model") and template.PrimaryPart, "Invalid ore model: " .. config.OreModelPath)
@@ -433,6 +437,7 @@ function Service.Init()
                 Hits = hits,
                 Count = count,
             }
+            rocksByLevel[levelId][entry.RockId] = rocks[index]
             weights[index] = entry.Weight
             diameter = math.max(diameter, rockDiameter)
         end
@@ -454,6 +459,20 @@ function Service.Init()
         end)
     end
 
+    --- 手动放下的矿石可能已远离原矿区，保留一个完整刷新周期供重新拾取。
+    --- @param userId number 网络层认证的玩家编号。
+    --- @param visual any 客户端点击时的搬运模型。
+    FX.Network:RegClientMsgCallback("C2S_DropCarriedOre", function(userId, visual)
+        local player = _G.SPlayerObjectManager:GetPlayerObject(userId)
+        if not player then
+            return
+        end
+        local position, grade, rockId = player:RequireComponent("SMiningComp"):DropCarriedOre(visual)
+        if position then
+            local drop = DropOre(position, root, grade, rocksByLevel[grade][rockId])
+            game:GetService("Debris"):AddItem(drop, GameConfig.MineLevelOreData[grade].RefreshSeconds)
+        end
+    end)
     Players.PlayerRemoving:Connect(RemovePickaxe)
     task.spawn(function()
         while task.wait(0.1) do

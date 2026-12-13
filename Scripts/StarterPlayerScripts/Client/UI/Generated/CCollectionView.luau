@@ -11,6 +11,8 @@ Config.items 为连续数组，顺序即展示顺序，可传 {}。
   cashReward: number，必填，单把武器的一次性现金奖励，非负整数。
 State.entries 为按武器 ID 索引的字典，必填，每个配置项均须有记录。
   entry.status: "Locked" | "Claimable" | "Claimed"，必填。
+  entry.bestMutation: string? 英文变异名，entry.maxSizePercent: number? 体型百分数，缺失显示破折号。
+  点击卡片只切换详情，优先选中首个可领取条目；刷新时保留有效选择。
   已收集数包含 Claimable 与 Claimed；只有 Claimable 可提交领取。
   空配置或加载时使用 items={}、entries={}。
 
@@ -56,7 +58,7 @@ local StatusStyles = {
         button = Color3.fromRGB(103, 237, 20),
         edge = Color3.fromRGB(34, 90, 7),
         label = Color3.fromRGB(255, 255, 255),
-        card = Color3.fromRGB(38, 58, 58),
+        card = Color3.fromRGB(69, 168, 90),
         textureTransparency = 0,
     },
     Claimed = {
@@ -68,12 +70,12 @@ local StatusStyles = {
     },
 }
 
-local Columns = 4
-local ColumnStep = 186
-local RowStep = 177
-local ViewportHeight = 348
-local CanvasWidth = 748
-local RowInset = 2
+local Columns = 3
+local ColumnStep = 188
+local RowStep = 180
+local ViewportHeight = 538
+local CanvasWidth = 574
+local RowInset = 4
 
 -- 绑定现有节点及关闭动作。
 function CCollectionView:OnReady()
@@ -83,6 +85,27 @@ function CCollectionView:OnReady()
     self.Template = FXLoader:Here(root, "Templates.ItemRowImg")
     self.Rows = {}
     self.CanvasHeight = ViewportHeight
+
+    local detail = FXLoader:Here(root, "PopupPanelImg.DetailImg")
+    self._detail = detail
+    self._weapon = FXLoader:Here(detail, "WeaponImg")
+    self._unknown = FXLoader:Here(detail, "UnknownTxt")
+    self._name = FXLoader:Here(detail, "WeaponNameTxt")
+    self._reward = FXLoader:Here(detail, "RewardTxt")
+    self._mutation = FXLoader:Here(detail, "MutationImg.ValueTxt")
+    self._size = FXLoader:Here(detail, "SizeImg.ValueTxt")
+    self._claim = FXLoader:Here(detail, "ClaimBtn")
+    self._label = FXLoader:Here(self._claim, "ButtonTxt")
+    self._edge = FXLoader:Here(self._claim, "BottomEdgeImg")
+
+    -- 领取时重新检查当前选中条目的资格。
+    self:TrackConnection(self._claim.Activated:Connect(function()
+        local id = self._selectedId
+        local entry = self:GetUIState().entries[id]
+        if entry and entry.status == "Claimable" then
+            self:EmitUIAction("Claim", { weaponId = id })
+        end
+    end))
 
     local closeBtn = FXLoader:Here(root, "TitleBox.CloseSurfaceImg.CloseBtn")
     self:TrackConnection(closeBtn.Activated:Connect(function()
@@ -102,7 +125,7 @@ function CCollectionView:FormatNumber(value)
     return tostring(value)
 end
 
--- 以稳定武器 ID 克隆卡片，并随卡片释放领取连接。
+-- 以稳定武器 ID 克隆卡片，并随卡片释放选择连接。
 -- @param weaponId string 武器配置 ID。
 -- @return table 卡片节点、子节点引用和释放方法。
 function CCollectionView:CreateRow(weaponId)
@@ -111,24 +134,19 @@ function CCollectionView:CreateRow(weaponId)
     node.Parent = self.List
     node.Visible = true
 
-    local claimBtn = FXLoader:Here(node, "ClaimBtn")
+    local selectBtn = FXLoader:Here(node, "SelectBtn")
     local row = {
         node = node,
         name = FXLoader:Here(node, "ItemNameTxt"),
         icon = FXLoader:Here(node, "ItemIconImg"),
         unknown = FXLoader:Here(node, "UnknownTxt"),
-        cash = FXLoader:Here(node, "CashAmountTxt"),
-        claimBtn = claimBtn,
-        claimTxt = FXLoader:Here(claimBtn, "ButtonTxt"),
-        claimEdge = FXLoader:Here(claimBtn, "BottomEdgeImg"),
+        border = FXLoader:Here(node, "UIStroke"),
     }
 
-    -- 读取当前状态，向接入层发送该卡片的稳定武器 ID。
-    local connection = claimBtn.Activated:Connect(function()
-        local entry = self:GetUIState().entries[weaponId]
-        if entry and entry.status == "Claimable" then
-            self:EmitUIAction("Claim", { weaponId = weaponId })
-        end
+    -- 选中卡片不触发领取。
+    local connection = selectBtn.Activated:Connect(function()
+        self._selectedId = weaponId
+        self:RefreshUI()
     end)
     row.release = self:TrackCleanup(function()
         connection:Disconnect()
@@ -138,12 +156,39 @@ function CCollectionView:CreateRow(weaponId)
     return row
 end
 
--- 刷新四列卡片、奖励状态与收集进度，保留当前滚动位置。
+-- 详情与列表共用名称和剪影，切换时清除不可见记录。
+-- @param row table 当前选中卡片。
+-- @param entry table 当前武器的收集记录。
+-- @param cashReward number 选中武器的一次性奖励。
+function CCollectionView:RenderDetail(row, entry, cashReward)
+    local status = entry.status
+    local style = StatusStyles[status]
+    local unlocked = status ~= "Locked"
+    self._weapon.Image = row.icon.Image
+    self._weapon.ImageColor3 = row.icon.ImageColor3
+    self._weapon.Visible = row.icon.Visible
+    self._unknown.Visible = row.unknown.Visible
+    self._name.Text = row.name.Text
+    self._reward.Text = "+" .. self:FormatNumber(cashReward)
+    self._mutation.Text = unlocked and entry.bestMutation and Text.TrSource(entry.bestMutation) or "—"
+    self._size.Text = unlocked and entry.maxSizePercent and ("×" .. tostring(entry.maxSizePercent / 100)) or "—"
+    self._claim.BackgroundColor3 = style.button
+    self._claim.ImageTransparency = style.textureTransparency
+    self._edge.BackgroundColor3 = style.edge
+    self._label.TextColor3 = style.label
+    self._label.Text = Text.Tr(TranslationTexts[status])
+    self:SetButtonEnabled(self._claim, status == "Claimable")
+end
+
+-- 刷新三列卡片、奖励状态与收集进度，保留当前滚动位置。
 -- @param state table 文件头定义的完整状态。
 function CCollectionView:Render(state)
     local config = self:GetUIConfig()
     local kept = {}
     local collectedCount = 0
+    local selected
+    local firstClaimable
+    local firstUnlocked
 
     for index, item in ipairs(config.items) do
         local status = state.entries[item.id].status
@@ -156,6 +201,15 @@ function CCollectionView:Render(state)
             self.Rows[item.id] = row
         end
         kept[item.id] = true
+        if self._selectedId == item.id then
+            selected = item
+        end
+        if status == "Claimable" and not firstClaimable then
+            firstClaimable = item
+        end
+        if not locked and not firstUnlocked then
+            firstUnlocked = item
+        end
 
         local slot = index - 1
         row.node.Position = UDim2.fromOffset(
@@ -181,23 +235,27 @@ function CCollectionView:Render(state)
         row.icon.Visible = icon ~= ""
         row.unknown.Visible = icon == ""
 
-        row.cash.Text = "+" .. self:FormatNumber(item.cashReward)
-        row.claimBtn.BackgroundColor3 = style.button
-        row.claimBtn.ImageTransparency = style.textureTransparency
-        row.claimEdge.BackgroundColor3 = style.edge
-        row.claimTxt.TextColor3 = style.label
-        row.claimTxt.Text = Text.Tr(TranslationTexts[status])
-        self:SetButtonEnabled(row.claimBtn, status == "Claimable")
+    end
+
+    selected = selected or firstClaimable or firstUnlocked or config.items[1]
+    self._selectedId = selected and selected.id
+    self._detail.Visible = selected ~= nil
+    if selected then
+        self:RenderDetail(self.Rows[selected.id], state.entries[selected.id], selected.cashReward)
     end
 
     for id, row in pairs(self.Rows) do
         if not kept[id] then
             row.release()
             self.Rows[id] = nil
+        else
+            local active = id == self._selectedId
+            row.border.Color = active and Color3.fromRGB(255, 227, 38) or Color3.new(0, 0, 0)
+            row.border.Thickness = active and 4 or 2
         end
     end
 
-    local canvasHeight = math.max(ViewportHeight, math.ceil(#config.items / Columns) * RowStep - 7)
+    local canvasHeight = math.max(ViewportHeight, math.ceil(#config.items / Columns) * RowStep - 2)
     if canvasHeight ~= self.CanvasHeight then
         self.List.CanvasSize = UDim2.fromOffset(CanvasWidth, canvasHeight)
         self.CanvasHeight = canvasHeight

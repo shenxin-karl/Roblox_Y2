@@ -1655,133 +1655,177 @@ return {
             LevelId = 1,
             GateHealth = 0,
             GateTemplate = nil,
-            DoorwayPath = nil
+            DoorwayPath = nil,
+            GateMaterial = nil,
+            GateColor = nil
         },
         [2] = {
             LevelId = 2,
             GateHealth = 150,
             GateTemplate = [[Zone02]],
-            DoorwayPath = [[Level2.FrontConnection.ConnectionBeam]]
+            DoorwayPath = [[Level2.FrontConnection.ConnectionBeam]],
+            GateMaterial = [[WoodPlanks]],
+            GateColor = [[E9AC60]]
         },
         [3] = {
             LevelId = 3,
             GateHealth = 300,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level2.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level2.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Wood]],
+            GateColor = [[A86232]]
         },
         [4] = {
             LevelId = 4,
             GateHealth = 450,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level3.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level3.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Brick]],
+            GateColor = [[D85A40]]
         },
         [5] = {
             LevelId = 5,
             GateHealth = 600,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level4.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level4.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Cobblestone]],
+            GateColor = [[B49B85]]
         },
         [6] = {
             LevelId = 6,
             GateHealth = 750,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level5.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level5.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Sandstone]],
+            GateColor = [[F1C574]]
         },
         [7] = {
             LevelId = 7,
             GateHealth = 900,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level6.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level6.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Concrete]],
+            GateColor = [[ACB3BC]]
         },
         [8] = {
             LevelId = 8,
             GateHealth = 1050,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level7.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level7.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Limestone]],
+            GateColor = [[EDE2AC]]
         },
         [9] = {
             LevelId = 9,
             GateHealth = 1200,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level8.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level8.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Pavement]],
+            GateColor = [[626477]]
         },
         [10] = {
             LevelId = 10,
             GateHealth = 1350,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level9.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level9.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Rock]],
+            GateColor = [[956E58]]
         },
         [11] = {
             LevelId = 11,
             GateHealth = 1500,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level10.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level10.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Slate]],
+            GateColor = [[557B92]]
         },
         [12] = {
             LevelId = 12,
             GateHealth = 1650,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level11.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level11.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Basalt]],
+            GateColor = [[443A52]]
         },
         [13] = {
             LevelId = 13,
             GateHealth = 1800,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level12.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level12.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Granite]],
+            GateColor = [[B87676]]
         },
         [14] = {
             LevelId = 14,
             GateHealth = 1950,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level13.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level13.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Marble]],
+            GateColor = [[F3F2EB]]
         },
         [15] = {
             LevelId = 15,
             GateHealth = 2100,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level14.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level14.RearConnection.ConnectionBeam]],
+            GateMaterial = [[CrackedLava]],
+            GateColor = [[FF5420]]
         },
         [16] = {
             LevelId = 16,
             GateHealth = 2250,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level15.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level15.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Glacier]],
+            GateColor = [[50C5E8]]
         },
         [17] = {
             LevelId = 17,
             GateHealth = 2400,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level16.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level16.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Ice]],
+            GateColor = [[A4F6FE]]
         },
         [18] = {
             LevelId = 18,
             GateHealth = 2550,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level17.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level17.RearConnection.ConnectionBeam]],
+            GateMaterial = [[CorrodedMetal]],
+            GateColor = [[C46032]]
         },
         [19] = {
             LevelId = 19,
             GateHealth = 2700,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level18.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level18.RearConnection.ConnectionBeam]],
+            GateMaterial = [[DiamondPlate]],
+            GateColor = [[8291A9]]
         },
         [20] = {
             LevelId = 20,
             GateHealth = 2850,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level19.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level19.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Metal]],
+            GateColor = [[B6C9D6]]
         },
         [21] = {
             LevelId = 21,
             GateHealth = 3000,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level20.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level20.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Foil]],
+            GateColor = [[F1BC48]]
         },
         [22] = {
             LevelId = 22,
             GateHealth = 3150,
             GateTemplate = [[Zone03]],
-            DoorwayPath = [[Level21.RearConnection.ConnectionBeam]]
+            DoorwayPath = [[Level21.RearConnection.ConnectionBeam]],
+            GateMaterial = [[Neon]],
+            GateColor = [[B046FF]]
         }
     },
     MinecartSkinData = {

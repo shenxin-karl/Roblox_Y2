@@ -120,6 +120,11 @@ return {
         Type = "table", Key = "WeaponCollection", DefVal = {},
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
+    -- 按字符串品质 ID 独立保存最强变异和最大体型，不改变旧档的领取标记。
+    WeaponRecords = {
+        Type = "table", Key = "WeaponRecords", DefVal = {},
+        KVTable = PlayerKVEnum.ePlayerData, Sync = true,
+    },
     TutorialProgress = {
         Type = "table", Key = "TutorialProgress",
         DefVal = {Reached = {}, Crafted = 0, Reported = 0, SessionReported = 0, FollowUpReported = 0},

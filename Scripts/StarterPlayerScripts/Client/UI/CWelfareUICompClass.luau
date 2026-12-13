@@ -4,6 +4,9 @@ local Loader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local CollectionService = game:GetService("CollectionService")
 local GroupService = game:GetService("GroupService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local TextPrompt = Loader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local Welfare = Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local NotificationBadge = Loader:RequireFromParent(script, "CNotificationBadge")
@@ -13,6 +16,8 @@ local Text = FX.Text
 local TranslationTexts = Text.Define("Y2Welfare", {
     ClaimFailed = "A reward could not be claimed. Please try again.",
     GroupClaimed = "Group gift claimed! +{amount} Diamonds",
+    ClaimGroup = "CLAIM {amount} DIAMONDS",
+    ApprovalPending = "Your group request is pending. Claim your reward after approval.",
     MembershipPending = "Group membership is still updating. Please try again shortly.",
     HighLuckMold = "High-Luck Mold",
     FirstPlacement = "Your second sign-in gives you a high-luck mold. Can you forge a better weapon?",
@@ -38,6 +43,7 @@ function Component:OnReady()
     end)
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self:UpdateWelfare()
+        self:RefreshChestAction()
     end))
     self:TrackConnection(CollectionService:GetInstanceAddedSignal("GroupRewardChest"):Connect(function(chest)
         self:BindChest(chest)
@@ -56,8 +62,24 @@ end
 function Component:UnbindChest()
     if self._chest then
         self._click:Disconnect()
-        self._prompt:Disconnect()
+        self._interactions:Unregister(self._prompt)
+        self._prompt = nil
+        self._freeJump:Cancel()
+        self._freeLabel.Position = self._freePosition
+        self._freeLabel.Rotation = 0
+        self._freeLabel = nil
+        self._invitationEffect:Destroy()
+        self._freeEffect:Destroy()
+        self._freeJump, self._invitationEffect, self._freeEffect = nil, nil, nil
         self._chest = nil
+    end
+end
+
+--- 领取中保留交互提示，禁止再次提交。
+function Component:RefreshChestAction()
+    if self._prompt then
+        local title = Text.Tr(TranslationTexts.ClaimGroup, {amount = self:FormatNumber(Welfare.GroupReward.Count)})
+        self._interactions:SetState(self._prompt, title, true, not self._groupRequest)
     end
 end
 
@@ -70,13 +92,67 @@ function Component:BindChest(chest)
         return
     end
     self._chest = chest
-    local function Claim(player)
+    local billboard = Loader:Here(chest, "Root.RewardBillboard")
+    local free = Loader:Here(billboard, "Free")
+    self._freeLabel, self._freePosition = free, free.Position
+    self._invitationEffect = TextPrompt.AttachGradient(Loader:Here(billboard, "Invitation"))
+    self._freeEffect = TextPrompt.AttachGradient(free)
+    self._freeJump = TweenService:Create(free, TweenInfo.new(0.42, Enum.EasingStyle.Sine,
+        Enum.EasingDirection.InOut, -1, true), {
+        Position = free.Position - UDim2.fromScale(0, 0.075),
+        Rotation = 5,
+    })
+    self._freeJump:Play()
+
+    local prompt = Loader:Here(chest, "Root.Interaction.GroupRewardClaim")
+    prompt.Enabled = false
+    self._prompt = prompt
+    self._interactions = self:RequireComponent("CInteractionUI")
+    self._interactions:Register(prompt, "GroupRewardChest", "ClaimGroup", 1, Enum.KeyCode.E, function()
+        self:ClaimGroupReward()
+    end, Enum.KeyCode.ButtonX)
+    self:RefreshChestAction()
+    local detector = Loader:Here(chest, "ClickDetector")
+    detector.MaxActivationDistance = prompt.MaxActivationDistance
+    self._click = detector.MouseClick:Connect(function(player)
         if player == self:GetPlayerNode() then
             self:ClaimGroupReward()
         end
+    end)
+end
+
+--- 从屏幕中央散开，依次飞入主界面货币商店入口。
+--- @param root ScreenGui 通用提示层。
+local function PlayDiamondEffect(root)
+    local target = Loader:PlayerGui("Main.HUD.SideNav.CurrencyShop.Icon")
+    local center = root.AbsoluteSize * 0.5
+    local destination = target.AbsolutePosition + target.AbsoluteSize * 0.5 - root.AbsolutePosition
+    local size = math.clamp(root.AbsoluteSize.Y * 0.055, 24, 44)
+    for index = 1, 8 do
+        local angle = index * math.pi / 4
+        local offset = Vector2.new(math.cos(angle), math.sin(angle)) * size * 1.6
+        local icon = Instance.new("ImageLabel")
+        icon.Name = "GroupRewardDiamond"
+        icon.BackgroundTransparency = 1
+        icon.AnchorPoint = Vector2.new(0.5, 0.5)
+        icon.Image = "rbxassetid://123110249883616"
+        icon.ScaleType = Enum.ScaleType.Fit
+        icon.Size = UDim2.fromOffset(size, size)
+        icon.Position = UDim2.fromOffset(center.X, center.Y)
+        icon.Parent = root
+        Debris:AddItem(icon, 1.2)
+        local spread = TweenService:Create(icon, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
+            Position = UDim2.fromOffset(center.X + offset.X, center.Y + offset.Y),
+        })
+        local flight = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, index * 0.04)
+        spread.Completed:Once(function()
+            TweenService:Create(icon, flight, {
+                Position = UDim2.fromOffset(destination.X, destination.Y),
+                Size = UDim2.fromOffset(0, 0),
+            }):Play()
+        end)
+        spread:Play()
     end
-    self._click = Loader:Here(chest, "ClickDetector").MouseClick:Connect(Claim)
-    self._prompt = Loader:Here(chest, "Root.Interaction.GroupRewardClaim").Triggered:Connect(Claim)
 end
 
 --- 仅在服务端确认尚未入群时弹出申请，加入成功后再次请求服务端核验。
@@ -85,12 +161,16 @@ function Component:ClaimGroupReward()
         return
     end
     self._groupRequest = true
+    self:RefreshChestAction()
     local ok, claimed, reason = pcall(function()
         local success, result = FX.Network:InvokeServer("C2S_ClaimWelfare", "group", "group_gift")
         if success or result ~= "JoinGroup" or not self:GetOwner() then
             return success, result
         end
         local status = GroupService:PromptJoinAsync(Welfare.GroupId)
+        if status == Enum.GroupMembershipStatus.JoinRequestPending then
+            return false, "ApprovalPending"
+        end
         if status ~= Enum.GroupMembershipStatus.Joined and status ~= Enum.GroupMembershipStatus.AlreadyMember then
             return false, "Cancelled"
         end
@@ -100,12 +180,19 @@ function Component:ClaimGroupReward()
         end
     end)
     self._groupRequest = nil
-    if not self:GetOwner() or reason == "Cancelled" or reason == "AlreadyClaimed" then
+    if not self:GetOwner() then
+        return
+    end
+    self:RefreshChestAction()
+    if reason == "Cancelled" or reason == "AlreadyClaimed" then
         return
     end
     local common = self:RequireComponent("CCommonUICompClass")
     if ok and claimed then
         common:ShowLocalizedTips(TranslationTexts.GroupClaimed, {amount = self:FormatNumber(Welfare.GroupReward.Count)})
+        PlayDiamondEffect(common.Root)
+    elseif reason == "ApprovalPending" then
+        common:ShowLocalizedTips(TranslationTexts.ApprovalPending)
     else
         common:ShowLocalizedTips(reason == "JoinGroup" and TranslationTexts.MembershipPending or TranslationTexts.ClaimFailed)
     end

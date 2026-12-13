@@ -229,6 +229,44 @@ function Comp:TryCarryOre(grade, rockId)
     return true
 end
 
+--- 放下和入包共用清理流程，避免旧外观和背包提示残留。
+function Comp:ClearCarriedOre()
+    self:SetNumber(Fields.CarriedOreGrade, 0)
+    self:SetNumber(Fields.CarriedOreRockId, 0)
+    if self._oreVisual then
+        self._oreVisual:Destroy()
+        self._oreVisual = nil
+    end
+    self._bagFullTip = nil
+end
+
+--- 校验本次搬运的外观，避免延迟或重复请求放下后来拾取的矿石。
+--- @param visual any 客户端点击时看到的矿石模型。
+--- @return Vector3? 可放下时返回脚下的地面位置。
+--- @return number? 原矿区编号。
+--- @return number? 原矿种编号。
+function Comp:DropCarriedOre(visual)
+    if not self._active or not visual or visual ~= self._oreVisual
+        or os.clock() - self._lastRequest < Settings.RequestCooldown then
+        return
+    end
+    local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
+    if not character or visual.Parent ~= character or Settings.IsKnockedDown(humanoid) then
+        return
+    end
+    self._lastRequest = os.clock()
+    local ray = RaycastParams.new()
+    ray.FilterDescendantsInstances = {character}
+    ray.RespectCanCollide = true
+    local floor = workspace:Raycast(humanoid.RootPart.Position, Vector3.new(0, -Settings.OreHitDistance, 0), ray)
+    if not floor then
+        return
+    end
+    local grade, rockId = self:GetNumber(Fields.CarriedOreGrade), self:GetNumber(Fields.CarriedOreRockId)
+    self:ClearCarriedOre()
+    return floor.Position, grade, rockId
+end
+
 --- 抵达安全区后把原矿种交付入包，背包已满时保留本次会话的搬运状态。
 function Comp:UpdateCarriedOre()
     local grade = self:GetNumber(Fields.CarriedOreGrade)
@@ -247,13 +285,7 @@ function Comp:UpdateCarriedOre()
         if reward:CanAddRewards(items) and player:RunDataTransaction(function()
             return reward:AddRewards(items)
         end) then
-            self:SetNumber(Fields.CarriedOreGrade, 0)
-            self:SetNumber(Fields.CarriedOreRockId, 0)
-            if self._oreVisual then
-                self._oreVisual:Destroy()
-                self._oreVisual = nil
-            end
-            self._bagFullTip = nil
+            self:ClearCarriedOre()
             self:RequireComponent("SAnalyticsComp"):MiningAction("Ore")
             return
         elseif not self._bagFullTip then
@@ -263,8 +295,7 @@ function Comp:UpdateCarriedOre()
     else
         self._bagFullTip = nil
     end
-    local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
-    if torso and (not self._oreVisual or self._oreVisual.Parent ~= character) then
+    if not self._oreVisual or self._oreVisual.Parent ~= character then
         if self._oreVisual then
             self._oreVisual:Destroy()
         end
@@ -273,9 +304,11 @@ function Comp:UpdateCarriedOre()
         crystal:SetAttribute("MutationId", _G.GameConfig.MiningRockData[rockId].MutationId)
         crystal.Name = "CarriedOre"
         local root = crystal.PrimaryPart
-        crystal:PivotTo(torso.CFrame * CFrame.new(0, 0, (torso.Size.Z + root.Size.Z) / 2))
-        local weld = Instance.new("WeldConstraint")
-        weld.Part0, weld.Part1 = torso, root
+        local weld = Instance.new("Weld")
+        weld.C0 = CFrame.new(3, 0.8, 0)
+        crystal:PivotTo(humanoid.RootPart.CFrame * weld.C0)
+        weld.Part0, weld.Part1 = humanoid.RootPart, root
+        weld:AddTag("CarriedOreOrbit")
         weld.Parent = root
         crystal.Parent = character
         self._oreVisual = crystal

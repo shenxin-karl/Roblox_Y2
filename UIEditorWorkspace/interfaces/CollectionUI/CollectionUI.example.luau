@@ -22,12 +22,20 @@ function CCollectionPreview:Ctor(owner)
         },
     }
     self.State = { entries = {} }
-    for _, item in ipairs(self.Config.items) do
+    for index, item in ipairs(self.Config.items) do
+        -- 本地仅有三张预览图，未解锁示例借用其剪影。
+        if not item.icon then
+            item.icon = self.Config.items[(index - 1) % 3 + 1].icon
+        end
         self.State.entries[item.id] = { status = "Locked" }
     end
     self.State.entries["3"].status = "Claimed"
     self.State.entries["5"].status = "Claimable"
     self.State.entries["8"].status = "Claimable"
+    self.State.entries["5"].bestMutation = "Flame"
+    self.State.entries["5"].maxSizePercent = 280
+    self.State.entries["8"].bestMutation = "Frost"
+    self.State.entries["8"].maxSizePercent = 145
     self._cashBalance = 0
 end
 
@@ -53,7 +61,7 @@ function CCollectionPreview:OnUIAction(action, payload)
         return
     end
 
-    for _, item in ipairs(self.Config.items) do
+    for index, item in ipairs(self.Config.items) do
         if item.id == payload.weaponId then
             self._cashBalance += item.cashReward
             entry.status = "Claimed"

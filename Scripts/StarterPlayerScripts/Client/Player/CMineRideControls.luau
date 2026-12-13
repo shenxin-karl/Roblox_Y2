@@ -509,6 +509,8 @@ end
 --- 按服务器实际放行等级显示墙面文字，兼容矿区流式加载。
 --- @param label TextLabel 矿石门上带有等级属性的文字节点。
 local function RefreshGateLevel(label)
+    label.TextColor3 = Color3.fromRGB(45, 155, 255)
+    label.Outline.Color = Color3.new(0, 0, 0)
     label.Text = Text.Tr(TranslationTexts.GateLevel, {level = label:GetAttribute("RequiredStrength")})
 end
 

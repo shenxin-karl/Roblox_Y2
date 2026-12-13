@@ -1,5 +1,6 @@
 -- 公共矿场：显示矿石、倒计时与熔炼界面。
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local FX, FC = _G.FX, _G.FC
 local Text = FX.Text
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
@@ -7,6 +8,7 @@ local MiningEffects = FX.Loader:RequireFromParent(script, "CMiningEffects")
 local SmeltView = FX.Loader:Require(script.Parent.Parent, "UI.CSmeltView")
 local TranslationTexts = Text.Define("MiningInteraction", {
     Refreshed = "Ore has refreshed!",
+    Drop = "Drop",
 })
 local Comp = FX.Class("CMiningCompClass", "FCUICompClass")
 
@@ -24,16 +26,89 @@ function Comp:CreateRefreshNotice()
     self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
 end
 
---- 初始化矿石表现、熔炼界面及同服刷新提示。
+--- 沿用快捷栏上方的缩放容器，只提交点击时角色身上的矿石。
+function Comp:CreateDropButton()
+    local base = Instance.new("Frame")
+    base.Name = "DropOre"
+    base.Visible = false
+    base.AnchorPoint = Vector2.new(0.5, 1)
+    base.Position = UDim2.new(0.5, 0, 1, -6)
+    base.Size = UDim2.fromOffset(210, 66)
+    base.BackgroundColor3 = Color3.fromRGB(156, 10, 12)
+    base.BorderSizePixel = 0
+    base.ZIndex = 3
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 13)
+    corner.Parent = base
+    local outline = Instance.new("UIStroke")
+    outline.Color = Color3.new(0, 0, 0)
+    outline.Thickness = 3
+    outline.Parent = base
+
+    local button = Instance.new("TextButton")
+    -- 悬停时连同底座和黑边一起缩放，避免按钮面溢出。
+    button:SetAttribute("HoverTargetParent", true)
+    button.AutoButtonColor = false
+    button.Size = UDim2.new(1, 0, 1, -6)
+    button.ZIndex = 4
+    button.BackgroundColor3 = Color3.new(1, 1, 1)
+    button.AutoLocalize = false
+    button.Text = ""
+    corner:Clone().Parent = button
+    local gradient = Instance.new("UIGradient")
+    gradient.Rotation = 90
+    gradient.Color = ColorSequence.new(Color3.fromRGB(255, 122, 122), Color3.fromRGB(255, 39, 39))
+    gradient.Parent = button
+    button.Parent = base
+
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.AnchorPoint = Vector2.new(0.5, 0.5)
+    label.Position = UDim2.fromScale(0.5, 0.5)
+    label.Size = UDim2.fromScale(0.9, 0.6)
+    label.ZIndex = 5
+    label.Font = Enum.Font.GothamBlack
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextScaled = true
+    label.AutoLocalize = false
+    label.Text = Text.Tr(TranslationTexts.Drop)
+    outline:Clone().Parent = label
+    label.Parent = button
+    self._dropLabel = label
+    self._dropArea = base
+    base.Parent = self._refreshNoticeArea
+    self:TrackConnection(button.Activated:Connect(function()
+        local character = self:GetPlayerNode().Character
+        local visual = character and character:FindFirstChild("CarriedOre")
+        if visual then
+            FX.Network:SendMsgToServer("C2S_DropCarriedOre", visual)
+        end
+    end))
+end
+
+--- 仅在客户端更新无碰撞矿石的焊接偏移，让所有玩家看到同步的环绕和浮动。
+local function UpdateOreOrbits()
+    local time = workspace:GetServerTimeNow()
+    local orbit = CFrame.Angles(0, time % 10 * math.pi / 5, 0)
+        * CFrame.new(3, 0.8 + math.sin(time * 2) * 0.25, 0)
+    for index, weld in CollectionService:GetTagged("CarriedOreOrbit") do
+        weld.C0 = orbit
+    end
+end
+
+--- 初始化矿石表现、放下操作、熔炼界面及同服刷新提示。
 function Comp:OnReady()
     self._effects = MiningEffects.New(self)
     self._smeltView = SmeltView.New(self)
     self._countdown = FX.Loader:PlayerGui("Main.HUD.Wallet.RefreshStat.Countdown")
     self:CreateRefreshNotice()
+    self:CreateDropButton()
+    self:TrackConnection(RunService.PreSimulation:Connect(UpdateOreOrbits))
     self:TrackConnection(RunService.RenderStepped:Connect(function()
         self._effects:UpdateBelt()
     end))
     self:TrackConnection(FC.Localization.Changed:Connect(function()
+        self._dropLabel.Text = Text.Tr(TranslationTexts.Drop)
         self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
         self._effects:RefreshOreLanguage()
         self:Refresh()
@@ -89,6 +164,10 @@ function Comp:Refresh()
         self._refreshNoticeUntil = now + 4
     end
     self._miningDeadline = deadline
+    local character = self:GetPlayerNode().Character
+    self._dropArea.Visible = not self._smeltView:IsOpen() and character ~= nil
+        and character:FindFirstChild("CarriedOre") ~= nil
+    self._refreshNotice.Position = UDim2.new(0.5, 0, 1, if self._dropArea.Visible then -80 else 0)
     self._refreshNotice.Visible = not self._smeltView:IsOpen()
         and self._refreshNoticeUntil ~= nil and now < self._refreshNoticeUntil
     if deadline then

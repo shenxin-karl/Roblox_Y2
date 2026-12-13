@@ -11,40 +11,65 @@ function Component:GetCompName()
     return "SWeaponCollectionComp"
 end
 
---- 档案载入后补录现有成品；本次会话新获得的武器随发放记录。
+--- 服务端订阅不回放，登录先补录现有成品，后续跟踪入包和变异石带来的新纪录。
 function Component:OnPlayerLogin()
     self._active = true
-    self:RecordOwnedWeapons()
+    self:RecordOwnedWeapons(true)
+    self:WatchDataChanged(Fields.Inventory, function()
+        self:RecordOwnedWeapons(false)
+    end)
 end
 
---- 记录背包和基地里的成品。武器离开这两个位置后仍保留图鉴记录。
-function Component:RecordOwnedWeapons()
+--- 同一批次的多把同品质成品也要分开比较，两项纪录可以来自不同武器。
+--- @param includeBase boolean 登录时同时补录基地中的成品。
+function Component:RecordOwnedWeapons(includeBase)
     local collection = self:GetTableView(Fields.WeaponCollection)
+    local records = self:GetTableView(Fields.WeaponRecords)
     local discovered = {}
+    local updates = {}
 
-    --- 同品质的武器共用一个条目，已有的领取记录不重复写入。
-    --- @param quality number? 服务端武器档案中的成品品质。
-    local function Record(quality)
-        if type(quality) == "number" and Weapons[quality] then
-            local weaponId = tostring(quality)
-            if collection[weaponId] == nil then
-                discovered[weaponId] = false
-            end
+    --- 旧档缺少有效词条时只保留原有解锁行为。
+    --- @param sword table 背包或基地中的成品属性。
+    local function Record(sword)
+        if not Weapons[sword.Quality] then
+            return
+        end
+        local weaponId = tostring(sword.Quality)
+        if collection[weaponId] == nil then
+            discovered[weaponId] = false
+        end
+        if not SwordRules.GetTraits(sword) then
+            return
+        end
+        local previous = updates[weaponId] or records[weaponId]
+        local best = previous and SwordRules.GetMutation(previous.MutationId)
+        local mutation = SwordRules.GetMutation(sword.MutationId)
+        local stronger = not best or mutation.mutationMultiplier > best.mutationMultiplier
+        if stronger or sword.SizePercent > previous.SizePercent then
+            updates[weaponId] = {
+                MutationId = if stronger then mutation.MutationId else best.MutationId,
+                SizePercent = if previous then math.max(previous.SizePercent, sword.SizePercent) else sword.SizePercent,
+            }
         end
     end
 
     for grid, item in self:GetTableView(Fields.Inventory) do
         if item.itemId == SwordRules.ItemId and item.extraData then
-            Record(item.extraData.Quality)
+            Record(item.extraData)
         end
     end
-    for slotId, sword in self:GetTableView(Fields.BaseData).SlotData do
-        if sword.ItemId == SwordRules.ItemId then
-            Record(sword.Quality)
+    if includeBase then
+        for slotId, sword in self:GetTableView(Fields.BaseData).SlotData do
+            if sword.ItemId == SwordRules.ItemId then
+                Record(sword)
+            end
         end
     end
     if next(discovered) then
         self:SetTableFields(Fields.WeaponCollection, discovered)
+    end
+    if next(updates) then
+        self:SetTableFields(Fields.WeaponRecords, updates)
     end
 end
 

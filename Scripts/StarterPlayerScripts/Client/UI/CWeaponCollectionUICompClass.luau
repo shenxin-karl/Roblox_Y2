@@ -35,6 +35,9 @@ function Component:OnReady()
     self:WatchDataChanged(Fields.WeaponCollection, function()
         self:UpdateCollection()
     end)
+    self:WatchDataChanged(Fields.WeaponRecords, function()
+        self:UpdateCollection()
+    end)
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self:RefreshUI()
     end))
@@ -43,14 +46,20 @@ function Component:OnReady()
     end))
 end
 
---- 把同步档案转换为生成 View 所需的完整卡片状态。
+--- 领取状态与历史纪录独立同步，变异使用配置中的英文 ID 作为图鉴原文。
 function Component:UpdateCollection()
     local collection = self:GetTable(Fields.WeaponCollection)
+    local records = self:GetTable(Fields.WeaponRecords)
     local entries = {}
     for index, item in ipairs(self.Config.items) do
         local claimed = collection[item.id]
         local status = if claimed == nil then "Locked" elseif claimed then "Claimed" else "Claimable"
-        entries[item.id] = {status = status}
+        local record = records[item.id]
+        entries[item.id] = {
+            status = status,
+            bestMutation = record and record.MutationId,
+            maxSizePercent = record and record.SizePercent,
+        }
     end
     self.State = {entries = entries}
     self:RefreshRewardBadge()
