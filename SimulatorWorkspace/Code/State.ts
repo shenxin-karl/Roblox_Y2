@@ -25,7 +25,7 @@ export type StateValues = {
   slots: SlotState[];
   miningOres: MiningOreState[];
   miningRefreshElapsedSeconds: number;
-  oreCollectElapsedSeconds: number;
+  oreCollectCooldownSeconds: number;
   swords: SwordState[];
   currentSwordId: number | null;
   lastForgeResult: ForgeResultState | null;
@@ -38,9 +38,11 @@ export type StateValues = {
   autoUnlockSlots: boolean;
 };
 
-type SavedState = Omit<StateValues, "playerUpgradeLevels" | "pendingReplacements"> & {
-  playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength"> & { strength?: number; speed?: number };
+type SavedState = Omit<StateValues, "playerUpgradeLevels" | "pendingReplacements" | "oreCollectCooldownSeconds"> & {
   clearedMine?: number;
+  oreCollectCooldownSeconds?: number;
+  oreCollectElapsedSeconds?: number;
+  playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength"> & { strength?: number; speed?: number };
   trainingLevel?: number;
   rebirths?: number;
 } & ({ pendingReplacements: ReplacementRequest[] } | { pendingReplacementSlotIds: number[] });
@@ -51,7 +53,7 @@ export class State extends BaseState<StateValues> {
   money = 0;
   miningOres: MiningOreState[] = [];
   miningRefreshElapsedSeconds = -1;
-  oreCollectElapsedSeconds = 0;
+  oreCollectCooldownSeconds = 0;
   swords: SwordState[] = [];
   currentSwordId: number | null = null;
   lastForgeResult: ForgeResultState | null = null;
@@ -80,7 +82,7 @@ export class State extends BaseState<StateValues> {
   }
 
   getSummary(): string {
-    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.highestMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
+    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.highestMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，取矿冷却剩余 ${this.oreCollectCooldownSeconds} 秒，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
   }
 
   getFieldDisplayNames(): Record<string, string> {
@@ -100,7 +102,7 @@ export class State extends BaseState<StateValues> {
       "miningOres[].id": "矿石 ID",
       "miningOres[].mutationId": "变异 ID",
       miningRefreshElapsedSeconds: "矿石刷新已过秒数",
-      oreCollectElapsedSeconds: "造剑后经过时间（秒）",
+      oreCollectCooldownSeconds: "取矿冷却剩余（秒）",
       playerUpgradeLevels: "玩家升级等级",
       "playerUpgradeLevels.strength": "力量等级",
       "playerUpgradeLevels.forging": "武器锻造等级",
@@ -142,7 +144,7 @@ export class State extends BaseState<StateValues> {
       slots: this.slots.map((slot) => ({ ...slot })),
       miningOres: this.miningOres.map((ore) => ({ ...ore })),
       miningRefreshElapsedSeconds: this.miningRefreshElapsedSeconds,
-      oreCollectElapsedSeconds: this.oreCollectElapsedSeconds,
+      oreCollectCooldownSeconds: this.oreCollectCooldownSeconds,
       swords: this.swords.map((sword) => ({ ...sword })),
       currentSwordId: this.currentSwordId,
       lastForgeResult: this.lastForgeResult ? { ...this.lastForgeResult } : null,
@@ -164,7 +166,8 @@ export class State extends BaseState<StateValues> {
     this.slots = this.initialSlots.map((slot) => ({ ...(savedSlots.get(slot.id) ?? slot) }));
     this.miningOres = values.miningOres.filter((ore) => ore.id > 0 && (ore.stage ?? 1) <= mineCount).map((ore) => ({ ...ore }));
     this.miningRefreshElapsedSeconds = values.miningRefreshElapsedSeconds;
-    this.oreCollectElapsedSeconds = values.oreCollectElapsedSeconds;
+    this.oreCollectCooldownSeconds = values.oreCollectCooldownSeconds
+      ?? Math.max(0, config.oreCollectInterval - (values.oreCollectElapsedSeconds ?? config.oreCollectInterval));
     this.swords = values.swords.map((sword) => ({ ...sword }));
     this.currentSwordId = values.currentSwordId;
     this.lastForgeResult = values.lastForgeResult ? { ...values.lastForgeResult } : null;
@@ -188,7 +191,7 @@ export class State extends BaseState<StateValues> {
   advanceOneSecond(): void {
     const config = this.config as ProjectConfig;
     this.money += calculateBaseIncome(config, this.slots, this.swords, this.playerUpgradeLevels.income, this.paidMultiplierTier);
-    this.oreCollectElapsedSeconds += 1;
+    this.oreCollectCooldownSeconds = Math.max(0, this.oreCollectCooldownSeconds - 1);
     this.miningRefreshElapsedSeconds += 1;
     for (const ore of this.miningOres) {
       if (ore.refillAt !== undefined && ore.refillAt <= this.miningRefreshElapsedSeconds) {

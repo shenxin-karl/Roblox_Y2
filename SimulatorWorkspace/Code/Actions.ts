@@ -1,6 +1,6 @@
 import { BaseAction, sampleCurveGroupColumn } from "@game-simulator/framework";
 import type { BaseActionOptions, CurveValue, MacroActionBlocker } from "@game-simulator/framework";
-import { calculateBaseIncome, expectedForge, calculateMineTripSeconds, calculateMiningSeconds, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, maxPlayerUpgradeLevel, type PlayerUpgradeKind } from "./Formulas";
+import { calculateBaseIncome, expectedForge, calculatePlayerUpgradePrice, calculateSlotUnlockPrice, calculateSwordBaseIncome, calculateSwordIncomeBeforeLevel, calculateSwordLevelMultiplier, calculateSwordQualityIncome, calculateSwordUpgradePlan, calculateSwordUpgradePrice, getNextPaidMultiplier, getPlayerUpgradeCurves, maxPlayerUpgradeLevel, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { MiningOreState, SlotState, State, SwordState } from "./State";
 
@@ -16,7 +16,7 @@ export class InitializeMiningOresAction extends BaseAction<Record<string, never>
       return false;
     }
     this.state.refreshMiningOres();
-    this.state.oreCollectElapsedSeconds = this.config.oreCollectInterval;
+    this.state.oreCollectCooldownSeconds = 0;
     return true;
   }
 }
@@ -35,7 +35,7 @@ export class RefreshMiningOresAction extends BaseAction<RefreshMiningOresPayload
   Apply(): boolean {
     this.state.refreshMiningOres();
     if (this.payload?.resetCollectCooldown) {
-      this.state.oreCollectElapsedSeconds = this.config.oreCollectInterval;
+      this.state.oreCollectCooldownSeconds = 0;
     }
     return true;
   }
@@ -77,8 +77,8 @@ export class UnlockSlotAction extends BaseAction<UnlockSlotPayload, State, Proje
 
 BaseAction.register("unlockSlot", (value) => new UnlockSlotAction(value.payload?.slotId as number, value));
 
-type ForgeSwordPayload = { slotId?: number; finishOnLogout?: boolean };
-type ForgeSwordOptions = Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload"> & Pick<ForgeSwordPayload, "finishOnLogout">;
+type ForgeSwordPayload = { slotId?: number };
+type ForgeSwordOptions = Omit<BaseActionOptions<ForgeSwordPayload>, "type" | "payload">;
 
 function getBestForgeOre(ores: readonly MiningOreState[]): MiningOreState | undefined {
   return ores.reduce<MiningOreState | undefined>((best, ore) =>
@@ -104,15 +104,14 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
 
 export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, ProjectConfig> {
   constructor(
-    { finishOnLogout, ...options }: ForgeSwordOptions = {},
+    options: ForgeSwordOptions = {},
     slotId?: number,
     type = slotId === undefined ? "forgeSword" : "replaceSword",
   ) {
-    const payload = finishOnLogout ? { slotId, finishOnLogout } : { slotId };
     super({
       ...options,
       type,
-      payload: slotId === undefined ? undefined : payload,
+      payload: slotId === undefined ? undefined : { slotId },
     });
   }
 
@@ -126,20 +125,11 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
         return { kind: "slotLocked", reason: "槽位尚未解锁" };
       }
     }
-    const cooldown = this.payload?.finishOnLogout ? 0 : this.config.oreCollectInterval;
-    if (this.state.oreCollectElapsedSeconds < cooldown) {
+    if (this.state.oreCollectCooldownSeconds > 0) {
       return { kind: "collectCooldown", reason: "尚未到取矿时间" };
     }
-    const ore = getBestForgeOre(this.state.availableOres());
-    if (!ore) {
+    if (this.state.availableOres().length === 0) {
       return { kind: "oreNotFound", reason: "没有可获取的矿石" };
-    }
-    const stage = ore.stage ?? 1;
-    const strength = this.state.playerUpgradeLevels.strength;
-    const tripSeconds = calculateMineTripSeconds(this.config, stage, strength);
-    const miningSeconds = calculateMiningSeconds(this.config, stage, strength);
-    if (this.state.oreCollectElapsedSeconds < cooldown + tripSeconds + miningSeconds) {
-      return { kind: "mining", reason: "尚未完成采矿往返" };
     }
     return null;
   }
@@ -166,7 +156,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     const forgingLevel = this.state.playerUpgradeLevels.forging;
     const { quality, forgeStep } = expectedForge(this.config, materialLuck, forgingLevel);
     ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
-    this.state.oreCollectElapsedSeconds = 0;
+    this.state.oreCollectCooldownSeconds = this.config.oreCollectInterval;
     let slotId: number | null = null;
     const sword: SwordState = {
       id: this.state.swords.reduce((max, item) => Math.max(max, item.id), 0) + 1,
@@ -247,9 +237,7 @@ export class ReplaceQueuedSwordAction extends ReplaceSwordAction {
   }
 }
 
-BaseAction.register("replaceQueuedSword", (value) => new ReplaceQueuedSwordAction(value.payload?.slotId as number, {
-  ...value, finishOnLogout: value.payload?.finishOnLogout === true,
-}));
+BaseAction.register("replaceQueuedSword", (value) => new ReplaceQueuedSwordAction(value.payload?.slotId as number, value));
 
 type QueueSwordReplacementPayload = { slotId: number };
 
@@ -542,6 +530,20 @@ export class SelectMineAction extends BaseAction<SelectMinePayload, State, Proje
 }
 
 BaseAction.register("selectMine", (value) => new SelectMineAction(value.payload!.mine as number | null, value));
+
+export class ClearOreCooldownAction extends BaseAction<Record<string, never>, State, ProjectConfig> {
+  constructor(options: Omit<BaseActionOptions<Record<string, never>>, "type" | "payload"> = {}) {
+    super({ ...options, type: "clearOreCooldown" });
+  }
+
+  Apply(): boolean {
+    if (this.state.oreCollectCooldownSeconds === 0) return false;
+    this.state.oreCollectCooldownSeconds = 0;
+    return true;
+  }
+}
+
+BaseAction.register("clearOreCooldown", (value) => new ClearOreCooldownAction(value));
 
 type OfflineIncomePayload = { offlineSeconds: number };
 

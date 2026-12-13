@@ -1,7 +1,7 @@
 import { Game as BaseGame, numberToText, sampleCurveGroupColumn, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
 import type { DailyScheduleContext } from "@game-simulator/framework";
-import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradeAllSwordsAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
-import { calculateBaseIncome, calculateCartSpeed, calculateMineTripSeconds, calculatePaidMultiplier, calculatePlayerUpgradePrice, calculateStationDistance, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
+import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, RefreshMiningOresAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradeAllSwordsAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
+import { calculateBaseIncome, calculateCartSpeed, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
 
@@ -238,9 +238,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
   }
 
   onSessionStart(context: DailyScheduleContext): void {
-    if (this.state.miningRefreshElapsedSeconds < 0) {
-      this.consumeAction(new InitializeMiningOresAction(), ["开局立即刷新矿石"], "system");
-    }
+    this.consumeAction(new RefreshMiningOresAction({ resetCollectCooldown: true }), ["上线刷新矿石并清空取矿冷却"], "system");
     const offlineIncome = new ClaimOfflineIncomeAction(context.offlineSeconds);
     if (!this.getActionBlocker(offlineIncome)) {
       this.consumeAction(offlineIncome, ["上线自动结算离线金币收益"], "system");
@@ -407,10 +405,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
       }).join(" · ");
     const miningSummary = oreSummary ? `<b>矿石 ${available.length}</b>｜${oreSummary}` : "矿石：暂无";
     const mine = this.state.highestMine();
-    const strength = this.state.playerUpgradeLevels.strength;
-    const distance = calculateStationDistance(this.config, mine);
-    const trip = calculateMineTripSeconds(this.config, mine, strength);
-    this.summaryLabel.Text = `${paidSummary}<br>采矿区 ${mine}<br>距基地 ${distance} stud · 往返 ${trip.toFixed(1)} 秒<br>${miningSummary}`;
+    this.summaryLabel.Text = `${paidSummary}<br>采矿区 ${mine}<br>取矿冷却剩余 ${this.state.oreCollectCooldownSeconds} 秒<br>${miningSummary}`;
     this.playerUpgradeButtons.forEach(({ kind, title, button }) => {
       const level = this.state.playerUpgradeLevels[kind];
       const blocker = this.getActionBlocker(new UpgradePlayerAction(kind));

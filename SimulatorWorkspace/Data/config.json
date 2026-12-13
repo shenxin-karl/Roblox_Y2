@@ -212,7 +212,7 @@
   },
   "smeltingSizePercent": {
     "kind": "number",
-    "value": 160,
+    "value": 260,
     "editor": {
       "displayName": "模拟熔炉出炉体型（%）",
       "folder": "手动打造",
