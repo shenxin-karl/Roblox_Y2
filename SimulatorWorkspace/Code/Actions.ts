@@ -197,8 +197,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       }
     }
 
-    if (ore.bonus) this.state.miningOres.splice(this.state.miningOres.indexOf(ore), 1);
-    else ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
+    ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
     this.state.oreCollectElapsedSeconds = 0;
     let swordId: number | null = null;
     let slotId: number | null = null;
@@ -578,7 +577,6 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
     const level = this.state.playerUpgradeLevels[kind];
     this.state.money -= calculatePlayerUpgradePrice(this.config, level, kind);
     this.state.playerUpgradeLevels[kind] += 1;
-    if (kind === "strength") this.state.rewardNewMines();
     return true;
   }
 }

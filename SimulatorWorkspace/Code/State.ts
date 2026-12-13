@@ -3,7 +3,7 @@ import type { ProjectConfig } from "./Main";
 import { accessibleMine, calculateBaseIncome, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
 
 export type SlotState = { id: number; unlocked: boolean; swordId: number | null };
-export type MiningOreState = { id: number; mutationId: number; stage?: number; bonus?: boolean; refillAt?: number };
+export type MiningOreState = { id: number; mutationId: number; stage?: number; refillAt?: number };
 type ReplacementRequest = { slotId: number; targetOffset: number };
 export type SwordState = { id: number; mutationId: number; sizePercent?: number; luck: number; playerLuck: number; quality: number; level: number };
 export type ForgeResultState = {
@@ -21,7 +21,6 @@ export type ForgeResultState = {
 };
 
 export type StateValues = {
-  clearedMine: number;
   money: number;
   slots: SlotState[];
   miningOres: MiningOreState[];
@@ -42,6 +41,7 @@ export type StateValues = {
 
 type SavedState = Omit<StateValues, "playerUpgradeLevels" | "pendingReplacements"> & {
   playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength"> & { strength?: number; speed?: number };
+  clearedMine?: number;
   trainingLevel?: number;
   rebirths?: number;
 } & ({ pendingReplacements: ReplacementRequest[] } | { pendingReplacementSlotIds: number[] });
@@ -50,7 +50,6 @@ export class State extends BaseState<StateValues> {
   private readonly initialSlots: SlotState[];
   slots: SlotState[];
   money = 0;
-  clearedMine = 0;
   miningOres: MiningOreState[] = [];
   miningRefreshElapsedSeconds = -1;
   oreCollectElapsedSeconds = 0;
@@ -88,7 +87,6 @@ export class State extends BaseState<StateValues> {
 
   getFieldDisplayNames(): Record<string, string> {
     return {
-      clearedMine: "已发首矿奖励至矿区",
       "miningOres[].stage": "矿区等级",
       money: "金钱",
       diamonds: "当前钻石",
@@ -139,7 +137,6 @@ export class State extends BaseState<StateValues> {
 
   toJSON(): StateValues {
     return {
-      clearedMine: this.clearedMine,
       money: this.money,
       diamonds: this.diamonds,
       paidMultiplierTier: this.paidMultiplierTier,
@@ -162,7 +159,6 @@ export class State extends BaseState<StateValues> {
   loadJSON(values: SavedState): void {
     const config = this.config as ProjectConfig;
     const mineCount = config.mineGateCurves.input.max!;
-    this.clearedMine = Math.min(values.clearedMine ?? 0, mineCount);
     this.money = values.money;
     this.diamonds = values.diamonds;
     this.paidMultiplierTier = values.paidMultiplierTier;
@@ -171,7 +167,7 @@ export class State extends BaseState<StateValues> {
     this.autoUnlockSlots = values.autoUnlockSlots;
     const savedSlots = new Map(values.slots.map((slot) => [slot.id, slot]));
     this.slots = this.initialSlots.map((slot) => ({ ...(savedSlots.get(slot.id) ?? slot) }));
-    this.miningOres = values.miningOres.filter((ore) => (ore.stage ?? 1) <= mineCount).map((ore) => ({ ...ore }));
+    this.miningOres = values.miningOres.filter((ore) => ore.id > 0 && (ore.stage ?? 1) <= mineCount).map((ore) => ({ ...ore }));
     this.miningRefreshElapsedSeconds = values.miningRefreshElapsedSeconds;
     this.oreCollectElapsedSeconds = values.oreCollectElapsedSeconds;
     this.swords = values.swords.map((sword) => ({ ...sword }));
@@ -185,7 +181,7 @@ export class State extends BaseState<StateValues> {
     const { strength, forging, income } = values.playerUpgradeLevels;
     // Preserve the highest mine reached or eligible under the old gates.
     const oldEligibleMine = Math.min(20, 1 + Math.floor((values.trainingLevel ?? 0) / 10), 2 * ((values.rebirths ?? 0) + 1));
-    const savedStrength = strength ?? 15 * (Math.max(this.clearedMine, oldEligibleMine) - 1);
+    const savedStrength = strength ?? 15 * (Math.max(Math.min(values.clearedMine ?? 0, mineCount), oldEligibleMine) - 1);
     const { min, max } = config.strengthUpgradeCurves.input;
     this.playerUpgradeLevels = {
       strength: Math.min(max!, Math.max(min!, savedStrength)),
@@ -228,22 +224,11 @@ export class State extends BaseState<StateValues> {
     return this.rng.sampleLotteryCurvePrize(formula.distribution);
   }
 
-  rewardNewMines() {
-    const through = this.highestMine();
-    while (this.clearedMine < through) {
-      const stage = ++this.clearedMine;
-      this.miningOres.push({ id: -stage, stage, mutationId: this.rollMutation(), bonus: true });
-    }
-  }
-
   refreshMiningOres(): void {
     const config = this.config as ProjectConfig;
-    const bonus = this.miningOres.filter(ore => ore.bonus);
     this.miningOres = Array.from({ length: config.mineGateCurves.input.max! * config.miningSpawnCount }, (_, index) => ({
       id: index + 1, stage: 1 + Math.floor(index / config.miningSpawnCount), mutationId: this.rollMutation(),
     }));
-    this.miningOres.push(...bonus);
-    this.rewardNewMines();
     this.miningRefreshElapsedSeconds = 0;
   }
 }
