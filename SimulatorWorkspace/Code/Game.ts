@@ -59,8 +59,16 @@ export class Game extends BaseGame<ProjectConfig, State> {
         Name: `PlayerUpgrade_${kind}`, X: 10 + (index % 2) * 150, Y: 32 + Math.floor(index / 2) * 48,
         Width: kind === "strength" ? controlsWidth - 20 : 142, Height: 40, FontSize: 11,
       });
-      button.OnClick = () => {
-        this.consumeAction(new UpgradePlayerAction(kind), [title]);
+      button.OnClick = ({ editor }) => {
+        const previousTier = this.state.progressTier();
+        if (this.consumeAction(new UpgradePlayerAction(kind), [title])) {
+          const currentTier = this.state.progressTier();
+          for (let tier = previousTier + 1; tier <= currentTier; tier++) {
+            const { strength, income, forging } = this.state.playerUpgradeLevels;
+            editor.addRewindPoint("进度");
+            editor.addRewindPointMessage("进度", `达到进度 ${tier}｜第 ${this.state.highestMine()} 矿区｜力量 Lv.${strength}｜收益倍率 Lv.${income}｜锻造 Lv.${forging}`);
+          }
+        }
         this.UpdateUI();
       };
       this.playerUpgradeButtons.push({ kind, title, button });
@@ -171,9 +179,30 @@ export class Game extends BaseGame<ProjectConfig, State> {
       this.UpdateUI();
     };
     this.balancedUpgradeButton = new UIButton(slotControls, {
-      Name: "BalancedUpgrade", X: 10, Y: 76, Width: 292, Height: 36,
-      FontSize: 12, Text: "均衡升级（最多 3 级）",
+      Name: "BalancedUpgrade", X: 10, Y: 76, Width: 182, Height: 36,
+      FontSize: 12, Text: "均衡升级",
     });
+    let limit: 5 | 10 = 5;
+    const limitButtons = ([5, 10] as const).map((value, index) => ({
+      value,
+      button: new UIButton(slotControls, {
+        Name: `BalancedUpgradeLimit${value}`, X: 200 + index * 54, Y: 76, Width: 48, Height: 36,
+        FontSize: 12, Text: String(value),
+      }),
+    }));
+    const selectLimit = (value: 5 | 10) => {
+      limit = value;
+      for (const option of limitButtons) {
+        const selected = option.value === limit;
+        option.button.ButtonColor = selected ? "#216ee8" : "#e9eef5";
+        option.button.TextColor = selected ? "#ffffff" : "#526782";
+        option.button.BorderColor = selected ? "#216ee8" : "#c6d1e1";
+      }
+    };
+    for (const { value, button } of limitButtons) {
+      button.OnClick = () => selectLimit(value);
+    }
+    selectLimit(limit);
     this.upgradeResult = new UILabel(slotControls, {
       Name: "BalancedUpgradeResult", X: 10, Y: 116, Width: 292, Height: 18,
       FontSize: 11, HorizontalAlign: "Left", Text: "",
@@ -181,7 +210,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.balancedUpgradeButton.OnClick = () => {
       const levels = new Map(this.state.swords.map(sword => [sword.id, sword.level]));
       const balance = this.state.money;
-      if (this.consumeAction(new UpgradeAllSwordsAction({ payload: { balanced: true } }), ["均衡升级"])) {
+      if (this.consumeAction(new UpgradeAllSwordsAction({ payload: { balanced: true, limit } }), ["均衡升级"])) {
         let count = 0;
         let gained = 0;
         for (const sword of this.state.swords) {
