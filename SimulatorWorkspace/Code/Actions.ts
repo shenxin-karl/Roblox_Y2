@@ -197,8 +197,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       }
     }
 
-    if (ore.bonus) this.state.miningOres.splice(this.state.miningOres.indexOf(ore), 1);
-    else ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
+    ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
     this.state.oreCollectElapsedSeconds = 0;
     let swordId: number | null = null;
     let slotId: number | null = null;
@@ -470,7 +469,7 @@ BaseAction.register("upgradeSwordMax", (value) =>
 
 type SwordUpgradeCandidate = { slotId: number; sword: SwordState; qualityIncome: number; incomeBeforeLevel: number };
 
-type UpgradeAllSwordsPayload = { balanced?: boolean };
+type UpgradeAllSwordsPayload = { balanced?: boolean; limit?: 5 | 10 };
 
 export class UpgradeAllSwordsAction extends BaseAction<UpgradeAllSwordsPayload, State, ProjectConfig> {
   constructor(options: Omit<BaseActionOptions<UpgradeAllSwordsPayload>, "type"> = {}) {
@@ -480,6 +479,12 @@ export class UpgradeAllSwordsAction extends BaseAction<UpgradeAllSwordsPayload, 
   private getCandidates(): SwordUpgradeCandidate[] {
     return this.state.slots.flatMap((slot) => {
       if (!slot.unlocked || slot.swordId === null) {
+        return [];
+      }
+      if (this.payload?.balanced && (
+        this.state.pendingReplacements.some((request) => request.slotId === slot.id)
+        || isSwordReplacementRecommended(this.config, this.state, slot)
+      )) {
         return [];
       }
       const sword = this.state.swords.find((item) => item.id === slot.swordId);
@@ -528,7 +533,7 @@ export class UpgradeAllSwordsAction extends BaseAction<UpgradeAllSwordsPayload, 
     if (!upgrade) {
       return false;
     }
-    const limit = this.payload?.balanced ? 3 : Infinity;
+    const limit = this.payload?.balanced ? (this.payload.limit ?? 5) : Infinity;
     for (let levels = 1; ; levels++) {
       this.state.money -= upgrade.price;
       upgrade.candidate.sword.level += 1;
@@ -541,7 +546,7 @@ export class UpgradeAllSwordsAction extends BaseAction<UpgradeAllSwordsPayload, 
 }
 
 BaseAction.register("upgradeAllSwords", (value) => new UpgradeAllSwordsAction({
-  ...value, payload: { balanced: value.payload?.balanced === true },
+  ...value, payload: { balanced: value.payload?.balanced === true, limit: value.payload?.limit === 10 ? 10 : 5 },
 }));
 
 type UpgradePlayerPayload = { kind: PlayerUpgradeKind };
@@ -578,7 +583,6 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
     const level = this.state.playerUpgradeLevels[kind];
     this.state.money -= calculatePlayerUpgradePrice(this.config, level, kind);
     this.state.playerUpgradeLevels[kind] += 1;
-    if (kind === "strength") this.state.rewardNewMines();
     return true;
   }
 }
