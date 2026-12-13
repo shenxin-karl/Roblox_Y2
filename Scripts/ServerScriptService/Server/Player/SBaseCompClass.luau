@@ -4,6 +4,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local FX = _G.FX
+local MineRideService = FX.Loader:Require(script.Parent.Parent, "Service.SMineRideService")
 local Fields = _G.PlayerDataConfig
 local GameConfig = _G.GameConfig
 local Rules = GameConfig.CommonConfig
@@ -328,13 +329,17 @@ function Comp:PositionCharacter(character)
     end)
 end
 
---- 回家传送与楼层圆环共用节流，离开时释放占用的锻造台。
+--- 背矿时乘自己的矿车返程，空手时与楼层圆环共用传送冷却。
 function Comp:ReturnHome()
     local player = self:GetPlayerNode()
     local character = player and player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not self._active or not humanoid or humanoid.Health <= 0
         or not humanoid.RootPart or os.clock() - self._lastTeleport < 1.5 then
+        return
+    end
+    if self:GetNumber(Fields.CarriedOreGrade) > 0 then
+        MineRideService.BoardAndReturn(player, humanoid)
         return
     end
     self._lastTeleport = os.clock()

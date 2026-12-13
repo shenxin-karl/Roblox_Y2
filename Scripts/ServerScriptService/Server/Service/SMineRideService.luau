@@ -1007,9 +1007,8 @@ function SMineRideService.Init()
     end)
 
     --- 锁定本车的驾驶输入，由服务器按正常车距控制全速返程。
-    --- @param userId number 网络层已认证的请求者 ID。
-    FX.Network:RegClientMsgCallback("C2S_ReturnMineRide", function(userId)
-        local ride = GetRiddenCart(rides, userId)
+    --- @param ride table? 已确认乘客身份的矿车。
+    local function StartReturn(ride)
         if not ride or ride.returning or ride.waitingForBrakeRelease then
             return
         end
@@ -1022,6 +1021,32 @@ function SMineRideService.Init()
         ride.throttle = 0
         ride.speed = math.min(ride.speed, 0)
         ride.retreatStart = nil
+    end
+
+    --- 背矿回家只允许远程登上本人停留在矿区的车，未上车不能启动返程。
+    --- @param player Player 请求回家的玩家。
+    --- @param humanoid Humanoid 当前存活角色。
+    function SMineRideService.BoardAndReturn(player, humanoid)
+        if humanoid.RootPart.Anchored then
+            return
+        end
+        for index, ride in rides do
+            if ride.owner == player and not ride.returned and not ride.bombReturnAt then
+                if not humanoid.SeatPart and not ride.seat.Occupant then
+                    ride.returnOnBoard = humanoid
+                    ride.seat:Sit(humanoid)
+                elseif ride.seat.Occupant == humanoid then
+                    StartReturn(ride)
+                end
+                return
+            end
+        end
+    end
+
+    --- 已乘车的回家请求沿用同一套返程控制。
+    --- @param userId number 网络层已认证的请求者 ID。
+    FX.Network:RegClientMsgCallback("C2S_ReturnMineRide", function(userId)
+        StartReturn(GetRiddenCart(rides, userId))
     end)
 
     RunService.PreSimulation:Connect(function(deltaTime)
@@ -1038,8 +1063,21 @@ function SMineRideService.Init()
                 or (ride.wasRidden and _G.SMiningManager:IsInSafeZone(root.Position)))) then
                 table.remove(rides, index)
                 DestroyRide(ride)
+                -- 确认自动返程到站且座椅已释放，再把原乘客送回本人基地首层。
+                if ride.returned and ride.returning and ride.owner.Parent == Players
+                    and character == ride.riderCharacter and root and ride.rider.Health > 0
+                    and not ride.rider.SeatPart then
+                    ride.riderPlayer:RequireComponent("SMiningComp"):UpdateCarriedOre()
+                    ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)
+                end
             else
                 StepRide(ride, rides, tracks, math.min(deltaTime, 0.1), now)
+                if ride.returnOnBoard then
+                    if ride.rider == ride.returnOnBoard and ride.seat.Occupant == ride.rider then
+                        StartReturn(ride)
+                    end
+                    ride.returnOnBoard = nil
+                end
                 StepBomb(ride, tracks, rides, now)
                 UpdateCartWake(ride)
             end
