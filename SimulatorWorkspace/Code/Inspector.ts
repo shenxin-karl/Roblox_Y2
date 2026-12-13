@@ -39,7 +39,12 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
     });
     const targetButtons = Array.from({ length: MAX_FORGE_STEP + 1 }, (_, offset) => {
       const button = new UIButton(this.UIRoot, {
-        Name: `ForgeTarget${offset}`, X: 24 + offset % 5 * 51, Y: 196 + Math.floor(offset / 5) * 36, Width: 46, Height: 32,
+        Name: `ForgeTarget${offset}`,
+        X: 24 + offset % 5 * 51,
+        Y: 192 + Math.floor(offset / 5) * 48,
+        Width: 46,
+        Height: 40,
+        TextWrap: false,
         Text: `+${offset}`,
       });
       button.OnClick = () => {
@@ -58,7 +63,7 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
     const replace = new UIButton(this.UIRoot, {
       Name: "ReplaceSword",
       X: 24,
-      Y: 276,
+      Y: 288,
       Width: 252,
       Height: 44,
       Text: "一键置换升级 (R)",

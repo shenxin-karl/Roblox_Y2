@@ -470,8 +470,10 @@ BaseAction.register("upgradeSwordMax", (value) =>
 
 type SwordUpgradeCandidate = { slotId: number; sword: SwordState; qualityIncome: number; incomeBeforeLevel: number };
 
-export class UpgradeAllSwordsAction extends BaseAction<Record<string, never>, State, ProjectConfig> {
-  constructor(options: Omit<BaseActionOptions<Record<string, never>>, "type" | "payload"> = {}) {
+type UpgradeAllSwordsPayload = { balanced?: boolean };
+
+export class UpgradeAllSwordsAction extends BaseAction<UpgradeAllSwordsPayload, State, ProjectConfig> {
+  constructor(options: Omit<BaseActionOptions<UpgradeAllSwordsPayload>, "type"> = {}) {
     super({ ...options, type: "upgradeAllSwords" });
   }
 
@@ -505,6 +507,10 @@ export class UpgradeAllSwordsAction extends BaseAction<Record<string, never>, St
       }
       const gain = incomeBeforeLevel * (calculateSwordLevelMultiplier(curves, sword.level + 1) - calculateSwordLevelMultiplier(curves, sword.level));
       const payback = gain > 0 ? price / gain : Infinity;
+      if (best && this.payload?.balanced && sword.level !== best.candidate.sword.level) {
+        if (sword.level < best.candidate.sword.level) best = { candidate, price, payback };
+        continue;
+      }
       if (!best || payback < best.payback || (payback === best.payback && slotId < best.candidate.slotId)) {
         best = { candidate, price, payback };
       }
@@ -522,16 +528,21 @@ export class UpgradeAllSwordsAction extends BaseAction<Record<string, never>, St
     if (!upgrade) {
       return false;
     }
-    do {
+    const limit = this.payload?.balanced ? 3 : Infinity;
+    for (let levels = 1; ; levels++) {
       this.state.money -= upgrade.price;
       upgrade.candidate.sword.level += 1;
+      if (levels >= limit) break;
       upgrade = this.getNextUpgrade(candidates);
-    } while (upgrade);
+      if (!upgrade) break;
+    }
     return true;
   }
 }
 
-BaseAction.register("upgradeAllSwords", (value) => new UpgradeAllSwordsAction(value));
+BaseAction.register("upgradeAllSwords", (value) => new UpgradeAllSwordsAction({
+  ...value, payload: { balanced: value.payload?.balanced === true },
+}));
 
 type UpgradePlayerPayload = { kind: PlayerUpgradeKind };
 
@@ -574,6 +585,7 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
 
 BaseAction.register("upgradePlayer", (value) => new UpgradePlayerAction(value.payload?.kind as PlayerUpgradeKind, value));
 
+// 兼容旧宏中的手动选矿记录，采矿区现由矿车力量决定。
 type SelectMinePayload = { mine: number | null };
 
 export class SelectMineAction extends BaseAction<SelectMinePayload, State, ProjectConfig> {
@@ -589,7 +601,6 @@ export class SelectMineAction extends BaseAction<SelectMinePayload, State, Proje
 
   Apply(): boolean {
     if (this.GetBlocker()) return false;
-    this.state.selectedMine = this.payload!.mine;
     return true;
   }
 }

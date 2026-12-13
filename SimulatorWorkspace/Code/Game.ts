@@ -1,6 +1,6 @@
 import { Game as BaseGame, numberToText, sampleCurveGroupColumn, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
 import type { DailyScheduleContext } from "@game-simulator/framework";
-import { SelectMineAction, BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
+import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradeAllSwordsAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
 import { calculateBaseIncome, calculateCartSpeed, calculateMineTripSeconds, calculatePaidMultiplier, calculatePlayerUpgradePrice, calculateStationDistance, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
@@ -12,10 +12,10 @@ export class Game extends BaseGame<ProjectConfig, State> {
   private readonly buyPaidMultiplierButton: UIButton;
   private readonly autoBuyPaidMultiplierButton: UIButton;
   private readonly replaceRecommendedButton: UIButton;
+  private readonly balancedUpgradeButton: UIButton;
+  private readonly upgradeResult: UILabel;
   private readonly autoUnlockSlotsButton: UIButton;
   private readonly playerUpgradeButtons: { kind: PlayerUpgradeKind; title: string; button: UIButton }[] = [];
-  private readonly previousMineButton: UIButton;
-  private readonly nextMineButton: UIButton;
   private selectedSlotId: number | null = null;
 
   constructor() {
@@ -42,7 +42,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
 
     const upgradeControls = new UIPanel(this.UIRoot, {
       Name: "UpgradeControls", X: controlsX, Y: this.summaryLabel.Y + this.summaryLabel.Height + 6,
-      Width: controlsWidth, Height: 206,
+      Width: controlsWidth, Height: 180,
       BackgroundColor: "#eff4f9", BorderColor: "#d6e0ec",
     });
     new UILabel(upgradeControls, {
@@ -56,8 +56,8 @@ export class Game extends BaseGame<ProjectConfig, State> {
     ] as const;
     upgrades.forEach(({ kind, title }, index) => {
       const button = new UIButton(upgradeControls, {
-        Name: `PlayerUpgrade_${kind}`, X: 10 + (index % 2) * 150, Y: 32 + Math.floor(index / 2) * 44,
-        Width: 142, Height: 36, FontSize: 11,
+        Name: `PlayerUpgrade_${kind}`, X: 10 + (index % 2) * 150, Y: 32 + Math.floor(index / 2) * 48,
+        Width: kind === "strength" ? controlsWidth - 20 : 142, Height: 40, FontSize: 11,
       });
       button.OnClick = () => {
         this.consumeAction(new UpgradePlayerAction(kind), [title]);
@@ -65,22 +65,6 @@ export class Game extends BaseGame<ProjectConfig, State> {
       };
       this.playerUpgradeButtons.push({ kind, title, button });
     });
-
-    this.previousMineButton = new UIButton(upgradeControls, {
-      Name: "PreviousMine", X: 10, Y: 166, Width: 142, Height: 29, Text: "上一矿区", FontSize: 11,
-    });
-    this.nextMineButton = new UIButton(upgradeControls, {
-      Name: "NextMine", X: 160, Y: 166, Width: 142, Height: 29, FontSize: 11,
-    });
-    this.previousMineButton.OnClick = () => {
-      this.consumeAction(new SelectMineAction(this.state.activeMine() - 1));
-      this.UpdateUI();
-    };
-    this.nextMineButton.OnClick = () => {
-      const mine = this.state.activeMine() + 1;
-      this.consumeAction(new SelectMineAction(mine >= this.state.highestMine() ? null : mine));
-      this.UpdateUI();
-    };
 
     this.state.slots.forEach((slot, index) => {
       const button = new UIButton(this.UIRoot, {
@@ -137,7 +121,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     });
 
     this.buyPaidMultiplierButton = new UIButton(upgradeControls, {
-      Name: "BuyPaidMultiplier", X: 10, Y: 120, Width: 192, Height: 36, FontSize: 11, TextWrap: false,
+      Name: "BuyPaidMultiplier", X: 10, Y: 128, Width: 192, Height: 40, FontSize: 11, TextWrap: false,
     });
     this.buyPaidMultiplierButton.OnClick = () => {
       const action = new BuyPaidMultiplierAction();
@@ -147,7 +131,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
       this.UpdateUI();
     };
     this.autoBuyPaidMultiplierButton = new UIButton(upgradeControls, {
-      Name: "AutoBuyPaidMultiplier", X: 210, Y: 120, Width: 92, Height: 36, FontSize: 11, TextWrap: false,
+      Name: "AutoBuyPaidMultiplier", X: 210, Y: 128, Width: 92, Height: 40, FontSize: 11, TextWrap: false,
     });
     this.autoBuyPaidMultiplierButton.OnClick = () => {
       this.consumeAction(new SetAutoBuyPaidMultiplierAction(!this.state.autoBuyPaidMultiplier));
@@ -155,7 +139,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
       this.UpdateUI();
     };
     const slotControls = new UIPanel(this.UIRoot, {
-      Name: "SlotControls", X: controlsX, Y: upgradeControls.Y + upgradeControls.Height + 12, Width: controlsWidth, Height: 82,
+      Name: "SlotControls", X: controlsX, Y: upgradeControls.Y + upgradeControls.Height + 12, Width: controlsWidth, Height: 140,
       BackgroundColor: "#eff4f9", BorderColor: "#d6e0ec",
     });
     new UILabel(slotControls, {
@@ -186,9 +170,35 @@ export class Game extends BaseGame<ProjectConfig, State> {
       this.tryAutoUnlockSlots();
       this.UpdateUI();
     };
+    this.balancedUpgradeButton = new UIButton(slotControls, {
+      Name: "BalancedUpgrade", X: 10, Y: 76, Width: 292, Height: 36,
+      FontSize: 12, Text: "均衡升级（最多 3 级）",
+    });
+    this.upgradeResult = new UILabel(slotControls, {
+      Name: "BalancedUpgradeResult", X: 10, Y: 116, Width: 292, Height: 18,
+      FontSize: 11, HorizontalAlign: "Left", Text: "",
+    });
+    this.balancedUpgradeButton.OnClick = () => {
+      const levels = new Map(this.state.swords.map(sword => [sword.id, sword.level]));
+      const balance = this.state.money;
+      if (this.consumeAction(new UpgradeAllSwordsAction({ payload: { balanced: true } }), ["均衡升级"])) {
+        let count = 0;
+        let gained = 0;
+        for (const sword of this.state.swords) {
+          const delta = sword.level - levels.get(sword.id)!;
+          if (delta > 0) {
+            count++;
+            gained += delta;
+          }
+        }
+        this.upgradeResult.Text = `${count} 把武器共升 ${gained} 级，花费 ${numberToText(balance - this.state.money)} 金币`;
+      }
+      this.UpdateUI();
+    };
   }
 
   BuildEditorUI(): void {
+    this.upgradeResult.Text = "";
     if (this.state.miningRefreshElapsedSeconds < 0) {
       this.consumeAction(new InitializeMiningOresAction(), ["开局立即刷新矿石"], "system");
     }
@@ -345,6 +355,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.autoUnlockSlotsButton.ButtonColor = this.state.autoUnlockSlots ? "#bbdfd4" : "#e9eef5";
     this.autoUnlockSlotsButton.TextColor = this.state.autoUnlockSlots ? "#24564d" : "#526782";
     this.autoUnlockSlotsButton.BorderColor = this.state.autoUnlockSlots ? "#8bbfaf" : "#c6d1e1";
+    this.balancedUpgradeButton.Disabled = this.getActionBlocker(new UpgradeAllSwordsAction({ payload: { balanced: true } })) !== null;
     const recommendedSlotIds = this.getRecommendedReplacementSlotIds();
     this.replaceRecommendedButton.Disabled = !recommendedSlotIds.some((slotId) =>
       this.getActionBlocker(new QueueSwordReplacementAction(slotId, this.state.forgeTargetOffset)) === null);
@@ -362,15 +373,11 @@ export class Game extends BaseGame<ProjectConfig, State> {
         return `<span color="${mutationColors[id - 1]}">${name} ×${multiplier}（${count}块）</span>`;
       }).join(" · ");
     const miningSummary = oreSummary ? `<b>矿石 ${available.length}</b>｜${oreSummary}` : "矿石：暂无";
-    const mine = this.state.activeMine();
-    const highestMine = this.state.highestMine();
-    this.previousMineButton.Disabled = mine <= 1;
-    this.nextMineButton.Disabled = this.state.selectedMine === null;
-    this.nextMineButton.Text = mine + 1 < highestMine ? "下一矿区" : "跟随最高矿区";
+    const mine = this.state.highestMine();
     const strength = this.state.playerUpgradeLevels.strength;
     const distance = calculateStationDistance(this.config, mine);
     const trip = calculateMineTripSeconds(this.config, mine, strength);
-    this.summaryLabel.Text = `${paidSummary}<br>采矿区 ${mine} / 已开放 ${highestMine}<br>距基地 ${distance} stud · 往返 ${trip.toFixed(1)} 秒<br>${miningSummary}`;
+    this.summaryLabel.Text = `${paidSummary}<br>采矿区 ${mine}<br>距基地 ${distance} stud · 往返 ${trip.toFixed(1)} 秒<br>${miningSummary}`;
     this.playerUpgradeButtons.forEach(({ kind, title, button }) => {
       const level = this.state.playerUpgradeLevels[kind];
       const blocker = this.getActionBlocker(new UpgradePlayerAction(kind));

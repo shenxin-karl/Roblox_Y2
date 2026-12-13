@@ -32,11 +32,11 @@
       "max": 30
     },
     "formula": {
-      "kind": "Power",
+      "kind": "BaseExp",
       "base": 0,
       "multiplier": {
         "kind": "constant",
-        "value": 210
+        "value": 100
       },
       "power": {
         "kind": "constant",
@@ -61,7 +61,7 @@
   },
   "miningRefreshInterval": {
     "kind": "number",
-    "value": 300,
+    "value": 180,
     "editor": {
       "displayName": "矿石整批刷新间隔（秒）",
       "folder": "矿石刷新",
@@ -371,79 +371,12 @@
       "kind": "Power",
       "base": 0,
       "multiplier": {
-        "kind": "linear",
-        "ranges": [
-          {
-            "fromInput": 1,
-            "toInput": 1,
-            "fromValue": 1250,
-            "toValue": 1250
-          },
-          {
-            "fromInput": 2,
-            "toInput": 2,
-            "fromValue": 259159,
-            "toValue": 259159
-          },
-          {
-            "fromInput": 3,
-            "toInput": 3,
-            "fromValue": 5413023,
-            "toValue": 5413023
-          },
-          {
-            "fromInput": 4,
-            "toInput": 4,
-            "fromValue": 68357832,
-            "toValue": 68357832
-          },
-          {
-            "fromInput": 5,
-            "toInput": 5,
-            "fromValue": 627510780,
-            "toValue": 627510780
-          },
-          {
-            "fromInput": 6,
-            "toInput": 6,
-            "fromValue": 4289504314,
-            "toValue": 4289504314
-          },
-          {
-            "fromInput": 7,
-            "toInput": 7,
-            "fromValue": 23276508628,
-            "toValue": 23276508628
-          },
-          {
-            "fromInput": 8,
-            "toInput": 8,
-            "fromValue": 98961206902,
-            "toValue": 98961206902
-          },
-          {
-            "fromInput": 9,
-            "toInput": 9,
-            "fromValue": 373139367820,
-            "toValue": 373139367820
-          },
-          {
-            "fromInput": 10,
-            "toInput": 10,
-            "fromValue": 1483642241380,
-            "toValue": 1483642241380
-          },
-          {
-            "fromInput": 11,
-            "toInput": 11,
-            "fromValue": 5165721982759,
-            "toValue": 5165721982759
-          }
-        ]
+        "kind": "constant",
+        "value": 100000
       },
       "power": {
         "kind": "constant",
-        "value": 0
+        "value": 15
       },
       "rounding": "round"
     },
@@ -729,7 +662,12 @@
     "editor": {
       "displayName": "幸运首锤概率（%）",
       "folder": "手动打造",
-      "display": { "kind": "number", "min": 0, "max": 100, "step": 1 }
+      "display": {
+        "kind": "number",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
     }
   },
   "luckyForgeMinQualityOffset": {
@@ -738,7 +676,12 @@
     "editor": {
       "displayName": "幸运首锤品质增量下限",
       "folder": "手动打造",
-      "display": { "kind": "number", "min": 1, "max": 6, "step": 1 }
+      "display": {
+        "kind": "number",
+        "min": 1,
+        "max": 6,
+        "step": 1
+      }
     }
   },
   "luckyForgeMaxQualityOffset": {
@@ -747,7 +690,12 @@
     "editor": {
       "displayName": "幸运首锤品质增量上限",
       "folder": "手动打造",
-      "display": { "kind": "number", "min": 1, "max": 6, "step": 1 }
+      "display": {
+        "kind": "number",
+        "min": 1,
+        "max": 6,
+        "step": 1
+      }
     }
   },
   "forgeQualityCurves": {

@@ -22,7 +22,6 @@ export type ForgeResultState = {
 
 export type StateValues = {
   clearedMine: number;
-  selectedMine: number | null;
   money: number;
   slots: SlotState[];
   miningOres: MiningOreState[];
@@ -41,9 +40,8 @@ export type StateValues = {
   autoUnlockSlots: boolean;
 };
 
-type SavedState = Omit<StateValues, "playerUpgradeLevels" | "selectedMine" | "pendingReplacements"> & {
+type SavedState = Omit<StateValues, "playerUpgradeLevels" | "pendingReplacements"> & {
   playerUpgradeLevels: Omit<StateValues["playerUpgradeLevels"], "strength"> & { strength?: number; speed?: number };
-  selectedMine?: number | null;
   trainingLevel?: number;
   rebirths?: number;
 } & ({ pendingReplacements: ReplacementRequest[] } | { pendingReplacementSlotIds: number[] });
@@ -52,7 +50,6 @@ export class State extends BaseState<StateValues> {
   private readonly initialSlots: SlotState[];
   slots: SlotState[];
   money = 0;
-  selectedMine: number | null = null;
   clearedMine = 0;
   miningOres: MiningOreState[] = [];
   miningRefreshElapsedSeconds = -1;
@@ -62,7 +59,7 @@ export class State extends BaseState<StateValues> {
   lastForgeResult: ForgeResultState | null = null;
   pendingReplacements: ReplacementRequest[] = [];
   playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 1, forging: 1, income: 1 };
-  forgeTargetOffset = 1;
+  forgeTargetOffset = 3;
   diamonds: number;
   paidMultiplierTier: number;
   lastDiamondRewardDay = 1; // 第一天发放新手钻石，第二天起发放每日钻石。
@@ -86,12 +83,12 @@ export class State extends BaseState<StateValues> {
   }
 
   getSummary(): string {
-    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.activeMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，新请求目标：+${this.forgeTargetOffset}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
+    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.highestMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，新请求目标：+${this.forgeTargetOffset}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
   }
 
   getFieldDisplayNames(): Record<string, string> {
     return {
-      clearedMine: "已发首矿奖励至矿区", selectedMine: "指定采矿区",
+      clearedMine: "已发首矿奖励至矿区",
       "miningOres[].stage": "矿区等级",
       money: "金钱",
       diamonds: "当前钻石",
@@ -142,7 +139,7 @@ export class State extends BaseState<StateValues> {
 
   toJSON(): StateValues {
     return {
-      clearedMine: this.clearedMine, selectedMine: this.selectedMine,
+      clearedMine: this.clearedMine,
       money: this.money,
       diamonds: this.diamonds,
       paidMultiplierTier: this.paidMultiplierTier,
@@ -166,7 +163,6 @@ export class State extends BaseState<StateValues> {
     const config = this.config as ProjectConfig;
     const mineCount = config.mineGateCurves.input.max!;
     this.clearedMine = Math.min(values.clearedMine ?? 0, mineCount);
-    this.selectedMine = values.selectedMine != null && values.selectedMine <= mineCount ? values.selectedMine : null;
     this.money = values.money;
     this.diamonds = values.diamonds;
     this.paidMultiplierTier = values.paidMultiplierTier;
@@ -220,13 +216,8 @@ export class State extends BaseState<StateValues> {
     return accessibleMine(this.config as ProjectConfig, this.playerUpgradeLevels.strength);
   }
 
-  activeMine(): number {
-    const highest = this.highestMine();
-    return this.selectedMine !== null && this.selectedMine <= highest ? this.selectedMine : highest;
-  }
-
   availableOres(): MiningOreState[] {
-    const stage = this.activeMine();
+    const stage = this.highestMine();
     return this.miningOres.filter(ore => ore.refillAt === undefined && (ore.stage ?? 1) === stage);
   }
 
