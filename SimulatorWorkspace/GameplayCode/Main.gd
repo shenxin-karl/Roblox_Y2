@@ -468,7 +468,7 @@ func apply_state() -> void:
 	if state.data.forging:
 		var work: Dictionary = state.data.forging
 		var limits := Rules.forge_limits(config, work.forgeLevel)
-		work.quality = maxi(work.quality, limits.start)
+		work.quality = maxi(work.quality, 1)
 		if work.quality >= limits.cap:
 			state.finish()
 	var view: Dictionary = state.data.view

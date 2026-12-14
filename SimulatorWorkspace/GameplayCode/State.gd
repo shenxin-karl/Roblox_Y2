@@ -119,7 +119,7 @@ func hammer() -> String:
 	work.hammered = true
 	var roll := randf() * 100
 	var unchanged_cutoff: float = rates.success + rates.unchanged
-	if roll < rates.success:
+	if rates.success == 100 or roll < rates.success:
 		if roll < rates.lucky:
 			work.quality = rates.threshold + Rules.lucky_offset(config)
 			return "lucky"
