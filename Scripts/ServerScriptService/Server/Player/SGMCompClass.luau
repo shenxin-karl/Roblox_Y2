@@ -1,4 +1,5 @@
 -- 项目开发者操作；存档命令仅处理当前开发者本人的会话。
+local HttpService = game:GetService("HttpService")
 local FX, FS = _G.FX, _G.FS
 local Text = FX.Text
 local TranslationTexts = Text.Define("GM", {
@@ -84,6 +85,7 @@ function Component:GrantItem(action, payload)
                 MutationId = "Normal",
                 blankLuckLevel = 1,
                 SizePercent = _G.ItemConfig.ExtraDataSchema.ForgedSword.SizePercent,
+                WeaponId = HttpService:GenerateGUID(false),
                 ForgeRoundId = _G.ItemConfig.ExtraDataSchema.ForgedSword.ForgeRoundId,
                 Quality = quality,
                 Level = 1,

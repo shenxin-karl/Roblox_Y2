@@ -75,6 +75,9 @@ function Comp:CreateTool(itemId, extra)
     local item = Items.Data[itemId]
     tool.Enabled = item.Type == "IncomeCard"
     tool:SetAttribute("FrameworkItemId", itemId)
+    if itemId == SwordRules.ItemId then
+        tool:SetAttribute("WeaponId", extra.WeaponId)
+    end
     local mutationId = extra and extra.MutationId
     tool:SetAttribute("MutationId", mutationId)
     local icon = Items.Display[itemId].IconId
@@ -154,6 +157,7 @@ function Comp:SyncTools()
         local entry = data[grid]
         local tool = self._tools[grid]
         if tool and (not entry or tool:GetAttribute("FrameworkItemId") ~= entry.itemId
+            or (entry.itemId == SwordRules.ItemId and tool:GetAttribute("WeaponId") ~= entry.extraData.WeaponId)
             or (Items.Data[entry.itemId].HeldHandler == "Sword"
                 and (tool:GetAttribute("Quality") ~= (entry.itemId == SwordRules.ItemId and entry.extraData.Quality or 1)
                     or tool:GetAttribute("MutationId") ~= (entry.extraData and entry.extraData.MutationId)
@@ -175,6 +179,9 @@ function Comp:SyncTools()
             tool:SetAttribute("FrameworkGrid", grid)
             tool:SetAttribute("WeaponLevel", entry.extraData and entry.extraData.Level)
             tool:SetAttribute("StoredMoney", entry.extraData and entry.extraData.StoredMoney)
+            if entry.itemId == SwordRules.ItemId then
+                tool:SetAttribute("Locked", entry.extraData.Locked == true)
+            end
             local blankLuckLevel = entry.extraData and entry.extraData.blankLuckLevel
             tool:SetAttribute("blankLuckLevel", blankLuckLevel)
             if entry.itemId == SwordRules.BlankItemId then
@@ -193,6 +200,22 @@ function Comp:SyncTools()
             end
         end
     end
+end
+
+--- 按本人的成品实例反查当前存档位置，排除手持和已经离开背包的工具。
+--- @return table 永久武器编号到存档格号的映射。
+function Comp:GetBackpackWeaponGrids()
+    local grids = {}
+    local backpack = self:GetPlayerNode():FindFirstChildOfClass("Backpack")
+    if self._active and backpack then
+        for grid, tool in pairs(self._tools) do
+            local id = tool:GetAttribute("WeaponId")
+            if id and tool.Parent == backpack then
+                grids[id] = tostring(grid)
+            end
+        end
+    end
+    return grids
 end
 
 --- 从本组件创建的实例确认手持格子，不信任客户端提交的 Tool 属性。

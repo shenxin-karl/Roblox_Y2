@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 local FXLoader = _G.FX.Loader
 local ActionButton = {}
 local PopupNames = {"UpgradeWorkshopUI", "OfflineIncomeUI", "WelfareUI", "GMPanelUI", "AuraShopUI",
-    "CurrencyShopUI", "ShopPurchaseUI"}
+    "CurrencyShopUI", "ShopPurchaseUI", "SellWeaponsUI"}
 local BUTTON_WIDTH, BUTTON_HEIGHT = 180, 60
 local BUTTON_GAP, EDGE_PADDING = 8, 12
 local worldLayer

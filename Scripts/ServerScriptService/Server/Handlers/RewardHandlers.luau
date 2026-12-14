@@ -152,7 +152,8 @@ return {
             return false
         end
         data.SlotData[key] = {
-            ItemId = item.itemId, Level = item.extraData.Level, StoredMoney = item.extraData.StoredMoney,
+            ItemId = item.itemId, WeaponId = traits.WeaponId,
+            Level = item.extraData.Level, StoredMoney = item.extraData.StoredMoney,
             MutationId = traits.MutationId, blankLuckLevel = traits.blankLuckLevel,
             Quality = traits.Quality, MakerUserId = traits.MakerUserId, ForgeRoundId = traits.ForgeRoundId,
             AfterTutorial = traits.AfterTutorial, SizePercent = traits.SizePercent,

@@ -112,7 +112,9 @@ function Inventory:OnSlotsChanged(slots)
         if not self._badgeConnections[tool] then
             self._badgeConnections[tool] = tool.AttributeChanged:Connect(function(attribute)
                 if attribute == "FrameworkItemId" or attribute == "MutationId" or attribute == "BlankId"
-                    or attribute == "WeaponLevel" or attribute == "Quality" or attribute == "SizePercent" then
+                    or attribute == "WeaponLevel" or attribute == "Quality" or attribute == "SizePercent"
+                    or attribute == "StoredMoney" or attribute == "blankLuckLevel"
+                    or attribute == "WeaponId" or attribute == "Locked" then
                     self:_QueueRefresh()
                 end
             end)
@@ -166,6 +168,7 @@ function Inventory:OnSlotsChanged(slots)
         self._revealSmeltGrid = nil
     end
     self:GetOwner():RequireComponent("CWeaponMutationCompClass"):OnInventoryChanged(slots)
+    self:GetOwner():RequireComponent("CSellWeaponsUICompClass"):OnInventoryChanged(slots)
     self:_TryRevealBackpackDrop()
 end
 

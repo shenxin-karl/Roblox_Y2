@@ -231,10 +231,11 @@ function Comp:FinishSword(showResult)
     data.Finished = true
     self:SetTable(Fields.ForgeData, data)
     local player = self:GetPlayerObject()
+    local weaponId = HttpService:GenerateGUID(false)
     local success = player:RunDataTransaction(function()
         if not self:RequireComponent("FSRewardComp"):AddRewards({
             {Type = "Item", ItemId = Rules.ItemId, Count = 1,
-                ExtraData = {MutationId = data.MutationId, blankLuckLevel = data.blankLuckLevel,
+                ExtraData = {WeaponId = weaponId, MutationId = data.MutationId, blankLuckLevel = data.blankLuckLevel,
                     SizePercent = data.SizePercent,
                     Quality = data.Quality, Level = 1, StoredMoney = 0, MakerUserId = data.MakerUserId,
                     ForgeRoundId = data.RoundId, AfterTutorial = data.AfterTutorial}},
@@ -250,7 +251,7 @@ function Comp:FinishSword(showResult)
     if success then
         local character, humanoid = self:GetLivingCharacter()
         if character then
-            self:RequireComponent("FSInventoryComp"):EquipReceivedItem(Rules.ItemId, humanoid, "ForgeRoundId", data.RoundId)
+            self:RequireComponent("FSInventoryComp"):EquipReceivedItem(Rules.ItemId, humanoid, "WeaponId", weaponId)
         end
         if data.Outcome == "Broken" then
             self:Release()

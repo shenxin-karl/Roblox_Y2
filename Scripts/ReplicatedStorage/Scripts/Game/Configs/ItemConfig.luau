@@ -3745,7 +3745,8 @@ return {
             ForgeRoundId = [[None]],
             AfterTutorial = false,
             SizePercent = 100,
-            Locked = false
+            Locked = false,
+            WeaponId = [[None]]
         },
         SwordBlank = {
             MutationId = [[Normal]],

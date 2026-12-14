@@ -78,7 +78,7 @@ function Manager:RegEconomyMsg()
             local player = self:GetPlayerObject(userId)
             local economy = player and player:GetComponent("SEconomyComp")
             if economy then
-                economy[method](economy, first, second)
+                return economy[method](economy, first, second)
             end
         end)
     end

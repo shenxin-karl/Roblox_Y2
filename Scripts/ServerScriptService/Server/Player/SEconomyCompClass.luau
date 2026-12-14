@@ -1,4 +1,5 @@
 -- 武器出售、离线领取与同服剑胚赠送；物品和货币只经公开接口与奖励事务提交。
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local FX, FS = _G.FX, _G.FS
 local Fields = _G.PlayerDataConfig
@@ -9,7 +10,7 @@ local Mailbox = FX.Loader:Require(script.Parent.Parent, "Service.SSwordGiftMailb
 local Config = _G.GameConfig.CommonConfig
 local Text = FX.Text
 local TranslationTexts = Text.Define("WeaponEconomy", {
-    Sold = "Weapon sold for ${value}.",
+    Sold = "Sale complete! You received ${value}.",
     Offline = "Claimed ${value} offline income.",
     GiftSent = "Mold sent to {name}.",
     PaidGiftSent = "Mold sent to {name} for {value} diamonds.",
@@ -157,35 +158,51 @@ function Comp:CanRequest()
     return true
 end
 
---- 只出售当前手持的成品，保留手持格和属性作为同一次提交的校验依据。
---- @param grid any 客户端所见的手持格号，必须与服务端一致。
---- @param expected any 玩家确认出售时看到的属性；只用于拒绝换物，不用于计算价格。
-function Comp:Sell(grid, expected)
-    if not self:CanRequest() or type(grid) ~= "number" or type(expected) ~= "table" then
-        return
+--- 只在黄色摊位范围内受理，按武器实例核对报价后一次性扣物和入账。
+--- @param quotes any 永久武器编号到报价的映射，格号和结算金额由服务端确定。
+--- @return boolean 是否整批成交。
+function Comp:Sell(quotes)
+    if not self:CanRequest() or type(quotes) ~= "table" then
+        return false
     end
-    local inventory = self:RequireComponent("FSInventoryComp")
+    local prompt = CollectionService:GetTagged("WeaponSellPrompt")[1]
+    local character = self:GetPlayerNode().Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not prompt or not humanoid or humanoid.Health <= 0 or not humanoid.RootPart
+        or (humanoid.RootPart.Position - prompt.Parent.Position).Magnitude > prompt.MaxActivationDistance then
+        return false
+    end
+    local grids = self:RequireComponent("FSInventoryComp"):GetBackpackWeaponGrids()
     local items = self:GetTable(Fields.Inventory)
-    local item = items[tostring(grid)]
-    if inventory:GetEquippedGrid() ~= grid or not item or item.itemId ~= Rules.ItemId
-        or item.stackCount ~= 1 or not Rules.IsValid(item.extraData) then
-        self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.Failed)
-        return
-    end
-    for index, key in ipairs({"Quality", "Level", "MutationId", "blankLuckLevel", "StoredMoney"}) do
-        if item.extraData[key] ~= expected[key] then
-            self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.Failed)
-            return
+    local paidMultiplier = self:RequireComponent("SSlotSwordComp"):GetPaidMultiplier()
+    local total = 0
+    for id, quote in pairs(quotes) do
+        local key = grids[id]
+        local item = key and items[key]
+        if not item or type(quote) ~= "table"
+            or item.itemId ~= Rules.ItemId or item.stackCount ~= 1 or not Rules.IsValid(item.extraData)
+            or item.extraData.WeaponId ~= id or item.extraData.Locked
+            or item.extraData.Level ~= quote.level or item.extraData.blankLuckLevel ~= quote.luck then
+            return false
         end
+        local price = Rules.GetSellPrice(item.extraData, paidMultiplier)
+        if price ~= quote.price then
+            return false
+        end
+        total += price
+        items[key] = nil
     end
-    local price = Rules.GetSellPrice(item.extraData)
+    if total <= 0 or total >= math.huge then
+        return false
+    end
     local success = self:GetPlayerObject():RunDataTransaction(function()
-        items[tostring(grid)] = nil
         return self:SetTable(Fields.Inventory, items)
-            and self:RequireComponent("FSRewardComp"):AddRewards({{Type = "Money", Currency = "Money", Count = price}})
+            and self:RequireComponent("FSRewardComp"):AddRewards({{Type = "Money", Currency = "Money", Count = total}})
     end)
-    self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Sold or TranslationTexts.Failed,
-        success and {value = Utility.NumberToText(price)} or nil)
+    if success then
+        self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.Sold, {value = Utility.NumberToText(total)})
+    end
+    return success
 end
 
 --- 清空已领取的收益，保留下一段离线使用的时间戳和秒收益。

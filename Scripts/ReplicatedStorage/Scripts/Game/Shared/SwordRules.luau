@@ -100,14 +100,16 @@ function Rules.GetTraits(extra)
     end
     return {MutationId = mutationId, blankLuckLevel = blankLuckLevel, Quality = extra.Quality,
         SizePercent = size,
-        MakerUserId = extra.MakerUserId, ForgeRoundId = extra.ForgeRoundId, AfterTutorial = extra.AfterTutorial}
+        WeaponId = extra.WeaponId, MakerUserId = extra.MakerUserId, ForgeRoundId = extra.ForgeRoundId,
+        AfterTutorial = extra.AfterTutorial}
 end
 
 --- 校验背包与槽位之间转移的武器成长，拒绝损坏存档参与交易。
 --- @param sword table? 武器成长数据。
 --- @return boolean 等级和累计金币是否有效。
 function Rules.IsValid(sword)
-    return type(sword) == "table" and type(sword.Level) == "number"
+    return type(sword) == "table" and type(sword.WeaponId) == "string" and #sword.WeaponId == 36
+        and type(sword.Level) == "number"
         and sword.Level >= 1 and sword.Level % 1 == 0 and sword.Level < math.huge
         and type(sword.StoredMoney) == "number" and sword.StoredMoney >= 0
         and sword.StoredMoney < math.huge and Rules.GetTraits(sword) ~= nil
@@ -203,11 +205,12 @@ function Rules.GetForgeProbabilities(data, guaranteed)
     return {success = success, unchanged = rates.unchanged, broken = available - success, destroy = rates.destroy}
 end
 
---- 出售仅回收武器自身一分钟收益和未领金币，不受玩家及付费倍率影响。
+--- 出售折算收益只叠加钻石倍率，未领金币按原额返还。
 --- @param sword table 已校验的成品属性。
+--- @param paidMultiplier number 出售时的钻石倍率。
 --- @return number 本次回收金币。
-function Rules.GetSellPrice(sword)
-    return Rules.GetIncome(sword) * Config.SwordSellIncomeSeconds + sword.StoredMoney
+function Rules.GetSellPrice(sword, paidMultiplier)
+    return Rules.GetIncome(sword) * paidMultiplier * Config.SwordSellIncomeSeconds + sword.StoredMoney
 end
 
 return Rules
