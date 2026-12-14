@@ -4,7 +4,7 @@ import { accessibleMine, calculateBaseIncome, getPlayerUpgradeCurves, type Playe
 
 export type SlotState = { id: number; unlocked: boolean; swordId: number | null };
 export type MiningOreState = { id: number; mutationId: number; stage?: number; refillAt?: number };
-type ReplacementRequest = { slotId: number; targetOffset: number };
+type ReplacementRequest = { slotId: number };
 export type SwordState = { id: number; mutationId: number; sizePercent?: number; luck: number; playerLuck: number; quality: number; level: number };
 export type ForgeResultState = {
   oreId: number;
@@ -31,7 +31,6 @@ export type StateValues = {
   lastForgeResult: ForgeResultState | null;
   pendingReplacements: ReplacementRequest[];
   playerUpgradeLevels: Record<PlayerUpgradeKind, number>;
-  forgeTargetOffset: number;
   diamonds: number;
   paidMultiplierTier: number;
   lastDiamondRewardDay: number;
@@ -58,7 +57,6 @@ export class State extends BaseState<StateValues> {
   lastForgeResult: ForgeResultState | null = null;
   pendingReplacements: ReplacementRequest[] = [];
   playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 0, forging: 1, income: 1 };
-  forgeTargetOffset = 3;
   diamonds: number;
   paidMultiplierTier: number;
   lastDiamondRewardDay = 1; // 第一天发放新手钻石，第二天起发放每日钻石。
@@ -82,7 +80,7 @@ export class State extends BaseState<StateValues> {
   }
 
   getSummary(): string {
-    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.highestMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，新请求目标：+${this.forgeTargetOffset}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
+    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.highestMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
   }
 
   getFieldDisplayNames(): Record<string, string> {
@@ -103,7 +101,6 @@ export class State extends BaseState<StateValues> {
       "miningOres[].mutationId": "变异 ID",
       miningRefreshElapsedSeconds: "矿石刷新已过秒数",
       oreCollectElapsedSeconds: "造剑后经过时间（秒）",
-      forgeTargetOffset: "一键置换目标打造进度",
       playerUpgradeLevels: "玩家升级等级",
       "playerUpgradeLevels.strength": "力量等级",
       "playerUpgradeLevels.forging": "武器锻造等级",
@@ -120,7 +117,6 @@ export class State extends BaseState<StateValues> {
       lastForgeResult: "最近一次打造",
       pendingReplacements: "待置换队列",
       "pendingReplacements[].slotId": "槽位",
-      "pendingReplacements[].targetOffset": "置换目标打造进度",
       "lastForgeResult.oreId": "消耗矿石 ID",
       "lastForgeResult.mutationId": "继承变异 ID",
       "lastForgeResult.sizePercent": "熔炉出炉体型（%）",
@@ -152,7 +148,6 @@ export class State extends BaseState<StateValues> {
       lastForgeResult: this.lastForgeResult ? { ...this.lastForgeResult } : null,
       pendingReplacements: this.pendingReplacements.map((request) => ({ ...request })),
       playerUpgradeLevels: { ...this.playerUpgradeLevels },
-      forgeTargetOffset: this.forgeTargetOffset,
     };
   }
 
@@ -175,7 +170,7 @@ export class State extends BaseState<StateValues> {
     this.lastForgeResult = values.lastForgeResult ? { ...values.lastForgeResult } : null;
     const pendingReplacements = "pendingReplacements" in values
       ? values.pendingReplacements
-      : values.pendingReplacementSlotIds.map((slotId) => ({ slotId, targetOffset: values.forgeTargetOffset }));
+      : values.pendingReplacementSlotIds.map((slotId) => ({ slotId }));
     this.pendingReplacements = pendingReplacements.filter((request) => request.slotId <= this.initialSlots.length)
       .map((request) => ({ ...request }));
     const { strength, forging, income } = values.playerUpgradeLevels;
@@ -188,7 +183,6 @@ export class State extends BaseState<StateValues> {
       forging: strength === undefined && values.rebirths !== undefined ? values.rebirths + 1 : forging,
       income,
     };
-    this.forgeTargetOffset = values.forgeTargetOffset;
   }
 
   advanceOneSecond(): void {

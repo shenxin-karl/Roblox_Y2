@@ -14,17 +14,49 @@ static func forge_limits(config: SimulatorConfig, level: int) -> Dictionary:
 	return {"base": int(values.qualityBase), "start": maxi(1, int(values.qualityBase)), "cap": int(values.qualityCap)}
 
 static func forge_rates(config: SimulatorConfig, work: Dictionary, quality_base: int) -> Dictionary:
-	var step := maxi(1, int(work.quality) - quality_base)
+	var level := int(work.forgeLevel)
+	var mine := int(work.blank.stage)
+	var stage := ceili(mine / 2.0)
+	var blank := forge_limits(config, stage)
+	var threshold := mini(blank.start, maxi(1, quality_base))
+	var quality := int(work.quality)
+	var maximum := config.get_number("forgeMaxSuccess")
+	if quality < threshold:
+		var lucky := 0.0 if work.get("hammered", true) else config.get_number("luckyFirstStrikePercent")
+		var row: Dictionary = config.sample_curve_group("forgeMultiCurves", mini(level, 5)).values
+		var gains := {}
+		for gain in [2, 4, 6, 8, 10]:
+			if quality + gain >= threshold: break
+			gains[gain] = (maximum - lucky) * row["gain%d" % gain] / 100.0
+		return {"success":maximum, "lucky":lucky, "gains":gains, "threshold":threshold,
+			"unchanged":100 - maximum, "destroy":0, "broken":0}
+
+	var step := maxi(1, quality - quality_base)
 	var base: Dictionary = config.sample_curve_group("forgeHammerCurves", step).values
-	var gap: int = 2 * work.forgeLevel - work.blank.stage
-	var adjustment: float = config.sample_curve("forgeBlankAdjustmentCurve", gap)
-	var success := clampf(base.success + adjustment, config.get_number("forgeMinSuccess"), 100 - base.unchanged - base.destroy)
-	return {
-		"success": success,
-		"unchanged": base.unchanged,
-		"destroy": base.destroy,
-		"broken": 100 - success - base.unchanged - base.destroy,
-	}
+	var reference := mini(mine, 2 * level)
+	var center := mini(blank.base, quality_base) + config.get_number("forgeOddGain" if reference % 2 else "forgeEvenGain")
+	var weight: float = config.sample_curve("forgeRateCurve", clampf(quality - center, -3, 2))
+	var rate: float = weight * (100 - base.unchanged) / 100.0
+	if quality + 1 > blank.cap:
+		rate = maxf(config.get_number("forgeOverMin"), rate * pow(config.get_number("forgeDecay") / 100, level - stage))
+	else:
+		var bonus := config.get_number("forgeBlankBonus")
+		if stage >= level:
+			bonus = clampf((mine - 2 * level) * bonus, 0, config.get_number("forgeBonusCap"))
+		rate = maxf(config.get_number("forgeMinSuccess"), rate + bonus)
+	var available: float = 100 - base.unchanged - base.destroy
+	var adjusted := minf(rate, available)
+	var success := minf(maximum, adjusted)
+	return {"success":success, "lucky":0, "gains":{}, "unchanged":base.unchanged + (adjusted - success),
+		"destroy":base.destroy, "broken":available - adjusted}
+
+static func lucky_offset(config: SimulatorConfig) -> int:
+	var first := int(config.get_number("luckyForgeMinQualityOffset"))
+	var last := int(config.get_number("luckyForgeMaxQualityOffset"))
+	var weights := PackedFloat32Array()
+	for offset in range(first, last + 1):
+		weights.append(config.sample_curve("luckyForgeOffsetWeightCurve", offset))
+	return first + RandomNumberGenerator.new().rand_weighted(weights)
 
 static func mines(config: SimulatorConfig) -> Array:
 	var distribution: Dictionary = config.get_entry("mutationCurves").columns[0].formula.distribution

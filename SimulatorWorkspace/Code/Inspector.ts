@@ -3,8 +3,8 @@ import type { CurveValue, InspectorSelection } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
 import type { Game } from "./Game";
-import { QueueSwordReplacementAction, ReplaceQueuedSwordAction, SetForgeTargetAction, UnlockSlotAction } from "./Actions";
-import { MAX_FORGE_STEP, calculateSlotUnlockPrice, calculateSwordQualityIncome, calculateSwordUpgradePlan } from "./Formulas";
+import { QueueSwordReplacementAction, ReplaceQueuedSwordAction, UnlockSlotAction } from "./Actions";
+import { calculateSlotUnlockPrice, calculateSwordQualityIncome, calculateSwordUpgradePlan } from "./Formulas";
 
 export class SlotInspector extends BaseInspector<ProjectConfig, State> {
   BuildEditorUI({ selection }: { selection: InspectorSelection | null }): void {
@@ -36,29 +36,6 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       Width: 252,
       Height: 40,
       Text: "解锁 (W)",
-    });
-    const targetButtons = Array.from({ length: MAX_FORGE_STEP + 1 }, (_, offset) => {
-      const button = new UIButton(this.UIRoot, {
-        Name: `ForgeTarget${offset}`,
-        X: 24 + offset % 5 * 51,
-        Y: 192 + Math.floor(offset / 5) * 48,
-        Width: 46,
-        Height: 40,
-        TextWrap: false,
-        Text: `+${offset}`,
-      });
-      button.OnClick = () => {
-        const slot = this.state.slots.find((item) => `${item.id}` === selection.id);
-        if (!slot?.unlocked) {
-          return;
-        }
-        const action = new SetForgeTargetAction(offset);
-        if (!this.getActionBlocker(action) && this.consumeAction(action, [`一键置换打造目标切换为 +${offset}`])) {
-          this.game.UpdateUI?.();
-        }
-        update(this.state);
-      };
-      return { offset, button };
     });
     const replace = new UIButton(this.UIRoot, {
       Name: "ReplaceSword",
@@ -92,24 +69,17 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       if (!slot) {
         details.Text = "请选择槽位";
         unlock.Visible = false;
-        targetButtons.forEach(({ button }) => { button.Visible = false; });
+
         replace.Visible = false;
         upgrade.Visible = false;
         hint.Visible = false;
         return;
       }
       unlock.Visible = true;
-      targetButtons.forEach(({ offset, button }) => {
-        const selected = state.forgeTargetOffset === offset;
-        button.Visible = slot.unlocked;
-        button.Disabled = this.getActionBlocker(new SetForgeTargetAction(offset)) !== null;
-        button.ButtonColor = selected ? "#1570ef" : "#eaf4ff";
-        button.TextColor = selected ? "#ffffff" : "#344054";
-      });
       replace.Visible = slot.unlocked;
       upgrade.Visible = slot.unlocked;
       hint.Visible = slot.unlocked;
-      const replaceBlocker = this.getActionBlocker(new QueueSwordReplacementAction(slot.id, state.forgeTargetOffset));
+      const replaceBlocker = this.getActionBlocker(new QueueSwordReplacementAction(slot.id));
       const recommended = (this.game as Game).isSlotReplacementRecommended(slot.id);
       replace.Disabled = !recommended || replaceBlocker !== null;
       const queueIndex = state.pendingReplacements.findIndex((request) => request.slotId === slot.id);
@@ -117,8 +87,8 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       const forgeSlotId = state.pendingReplacements[0]?.slotId ?? slot.id;
       const executionBlocker = this.getActionBlocker(new ReplaceQueuedSwordAction(forgeSlotId));
       hint.Text = queueIndex >= 0
-        ? `目标 +${state.pendingReplacements[queueIndex].targetOffset} · 排队 #${queueIndex + 1}\n${executionBlocker?.reason ?? "出炉后比较队列"}`
-        : `期望下沿 +${state.forgeTargetOffset} · ${recommended ? executionBlocker?.reason ?? "可加入置换队列" : "仅推荐置换槽位可置换"}`;
+        ? `按矿区期望 · 排队 #${queueIndex + 1}\n${executionBlocker?.reason ?? "出炉后比较队列"}`
+        : `按矿区期望 · ${recommended ? executionBlocker?.reason ?? "可加入置换队列" : "仅推荐置换槽位可置换"}`;
       const blocker = this.getActionBlocker(new UnlockSlotAction(slot.id));
       unlock.Disabled = blocker !== null;
       unlock.Text = slot.unlocked ? "已解锁" : "解锁 (W)";

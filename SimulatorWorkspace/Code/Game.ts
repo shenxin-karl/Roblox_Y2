@@ -161,7 +161,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     });
     this.replaceRecommendedButton.OnClick = () => {
       for (const slotId of this.getRecommendedReplacementSlotIds()) {
-        const action = new QueueSwordReplacementAction(slotId, this.state.forgeTargetOffset);
+        const action = new QueueSwordReplacementAction(slotId);
         if (!this.getActionBlocker(action)) {
           this.consumeAction(action, [`推荐槽位 ${slotId} 加入置换升级队列`]);
         }
@@ -295,7 +295,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     if (!this.isSlotReplacementRecommended(slotId)) {
       return;
     }
-    const action = new QueueSwordReplacementAction(slotId, this.state.forgeTargetOffset);
+    const action = new QueueSwordReplacementAction(slotId);
     if (!this.getActionBlocker(action)) {
       this.consumeAction(action, [`槽位 ${slotId} 加入置换升级队列`]);
     }
@@ -317,7 +317,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     if (!slot?.unlocked) {
       return new UnlockSlotAction(slotId);
     }
-    return slot.swordId === null ? new QueueSwordReplacementAction(slotId, this.state.forgeTargetOffset) : new UpgradeSwordMaxAction(slotId);
+    return slot.swordId === null ? new QueueSwordReplacementAction(slotId) : new UpgradeSwordMaxAction(slotId);
   }
 
   upgradeSlot(slotId: number): void {
@@ -387,7 +387,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.balancedUpgradeButton.Disabled = this.getActionBlocker(new UpgradeAllSwordsAction({ payload: { balanced: true } })) !== null;
     const recommendedSlotIds = this.getRecommendedReplacementSlotIds();
     this.replaceRecommendedButton.Disabled = !recommendedSlotIds.some((slotId) =>
-      this.getActionBlocker(new QueueSwordReplacementAction(slotId, this.state.forgeTargetOffset)) === null);
+      this.getActionBlocker(new QueueSwordReplacementAction(slotId)) === null);
     const mutationNames = ["普通", "银质", "黄金", "冰霜", "烈焰", "星界", "钻石", "彩虹"];
     const mutationColors = ["#64748b", "#28834b", "#2872c4", "#8542bd", "#b87908", "#c23c51", "#c557be", "#e79f24"];
     const oreCounts = new Map<number, number>();

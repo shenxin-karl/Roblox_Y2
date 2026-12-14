@@ -28,7 +28,15 @@ type TypedConfigValues = {
   carryUpgradePriceCurve: CurveValue;
   forgeQualityCurves: CurveGroupValue;
   forgeHammerCurves: CurveGroupValue;
-  forgeBlankAdjustmentCurve: CurveValue;
+  forgeOddGain: NumberConfigValue;
+  forgeEvenGain: NumberConfigValue;
+  forgeMaxSuccess: NumberConfigValue;
+  forgeBlankBonus: NumberConfigValue;
+  forgeBonusCap: NumberConfigValue;
+  forgeDecay: NumberConfigValue;
+  forgeOverMin: NumberConfigValue;
+  forgeRateCurve: CurveValue;
+  forgeMultiCurves: CurveGroupValue;
   forgeMinSuccess: NumberConfigValue;
   swordSizeIncomeStepPercent: NumberConfigValue;
   initialCoins: NumberConfigValue;
