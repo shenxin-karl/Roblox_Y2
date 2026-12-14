@@ -21,6 +21,8 @@ local TranslationTexts = Text.Define("BaseWeapon", {
 })
 local WeaponVisual = FXLoader:RequireShared("Scripts.Game.Shared.WeaponVisual")
 local MoneyMultiplier = FXLoader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
+local Tutorial = FXLoader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
+local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local WeaponSteal = FXLoader:Require(script.Parent.Parent, "Service.SWeaponSteal")
 local Comp = FX.Class("SSlotSwordCompClass", "FSPlayerCompClass")
 
@@ -357,7 +359,7 @@ function Comp:IsNear(part, horizontalMargin, radius)
         and (radius == nil or offset.Magnitude <= radius)
 end
 
---- 踩槽位绿键时提交单槽收益，只有这个入口能完成首次领取引导。
+--- 首次踩绿键领取自制武器收益时，将迎新钻石与金币、首次领取记录一并提交。
 --- @param slotId number 当前检查的收益槽位。
 function Comp:Collect(slotId)
     local sword = self:GetSword(slotId)
@@ -365,10 +367,21 @@ function Comp:Collect(slotId)
     if not sword or not view or sword.StoredMoney <= 0 or not self:IsNear(view.Collect, 2) then
         return
     end
-    local success = self:RequireComponent("FSRewardComp"):AddRewards({
+    local rewards = {
         {Type = "SlotSwordCollect", SlotId = slotId, Amount = sword.StoredMoney, Individual = true},
         {Type = "Money", Currency = "Money", Count = sword.StoredMoney},
-    })
+    }
+    local reward = self:RequireComponent("FSRewardComp")
+    local success
+    -- SlotSwordCollect 在同一奖励计划中写入 Reached["8"]，重登后仍以该记录去重。
+    if Tutorial.IsSelfMade(sword, self:GetPlayerId()) and not self:GetTableView(Fields.TutorialProgress).Reached["8"] then
+        table.insert(rewards, {Type = "Money", Currency = "Diamonds", Count = Numerical.initialDiamonds})
+        success = self:GetPlayerObject():RunDataTransaction(function()
+            return reward:AddRewards(rewards)
+        end)
+    else
+        success = reward:AddRewards(rewards)
+    end
     if success then
         view.Model:SetAttribute("CollectSequence", (view.Model:GetAttribute("CollectSequence") or 0) + 1)
     end

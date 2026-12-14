@@ -425,7 +425,7 @@
                 "x": 0,
                 "y": 0
               },
-              "AutoLocalize": true,
+              "AutoLocalize": false,
               "BackgroundColor3": "#ffffff",
               "BackgroundTransparency": 1,
               "ClipsDescendants": false,
@@ -452,7 +452,7 @@
                   "scale": 0
                 }
               },
-              "Text": "Offline earnings accumulate for up to 2 hours",
+              "Text": "",
               "TextColor3": "#d6ddda",
               "TextScaled": false,
               "TextSize": 18,
@@ -1512,133 +1512,6 @@
               "TextWrapped": false,
               "TextXAlignment": "Center",
               "TextYAlignment": "Center",
-              "Visible": true,
-              "ZIndex": 6
-            }
-          },
-          {
-            "children": [
-              {
-                "children": [],
-                "className": "UICorner",
-                "id": "49296c1a-c2f1-4848-8c65-8ae95d4c6117",
-                "name": "UICorner",
-                "properties": {
-                  "CornerRadius": {
-                    "offset": 6,
-                    "scale": 0
-                  }
-                }
-              },
-              {
-                "children": [],
-                "className": "UIStroke",
-                "id": "e5aedca7-f773-45a4-8799-1086259cc57b",
-                "name": "UIStroke",
-                "properties": {
-                  "Color": "#000000",
-                  "Enabled": true,
-                  "Thickness": 3,
-                  "Transparency": 0
-                }
-              },
-              {
-                "children": [
-                  {
-                    "children": [],
-                    "className": "UIStroke",
-                    "id": "277b6feb-fdae-4ecb-a3d9-8afdae951688",
-                    "name": "TextStroke",
-                    "properties": {
-                      "Color": "#000000",
-                      "Enabled": true,
-                      "Thickness": 2,
-                      "Transparency": 0
-                    }
-                  }
-                ],
-                "className": "TextButton",
-                "id": "c3e2937a-7c29-4308-b87d-b6b0ba0dfd6a",
-                "name": "CloseBtn",
-                "properties": {
-                  "AnchorPoint": {
-                    "x": 0,
-                    "y": 0
-                  },
-                  "AutoLocalize": false,
-                  "BackgroundColor3": "#ffffff",
-                  "BackgroundTransparency": 1,
-                  "ClipsDescendants": false,
-                  "Font": "GothamBold",
-                  "LayoutOrder": 0,
-                  "Position": {
-                    "x": {
-                      "offset": 0,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": -2,
-                      "scale": 0
-                    }
-                  },
-                  "Rotation": 0,
-                  "Size": {
-                    "x": {
-                      "offset": 52,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": 52,
-                      "scale": 0
-                    }
-                  },
-                  "Text": "×",
-                  "TextColor3": "#ffffff",
-                  "TextScaled": false,
-                  "TextSize": 52,
-                  "TextTransparency": 0,
-                  "TextWrapped": false,
-                  "TextXAlignment": "Center",
-                  "TextYAlignment": "Center",
-                  "Visible": true,
-                  "ZIndex": 7
-                }
-              }
-            ],
-            "className": "Frame",
-            "id": "8d288288-7049-4106-8925-7115cdee2ba2",
-            "name": "CloseSurfaceImg",
-            "properties": {
-              "AnchorPoint": {
-                "x": 0,
-                "y": 0
-              },
-              "AutoLocalize": true,
-              "BackgroundColor3": "#55ce35",
-              "BackgroundTransparency": 0,
-              "ClipsDescendants": false,
-              "LayoutOrder": 0,
-              "Position": {
-                "x": {
-                  "offset": 588,
-                  "scale": 0
-                },
-                "y": {
-                  "offset": 9,
-                  "scale": 0
-                }
-              },
-              "Rotation": 0,
-              "Size": {
-                "x": {
-                  "offset": 52,
-                  "scale": 0
-                },
-                "y": {
-                  "offset": 52,
-                  "scale": 0
-                }
-              },
               "Visible": true,
               "ZIndex": 6
             }

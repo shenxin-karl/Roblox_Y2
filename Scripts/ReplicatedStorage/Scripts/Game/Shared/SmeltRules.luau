@@ -1,3 +1,5 @@
+local Numerical = _G.FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
+
 -- 熔炉判定区按体型从小到大排列，指针在两端折返。
 local Rules = {
     SweepSeconds = 2,
@@ -27,7 +29,7 @@ end
 --- @param sizePercent number 保存的武器体型百分数。
 --- @return number 体型对武器秒收益的倍率。
 function Rules.GetSizeIncomeMultiplier(sizePercent)
-    return 1 + (sizePercent - 100) / 400
+    return 1 + (sizePercent - 100) / Numerical.swordSizeIncomeStepPercent
 end
 
 --- 将同步时钟转为端点连续、等速往返的进度。

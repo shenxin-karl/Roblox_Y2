@@ -6,6 +6,7 @@ _G.PlayerKVEnum = {
     eActivityData = "ActivityData",
 }
 local PlayerKVEnum = _G.PlayerKVEnum
+local Numerical = require(script.Parent.Parent:WaitForChild("Configs"):WaitForChild("NumericalConfig"))
 local initialUnlockedSlots = {}
 for slotId = 1, _G.GameConfig.CommonConfig.BaseInitialSlots do
     initialUnlockedSlots[tostring(slotId)] = true
@@ -39,7 +40,7 @@ return {
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
     PaidMultiplierTier = {
-        Type = "number", Key = "PaidMultiplierTier", DefVal = 1,
+        Type = "number", Key = "PaidMultiplierTier", DefVal = Numerical.initialPaidMultiplierTier,
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
     WelfareData = {

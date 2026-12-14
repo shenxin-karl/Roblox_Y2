@@ -228,7 +228,6 @@ function View.New(root)
         end
     end
     self._gmChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(RefreshGMChance)
-    self._gmLuckyConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMLuckyForge"):Connect(RefreshGMChance)
     return self
 end
 
@@ -466,15 +465,6 @@ function View:RefreshText()
         local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
             or Players.LocalPlayer:GetAttribute("GMGuaranteedForge") == true
         probabilities = Rules.GetForgeProbabilities(data, guaranteed)
-        local luckyPercent = Rules.GetLuckyStrikePercent(data.HammerCount,
-            Players.LocalPlayer:GetAttribute("GMLuckyForge") == true)
-        if luckyPercent > 0 then
-            local ordinaryChance = 1 - luckyPercent / 100
-            for outcome, chance in pairs(probabilities) do
-                probabilities[outcome] = chance * ordinaryChance
-            end
-            probabilities.success += luckyPercent
-        end
     end
     local offset = 0
     for index, name in ipairs(OutcomeNames) do
@@ -526,7 +516,6 @@ end
 --- 组件释放时只关闭本视图和自有补间。
 function View:Destroy()
     self._gmChanceConnection:Disconnect()
-    self._gmLuckyConnection:Disconnect()
     self:Close()
     self._incomeGroup:Destroy()
     self.RecoveryButton:Destroy()

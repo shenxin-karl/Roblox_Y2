@@ -188,6 +188,15 @@ function Comp:Sell(grid, expected)
         success and {value = Utility.NumberToText(price)} or nil)
 end
 
+--- 清空已领取的收益，保留下一段离线使用的时间戳和秒收益。
+--- @param data table 当前离线收益副本。
+--- @return boolean 是否已写入玩家数据。
+function Comp:ClearOfflineIncome(data)
+    data.Pending = 0
+    data.PendingActualSeconds, data.PendingEarnedSeconds = nil, nil
+    return self:SetTable(Fields.OfflineIncome, data)
+end
+
 --- 金币入账与待领额清零在一个玩家事务中完成；重试不会重复领取。
 --- @param boosted boolean 是否消耗配置钻石领取两倍金币。
 --- @return boolean 是否成功扣费并领取本次收益。
@@ -213,9 +222,7 @@ function Comp:ClaimOffline(boosted)
         amount *= 2
     end
     local success = self:GetPlayerObject():RunDataTransaction(function()
-        data.Pending = 0
-        data.PendingActualSeconds, data.PendingEarnedSeconds = nil, nil
-        return self:SetTable(Fields.OfflineIncome, data)
+        return self:ClearOfflineIncome(data)
             and self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
                 {{Type = "Money", Currency = "Money", Count = amount}})
     end)
@@ -390,9 +397,16 @@ function Comp:ReplyGift(token, accepted)
     sender:OnUpdate()
 end
 
---- 离服时立即取消旧会话的赠送，并告知另一方请求失效。
+--- 离服时按普通倍率领取剩余收益，并取消旧会话的赠送。
 function Comp:OnPlayerLogout()
     self._active = false
+    -- 离服时在线事务已停用，在最终保存前同步发奖，失败时保留待领记录。
+    local offline = self:GetTable(Fields.OfflineIncome)
+    if offline.Pending > 0 and self:RequireComponent("FSRewardComp"):AddRewards({
+        {Type = "Money", Currency = "Money", Count = offline.Pending},
+    }) then
+        self:ClearOfflineIncome(offline)
+    end
     if self._outgoing and self._outgoing.Receiver._offer == self._outgoing then
         local receiver = self._outgoing.Receiver
         FX.Task:Cancel(self._outgoing.Timeout)

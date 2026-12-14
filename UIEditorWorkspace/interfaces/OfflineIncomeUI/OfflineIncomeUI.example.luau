@@ -7,6 +7,7 @@ function COfflineIncomePreview:Ctor(owner)
     COfflineIncomePreview.Super.Ctor(self, owner)
     self.Config = {
         diamondCost = 10,
+        maxHours = 2,
     }
     self.State = {
         amount = 12500,
@@ -25,13 +26,9 @@ function COfflineIncomePreview:OnReady()
 end
 
 --- 模拟普通或钻石双倍领取，真实游戏另行接入服务端。
---- @param action string Claim或Close。
+--- @param action string Claim。
 --- @param payload table Claim包含boosted:boolean。
 function COfflineIncomePreview:OnUIAction(action, payload)
-    if action == "Close" then
-        self:Hide()
-        return
-    end
     if action ~= "Claim" or self.State.amount <= 0 then
         return
     end

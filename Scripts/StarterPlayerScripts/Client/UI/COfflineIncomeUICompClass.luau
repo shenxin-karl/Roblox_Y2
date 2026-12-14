@@ -20,7 +20,10 @@ local TranslationTexts = Text.Define("OfflineIncomePurchase", {
 --- @param owner table 当前客户端玩家对象。
 function Component:Ctor(owner)
     Component.Super.Ctor(self, owner)
-    self.Config = {diamondCost = _G.GameConfig.CommonConfig.OfflineDoubleClaimDiamondCost}
+    self.Config = {
+        diamondCost = _G.GameConfig.CommonConfig.OfflineDoubleClaimDiamondCost,
+        maxHours = _G.GameConfig.CommonConfig.OfflineMaxSeconds / 3600,
+    }
     self._requestId, self._settledThrough = 0, 0
     self._failed, self._autoOpened = false, false
 end
@@ -98,13 +101,9 @@ function Component:FormatAmount(amount)
 end
 
 --- 免费领取直接提交，双倍领取使用可按商品 ID 关闭的报价。
---- @param action string 生成View发出的Claim或Close。
---- @param payload table Claim含boosted:boolean，Close为空。
+--- @param action string 生成View发出的Claim。
+--- @param payload table Claim含boosted:boolean。
 function Component:OnUIAction(action, payload)
-    if action == "Close" then
-        self:Hide()
-        return
-    end
     if action ~= "Claim" or not self.State or self.State.amount <= 0 then
         return
     end

@@ -46,7 +46,8 @@ function Comp:Upgrade(upgradeId, expectedLevel)
     if upgradeId == "income" then
         self:RequireComponent("SSlotSwordComp"):Accrue()
     end
-    local tutorialStrength = upgradeId == "strength" and Tutorial.NeedsStrengthUpgrade(self:GetTableView(Fields.TutorialProgress))
+    local tutorialStrength = upgradeId == "strength" and expectedLevel == 0
+        and Tutorial.NeedsStrengthUpgrade(self:GetTableView(Fields.TutorialProgress))
     local costs = {}
     if self:GetPlayerNode():GetAttribute("GMFreeUpgrades") ~= true then
         local price = Rules.GetPrice(upgradeId, expectedLevel)

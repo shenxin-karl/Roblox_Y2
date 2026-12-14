@@ -6,6 +6,7 @@ local Fields = _G.PlayerDataConfig
 local Tutorial = FX.Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local Sword = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
+local MoneyMultiplier = FX.Loader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
 local Comp = FX.Class("SAnalyticsCompClass", "FSPlayerCompClass")
 local Version = tostring(game.PlaceVersion)
 local MilestoneNotices = {"6", "8", "9", "Unlock", "11", "12", "13", "18", "ForgeUpgrade", "IncomeUpgrade", "Mutation", "GateBroken"}
@@ -433,7 +434,7 @@ function Comp:CountStarterWeapons(progress, base)
     return count
 end
 
---- 计算下一处玩法目标与实际价格；已扣矿的待领剑胚仍属于熔炼阶段。
+--- 首次收款后的倍率目标独立于武器升级进度，保留原有步骤编号。
 --- @param progress table 已提交的进度。
 --- @param base table 当前基地数据。
 --- @param count number 六个目标槽内的当前自制武器数。
@@ -442,6 +443,9 @@ function Comp:SelectTarget(progress, base, count)
     local hit = progress.Reached
     if not hit["2"] or self:GetNumber(Fields.BaseId) == 0 then
         return {type = "None"}
+    end
+    if progress.MultiplierPending then
+        return {type = "BuyMultiplier", step = 14, price = MoneyMultiplier.GetNextPrice(0)}
     end
     if hit["18"] then
         return {type = progress.Hidden and "None" or "Complete", step = 13,
@@ -599,8 +603,17 @@ function Comp:OnUpdate(now)
         hit["2"], changed = now, true
         self:Event("ReadyToPlay", now)
     end
+    -- 首次收款后独立续接倍率引导，兼容已收款但还未完成首轮的旧进度。
+    -- false 表示购买或余额不足已结束提示，日后攒够钻石也不再打断玩家。
+    if progress.MultiplierPending or (progress.MultiplierPending == nil and hit["8"] and not hit["11"]) then
+        local pending = self:GetNumber(Fields.PaidMultiplierTier) == 0
+            and self:GetNumber(Fields.Diamonds) >= MoneyMultiplier.GetNextPrice(0)
+        if progress.MultiplierPending ~= pending then
+            progress.MultiplierPending, changed = pending, true
+        end
+    end
     local firstComplete = progress.FirstSlot ~= nil and hit["2"] ~= nil
-    if firstComplete and hit["9"] and not hit["10"] and self:GetTableView(Fields.UpgradeWorkshop).strength >= Workshop.GetMaxLevel("strength") then
+    if Tutorial.NeedsStrengthUpgrade(progress) and self:GetTableView(Fields.UpgradeWorkshop).strength > 0 then
         hit["10"], changed = now, true
     end
     for index = 4, 10 do

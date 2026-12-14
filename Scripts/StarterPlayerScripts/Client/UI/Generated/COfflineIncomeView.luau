@@ -8,6 +8,7 @@ require(script.Parent.CUIView)
   游戏接入提供真实待领金币、钻石余额、价格和请求结果；不覆写Render或重绑节点。
 
 Config（完整对象）：
+  maxHours: number，每次离线计入收益的最大小时数。
   diamondCost: number，必填，无默认值；双倍领取的非负整数钻石价格。
   双倍倍率固定为2，服务端独立校验，不接受客户端提供倍率或奖励金额。
 
@@ -22,7 +23,7 @@ State（完整快照，不合并增量）：
   GetUIConfig读取self.Config；GetUIState读取self.State。
   OnReady先父绑定，再由游戏准备Config/State、建立一次订阅并RefreshUI。
   有奖励时游戏调用Show；OnShow只刷新，不重复绑定。
-  Render不控制整窗显隐；关闭不清除未领奖励。
+  Render不控制整窗显隐。
 
 展示与交互规则：
   提示优先级：缺失数据时清空提示，其余按 failed > 已领取 > 钻石不足展示。
@@ -31,16 +32,15 @@ State（完整快照，不合并增量）：
   钻石不足时双倍按钮置灰但仍发出Claim；游戏检查余额并打开钻石购买页面，普通领取仍可用。
   金额仅在奖励区展示；按钮不显示奖励金额或钻石价格。
   失败显示重试提示。
-  amount=0显示已领取，两按钮禁用；关闭始终可用。
+  amount=0显示已领取，两按钮禁用。
 
 动作：
   Claim，payload.boosted:boolean，必填；false普通，true钻石双倍。
-  Close，payload为空table；游戏调用Hide，不取消已经提交的请求。
   点击不直接发奖或扣钻，由游戏服务端决定最终结果。
 
 接口实现清单：
   必须实现：
-    OnUIAction(action:string,payload:table) -> 无返回值，处理Claim与Close。
+    OnUIAction(action:string,payload:table) -> 无返回值，处理Claim。
     OnReady() -> 无返回值；先Super.OnReady，再数据、订阅、刷新及按需Show。
   按条件覆写：
     Ctor(owner:table) -> 无返回值，先Super.Ctor，再准备Config/State。
@@ -57,12 +57,12 @@ State（完整快照，不合并增量）：
   4. 双倍Claim且本地余额不足时打开钻石购买页面，其余Claim发送请求。
   5. 服务端校验待领额与余额，原子扣钻、发金币并清待领额，保证同一笔收益只领取一次。
   6. 成功采用权威数据并Hide；服务端确认钻石不足时打开钻石购买页面；其他失败保留金额、刷新并允许重试。
-  7. Close只Hide，奖励保留，下次登录仍可领取；隐藏期间不移除订阅。
   8. Dtor解除网络回调后父清理，禁止过期回执回写已销毁组件。
 
 最小完整数据：
   self.Config = {
       diamondCost = 10,
+      maxHours = 2,
   }
   self.State = {
       amount = 12500,
@@ -77,8 +77,9 @@ local COfflineIncomeView = FX.Class("COfflineIncomeView", "CUIView")
 
 local TranslationTexts = Text.Define("OfflineIncome", {
     Amount = "${value}",
-    ActualTime = "Time Offline",
-    EarnedTime = "Counted Toward Earnings",
+    Limit = "Earn for up to {hours} hours each time you go offline.",
+    ActualTime = "Total Time Offline",
+    EarnedTime = "Total Time Credited",
     Duration = "{hours:int}h {minutes:int}m {seconds:int}s",
     DurationWithDays = "{days:int}d {hours:int}h {minutes:int}m {seconds:int}s",
     Claim = "Claim",
@@ -95,6 +96,7 @@ function COfflineIncomeView:OnReady()
     self._amountTxt = FXLoader:Here(root, "PopupPanelImg.AmountTxt")
     self._statusTxt = FXLoader:Here(root, "PopupPanelImg.StatusTxt")
     local panel = FXLoader:Here(root, "PopupPanelImg")
+    self._limitTxt = FXLoader:Here(panel, "LimitTxt")
     self._actualTimeCard = if game then FXLoader:Find(panel, "ActualTimeImg") else FXLoader:Here(panel, "ActualTimeImg")
     self._earnedTimeCard = if game then FXLoader:Find(panel, "EarnedTimeImg") else FXLoader:Here(panel, "EarnedTimeImg")
     if self._actualTimeCard and self._earnedTimeCard then
@@ -109,7 +111,6 @@ function COfflineIncomeView:OnReady()
     self._doubleBtn = FXLoader:Here(root, "PopupPanelImg.DoubleClaimBtn")
     self._doubleTxt = FXLoader:Here(self._doubleBtn, "ButtonTxt")
     self._doubleEdge = FXLoader:Here(self._doubleBtn, "BottomEdgeImg")
-    local closeBtn = FXLoader:Here(root, "TitleBox.CloseSurfaceImg.CloseBtn")
     -- 普通领取只提交选项，不提交客户端奖励金额。
     self:TrackConnection(self._claimBtn.Activated:Connect(function()
         local state = self:GetUIState()
@@ -124,10 +125,6 @@ function COfflineIncomeView:OnReady()
         if state and config and state.amount > 0 then
             self:EmitUIAction("Claim", {boosted = true})
         end
-    end))
-    -- 关闭只隐藏，不清除奖励。
-    self:TrackConnection(closeBtn.Activated:Connect(function()
-        self:EmitUIAction("Close", {})
     end))
 end
 
@@ -158,6 +155,9 @@ end
 --- @param state table? 待领金额、离线时长及领取请求状态，见文件头契约。
 function COfflineIncomeView:Render(state)
     local config = self:GetUIConfig()
+    self._limitTxt.Text = config and Text.Tr(TranslationTexts.Limit, {
+        hours = tostring(config.maxHours),
+    }) or ""
     if self._actualTimeTxt and self._earnedTimeTxt then
         local showDuration = config ~= nil and state ~= nil and state.amount > 0
         self._actualTimeTitle.Text = showDuration and Text.Tr(TranslationTexts.ActualTime) or ""
@@ -203,9 +203,9 @@ function COfflineIncomeView:Render(state)
     self:SetButtonEnabled(self._doubleBtn, canClaim)
 end
 
---- 由项目实现请求与关闭，展示层不直接扣钻或发奖。
---- @param action string Claim或Close。
---- @param payload table Claim含boosted:boolean，Close为空。
+--- 由项目实现领取请求，展示层不直接扣钻或发奖。
+--- @param action string Claim。
+--- @param payload table Claim含boosted:boolean。
 function COfflineIncomeView:OnUIAction(action, payload)
     error("Offline income integration must implement OnUIAction")
 end

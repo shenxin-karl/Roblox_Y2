@@ -1,4 +1,4 @@
--- 存档档位 1 对应原有的 2 倍收益，后续各档沿用 Y2 收益曲线。
+-- 未购买时按第 0 档结算，首次购买后进入第 1 档。
 local FX = _G.FX
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local Common = _G.GameConfig.CommonConfig
@@ -15,7 +15,7 @@ end
 --- @param tier number 玩家持久化档位。
 --- @return number 当前倍率。
 function Rules.GetMultiplier(tier)
-    local curveTier = math.clamp(tier, 1, Rules.MaxTier)
+    local curveTier = math.clamp(tier, 0, Rules.MaxTier)
     return FX.CurveSampler:SampleCurveGroupColumn(Numerical.paidMultiplierCurves, "multiplier", curveTier)
 end
 

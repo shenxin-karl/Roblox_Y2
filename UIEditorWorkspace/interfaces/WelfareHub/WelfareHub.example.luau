@@ -119,6 +119,7 @@ function CWelfarePreview:OnUIAction(action, payload)
             self.State.groupClaimed = true
         else
             self.State.offlineAmount = 0
+            self.State.offlineSeconds = 0
         end
         self:RefreshUI()
         return

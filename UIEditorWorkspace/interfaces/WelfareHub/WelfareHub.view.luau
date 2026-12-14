@@ -1,5 +1,5 @@
 --[[
-State 增加 groupClaimed、groupAmount、offlineAmount、offlineSeconds、doubleCost。ClaimGroup 与 ClaimOffline {boosted} 由业务处理。
+State 增加 groupClaimed、groupAmount、offlineAmount、offlineSeconds（累计计入收益的秒数）、doubleCost。ClaimGroup 与 ClaimOffline {boosted} 由业务处理。
 福利中心统一接入契约（每日钻石 / 签到 / 在线 / 任务）
 
 【一、公共约定与完整数据结构】
@@ -169,7 +169,7 @@ local TranslationTexts = Text.Define("WelfareHub", {
     Countdown = "{minutes}:{seconds}",
     Join = "Join Group & Claim",
     DoubleCash = "Double · {cost} Diamonds",
-    Away = "Time away: {time}",
+    Away = "Total time credited: {time}",
     Cash = "${amount}",
     DiamondAmount = "×{amount} Diamonds",
     DiamondBonus = "+{amount} Diamonds",

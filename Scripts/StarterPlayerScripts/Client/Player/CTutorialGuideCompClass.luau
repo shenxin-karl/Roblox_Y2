@@ -69,6 +69,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Upgrade = "Spend ${price} to upgrade your weapon!",
     UpgradeShort = "Earn ${short} more to upgrade your weapon!",
     Collect = "Step on the green button to collect your cash!",
+    BuyMultiplier = "Use your {price} welcome diamonds to buy the 2x Money Multiplier on the right!",
     Unlock = "You have enough cash to unlock a new slot!",
     UnlockShort = "Unlock this slot for ${price}. You need ${short} more.",
     SecondPlace = "Let's fill that new slot!",
@@ -489,7 +490,16 @@ function Guide:IsBlockedByPopup(target)
     return ActionButton.IsBlockedByPopup(playerGui, allowedPopup)
 end
 
---- 按帧跟随当前操作；无关弹窗出现时立即收起屏幕和世界提示。
+--- 服务端目标刷新前，到账或余额变化时立即停止指向购买按钮。
+--- @param target table? 服务端当前目标。
+--- @return boolean 是否还需购买首档倍率。
+function Guide:NeedsMultiplier(target)
+    return target ~= nil and target.type == "BuyMultiplier"
+        and self:GetNumber(Fields.PaidMultiplierTier) == 0
+        and self:GetNumber(Fields.Diamonds) >= target.price
+end
+
+--- 按帧跟随当前操作；共享购买页只指向首档倍率的可用确认按钮。
 --- 首次熔炼只在领取可用时指向按钮；炉运升级的高亮同时显示手指。
 function Guide:UpdateActionFocus()
     local target = self._guideTarget
@@ -500,17 +510,26 @@ function Guide:UpdateActionFocus()
         if self._noticeStep ~= "GateBroken" or not self._notice.Visible or self:IsBlockedByPopup(target) then
             self:HideGuideArrow()
         end
+        local popup, button
         if target and target.step == 2 and (target.type == "Smelt" or target.type == "SmeltPending") then
-            local smelt = self._gui.Parent:FindFirstChild("SmeltTiming")
-            local claim = smelt and smelt.Enabled and Loader:Find(smelt, "ResultDock.Claim")
-            if claim and claim.Visible and claim.Interactable and claim.AbsoluteSize.X > 0 then
-                self._actionMask.Visible = false
-                self._actionArrow.Visible = true
-                self:ShowActionArrow(claim.AbsolutePosition - self._actionCanvas.AbsolutePosition, claim.AbsoluteSize)
-                self._actionFocusGui.DisplayOrder = smelt.DisplayOrder + 1
-                self._actionFocusGui.Enabled = true
-                return
+            popup = self._gui.Parent:FindFirstChild("SmeltTiming")
+            button = popup and popup.Enabled and Loader:Find(popup, "ResultDock.Claim")
+        elseif self:NeedsMultiplier(target) then
+            popup = self._gui.Parent:FindFirstChild("ShopPurchaseUI")
+            if popup and popup.Enabled and not ActionButton.IsBlockedByPopup(self._gui.Parent, "ShopPurchaseUI") then
+                local purchase = self:RequireComponent("CMoneyMultiplierUICompClass")
+                if purchase.Config.itemId == "0" and purchase.State.status == "Ready" then
+                    button = purchase.BuyBtn
+                end
             end
+        end
+        if button and button.Visible and button.Interactable and button.AbsoluteSize.X > 0 then
+            self._actionMask.Visible = false
+            self._actionArrow.Visible = true
+            self:ShowActionArrow(button.AbsolutePosition - self._actionCanvas.AbsolutePosition, button.AbsoluteSize)
+            self._actionFocusGui.DisplayOrder = popup.DisplayOrder + 1
+            self._actionFocusGui.Enabled = true
+            return
         end
         self._actionFocusGui.Enabled = false
         return
@@ -1015,6 +1034,16 @@ function Guide:Refresh()
         self._instruction.Visible = forgeKey ~= nil
         if forgeKey then
             self._instruction.Text = Text.Tr(TranslationTexts[forgeKey])
+        end
+        self:HideGuideArrow()
+        return
+    end
+    if target.type == "BuyMultiplier" then
+        self._contextRow = nil
+        self._instruction.Visible = not danger and self:NeedsMultiplier(target)
+        if self._instruction.Visible then
+            self._focusButton = Loader:Find(self._gui.Parent, "Main.HUD.MoneyMultiplier")
+            self._instruction.Text = self:Format(target)
         end
         self:HideGuideArrow()
         return

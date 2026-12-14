@@ -248,7 +248,7 @@ function Component:UpdateWelfare()
     end
     self.State = {diamonds = {amount = amount, status = diamondStatus},
         groupClaimed = data.GroupClaimed == true, groupAmount = Welfare.GroupReward.Count,
-        offlineAmount = offline.Pending, offlineSeconds = offline.PendingActualSeconds or 0,
+        offlineAmount = offline.Pending, offlineSeconds = offline.PendingEarnedSeconds or 0,
         doubleCost = _G.GameConfig.CommonConfig.OfflineDoubleClaimDiamondCost,
         onlineMinutes = onlineMinutes, signInDay = signInItem and signInItem.day or signIn.ClaimedCount, entries = entries}
     self._rewardBadge.Visible = hasClaimable
