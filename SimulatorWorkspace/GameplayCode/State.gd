@@ -98,8 +98,7 @@ func forge(index: int) -> void:
 		data.weapons.append(data.forged)
 		data.forged = null
 	elif not data.forging and index >= 0 and index < data.blanks.size():
-		var limits := Rules.forge_limits(config, data.forgingLevel)
-		data.forging = {"blank":data.blanks.pop_at(index),"forgeLevel":data.forgingLevel,"quality":limits.start}
+		data.forging = {"blank":data.blanks.pop_at(index),"forgeLevel":data.forgingLevel,"quality":1,"hammered":false}
 
 func finish(broken := false) -> void:
 	var f = data.forging
@@ -117,9 +116,19 @@ func hammer() -> String:
 		finish()
 		return "forge-success"
 	var rates := Rules.forge_rates(config, work, limits.base)
+	work.hammered = true
 	var roll := randf() * 100
 	var unchanged_cutoff: float = rates.success + rates.unchanged
 	if roll < rates.success:
+		if roll < rates.lucky:
+			work.quality = rates.threshold + Rules.lucky_offset(config)
+			return "lucky"
+		roll -= rates.lucky
+		for gain in rates.gains:
+			if roll < rates.gains[gain]:
+				work.quality += gain
+				return "multi"
+			roll -= rates.gains[gain]
 		work.quality += 1
 		if work.quality == limits.cap:
 			finish()

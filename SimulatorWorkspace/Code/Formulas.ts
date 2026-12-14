@@ -207,21 +207,13 @@ export function calculateSwordLevelMultiplier(curves: CurveGroupValue, level: nu
   return sampleCurveGroupColumn(curves, "levelMultiplier", level);
 }
 
-export const MAX_FORGE_STEP = 8; // 数值模拟可选的置换目标偏移。
-
-/** 根据开锻等级返回本轮品质基准、起点和上限。 */
-export function getForgeLimits(config: ProjectConfig, forgeLevel: number) {
-  const { qualityBase, qualityCap } = sampleCurveGroup(config.forgeQualityCurves, forgeLevel).values;
-  return { base: qualityBase, start: Math.max(1, qualityBase), cap: qualityCap };
-}
-
-/** 按当前品质计算单锤各结果的百分比，调用方在达到本轮上限时停止锤击。 */
-export function calculateForgeProbabilities(config: ProjectConfig, blankLevel: number, forgeLevel: number, quality: number, qualityBase: number) {
-  const step = Math.max(1, quality - qualityBase);
-  const { success: baseSuccess, unchanged, destroy } = sampleCurveGroup(config.forgeHammerCurves, step).values;
-  const adjustment = sampleCurve(config.forgeBlankAdjustmentCurve, 2 * forgeLevel - blankLevel);
-  const success = Math.max(config.forgeMinSuccess, Math.min(baseSuccess + adjustment, 100 - unchanged - destroy));
-  return { success, unchanged, destroy, broken: 100 - success - unchanged - destroy };
+/** 按矿区和锻造等级取曲线中心，返回直接出炉品质及相对锻造基准的进度。 */
+export function expectedForge(config: ProjectConfig, mine: number, level: number) {
+  const reference = Math.min(mine, 2 * level);
+  const { qualityBase, qualityCap } = sampleCurveGroup(config.forgeQualityCurves, level).values;
+  const base = sampleCurveGroupColumn(config.forgeQualityCurves, "qualityBase", Math.ceil(reference / 2));
+  const quality = Math.min(qualityCap, base + (reference % 2 ? config.forgeOddGain : config.forgeEvenGain));
+  return { quality, forgeStep: quality - qualityBase };
 }
 
 /** 返回当前力量对应的矿车巡航速度（stud/秒）。 */

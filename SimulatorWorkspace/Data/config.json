@@ -683,65 +683,6 @@
     },
     "columns": [
       {
-        "key": "success",
-        "formula": {
-          "kind": "Power",
-          "base": 0,
-          "multiplier": {
-            "kind": "linear",
-            "ranges": [
-              {
-                "fromInput": 1,
-                "toInput": 1,
-                "fromValue": 92,
-                "toValue": 92
-              },
-              {
-                "fromInput": 2,
-                "toInput": 2,
-                "fromValue": 79,
-                "toValue": 79
-              },
-              {
-                "fromInput": 3,
-                "toInput": 3,
-                "fromValue": 74,
-                "toValue": 74
-              },
-              {
-                "fromInput": 4,
-                "toInput": 4,
-                "fromValue": 60,
-                "toValue": 60
-              },
-              {
-                "fromInput": 5,
-                "toInput": 5,
-                "fromValue": 47,
-                "toValue": 47
-              },
-              {
-                "fromInput": 6,
-                "toInput": 6,
-                "fromValue": 36,
-                "toValue": 36
-              },
-              {
-                "fromInput": 7,
-                "toInput": 7,
-                "fromValue": 20,
-                "toValue": 20
-              }
-            ]
-          },
-          "power": {
-            "kind": "constant",
-            "value": 0
-          },
-          "rounding": "none"
-        }
-      },
-      {
         "key": "unchanged",
         "formula": {
           "kind": "Power",
@@ -872,12 +813,68 @@
       }
     }
   },
-  "forgeBlankAdjustmentCurve": {
+  "forgeOddGain": {
+    "kind": "number",
+    "value": 3,
+    "editor": {
+      "displayName": "前矿区期望增量",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeEvenGain": {
+    "kind": "number",
+    "value": 5,
+    "editor": {
+      "displayName": "后矿区期望增量",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeMaxSuccess": {
+    "kind": "number",
+    "value": 90,
+    "editor": {
+      "displayName": "单锤升品率上限（%）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeBlankBonus": {
+    "kind": "number",
+    "value": 5,
+    "editor": {
+      "displayName": "剑胚加成（百分点）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeBonusCap": {
+    "kind": "number",
+    "value": 10,
+    "editor": {
+      "displayName": "高级剑胚加成上限（百分点）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeDecay": {
+    "kind": "number",
+    "value": 50,
+    "editor": {
+      "displayName": "超出剑胚上限每档保留比例（%）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeOverMin": {
+    "kind": "number",
+    "value": 1,
+    "editor": {
+      "displayName": "超出剑胚上限最低成功率（%）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeRateCurve": {
     "kind": "curve",
     "input": {
-      "key": "gap",
-      "min": -22,
-      "max": 23
+      "key": "diff",
+      "min": -3,
+      "max": 2
     },
     "formula": {
       "kind": "Power",
@@ -886,22 +883,40 @@
         "kind": "linear",
         "ranges": [
           {
-            "fromInput": -22,
+            "fromInput": -3,
+            "toInput": -3,
+            "fromValue": 99.5,
+            "toValue": 99.5
+          },
+          {
+            "fromInput": -2,
+            "toInput": -2,
+            "fromValue": 95,
+            "toValue": 95
+          },
+          {
+            "fromInput": -1,
+            "toInput": -1,
+            "fromValue": 80,
+            "toValue": 80
+          },
+          {
+            "fromInput": 0,
+            "toInput": 0,
+            "fromValue": 35,
+            "toValue": 35
+          },
+          {
+            "fromInput": 1,
+            "toInput": 1,
+            "fromValue": 20,
+            "toValue": 20
+          },
+          {
+            "fromInput": 2,
             "toInput": 2,
-            "fromValue": 110,
-            "toValue": -10
-          },
-          {
-            "fromInput": 3,
-            "toInput": 3,
-            "fromValue": -20,
-            "toValue": -20
-          },
-          {
-            "fromInput": 4,
-            "toInput": 23,
-            "fromValue": -35,
-            "toValue": -320
+            "fromValue": 10,
+            "toValue": 10
           }
         ]
       },
@@ -912,7 +927,256 @@
       "rounding": "none"
     },
     "editor": {
-      "displayName": "剑胚等级差成功率修正（百分点）",
+      "displayName": "品质与期望差对应升档权重（%）",
+      "folder": "锻造规则"
+    }
+  },
+  "forgeMultiCurves": {
+    "kind": "curveGroup",
+    "input": {
+      "key": "level",
+      "min": 1,
+      "max": 5
+    },
+    "columns": [
+      {
+        "key": "gain2",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 20,
+                "toValue": 20
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 30,
+                "toValue": 30
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 25,
+                "toValue": 25
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 25,
+                "toValue": 25
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      },
+      {
+        "key": "gain4",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 10,
+                "toValue": 10
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 12,
+                "toValue": 12
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      },
+      {
+        "key": "gain6",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 5,
+                "toValue": 5
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 7,
+                "toValue": 7
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      },
+      {
+        "key": "gain8",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 4,
+                "toValue": 4
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      },
+      {
+        "key": "gain10",
+        "formula": {
+          "kind": "Power",
+          "base": 0,
+          "multiplier": {
+            "kind": "linear",
+            "ranges": [
+              {
+                "fromInput": 1,
+                "toInput": 1,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 2,
+                "toInput": 2,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 3,
+                "toInput": 3,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 4,
+                "toInput": 4,
+                "fromValue": 0,
+                "toValue": 0
+              },
+              {
+                "fromInput": 5,
+                "toInput": 5,
+                "fromValue": 2,
+                "toValue": 2
+              }
+            ]
+          },
+          "power": {
+            "kind": "constant",
+            "value": 0
+          },
+          "rounding": "none"
+        }
+      }
+    ],
+    "editor": {
+      "displayName": "多重锻造增量概率（%）",
       "folder": "锻造规则"
     }
   },

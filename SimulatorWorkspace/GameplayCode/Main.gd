@@ -624,9 +624,10 @@ func refresh_panel() -> void:
 				var limits := Rules.forge_limits(config, work.forgeLevel)
 				var rates := Rules.forge_rates(config, work, limits.base)
 				var progress := "品质 %d / %d · 剑胚 %d 级 · 锻造 %d 级"%[work.quality,limits.cap,work.blank.stage,work.forgeLevel]
-				var chances:="成功 %s%% · 不变 %s%% · 破损 %s%% · 消失 %s%%"%[
+				var chances:="升品 %s%% · 不变 %s%% · 破损 %s%% · 消失 %s%%"%[
 					SimulatorSystem.number_to_text(rates.success),SimulatorSystem.number_to_text(rates.unchanged),
 					SimulatorSystem.number_to_text(rates.broken),SimulatorSystem.number_to_text(rates.destroy)]
+				if rates.lucky > 0: chances += " · 幸运 %s%%" % SimulatorSystem.number_to_text(rates.lucky)
 				panel.begin("锻造台",progress+"\n"+chances)
 				close_disabled=hammer_time>0
 				choice("正在敲打…" if close_disabled else "敲打",func(): hammer_time=0.8; sound("hammer"),close_disabled)
@@ -778,12 +779,13 @@ func update_work(dt: float) -> void:
 		if hammer_time==0 and state.data.forging:
 			var previous_quality: int = state.data.forging.quality
 			var result: String=state.hammer()
-			sound(result)
+			sound("forge-success" if result in ["lucky","multi"] else result)
 			match result:
-				"forge-success":
+				"forge-success","lucky","multi":
 					var current_quality: int = state.data.forged.quality if state.data.forged else state.data.forging.quality
 					var increase := current_quality - previous_quality
-					var feedback := "幸运一锤，品质 +%d。" % increase if increase > 1 else "敲击成功，品质 +1。"
+					var label := "幸运一锤" if result == "lucky" else ("多重锻造" if result == "multi" else "敲击成功")
+					var feedback := "%s，品质 +%d。" % [label, increase]
 					notify(feedback + "达到上限，自动出炉！" if state.data.forged else feedback)
 				"hammer": notify("品质维持不变。")
 				"forge-damage": notify("破损出炉，仍可领取成品。")
