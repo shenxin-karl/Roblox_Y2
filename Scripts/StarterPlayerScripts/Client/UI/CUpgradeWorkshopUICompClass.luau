@@ -88,7 +88,7 @@ function Component:UpdateState()
         local canUpgrade = not maxed and money >= price
         hasUpgrade = hasUpgrade or canUpgrade
         entries[upgradeId] = {
-            level = Rules.GetLevel(level),
+            level = if upgradeId == "strength" then level else Rules.GetLevel(level),
             currentValue = FormatEffect(upgradeId, level),
             nextValue = maxed and "" or FormatEffect(upgradeId, level + 1),
             price = price,

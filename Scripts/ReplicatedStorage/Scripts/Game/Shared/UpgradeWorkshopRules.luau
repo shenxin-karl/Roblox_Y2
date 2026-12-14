@@ -1,4 +1,4 @@
--- 工坊升级沿用零级存档；采样模拟器时转换为从1开始的等级。
+-- 力量直接使用升级次数，锻造与收益从 1 级起算。
 local FX = _G.FX
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local SwordRules = FX.Loader:RequireFromParent(script, "SwordRules")
@@ -13,36 +13,102 @@ local Rules = {
 local strengthCurve = Numerical.strengthUpgradeCurves
 local initialCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", strengthCurve.input.min)
 
---- 每两个矿区为一档，按累计权重分摊整档预算，沿用上一档末价作为起价。
---- @return table 显示等级到升一级金币价格的映射。
+
+--- 平滑全部档位的对数涨幅，返回每笔目标价格的自然对数。
+local function Smooth(tiers, count, steps)
+    local x, y, z, weights = {}, {}, {}, {}
+    for _, t in ipairs(tiers) do
+        for i = t.first, t.last do
+            x[i], y[i] = t.mean, t.mean
+        end
+    end
+
+    for step = 0, steps - 1 do
+        for i = 1, count do
+            z[i] = y[i]
+        end
+        -- 统一处理相邻三笔，包含所有跨档位置。
+        for i = 2, count - 1 do
+            local d = (y[i-1] - 2*y[i] + y[i+1]) / 16
+            z[i-1] = z[i-1] - d
+            z[i] = z[i] + 2*d
+            z[i+1] = z[i+1] - d
+        end
+        for i = 2, count do
+            local gap = math.log(1 + math.exp(-z[i-1]))
+            local diff = (z[i-1] + gap - z[i]) / 2
+            if diff > 0 then
+                z[i-1], z[i] = z[i-1] - diff, z[i] + diff
+            end
+        end
+
+        -- 按各笔在总价中的权重修正预算偏差。
+        for _, t in ipairs(tiers) do
+            local sum, squares = 0, 0
+            for i = t.first, t.last do
+                z[i] = math.max(0, math.min(t.limit, z[i]))
+                local w = math.exp(z[i] - t.mean)
+                weights[i] = w
+                sum, squares = sum + w, squares + w*w
+            end
+            local err = math.log(sum / t.n)
+            for i = t.first, t.last do
+                z[i] = z[i] - err * weights[i] * sum / squares
+            end
+        end
+        local momentum = math.min(0.99, step / (step + 3))
+        for i = 1, count do
+            y[i] = z[i] + momentum * (z[i] - x[i])
+        end
+        x, z = z, x
+    end
+    return x
+end
+
+--- 按力量等级范围均分预算档，使用各档能精确结算的金币单位。
+--- @return table 升级次数加一到金币报价的映射。
 local function BuildStrengthPrices()
-    local prices = {}
-    local startLevel = strengthCurve.input.min
-    local lastPrice = 0
-    local weights = Numerical.strengthUpgradeWeightCurve
-    local period = weights.input.max + 1
     local budgets = Rules.BasePrices.strength
+    local count = strengthCurve.input.max - strengthCurve.input.min
+    local n = count / (budgets.input.max - budgets.input.min + 1)
+    assert(n >= 1 and n % 1 == 0, "力量升级次数须能等分到各档")
+    local tiers = {}
     for tier = budgets.input.min, budgets.input.max do
-        local endLevel = FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", tier * 2)
-        local count = endLevel - startLevel
-        local budget = FX.CurveSampler:SampleCurve(budgets, tier)
-        local base = if lastPrice * count <= budget then lastPrice else 0
-        local remaining = budget - base * count
-        local weight, totalWeight = 0, 0
-        for level = startLevel, endLevel - 1 do
-            weight += math.max(0, FX.CurveSampler:SampleCurve(weights, level % period))
-            totalWeight += weight
-            prices[level] = totalWeight
+        local total = FX.CurveSampler:SampleCurve(budgets, tier)
+        assert(total > 0 and total % 1 == 0, "力量预算须为正整数")
+        local unit = 1
+        while total / unit >= 2^53 do
+            unit *= 2
         end
-        local previous = 0
-        for level = startLevel, endLevel - 1 do
-            local share = if totalWeight > 0 then prices[level] / totalWeight else (level - startLevel + 1) / count
-            local cumulative = math.round(remaining * share)
-            lastPrice = base + cumulative - previous
-            prices[level] = lastPrice
-            previous = cumulative
+        local mean = math.log(total / n)
+        local first = #tiers * n + 1
+        table.insert(tiers, {
+            first = first, last = first + n - 1, n = n,
+            unit = unit, extra = total / unit - n * (n + 1) / 2,
+            mean = mean, limit = mean + math.log(n),
+        })
+    end
+
+    local x = Smooth(tiers, count, math.min(12000, 6*n*n + 100))
+    local prices, last = {}, 0
+    for k, t in ipairs(tiers) do
+        local grid = 2^math.max(0, math.floor(t.mean / math.log(2)) - 28)
+        local left = t.extra
+        local nextTier = tiers[k+1]
+        local cap = left
+        if nextTier then
+            cap = math.ceil((math.floor(nextTier.extra / n) + 1) * nextTier.unit / t.unit) - 1 - n
         end
-        startLevel = endLevel
+        local q = math.floor(last / t.unit)
+        assert(q <= math.floor(left / n) and cap >= math.ceil(left / n), "力量预算无法递增，检查档位 " .. k)
+        for j = 1, n do
+            local m = n - j + 1
+            local target = math.round(math.exp(x[t.first+j-1]) / grid) * grid / t.unit - j
+            q = math.max(q, left - (m-1)*cap, math.min(target, math.floor(left / m)))
+            last = (j + q) * t.unit
+            prices[t.first+j-1] = last
+            left -= q
+        end
     end
     return prices
 end
@@ -59,7 +125,7 @@ function Rules.GetMaxLevel(upgradeId)
     elseif upgradeId == "income" then
         return math.min(curveMax, Numerical.incomeUpgradeCurves.input.max - 1)
     end
-    return strengthCurve.input.max - 1
+    return strengthCurve.input.max
 end
 
 --- 按购买前的显示等级报价；力量逐级分摊，锻造和收益直接采样。
@@ -85,7 +151,7 @@ end
 --- @param level number 存档中的力量升级次数。
 --- @return number 前进、倒车和冲刺使用的速度倍率。
 function Rules.GetCartSpeedMultiplier(level)
-    return FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", level + 1) / initialCartSpeed
+    return FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", level) / initialCartSpeed
 end
 
 --- 读取此矿区入口要求的矿车力量等级。
