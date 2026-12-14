@@ -46,7 +46,7 @@ function Component:Ctor(owner)
     self.Config = {
         oreOptions = oreOptions,
         blankQualityMax = WorkshopRules.GetMaxBlankLuckLevel(),
-        cartLevelMax = WorkshopRules.GetLevel(WorkshopRules.GetMaxLevel("strength")),
+        cartLevelMax = WorkshopRules.GetMaxLevel("strength"),
     }
     self.State = {
         freeUpgrades = false,

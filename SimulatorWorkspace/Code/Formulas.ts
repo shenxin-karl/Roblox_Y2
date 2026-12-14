@@ -11,50 +11,88 @@ export function getPlayerUpgradeCurves(config: ProjectConfig, kind: PlayerUpgrad
   return config[keys[kind]];
 }
 
-/** 输入进度档，返回该档起止力量等级，用于分摊该档累计费用。 */
-export function getStrengthUpgradeRange(config: ProjectConfig, tier: number) {
-  const gates = config.mineGateCurves;
-  const start = tier === 1 ? config.strengthUpgradeCurves.input.min!
-    : sampleCurveGroupColumn(gates, "requiredStrength", (tier - 1) * 2);
-  const end = sampleCurveGroupColumn(gates, "requiredStrength", tier * 2);
-  return { start, end };
+const strengthPrices = new WeakMap<ProjectConfig, number[]>();
+
+/** 按升级前等级查价。每份配置只拟合一次，矿区门槛不参与定价。 */
+function calculateStrengthUpgradePrice(config: ProjectConfig, level: number): number {
+  let prices = strengthPrices.get(config);
+  const limits = config.strengthUpgradeCurves.input;
+  if (!prices) {
+    const curve = config.strengthUpgradePriceCurve;
+    const totals: number[] = [];
+    for (let tier = curve.input.min!; tier <= curve.input.max!; tier++) totals.push(sampleCurve(curve, tier));
+    prices = buildStrengthPrices(totals, limits.max! - limits.min!);
+    strengthPrices.set(config, prices);
+  }
+  return prices[level - limits.min!];
 }
 
-/** 以上一档末价为基底，用曲线权重分配每级涨价，累计取整后正好付清档位预算。 */
-function calculateStrengthUpgradePrice(config: ProjectConfig, level: number): number {
-  const targetTier = Math.floor(accessibleMine(config, level) / 2) + 1;
-  const intervalSize = 15;
-  const intervalWeights = Array.from({ length: intervalSize }, (_, offset) =>
-    Math.max(0, sampleCurve(config.strengthUpgradeWeightCurve, offset)));
-  let price = 0;
-  for (let tier = 1; tier <= targetTier; tier++) {
-    const { start, end } = getStrengthUpgradeRange(config, tier);
-    const total = sampleCurve(config.strengthUpgradePriceCurve, tier);
-    const steps = end - start;
-    const basePrice = price * steps <= total ? price : 0;
-    const remaining = total - basePrice * steps;
-    // 只需要上一档的最后一笔报价来计算下一档。
-    const pricedLevel = tier === targetTier ? level : end - 1;
-    let accumulatedWeight = 0;
-    let weightTotal = 0;
-    let weightBefore = 0;
-    let currentWeight = 0;
-    for (let from = start; from < end; from++) {
-      // 每点控制比上一级多出的费用，前几级的涨价会累计到后续价格上。
-      accumulatedWeight += intervalWeights[from % intervalSize];
-      weightTotal += accumulatedWeight;
-      if (from < pricedLevel) weightBefore += accumulatedWeight;
-      if (from === pricedLevel) currentWeight = accumulatedWeight;
+/** 输入各档总价与总升级次数，返回全程平滑、逐级递增的整数报价。 */
+export function buildStrengthPrices(totals: number[], count: number): number[] {
+  const n = count / totals.length;
+  if (!Number.isInteger(n) || n < 1) throw Error("力量升级次数须能等分到各档");
+  const tiers = totals.map((total, k) => {
+    if (!Number.isInteger(total) || total <= 0) throw Error("力量预算须为正整数");
+    // 大额预算按双精度可精确表示的最小整单位结算，避免末笔丢失尾差。
+    let unit = 1;
+    while (total / unit >= 2 ** 53) unit *= 2;
+    const extra = total / unit - n * (n + 1) / 2;
+    const mean = Math.log(total / n);
+    return { start: k * n, mean, limit: mean + Math.log(n), extra, unit };
+  });
+  let x = new Float64Array(count), z = new Float64Array(count);
+  for (const t of tiers) x.fill(t.mean, t.start, t.start + n);
+  const y = x.slice(), weights = new Float64Array(count);
+  // 全表最小化对数价格二阶差分，逐档投影回预算，跨档不固定涨幅。
+  for (let step = 0; step < Math.min(12000, 6 * n * n + 100); step++) {
+    z.set(y);
+    for (let i = 1; i < count - 1; i++) {
+      const d = (y[i-1] - 2*y[i] + y[i+1]) / 16;
+      z[i-1] -= d;
+      z[i] += 2*d;
+      z[i+1] -= d;
     }
-    if (weightTotal === 0) {
-      weightTotal = steps;
-      weightBefore = pricedLevel - start;
-      currentWeight = 1;
+    for (let i = 1; i < count; i++) {
+      const diff = (z[i-1] + Math.log(1 + Math.exp(-z[i-1])) - z[i]) / 2;
+      if (diff > 0) { z[i-1] -= diff; z[i] += diff; }
     }
-    price = basePrice + Math.round(remaining * ((weightBefore + currentWeight) / weightTotal))
-      - Math.round(remaining * (weightBefore / weightTotal));
+    for (const t of tiers) {
+      let sum = 0, squares = 0;
+      for (let i = t.start; i < t.start + n; i++) {
+        z[i] = Math.max(0, Math.min(t.limit, z[i]));
+        const w = weights[i] = Math.exp(z[i] - t.mean);
+        sum += w;
+        squares += w*w;
+      }
+      const error = Math.log(sum / n);
+      for (let i = t.start; i < t.start + n; i++) z[i] -= error * weights[i] * sum / squares;
+    }
+    const momentum = Math.min(0.99, step / (step + 3));
+    for (let i = 0; i < count; i++) y[i] = z[i] + momentum * (z[i] - x[i]);
+    [x, z] = [z, x];
   }
-  return price;
+
+  // 第 j 笔为 (j + q) 个单位。q 非递减，且末价必须给下一档首笔留空间。
+  const prices: number[] = [];
+  let last = 0;
+  for (const [k, t] of tiers.entries()) {
+    // 统一不同运行时 exp/log 的末位误差，预算尾差仍按原单位结清。
+    const grid = 2 ** Math.max(0, Math.floor(t.mean / Math.LN2) - 28);
+    let left = t.extra;
+    const next = tiers[k+1];
+    const cap = next ? Math.ceil((Math.floor(next.extra / n) + 1) * next.unit / t.unit) - 1 - n : left;
+    let q = Math.floor(last / t.unit);
+    if (q > Math.floor(left / n) || cap < Math.ceil(left / n)) throw Error("力量预算无法递增，检查第 " + (k+1) + " 档及相邻档");
+    for (let j = 1; j <= n; j++) {
+      const m = n - j + 1;
+      const target = Math.round(Math.exp(x[t.start+j-1]) / grid) * grid / t.unit - j;
+      q = Math.max(q, left - (m-1)*cap, Math.min(target, Math.floor(left / m)));
+      last = (j + q) * t.unit;
+      prices.push(last);
+      left -= q;
+    }
+  }
+  return prices;
 }
 
 /** 输入当前等级，计算升到下一级所需的金币。 */

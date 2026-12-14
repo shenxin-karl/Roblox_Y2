@@ -57,7 +57,7 @@ export class State extends BaseState<StateValues> {
   currentSwordId: number | null = null;
   lastForgeResult: ForgeResultState | null = null;
   pendingReplacements: ReplacementRequest[] = [];
-  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 1, forging: 1, income: 1 };
+  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 0, forging: 1, income: 1 };
   forgeTargetOffset = 3;
   diamonds: number;
   paidMultiplierTier: number;

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>力量升级试算</title>
+<style>
+body{max-width:960px;margin:4vh auto;padding:0 18px;background:#f4f7fa;color:#173347;font:15px/1.6 system-ui}
+section,details{background:white;border:1px solid #dae4eb;padding:18px;margin:16px 0;border-radius:14px;overflow:auto}
+input,button{font:inherit;padding:8px;border:1px solid #b4c7ce;border-radius:6px}
+input{width:95%;margin:5px 0 12px}button{background:#086757;color:white;cursor:pointer}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:6px;border-bottom:1px solid #e4edf0;white-space:nowrap}
+th,summary,b{color:#086757}summary{cursor:pointer}tr.start{background:#e1f6ef}
+</style>
+<h1>力量升级试算</h1>
+每档总价固定为基本价 × 2，首笔从 Lv.0 → 1 开始。修改后会重新计算全部档位。
+<section>
+<label>各档基本价（整数金币，逗号分隔）
+<input id="curve" value="100000, 260000, 390000, 1250000, 1900000"></label>
+<label>每档升级次数（填一个通用值，或逐档填写）
+<input id="counts" value="30"></label>
+<button id="run">重新计算</button>
+</section>
+<div id="result"></div>
+<script>
+// 第 i 笔价格 p[i] 严格递增等价于 q[i] = p[i] - (i+1) 非负且不减。
+// 各档 q 的最小可能末值是其均值向上取整，下一档必须容得下它。
+function prices(base, counts) {
+  let size = 0, floor = 0n;
+  const tiers = base.map((b,k) => {
+    const n = counts.length === 1 ? counts[0] : counts[k];
+    const start = size, N = BigInt(n), total = 2n * BigInt(b);
+    const sum = total - N * BigInt(2*start+n+1)/2n;
+    if (sum < floor*N) throw Error('第 '+(k+1)+' 档无法严格递增。保持前面预算不变，本档基本价至少需要 '+((total-sum+floor*N+1n)/2n)+' 金币。');
+    floor = (sum+N-1n)/N;
+    size += n;
+    return {start,n,total,sum,cap:sum/N,mean:Math.log(Number(total)/n)};
+  });
+  // 对数价格的二阶差分就是相邻两次对数涨幅之差。全程共用一个目标。
+  let x = new Float64Array(size), y = x.slice(), next = x.slice();
+  for (const t of tiers) x.fill(t.mean,t.start,t.start+t.n);
+  y.set(x);
+  const weights = new Float64Array(size);
+  for (let step=0; step<Math.min(12000, 6*Math.max(...counts)**2+100); step++) {
+    next.set(y);
+    for (let i=1;i<size-1;i++) {
+      const d = (y[i-1]-2*y[i]+y[i+1])/16;
+      next[i-1]-=d; next[i]+=2*d; next[i+1]-=d;
+    }
+    // 近似投影到递增约束和分档总价约束，末尾再用整数精确结算。
+    for (let i=1;i<size;i++) {
+      const gap = Math.log1p(Math.exp(-next[i-1]));
+      const diff = (next[i-1]+gap-next[i])/2;
+      if (diff>0) { next[i-1]-=diff; next[i]+=diff; }
+    }
+    for (const {start,n,mean} of tiers) {
+      let sum=0, squares=0;
+      for (let i=start;i<start+n;i++) {
+        next[i] = Math.max(0,Math.min(mean+Math.log(n),next[i]));
+        const w = weights[i] = Math.exp(next[i]-mean);
+        sum+=w; squares+=w*w;
+      }
+      const error = Math.log(sum/n);
+      for (let i=start;i<start+n;i++)
+        next[i] -= error*weights[i]*sum/squares;
+    }
+    const momentum = Math.min(.99,step/(step+3));
+    for (let i=0;i<size;i++) y[i]=next[i]+momentum*(next[i]-x[i]);
+    [next,x]=[x,next];
+  }
+  // 预留后面各笔的最低、最高可用金额。即使浮点拟合有误，整数总价仍精确。
+  const out = [];
+  let prev = 0n;
+  for (const [k,t] of tiers.entries()) {
+    let left = t.sum;
+    const cap = tiers[k+1]?.cap ?? left;
+    for (let j=0;j<t.n;j++) {
+      const m = BigInt(t.n-j), index = BigInt(out.length+1);
+      const low = left-(m-1n)*cap, high = left/m;
+      let q = BigInt(Math.round(Math.exp(x[out.length])))-index;
+      if (q<prev) q=prev;
+      if (q<low) q=low;
+      if (q>high) q=high;
+      out.push(q+index);
+      left-=q;
+      prev=q;
+    }
+  }
+  return {out,tiers};
+}
+</script>
+<script>
+const el = id => document.getElementById(id);
+function calculate() {
+  try {
+    const parse = id => el(id).value.trim().split(/[,，\s]+/);
+    const base = parse('curve'), counts = parse('counts').map(Number);
+    if (base.some(v=>!/^\d{1,100}$/.test(v))) throw Error('请填写不超过 100 位的非负整数基本价。');
+    if (counts.length!==1 && counts.length!==base.length) throw Error('请填写一个通用级数，或为每档分别填写级数。');
+    if (counts.some(n=>!Number.isSafeInteger(n)||n<1) || base.reduce((s,_,i)=>s+(counts[i]??counts[0]),0)>3000)
+      throw Error('每档级数应为正整数，本页单次试算最多 3000 级。');
+    const {out:p,tiers} = prices(base,counts);
+    const rate = p.map((v,i)=>i ? 100*Number(v-p[i-1])/Number(p[i-1]) : 0);
+    const pct = i=>i>0 && i<p.length ? rate[i].toFixed(3)+'%' : '—';
+    const delta = rate.slice(2).map((v,i)=>Math.abs(v-rate[i+1]));
+    const fmt = v=>v.toLocaleString('en-US');
+    const table = (heads,rows)=>'<table><tr><th>'+heads.join('</th><th>')+'</th></tr>'+rows+'</table>';
+    const row = (values,start=false)=>'<tr class="'+(start?'start':'')+'"><td>'+values.join('</td><td>')+'</td></tr>';
+    const starts = new Set(tiers.map(t=>t.start));
+    const summary = tiers.map(({start:s,n,total},k)=>{
+      const sum=p.slice(s,s+n).reduce((a,b)=>a+b);
+      if(sum!==total || rate.slice(s||1,s+n).some(v=>v<=0)) throw Error('价格校验失败');
+      return row([k+1,s+' → '+(s+n),fmt(sum),fmt(p[s]),fmt(p[s+n-1]),pct(s)]);
+    }).join('');
+    const max = Math.max(...rate);
+    const x = i=>10+880*i/Math.max(1,p.length-1);
+    const lines = tiers.slice(1).map(t=>'<path d="M'+x(t.start)+' 0v195" stroke="#c9924c" stroke-dasharray="4 4"/>').join('');
+    const points = rate.map((r,i)=>x(i)+','+(190-180*r/(max||1))).slice(1).join(' ');
+    el('result').innerHTML = '<section><b>'+p.length+' 笔报价通过总价与递增校验</b>　相邻涨幅最大变化 '+Math.max(0,...delta).toFixed(3)+' 个百分点'+
+      '<p>逐级涨幅（0 至 '+max.toFixed(3)+'%）　虚线标记换档</p><svg viewBox="0 0 900 200" width="100%">'+lines+
+      '<polyline points="'+points+'" fill="none" stroke="#087864" stroke-width="2.5"/></svg>'+
+      table(['档位','等级','实际总价','首笔','末笔','换档涨幅'],summary)+'</section>'+
+      '<details><summary>查看每一级价格与涨幅（绿色行代表每档首笔）</summary>'+
+      table(['等级','金币','涨幅'],p.map((v,i)=>row([i+' → '+(i+1),fmt(v),pct(i)],starts.has(i))).join(''))+'</details>';
+  } catch(e) { el('result').textContent=e.message; }
+}
+el('run').onclick=calculate;
+calculate();
+</script>
+</html>

@@ -50,40 +50,106 @@ static func gate_z(config: SimulatorConfig, stage: int) -> float:
 static func cart_speed(config: SimulatorConfig, strength: int) -> float:
 	return config.sample_curve_group_column("strengthUpgradeCurves", "cartSpeed", strength)
 
-# 以上一档末价为基底，用曲线权重分配每级涨价。
+# 价格按配置缓存，矿区门槛不参与分档。
+static var _price_config: SimulatorConfig
+static var _strength_prices: PackedFloat64Array
+
 static func strength_upgrade_cost(config: SimulatorConfig, level: int) -> float:
-	var target_stage := 2
-	while level >= config.sample_curve_group_column("mineGateCurves", "requiredStrength", target_stage):
-		target_stage += 2
-	var interval_size := 15
-	var interval_weights: Array[float] = []
-	for offset in range(interval_size):
-		interval_weights.append(maxf(0.0, config.sample_curve("strengthUpgradeWeightCurve", offset)))
-	var price := 0.0
-	var start: int = config.get_entry("strengthUpgradeCurves").input.min
-	for stage in range(2, target_stage + 1, 2):
-		var end: int = config.sample_curve_group_column("mineGateCurves", "requiredStrength", stage)
-		var total: float = config.sample_curve("strengthUpgradePriceCurve", stage >> 1)
-		var steps := end - start
-		var base_price := price if price * steps <= total else 0.0
-		var remaining := total - base_price * steps
-		var priced_level := level if stage == target_stage else end - 1
-		var accumulated_weight := 0.0
-		var weight_total := 0.0
-		var weight_before := 0.0
-		var current_weight := 0.0
-		for from_level in range(start, end):
-			accumulated_weight += interval_weights[from_level % interval_size]
-			weight_total += accumulated_weight
-			if from_level < priced_level: weight_before += accumulated_weight
-			if from_level == priced_level: current_weight = accumulated_weight
-		if weight_total == 0.0:
-			weight_total = steps
-			weight_before = priced_level - start
-			current_weight = 1.0
-		price = base_price + roundf(remaining * ((weight_before + current_weight) / weight_total)) - roundf(remaining * (weight_before / weight_total))
-		start = end
-	return price
+	var limits: Dictionary = config.get_entry("strengthUpgradeCurves").input
+	if config != _price_config:
+		var curve: Dictionary = config.get_entry("strengthUpgradePriceCurve").input
+		var totals := PackedFloat64Array()
+		for tier in range(int(curve.min), int(curve.max) + 1):
+			totals.append(config.sample_curve("strengthUpgradePriceCurve", tier))
+		_strength_prices = _build_prices(totals, int(limits.max - limits.min))
+		_price_config = config
+	if _strength_prices.is_empty():
+		return INF
+	return _strength_prices[level - int(limits.min)]
+
+static func _build_prices(totals: PackedFloat64Array, count: int) -> PackedFloat64Array:
+	if count <= 0 or count % totals.size() != 0:
+		push_error("力量升级次数须能等分到各档")
+		return PackedFloat64Array()
+	var n := int(count / float(totals.size()))
+	var units := PackedFloat64Array()
+	var extras := PackedFloat64Array()
+	var means := PackedFloat64Array()
+	var x := PackedFloat64Array()
+	for total in totals:
+		if not is_finite(total) or total <= 0 or total != floorf(total):
+			push_error("力量预算须为正整数")
+			return PackedFloat64Array()
+		var unit := 1.0
+		while total / unit >= 9007199254740992.0:
+			unit *= 2.0
+		units.append(unit)
+		extras.append(total / unit - n * (n + 1) * 0.5)
+		var mean := log(total / n)
+		means.append(mean)
+		for j in n:
+			x.append(mean)
+
+	# 与数值模拟一致，最小化相邻对数涨幅之差并逐档修正预算。
+	var y := x.duplicate()
+	var z := x.duplicate()
+	var weights := x.duplicate()
+	for step in mini(12000, 6 * n * n + 100):
+		for i in count:
+			z[i] = y[i]
+		for i in range(1, count - 1):
+			var d := (y[i-1] - 2*y[i] + y[i+1]) / 16
+			z[i-1] -= d
+			z[i] += 2*d
+			z[i+1] -= d
+		for i in range(1, count):
+			var diff := (z[i-1] + log(1.0 + exp(-z[i-1])) - z[i]) / 2
+			if diff > 0:
+				z[i-1] -= diff
+				z[i] += diff
+		for k in totals.size():
+			var mean := means[k]
+			var limit := mean + log(n)
+			var sum := 0.0
+			var squares := 0.0
+			for i in range(k*n, (k+1)*n):
+				z[i] = clampf(z[i], 0, limit)
+				var w := exp(z[i] - mean)
+				weights[i] = w
+				sum += w
+				squares += w*w
+			var error := log(sum / n)
+			for i in range(k*n, (k+1)*n):
+				z[i] -= error * weights[i] * sum / squares
+		var momentum := minf(0.99, step / (step + 3.0))
+		for i in count:
+			y[i] = z[i] + momentum * (z[i] - x[i])
+		var swap := x
+		x = z
+		z = swap
+
+	# 按各档可精确表示的单位结算，给下一档首笔保留空间。
+	var prices := PackedFloat64Array()
+	var last := 0.0
+	for k in totals.size():
+		var unit := units[k]
+		var grid := pow(2.0, maxf(0, floorf(means[k] / log(2.0)) - 28))
+		var left := extras[k]
+		var cap := left
+		if k + 1 < totals.size():
+			cap = ceilf((floorf(extras[k+1] / n) + 1) * units[k+1] / unit) - 1 - n
+		var q := floorf(last / unit)
+		if q > floorf(left / n) or cap < ceilf(left / n):
+			push_error("力量预算无法递增，检查第 %d 档及相邻档" % (k+1))
+			return PackedFloat64Array()
+		for j in range(1, n+1):
+			var m := n - j + 1
+			var target := roundf(exp(x[k*n+j-1]) / grid) * grid / unit - j
+			q = maxf(maxf(q, left - (m-1)*cap), minf(target, floorf(left / m)))
+			last = (j + q) * unit
+			prices.append(last)
+			left -= q
+	return prices
 
 static func gaps(gates: PackedFloat64Array, speed: float) -> Array:
 	var result := []
