@@ -1,4 +1,5 @@
 -- 项目背包适配：存档、堆叠和容量复用框架，仅维护所属玩家的原生 Tool 展示。
+local HttpService = game:GetService("HttpService")
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Items = _G.ItemConfig
@@ -46,8 +47,42 @@ function Comp:GetConfig()
     return self._config
 end
 
---- 数据和角色就绪后同步道具；背包替换、重生均从真实存档重建。
+--- 旧档和批量发放的同属性剑胚也必须各自拥有独立编号。
+--- @param data table 以数字格号索引的库存副本。
+--- @return boolean 是否补发了编号。
+local function EnsureBlankIds(data)
+    local seen = {}
+    local changed = false
+    for grid, entry in pairs(data) do
+        if entry.itemId == SwordRules.BlankItemId then
+            local extra = entry.extraData
+            local id = extra.BlankId
+            if type(id) ~= "string" or #id ~= 36 or seen[id] then
+                id = HttpService:GenerateGUID(false)
+                entry.extraData = table.clone(extra)
+                entry.extraData.BlankId = id
+                changed = true
+            end
+            seen[id] = true
+        end
+    end
+    return changed
+end
+
+--- 在发放写回前逐件补号，不改变奖励模板或容量预检。
+--- @param data table 待提交的库存副本。
+--- @return boolean 是否成功写回库存。
+function Comp:_SetData(data)
+    EnsureBlankIds(data)
+    return Comp.Super._SetData(self, data)
+end
+
+--- 首次创建 Tool 前补齐旧档编号，背包替换、重生均从真实存档重建。
 function Comp:OnPlayerLogin()
+    local data = self:_GetData()
+    if EnsureBlankIds(data) then
+        Comp.Super._SetData(self, data)
+    end
     self._active = true
     self:WatchDataChanged(Fields.Inventory, function()
         self:SyncTools()
@@ -158,6 +193,7 @@ function Comp:SyncTools()
         local tool = self._tools[grid]
         if tool and (not entry or tool:GetAttribute("FrameworkItemId") ~= entry.itemId
             or (entry.itemId == SwordRules.ItemId and tool:GetAttribute("WeaponId") ~= entry.extraData.WeaponId)
+            or (entry.itemId == SwordRules.BlankItemId and tool:GetAttribute("BlankId") ~= entry.extraData.BlankId)
             or (Items.Data[entry.itemId].HeldHandler == "Sword"
                 and (tool:GetAttribute("Quality") ~= (entry.itemId == SwordRules.ItemId and entry.extraData.Quality or 1)
                     or tool:GetAttribute("MutationId") ~= (entry.extraData and entry.extraData.MutationId)

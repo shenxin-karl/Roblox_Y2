@@ -264,8 +264,8 @@ end
 
 --- 核对赠送方确认过的价格，保存剑胚快照并等待接收方确认。
 --- @param targetId any 客户端选择的接收者 UserId。
---- @param expectedCost any 赠送方确认框显示的价格，仅用于检测变化。
-function Comp:OfferGift(targetId, expectedCost)
+--- @param expected any 赠送方确认的剑胚编号和价格，仅用于检测变化。
+function Comp:OfferGift(targetId, expected)
     if not self:CanRequest() or type(targetId) ~= "number" or targetId % 1 ~= 0 or targetId == self:GetPlayerId() then
         return
     end
@@ -281,12 +281,16 @@ function Comp:OfferGift(targetId, expectedCost)
         senderPlayer:ShowLocalizedTips(TranslationTexts.Failed)
         return
     end
+    if type(expected) ~= "table" or type(expected.blankId) ~= "string" or expected.blankId ~= item.extraData.BlankId then
+        senderPlayer:ShowLocalizedTips(TranslationTexts.GiftItemChanged)
+        return
+    end
     if self._outgoing or other._offer or self:GetTableView(Fields.SwordGiftTransfer).Pending then
         senderPlayer:ShowLocalizedTips(TranslationTexts.GiftBusy)
         return
     end
     local cost = Welfare.GetGiftCost(self:GetTableView(Fields.WelfareTasks), Welfare.GetDay(os.time()))
-    if expectedCost ~= cost then
+    if expected.cost ~= cost then
         senderPlayer:ShowLocalizedTips(TranslationTexts.GiftCostChanged)
         return
     end
@@ -295,6 +299,7 @@ function Comp:OfferGift(targetId, expectedCost)
         return
     end
     local offer = {Token = HttpService:GenerateGUID(false), Sender = self, Receiver = other, Grid = grid,
+        BlankId = item.extraData.BlankId,
         MutationId = traits.MutationId, blankLuckLevel = traits.blankLuckLevel, SizePercent = traits.SizePercent,
         Cost = cost, Expires = os.clock() + 30}
     self._outgoing, other._offer = offer, offer
@@ -314,7 +319,7 @@ end
 --- @param token any 服务端生成并发给本接收者的赠送令牌。
 --- @param accepted any 接收者的明确确认或拒绝。
 function Comp:ReplyGift(token, accepted)
-    if not self:CanRequest() or type(token) ~= "string" or type(accepted) ~= "boolean" then
+    if not self._active or type(token) ~= "string" or type(accepted) ~= "boolean" then
         return
     end
     local offer = self._offer
@@ -355,7 +360,8 @@ function Comp:ReplyGift(token, accepted)
     local items = sender:GetTable(Fields.Inventory)
     local item = items[tostring(offer.Grid)]
     local traits = item and item.itemId == Rules.BlankItemId and Rules.GetTraits(item.extraData)
-    if not traits or item.stackCount ~= 1 or traits.MutationId ~= offer.MutationId
+    if not traits or item.stackCount ~= 1 or item.extraData.BlankId ~= offer.BlankId
+        or traits.MutationId ~= offer.MutationId
         or traits.blankLuckLevel ~= offer.blankLuckLevel or traits.SizePercent ~= offer.SizePercent then
         senderPlayer:ShowLocalizedTips(TranslationTexts.GiftItemChanged)
         receiverPlayer:ShowLocalizedTips(TranslationTexts.GiftItemChanged)

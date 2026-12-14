@@ -11,7 +11,8 @@ local Fields = _G.PlayerDataConfig
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local GameConfig = _G.GameConfig
-local TranslationTexts = FX.Text.Define("MineRide", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("MineRide", {
     RequiresStrength = "Upgrade minecart strength to level {level:int} to pass.",
 })
 

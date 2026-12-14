@@ -24,17 +24,18 @@ function Rules.GetLuckyStrikePercent(hammerCount, forceLucky)
     return if forceLucky then 100 else Numerical.luckyFirstStrikePercent
 end
 
---- 多重锻造可刚好达到品质下限，超过下限的档位将整段概率让给普通 +1。
---- @param data table 当前剑胚的品质与开锻等级。
+--- 多重锻造须低于剑胚和锻炉各自的基础品质，达到或越过门槛的概率归普通 +1。
+--- @param data table 本轮品质、剑胚幸运等级与开锻等级。
 --- @param roll number 服务端在 [0, 100) 的一次抽样。
 --- @return number 本锤成功时应提升的品质档数。
 function Rules.GetForgeGain(data, roll)
-    local gap = Rules.GetForgeQualityFloor(data.forgeLevel) - data.Quality
-    if gap <= 1 then
+    local level = math.min(data.forgeLevel, math.ceil(data.blankLuckLevel / 2))
+    local gap = Rules.GetForgeQualityFloor(level) - data.Quality
+    if gap <= 2 then
         return 1
     end
     for gain, tier in pairs(_G.GameConfig.MultiForgeData) do
-        if gain <= gap then
+        if gain < gap then
             roll -= tier.Chance[math.min(data.forgeLevel, #tier.Chance)]
             if roll < 0 then
                 return gain

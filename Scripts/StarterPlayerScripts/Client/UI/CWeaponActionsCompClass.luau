@@ -97,7 +97,7 @@ function Comp:OpenSend()
     if cost > 0 then
         state.formattedCost = Utility.NumberToText(cost)
     end
-    self._sendOffer = {tool = tool, mutation = mutation, cost = cost}
+    self._sendOffer = {tool = tool, blankId = tool:GetAttribute("BlankId"), mutation = mutation, cost = cost}
     self._send.State = state
     self._send:RefreshUI()
     self._send:Show()
@@ -120,12 +120,13 @@ function Comp:HandleSendAction(action, targetId)
         return
     end
     local tool = self:GetEquippedTool()
-    if tool ~= offer.tool or tool:GetAttribute("MutationId") ~= offer.mutation
+    if tool ~= offer.tool or not offer.blankId or tool:GetAttribute("BlankId") ~= offer.blankId
+        or tool:GetAttribute("MutationId") ~= offer.mutation
         or tool:GetAttribute("blankLuckLevel") ~= state.luckLevel then
         self._common:ShowLocalizedTips(TranslationTexts.GiftItemChanged)
         return
     end
-    FX.Network:SendMsgToServer("C2S_OfferRawSword", targetId, offer.cost)
+    FX.Network:SendMsgToServer("C2S_OfferRawSword", targetId, {blankId = offer.blankId, cost = offer.cost})
 end
 
 --- 接收方始终确认服务端给出的赠送快照，来件优先于尚未发送的草稿。
