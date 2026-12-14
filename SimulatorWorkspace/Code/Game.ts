@@ -277,6 +277,10 @@ export class Game extends BaseGame<ProjectConfig, State> {
       if (this.getActionBlocker(action) || !this.consumeAction(action, [`自动解锁槽位 ${slot.id}`], "system")) {
         break;
       }
+      const replacement = new QueueSwordReplacementAction(slot.id);
+      if (!this.getActionBlocker(replacement)) {
+        this.consumeAction(replacement, [`新解锁槽位 ${slot.id} 自动加入置换队列`], "system");
+      }
     }
   }
 
