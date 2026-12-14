@@ -18,6 +18,16 @@ function Manager:Ctor()
     self:RegUpgradeWorkshopMsg()
     self:RegEconomyMsg()
     self:RegInventoryMsg()
+    --- 空闲重进只作用于发送者。
+    --- @param userId number 已认证玩家 ID。
+    --- @param action any 请求或取消。
+    FX.Network:RegClientMsgCallback("C2S_IdleRejoin", function(userId, action)
+        local player = self:GetPlayerObject(userId)
+        local rejoin = player and player:GetComponent("SIdleRejoinComp")
+        if rejoin then
+            rejoin:Request(action)
+        end
+    end)
     --- 只向已认证玩家的图鉴组件转发领取请求。
     --- @param userId number 引擎认证的玩家 ID。
     --- @param weaponId any 客户端提交的武器品质 ID。

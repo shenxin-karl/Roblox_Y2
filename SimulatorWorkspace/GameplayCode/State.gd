@@ -116,9 +116,20 @@ func hammer() -> String:
 		finish()
 		return "forge-success"
 	var rates := Rules.forge_rates(config, work, limits.base)
+	var first := not bool(work.get("hammered", true))
+	var previous_quality := int(work.quality)
 	work.hammered = true
 	var roll := randf() * 100
 	var unchanged_cutoff: float = rates.success + rates.unchanged
+	var result := _resolve_hammer(work, limits, rates, roll, unchanged_cutoff)
+	var labels := {"forge-success":"升品","lucky":"幸运升品","multi":"多重升品","hammer":"不变","forge-break":"消失","forge-damage":"破损"}
+	var remaining: String = "无" if result == "forge-break" else str(int(work.quality))
+	print("[锻造] ID=%s 矿石=%d 锻造等级=%d 首锤=%s 品质=%d→%s 随机数=%.9f 升品[0,%.6f) 不变[%.6f,%.6f) 消失[%.6f,%.6f) 破损[%.6f,100] 结果=%s" % [
+		work.blank.get("id", "-"), work.blank.stage, work.forgeLevel, "是" if first else "否", previous_quality, remaining, roll,
+		rates.success, rates.success, unchanged_cutoff, unchanged_cutoff, unchanged_cutoff + rates.destroy, unchanged_cutoff + rates.destroy, labels[result]])
+	return result
+
+func _resolve_hammer(work: Dictionary, limits: Dictionary, rates: Dictionary, roll: float, unchanged_cutoff: float) -> String:
 	if rates.success == 100 or roll < rates.success:
 		if roll < rates.lucky:
 			work.quality = rates.threshold + Rules.lucky_offset(config)

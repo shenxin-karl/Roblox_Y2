@@ -74,6 +74,8 @@ return {
         "C2S_TransferSlotSword",
         -- 单向(visual: Model)：仅放下认证玩家当前携带的同一块矿石，落点由服务端决定。
         "C2S_DropCarriedOre",
+        -- 单向(action)：本人空闲重进请求或取消。
+        "C2S_IdleRejoin",
     },
     -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。
