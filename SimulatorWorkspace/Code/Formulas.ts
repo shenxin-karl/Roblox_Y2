@@ -221,24 +221,6 @@ export function calculateCartSpeed(config: ProjectConfig, strength: number): num
   return sampleCurveGroupColumn(config.strengthUpgradeCurves, "cartSpeed", strength);
 }
 
-/** 返回目标矿区的站点距基地的距离（stud）。 */
-export function calculateStationDistance(config: ProjectConfig, stage: number): number {
-  return sampleCurveGroupColumn(config.mineGateCurves, "stationDistance", stage);
-}
-
-/** 按矿区距离和力量估算去程与加速返程合计的秒数。 */
-export function calculateMineTripSeconds(config: ProjectConfig, stage: number, strength: number): number {
-  const outboundSeconds = calculateStationDistance(config, stage) / calculateCartSpeed(config, strength);
-  return outboundSeconds + outboundSeconds / config.cartReturnSpeedMultiplier;
-}
-
-/** 将目标矿石的血量换算为击碎所需秒数。初始力量每击造成 1 点伤害。 */
-export function calculateMiningSeconds(config: ProjectConfig, stage: number, strength: number): number {
-  const health = sampleCurveGroupColumn(config.mineGateCurves, "oreHealth", stage);
-  const damage = Math.max(1, strength);
-  return Math.ceil(health / damage) * config.mineHitSeconds;
-}
-
 /** 根据力量等级，返回从第一矿区起连续满足门槛的最高矿区。 */
 export function accessibleMine(config: ProjectConfig, strength: number): number {
   const gates = config.mineGateCurves;

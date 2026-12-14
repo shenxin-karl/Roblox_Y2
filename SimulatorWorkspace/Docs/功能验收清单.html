@@ -348,10 +348,10 @@ body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:n
         <h3>槽位和矿区显示什么</h3>
         <ol>
           <li>槽位按列表顺序排列，每行 6 格，行数 = 向上取整（槽位总数 ÷ 6）。左上角是槽位编号。锁着时按<a href="#slot-unlock-price">报价</a>检查钱包，够钱显示「可解锁」。已解锁但没找到剑时显示「空槽位」。</li>
-          <li>有剑时，显示变异名和编号、品质、等级，以及<a href="#online-gold">包含当前倍率的每秒金币</a>。右侧显示当前最高可达矿区、距基地的距离和<a href="#ore-collect">往返秒数</a>（保留一位小数），再显示该区可用矿石总数，再按变异编号从小到大列出各类数量。</li>
+          <li>有剑时，显示变异名和编号、品质、等级，以及<a href="#online-gold">包含当前倍率的每秒金币</a>。右侧显示最高可达矿区和<a href="#ore-collect">取矿冷却剩余秒数</a>。下方显示该区可用矿石总数，并按变异编号从小到大列出各类数量。</li>
           <li>黄色底表示推荐换剑，橙色边框表示选中。同时推荐且已排队时，文字优先写「排队中」。</li>
         </ol>
-        <p class="note">待重新验收，矿石汇总只看最高可达区，单槽收入和推荐条件也已变化。</p>
+        <p class="note">待重新验收，取矿冷却现在显示还要等几秒。</p>
         <label class="acceptance"><input type="checkbox" data-checklist-id="slot-grid" disabled>验收通过</label>
       </article>
       <article id="slot-inspector">
@@ -359,9 +359,9 @@ body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:n
         <ol>
           <li>点一格会选中它并打开详情。锁着时显示<a href="#slot-unlock-price">购买价</a>和金币余额。有剑时显示品质、等级、体型和余额，第一档买得起时再显示<a href="#sword-upgrade">最多可升的级数和总价</a>。</li>
           <li>选中已解锁的槽，可以把后续新请求的打造目标设成代码固定的 整数 +0 至 +8，默认 +3。已入队的请求显示原先选的目标、队列位置和当前队首的开打提示。条件齐备时提示「出炉后比较队列」。</li>
-          <li>按 W 时，锁槽尝试<a href="#slot-unlock-settlement">购买</a>，空槽尝试<a href="#replacement-queue">排队取剑</a>，装剑槽尝试<a href="#sword-upgrade">升级</a>。按 R 时尝试<a href="#replacement-recommendation">给推荐槽排队</a>。没有选中槽时，两个键都不会触发操作。</li>
+          <li>按 W 时，如果选中的槽位尚未解锁，就尝试<a href="#slot-unlock-settlement">花金币解锁</a>。如果已经解锁，空槽位就尝试<a href="#replacement-queue">排队取剑</a>，已放剑的槽位就尝试<a href="#sword-upgrade">升级这把剑</a>。按 R 时尝试<a href="#replacement-recommendation">给推荐槽排队</a>。没有选中槽时，两个键都不会触发操作。</li>
         </ol>
-        <p class="note">待重新验收，新增体型，目标范围和排队等待条件已变化。</p>
+        <p class="note">待重新验收，冷却结束且有矿时，队首提示不再显示等待采矿往返。</p>
         <label class="acceptance"><input type="checkbox" data-checklist-id="slot-inspector" disabled>验收通过</label>
       </article>
     </section>
@@ -370,25 +370,25 @@ body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:n
       <article id="ore-batch">
         <h3>什么时候换矿和补矿</h3>
         <ol>
-          <li>首次建界面或上线时，只有刷新计时还小于 0 才生成首批。取矿已等秒数设为 <code>config: 打造取矿冷却（秒）</code>，只抵掉冷却部分。</li>
+          <li>第一次打开界面时，如果还没有矿批，就生成首批矿。每次上线都立即刷新全部常规矿位，包括还在等补矿的空位。整批刷新计时从 0 秒重新开始。</li>
           <li>普通矿位总数 = <code>config: 矿区门槛、矿石血量与站点距离</code> 的输入上限 × <code>config: 每个矿区每批矿石数量</code>。编号从 1 开始，矿区 = 1 + 向下取整（（编号 − 1）÷ 每区数量）。各块独立按 <code>config: 矿石变异概率与收益倍率.概率</code> 抽编号，缺列或不是抽奖概率公式就报错。</li>
           <li>每次整批刷新先留住未用的奖励矿，重建全部常规矿位，再接回奖励矿、补发新矿区奖励，最后把刷新计时归零。力量升级也会检查奖励。</li>
           <li>从第一区起逐区查 <code>config: 矿区门槛、矿石血量与站点距离.所需力量等级(区号)</code>，力量不足或到末区就停。每个首次达到的区多抽一块，编号 = 负的区号，记下已奖励到哪一区。</li>
-          <li>每个在线秒发完金币，两项计时各加 1。先把到期的空矿位补成变异编号 1，再看刷新计时是否达到 <code>config: 矿石整批刷新间隔（秒）</code>。达到就整批换掉常规矿，取矿已等秒数继续累计。</li>
+          <li>每个在线秒发完金币，矿石刷新计时加 1，取矿冷却减 1，最低为 0。先把到期的空矿位补成变异编号 1，再看刷新计时是否达到 <code>config: 矿石整批刷新间隔（秒）</code>。达到就整批换掉常规矿，不重置取矿冷却。</li>
         </ol>
-        <p class="note">待重新验收，整批刷新按矿区生成，保留奖励矿，再次上线不重抽。</p>
+        <p class="note">待重新验收，按当前配置，即使下线时已计到 179 秒，上线也会立即换一批矿，再在线满 180 秒才换下一批。</p>
         <label class="acceptance"><input type="checkbox" data-checklist-id="ore-batch" disabled>验收通过</label>
       </article>
       <article id="ore-collect">
         <h3>多久能取矿开打</h3>
         <ol>
-          <li>先查队首槽存在且已开，目标是整数 +0 至 +8。取矿已等秒数小于 <code>config: 打造取矿冷却（秒）</code> 就等。再看最高可达矿区中没有等待补位的矿，挑变异编号最大的一块，同变异取编号最小的。无矿就等，不回低区。</li>
-          <li>去程秒数 = <code>config: 矿区门槛、矿石血量与站点距离.距基地站（stud）(区号)</code> ÷ <code>config: 力量与矿车速度.矿车巡航速度（stud/秒）(当前力量)</code>。往返秒数 = 去程秒数 + 去程秒数 ÷ <code>config: 矿车返程速度倍率</code>。</li>
-          <li>采矿秒数 = 向上取整（<code>config: 矿区门槛、矿石血量与站点距离.矿石血量(区号)</code> ÷ 较大值（1，当前力量））× <code>config: 采矿攻击间隔（秒）</code>。</li>
-          <li>已等秒数 ≥ 冷却 + 往返秒数 + 采矿秒数才开打。未满足时不扣矿、不抽锤、不移除请求，下次按当时的矿区和力量重算。</li>
-          <li>每轮结束都把已等秒数清零。奖励矿直接移除，常规矿位的补回时刻 = 本批已过秒数 + <code>config: 普通矿补位时间（秒）</code>。零锤出炉和中途消失也一样。</li>
+          <li>第一次取矿不用等。每次取矿打造后，冷却时间设为 <code>config: 打造取矿冷却（秒）</code>，当前是 15 秒。</li>
+          <li>每在线 1 秒，冷却就减 1 秒，减到 0 就停。冷却没结束就不能取矿。每次重新上线，剩余冷却直接清零，不管下线时还剩几秒。</li>
+          <li>每次尝试打造，先检查队首槽位是否存在且已解锁，目标是否为 +0 至 +8 的整数。冷却归零后，只从当前最高可达矿区取矿。优先取变异编号最大的一块，同变异取矿石编号最小的。</li>
+          <li>有可用矿就立即打造。没矿时，冷却保持为 0，队首继续等，不去低级矿区。下次检查有矿就能直接取，不用再等 15 秒。</li>
+          <li>奖励矿直接移除，常规矿位的补回时刻 = 本批已过秒数 + <code>config: 普通矿补位时间（秒）</code>。即使没敲锤就出炉，或剑在打造中消失，也会消耗矿石并开始冷却。</li>
         </ol>
-        <p class="note">待重新验收，现在还要等往返和击矿，计时可超过冷却时长。</p>
+        <p class="note">待重新验收，按当前配置，第 14 秒还剩 1 秒，第 15 秒归零。此时若队首有效且有矿，会立即打造，冷却重新显示 15 秒。</p>
         <label class="acceptance"><input type="checkbox" data-checklist-id="ore-collect" disabled>验收通过</label>
       </article>
       <article id="smelting-luck-draw">
@@ -420,7 +420,7 @@ body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:n
         <h3>排队造出的剑给谁</h3>
         <ol>
           <li>W 给空槽取剑、单格置换、R 和一键置换共用队列。只接收存在、已开、未排队、通过推荐检查且目标有效的槽。入队保存当时的整数偏移 +0 至 +8，默认 +3。</li>
-          <li>空槽新入队、单格请求仍被推荐或点击可用的一键置换后，立即试队首。上线和每个在线秒在自动解锁后也试一次。用队首保存的偏移按<a href="#ore-collect">取矿条件</a>检查，够时间才按<a href="#forge-hammers">单锤规则</a>打完一轮，受阻就留队。</li>
+          <li>空槽新入队、单格请求仍被推荐或点击可用的一键置换后，立即试队首。上线和每个在线秒在自动解锁后也试一次。用队首保存的偏移按<a href="#ore-collect">取矿条件</a>检查，冷却归零且有矿才按<a href="#forge-hammers">单锤规则</a>打完一轮，受阻就留队。</li>
           <li>成品先给队列里第一个已开且找不到已装武器的槽。没有空位时，在已开槽中找基础秒收益最低的旧剑，同值取排前的。只有成品基础秒收益严格更高才换。比较双方都用<a href="#online-gold">含体型的基础秒收益</a>。</li>
           <li>换下的旧剑从列表移除。只有实际接收槽出队，其余顺序不变。消失或没有槽接收时不出队，未入槽成品留在库存。</li>
           <li>入槽后按<a href="#sword-upgrade">逐级报价</a>用余额补到最多 5 级，也受曲线上限限制。一级都买不起也保留新剑。</li>
@@ -431,7 +431,7 @@ body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:n
       <article id="replacement-recommendation">
         <h3>哪些槽会推荐换剑</h3>
         <ol>
-          <li>锁槽不推荐，已开且没有武器编号就推荐。有编号却找不到剑时跳过。</li>
+          <li>槽位尚未解锁时，不推荐换剑。槽位已解锁但还没放剑时，直接推荐放入新剑。如果槽位记录了武器编号，却找不到对应的剑，就跳过这个槽位。</li>
           <li>按<a href="#forge-hammers">本轮起点和上限</a>算预估品质 = 较小值（上限，起点 + 所选偏移）。用当前最高可达区最佳矿的变异，无矿按编号 1，体型取 <code>config: 模拟熔炉出炉体型（%）</code>。按<a href="#online-gold">基础秒收益</a>比较，严格超过旧剑才推荐，不计等级和全局倍率。</li>
           <li>R 遇到仍推荐但已排队的槽时不重复添加，仍试队首。一键置换至少要有一格可新入队，按槽位顺序加入合格请求后只试一轮。</li>
         </ol>
@@ -499,10 +499,11 @@ body:not(:has([data-checklist-preview-notice])):has(#sword-upgrade-chart input:n
       <article id="offline-income">
         <h3>上线后按什么顺序结算</h3>
         <ol>
-          <li>日程上线先看是否从未备矿，只有首次才<a href="#ore-batch">初始化矿批</a>。离线秒数是正整数时，离线金币 = <a href="#online-gold">上线时装备和已购倍率算出的每秒金币</a> × 离线秒数，一次加进钱包。其余时长跳过。</li>
-          <li>再检查每日钻石、自动买倍率、自动开槽，最后试一次队首。离线时长不加进取矿或换批计时，不够开打就继续排队。</li>
+          <li>每次上线先<a href="#ore-batch">刷新一批常规矿石</a>，保留未使用的奖励矿。整批刷新计时从 0 秒开始，取矿冷却也清零，可以马上取矿。</li>
+          <li>离线秒数是正整数时，离线金币 = <a href="#online-gold">上线时装备和已购倍率算出的每秒金币</a> × 离线秒数，一次加进钱包。其余时长跳过。</li>
+          <li>再检查每日钻石、自动买倍率、自动开槽，最后试一次队首。队首有效且有矿就立即打造，并开始新一轮<a href="#ore-collect">取矿冷却</a>。没矿或没任务时，冷却保持为 0。</li>
         </ol>
-        <p class="note">待重新验收，再次上线沿用矿批与已等时间，自动购买后会试队首。</p>
+        <p class="note">待重新验收，上线先换矿，再检查队首。若立即打造，取矿冷却会显示新一轮的 15 秒，整批刷新计时仍从 0 秒开始。</p>
         <label class="acceptance"><input type="checkbox" data-checklist-id="offline-income" disabled>验收通过</label>
       </article>
     </section>
