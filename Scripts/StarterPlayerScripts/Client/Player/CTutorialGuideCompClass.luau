@@ -897,7 +897,7 @@ function Guide:ShowContext(target, humanoid, root)
         self._lastGate, self._gateUntil = level, now + 3
         self._readyUntil = nil
     end
-    if level and levels.strength >= level then
+    if level and Workshop.GetLevel(levels.strength) >= level then
         self._readyUntil = self._readyUntil or now + 4
         if now < self._readyUntil then
             key = "GateReady"

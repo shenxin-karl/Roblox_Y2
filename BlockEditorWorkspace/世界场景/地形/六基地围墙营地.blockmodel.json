@@ -104,7 +104,7 @@
         "position": [
           0,
           -2,
-          11
+          21
         ],
         "rotation": [
           0,
@@ -120,9 +120,9 @@
       "geometry": {
         "type": "Box",
         "size": [
-          380,
+          410,
           4,
-          218
+          238
         ],
         "color": "#8acb50",
         "texturePattern": "solid",
@@ -153,7 +153,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -115,
+          -122.5,
           22,
           -96
         ],
@@ -171,7 +171,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          150,
+          165,
           44,
           4
         ],
@@ -204,7 +204,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -115,
+          -122.5,
           44.5,
           -96
         ],
@@ -222,7 +222,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          150,
+          165,
           1,
           4
         ],
@@ -255,9 +255,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           22,
-          11
+          21
         ],
         "rotation": [
           0,
@@ -275,7 +275,7 @@
         "size": [
           4,
           44,
-          210
+          230
         ],
         "color": "#c98755",
         "texturePattern": "solid",
@@ -306,9 +306,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           44.5,
-          11
+          21
         ],
         "rotation": [
           0,
@@ -326,7 +326,7 @@
         "size": [
           4,
           1,
-          210
+          230
         ],
         "color": "#65c51c",
         "texturePattern": "solid",
@@ -359,7 +359,7 @@
         "position": [
           0,
           22,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -375,7 +375,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          380,
+          410,
           44,
           4
         ],
@@ -410,7 +410,7 @@
         "position": [
           0,
           44.5,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -426,7 +426,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          380,
+          410,
           1,
           4
         ],
@@ -459,9 +459,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           22,
-          11
+          21
         ],
         "rotation": [
           0,
@@ -479,7 +479,7 @@
         "size": [
           4,
           44,
-          210
+          230
         ],
         "color": "#c98755",
         "texturePattern": "solid",
@@ -510,9 +510,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           44.5,
-          11
+          21
         ],
         "rotation": [
           0,
@@ -530,7 +530,7 @@
         "size": [
           4,
           1,
-          210
+          230
         ],
         "color": "#65c51c",
         "texturePattern": "solid",
@@ -2652,9 +2652,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -156.47058823529412,
+          -156.4705882353,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -2703,9 +2703,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -154.11764705882354,
+          -154.1176470588,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -2754,9 +2754,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -149.41176470588235,
+          -149.4117647059,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -2805,9 +2805,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -147.05882352941177,
+          -147.0588235294,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -2856,9 +2856,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -142.35294117647058,
+          -142.3529411765,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -2909,7 +2909,7 @@
         "position": [
           -140,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -2958,9 +2958,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -135.2941176470588,
+          -135.2941176471,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3009,9 +3009,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -132.94117647058823,
+          -132.9411764706,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3060,9 +3060,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -130.58823529411765,
+          -130.5882352941,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3111,9 +3111,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -128.23529411764707,
+          -128.2352941176,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3162,9 +3162,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -125.88235294117646,
+          -125.8823529412,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3213,9 +3213,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -121.17647058823529,
+          -121.1764705882,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3264,9 +3264,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -118.8235294117647,
+          -118.8235294118,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3315,9 +3315,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -114.11764705882354,
+          -114.1176470588,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3366,9 +3366,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -111.76470588235294,
+          -111.7647058824,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3417,9 +3417,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -109.41176470588235,
+          -109.4117647059,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3468,9 +3468,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -104.70588235294117,
+          -104.7058823529,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3519,9 +3519,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -102.35294117647058,
+          -102.3529411765,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3570,9 +3570,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -97.64705882352942,
+          -97.6470588235,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3621,9 +3621,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -92.94117647058823,
+          -92.9411764706,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3672,9 +3672,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -90.58823529411764,
+          -90.5882352941,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3723,9 +3723,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -88.23529411764706,
+          -88.2352941176,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3774,9 +3774,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -83.52941176470588,
+          -83.5294117647,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3825,9 +3825,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -81.17647058823529,
+          -81.1764705882,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3876,9 +3876,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -76.47058823529412,
+          -76.4705882353,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3927,9 +3927,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -74.11764705882352,
+          -74.1176470588,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -3978,9 +3978,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -69.41176470588235,
+          -69.4117647059,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4029,9 +4029,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -67.05882352941177,
+          -67.0588235294,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4080,9 +4080,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -62.35294117647058,
+          -62.3529411765,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4133,7 +4133,7 @@
         "position": [
           -60,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4182,9 +4182,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -55.294117647058826,
+          -55.2941176471,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4233,9 +4233,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -52.94117647058823,
+          -52.9411764706,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4284,9 +4284,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -48.23529411764706,
+          -48.2352941176,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4335,9 +4335,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -45.882352941176464,
+          -45.8823529412,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4386,9 +4386,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -41.17647058823529,
+          -41.1764705882,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4437,9 +4437,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -38.823529411764696,
+          -38.8235294118,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4488,9 +4488,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -34.11764705882352,
+          -34.1176470588,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4539,9 +4539,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -31.764705882352928,
+          -31.7647058824,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4590,9 +4590,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -27.058823529411768,
+          -27.0588235294,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4641,9 +4641,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -24.70588235294116,
+          -24.7058823529,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4694,7 +4694,7 @@
         "position": [
           -20,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4743,9 +4743,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -17.64705882352942,
+          -17.6470588235,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4794,9 +4794,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -15.294117647058812,
+          -15.2941176471,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4845,9 +4845,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -10.588235294117652,
+          -10.5882352941,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4896,9 +4896,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -8.235294117647044,
+          -8.2352941176,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4947,9 +4947,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -5.882352941176464,
+          -5.8823529412,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -4998,9 +4998,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -3.529411764705884,
+          -3.5294117647,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5049,9 +5049,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          1.1764705882353041,
+          1.1764705882,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5100,9 +5100,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          3.529411764705884,
+          3.5294117647,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5151,9 +5151,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          5.882352941176464,
+          5.8823529412,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5202,9 +5202,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          10.588235294117652,
+          10.5882352941,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5253,9 +5253,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          12.941176470588232,
+          12.9411764706,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5304,9 +5304,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          17.64705882352942,
+          17.6470588235,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5357,7 +5357,7 @@
         "position": [
           20,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5406,9 +5406,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          24.705882352941188,
+          24.7058823529,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5457,9 +5457,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          27.058823529411768,
+          27.0588235294,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5508,9 +5508,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          31.764705882352956,
+          31.7647058824,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5559,9 +5559,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          34.117647058823536,
+          34.1176470588,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5610,9 +5610,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          38.823529411764724,
+          38.8235294118,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5661,9 +5661,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          41.176470588235304,
+          41.1764705882,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5712,9 +5712,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          45.882352941176464,
+          45.8823529412,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5763,9 +5763,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          48.23529411764707,
+          48.2352941176,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5814,9 +5814,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          52.94117647058823,
+          52.9411764706,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5865,9 +5865,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          55.29411764705884,
+          55.2941176471,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5918,7 +5918,7 @@
         "position": [
           60,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -5967,9 +5967,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          62.35294117647061,
+          62.3529411765,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6018,9 +6018,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          67.05882352941177,
+          67.0588235294,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6069,9 +6069,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          69.41176470588235,
+          69.4117647059,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6120,9 +6120,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          74.11764705882354,
+          74.1176470588,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6171,9 +6171,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          76.47058823529412,
+          76.4705882353,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6222,9 +6222,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          78.82352941176472,
+          78.8235294118,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6273,9 +6273,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          83.52941176470588,
+          83.5294117647,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6324,9 +6324,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          88.23529411764707,
+          88.2352941176,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6375,9 +6375,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          90.58823529411765,
+          90.5882352941,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6426,9 +6426,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          95.29411764705884,
+          95.2941176471,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6477,9 +6477,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          97.64705882352945,
+          97.6470588235,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6530,7 +6530,7 @@
         "position": [
           100,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6579,9 +6579,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          104.70588235294116,
+          104.7058823529,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6630,9 +6630,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          107.05882352941177,
+          107.0588235294,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6681,9 +6681,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          111.76470588235293,
+          111.7647058824,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6732,9 +6732,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          114.11764705882354,
+          114.1176470588,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6783,9 +6783,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          116.47058823529414,
+          116.4705882353,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6834,9 +6834,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          118.8235294117647,
+          118.8235294118,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6885,9 +6885,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          121.1764705882353,
+          121.1764705882,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6936,9 +6936,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          125.88235294117646,
+          125.8823529412,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -6987,9 +6987,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          128.23529411764707,
+          128.2352941176,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7038,9 +7038,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          132.94117647058823,
+          132.9411764706,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7089,9 +7089,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          135.29411764705884,
+          135.2941176471,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7142,7 +7142,7 @@
         "position": [
           140,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7191,9 +7191,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          142.3529411764706,
+          142.3529411765,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7242,9 +7242,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          147.05882352941177,
+          147.0588235294,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7293,9 +7293,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          149.41176470588238,
+          149.4117647059,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7344,9 +7344,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          154.11764705882354,
+          154.1176470588,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7395,9 +7395,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          156.47058823529414,
+          156.4705882353,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -7446,7 +7446,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           -90.475
         ],
@@ -7497,7 +7497,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -88.125
         ],
@@ -7548,7 +7548,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
           -83.425
         ],
@@ -7599,7 +7599,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           -81.075
         ],
@@ -7650,7 +7650,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -76.375
         ],
@@ -7701,7 +7701,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -74.025
         ],
@@ -7752,7 +7752,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           -69.325
         ],
@@ -7803,7 +7803,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
           -66.975
         ],
@@ -7854,7 +7854,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -64.625
         ],
@@ -7905,7 +7905,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
           -62.275
         ],
@@ -7956,7 +7956,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           -59.925
         ],
@@ -8007,7 +8007,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -55.225
         ],
@@ -8058,7 +8058,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -52.875
         ],
@@ -8109,7 +8109,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           -48.175
         ],
@@ -8160,9 +8160,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          -45.824999999999996
+          -45.825
         ],
         "rotation": [
           0,
@@ -8211,7 +8211,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -43.475
         ],
@@ -8262,7 +8262,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           -38.775
         ],
@@ -8313,7 +8313,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           -36.425
         ],
@@ -8364,9 +8364,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          -31.724999999999994
+          -31.725
         ],
         "rotation": [
           0,
@@ -8415,9 +8415,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          -27.02499999999999
+          -27.025
         ],
         "rotation": [
           0,
@@ -8466,9 +8466,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          -24.674999999999997
+          -24.675
         ],
         "rotation": [
           0,
@@ -8517,9 +8517,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          -22.325000000000003
+          -22.325
         ],
         "rotation": [
           0,
@@ -8568,7 +8568,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           -17.625
         ],
@@ -8619,9 +8619,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          -15.274999999999991
+          -15.275
         ],
         "rotation": [
           0,
@@ -8670,9 +8670,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          -10.575000000000003
+          -10.575
         ],
         "rotation": [
           0,
@@ -8721,9 +8721,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          -8.224999999999994
+          -8.225
         ],
         "rotation": [
           0,
@@ -8772,9 +8772,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          -3.5249999999999915
+          -3.525
         ],
         "rotation": [
           0,
@@ -8823,9 +8823,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          -1.1749999999999972
+          -1.175
         ],
         "rotation": [
           0,
@@ -8874,9 +8874,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          3.5250000000000057
+          3.525
         ],
         "rotation": [
           0,
@@ -8925,7 +8925,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           5.875
         ],
@@ -8976,9 +8976,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          10.575000000000003
+          10.575
         ],
         "rotation": [
           0,
@@ -9027,9 +9027,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          12.924999999999997
+          12.925
         ],
         "rotation": [
           0,
@@ -9078,7 +9078,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           17.625
         ],
@@ -9129,9 +9129,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          19.97500000000001
+          19.975
         ],
         "rotation": [
           0,
@@ -9180,9 +9180,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          24.67500000000001
+          24.675
         ],
         "rotation": [
           0,
@@ -9231,9 +9231,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          27.025000000000006
+          27.025
         ],
         "rotation": [
           0,
@@ -9282,9 +9282,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          31.72500000000001
+          31.725
         ],
         "rotation": [
           0,
@@ -9333,9 +9333,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          34.07500000000002
+          34.075
         ],
         "rotation": [
           0,
@@ -9384,9 +9384,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          38.775000000000006
+          38.775
         ],
         "rotation": [
           0,
@@ -9435,7 +9435,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           41.125
         ],
@@ -9486,9 +9486,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          45.82500000000002
+          45.825
         ],
         "rotation": [
           0,
@@ -9537,9 +9537,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          48.17500000000001
+          48.175
         ],
         "rotation": [
           0,
@@ -9588,9 +9588,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          50.525000000000006
+          50.525
         ],
         "rotation": [
           0,
@@ -9639,9 +9639,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
-          55.224999999999994
+          55.225
         ],
         "rotation": [
           0,
@@ -9690,9 +9690,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          57.57500000000002
+          57.575
         ],
         "rotation": [
           0,
@@ -9741,9 +9741,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          59.92500000000001
+          59.925
         ],
         "rotation": [
           0,
@@ -9792,9 +9792,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          62.275000000000006
+          62.275
         ],
         "rotation": [
           0,
@@ -9843,7 +9843,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           66.975
         ],
@@ -9894,9 +9894,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          69.32500000000002
+          69.325
         ],
         "rotation": [
           0,
@@ -9945,9 +9945,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          71.67500000000001
+          71.675
         ],
         "rotation": [
           0,
@@ -9996,7 +9996,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           76.375
         ],
@@ -10047,7 +10047,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           78.725
         ],
@@ -10098,9 +10098,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
-          83.42500000000001
+          83.425
         ],
         "rotation": [
           0,
@@ -10149,7 +10149,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           85.775
         ],
@@ -10200,7 +10200,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
           90.475
         ],
@@ -10251,9 +10251,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
-          92.82500000000002
+          92.825
         ],
         "rotation": [
           0,
@@ -10302,7 +10302,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           -90.475
         ],
@@ -10353,7 +10353,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -88.125
         ],
@@ -10404,7 +10404,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
           -83.425
         ],
@@ -10455,7 +10455,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           -81.075
         ],
@@ -10506,7 +10506,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -76.375
         ],
@@ -10557,7 +10557,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -74.025
         ],
@@ -10608,7 +10608,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           -69.325
         ],
@@ -10659,7 +10659,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
           -66.975
         ],
@@ -10710,7 +10710,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -64.625
         ],
@@ -10761,7 +10761,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
           -62.275
         ],
@@ -10812,7 +10812,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           -59.925
         ],
@@ -10863,7 +10863,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -55.225
         ],
@@ -10914,7 +10914,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -52.875
         ],
@@ -10965,7 +10965,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           -48.175
         ],
@@ -11016,9 +11016,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          -45.824999999999996
+          -45.825
         ],
         "rotation": [
           0,
@@ -11067,7 +11067,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -43.475
         ],
@@ -11118,7 +11118,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           -38.775
         ],
@@ -11169,7 +11169,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           -36.425
         ],
@@ -11220,9 +11220,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          -31.724999999999994
+          -31.725
         ],
         "rotation": [
           0,
@@ -11271,9 +11271,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          -27.02499999999999
+          -27.025
         ],
         "rotation": [
           0,
@@ -11322,9 +11322,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          -24.674999999999997
+          -24.675
         ],
         "rotation": [
           0,
@@ -11373,9 +11373,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          -22.325000000000003
+          -22.325
         ],
         "rotation": [
           0,
@@ -11424,7 +11424,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           -17.625
         ],
@@ -11475,9 +11475,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          -15.274999999999991
+          -15.275
         ],
         "rotation": [
           0,
@@ -11526,9 +11526,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          -10.575000000000003
+          -10.575
         ],
         "rotation": [
           0,
@@ -11577,9 +11577,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          -8.224999999999994
+          -8.225
         ],
         "rotation": [
           0,
@@ -11628,9 +11628,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          -3.5249999999999915
+          -3.525
         ],
         "rotation": [
           0,
@@ -11679,9 +11679,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          -1.1749999999999972
+          -1.175
         ],
         "rotation": [
           0,
@@ -11730,9 +11730,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          3.5250000000000057
+          3.525
         ],
         "rotation": [
           0,
@@ -11781,7 +11781,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           5.875
         ],
@@ -11832,9 +11832,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          10.575000000000003
+          10.575
         ],
         "rotation": [
           0,
@@ -11883,9 +11883,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          12.924999999999997
+          12.925
         ],
         "rotation": [
           0,
@@ -11934,7 +11934,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           17.625
         ],
@@ -11985,9 +11985,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          19.97500000000001
+          19.975
         ],
         "rotation": [
           0,
@@ -12036,9 +12036,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          24.67500000000001
+          24.675
         ],
         "rotation": [
           0,
@@ -12087,9 +12087,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          27.025000000000006
+          27.025
         ],
         "rotation": [
           0,
@@ -12138,9 +12138,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          31.72500000000001
+          31.725
         ],
         "rotation": [
           0,
@@ -12189,9 +12189,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          34.07500000000002
+          34.075
         ],
         "rotation": [
           0,
@@ -12240,9 +12240,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          38.775000000000006
+          38.775
         ],
         "rotation": [
           0,
@@ -12291,7 +12291,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           41.125
         ],
@@ -12342,9 +12342,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          45.82500000000002
+          45.825
         ],
         "rotation": [
           0,
@@ -12393,9 +12393,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          48.17500000000001
+          48.175
         ],
         "rotation": [
           0,
@@ -12444,9 +12444,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          50.525000000000006
+          50.525
         ],
         "rotation": [
           0,
@@ -12495,9 +12495,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
-          55.224999999999994
+          55.225
         ],
         "rotation": [
           0,
@@ -12546,9 +12546,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          57.57500000000002
+          57.575
         ],
         "rotation": [
           0,
@@ -12597,9 +12597,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          59.92500000000001
+          59.925
         ],
         "rotation": [
           0,
@@ -12648,9 +12648,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          62.275000000000006
+          62.275
         ],
         "rotation": [
           0,
@@ -12699,7 +12699,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           66.975
         ],
@@ -12750,9 +12750,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          69.32500000000002
+          69.325
         ],
         "rotation": [
           0,
@@ -12801,9 +12801,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          71.67500000000001
+          71.675
         ],
         "rotation": [
           0,
@@ -12852,7 +12852,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           76.375
         ],
@@ -12903,7 +12903,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           78.725
         ],
@@ -12954,9 +12954,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
-          83.42500000000001
+          83.425
         ],
         "rotation": [
           0,
@@ -13005,7 +13005,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           85.775
         ],
@@ -13056,7 +13056,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
           90.475
         ],
@@ -13107,9 +13107,9 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
-          92.82500000000002
+          92.825
         ],
         "rotation": [
           0,
@@ -13158,7 +13158,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -111.05,
+          -118.55,
           21.675,
           -67
         ],
@@ -13176,7 +13176,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          149.9,
+          164.9,
           43.35,
           54
         ],
@@ -13209,7 +13209,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -111.05,
+          -118.55,
           44.175,
           -67
         ],
@@ -13227,7 +13227,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          149.9,
+          164.9,
           1.65,
           54
         ],
@@ -15810,7 +15810,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          111,
+          118.5,
           21.675,
           -51.5
         ],
@@ -15828,7 +15828,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          150,
+          165,
           43.35,
           23
         ],
@@ -15861,7 +15861,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          111,
+          118.5,
           44.175,
           -51.5
         ],
@@ -15879,7 +15879,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          150,
+          165,
           1.65,
           23
         ],
@@ -18513,7 +18513,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           95.2
         ],
@@ -18564,7 +18564,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           97.6
         ],
@@ -18615,7 +18615,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
           102.4
         ],
@@ -18666,7 +18666,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           104.8
         ],
@@ -18717,7 +18717,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           95.2
         ],
@@ -18768,7 +18768,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           97.6
         ],
@@ -18819,7 +18819,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
           102.4
         ],
@@ -18870,7 +18870,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           104.8
         ],
@@ -18921,7 +18921,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          163.45,
+          170.95,
           22,
           -96
         ],
@@ -18939,7 +18939,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          53.099999999999994,
+          68.1,
           44,
           4
         ],
@@ -18972,7 +18972,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          163.45,
+          170.95,
           44.5,
           -96
         ],
@@ -18990,7 +18990,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          53.099999999999994,
+          68.1,
           1,
           4
         ],
@@ -19127,7 +19127,7 @@
         "position": [
           -161.25,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -19178,7 +19178,7 @@
         "position": [
           -163.75,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -19433,7 +19433,7 @@
         "position": [
           161.25,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -19484,7 +19484,7 @@
         "position": [
           163.75,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -19739,7 +19739,7 @@
         "position": [
           -166.25,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -19790,7 +19790,7 @@
         "position": [
           -168.75,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -19941,7 +19941,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.65,
           107.25
         ],
@@ -19992,7 +19992,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           42.85,
           112.25
         ],
@@ -20043,7 +20043,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          -188,
+          -203,
           43.25,
           114.75
         ],
@@ -20198,7 +20198,7 @@
         "position": [
           166.25,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -20249,7 +20249,7 @@
         "position": [
           168.75,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -20400,7 +20400,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.65,
           107.25
         ],
@@ -20451,7 +20451,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           42.85,
           112.25
         ],
@@ -20502,7 +20502,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          188,
+          203,
           43.25,
           114.75
         ],
@@ -20708,7 +20708,7 @@
         "position": [
           -171.25,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -20759,7 +20759,7 @@
         "position": [
           -173.75,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -20810,7 +20810,7 @@
         "position": [
           -178.75,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -21167,7 +21167,7 @@
         "position": [
           171.25,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -21218,7 +21218,7 @@
         "position": [
           173.75,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -21269,7 +21269,7 @@
         "position": [
           178.75,
           42.85,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -21626,7 +21626,7 @@
         "position": [
           -181.25,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -21676,8 +21676,8 @@
       "transform": {
         "position": [
           -186.25,
-          42.849999999999994,
-          118
+          42.85,
+          138
         ],
         "rotation": [
           0,
@@ -21728,7 +21728,7 @@
         "position": [
           -188.75,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -22085,7 +22085,7 @@
         "position": [
           181.25,
           43.25,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -22135,8 +22135,8 @@
       "transform": {
         "position": [
           186.25,
-          42.849999999999994,
-          118
+          42.85,
+          138
         ],
         "rotation": [
           0,
@@ -22187,7 +22187,7 @@
         "position": [
           188.75,
           43.65,
-          118
+          138
         ],
         "rotation": [
           0,
@@ -22389,7 +22389,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          162.5,
+          170,
           21.675,
           -78.5
         ],
@@ -22407,7 +22407,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          47,
+          62,
           43.35,
           31
         ],
@@ -22440,7 +22440,7 @@
       "type": "Geometry",
       "transform": {
         "position": [
-          162.5,
+          170,
           44.175,
           -78.5
         ],
@@ -22458,7 +22458,7 @@
       "geometry": {
         "type": "Box",
         "size": [
-          47,
+          62,
           1.65,
           31
         ],
@@ -22510,6 +22510,1842 @@
         "type": "Box",
         "size": [
           2.360655737704918,
+          0.7,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-79",
+      "name": "西后侧外扩草沿1补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -203,
+          43.65,
+          117.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          0.7,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-80",
+      "name": "西后侧外扩草沿1补段20",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -203,
+          43.65,
+          127.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          0.7,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-81",
+      "name": "西后侧外扩草沿3补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -203,
+          42.85,
+          122.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          2.3,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-82",
+      "name": "西后侧外扩草沿3补段20",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -203,
+          42.85,
+          132.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          2.3,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-83",
+      "name": "西后侧外扩草沿4补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -203,
+          43.25,
+          124.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          1.5,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-84",
+      "name": "西后侧外扩草沿4补段20",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -203,
+          43.25,
+          134.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          1.5,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-85",
+      "name": "东后侧外扩草沿1补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          203,
+          43.65,
+          117.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          0.7,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-86",
+      "name": "东后侧外扩草沿1补段20",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          203,
+          43.65,
+          127.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          0.7,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-87",
+      "name": "东后侧外扩草沿3补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          203,
+          42.85,
+          122.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          2.3,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-88",
+      "name": "东后侧外扩草沿3补段20",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          203,
+          42.85,
+          132.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          2.3,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-89",
+      "name": "东后侧外扩草沿4补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          203,
+          43.25,
+          124.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          1.5,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-90",
+      "name": "东后侧外扩草沿4补段20",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          203,
+          43.25,
+          134.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          4.04,
+          1.5,
+          2.5
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-91",
+      "name": "北左加宽草沿1补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -191.25,
+          43.25,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-92",
+      "name": "北左加宽草沿1补段15",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -196.25,
+          43.25,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-93",
+      "name": "北左加宽草沿3补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -196.25,
+          42.85,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          2.3,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-94",
+      "name": "北左加宽草沿4补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -198.75,
+          43.65,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          0.7,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-95",
+      "name": "南左加宽草沿1补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -191.25,
+          43.25,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-96",
+      "name": "南左加宽草沿1补段15",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -196.25,
+          43.25,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-97",
+      "name": "南左加宽草沿3补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -196.25,
+          42.85,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          2.3,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-98",
+      "name": "南左加宽草沿4补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -198.75,
+          43.65,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          0.7,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-99",
+      "name": "北右加宽草沿1补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          191.25,
+          43.25,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-100",
+      "name": "北右加宽草沿1补段15",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          196.25,
+          43.25,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-101",
+      "name": "北右加宽草沿3补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          196.25,
+          42.85,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          2.3,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-102",
+      "name": "北右加宽草沿4补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          198.75,
+          43.65,
+          -96
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          0.7,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-103",
+      "name": "南右加宽草沿1补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          191.25,
+          43.25,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-104",
+      "name": "南右加宽草沿1补段15",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          196.25,
+          43.25,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-105",
+      "name": "南右加宽草沿3补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          196.25,
+          42.85,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          2.3,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-106",
+      "name": "南右加宽草沿4补段10",
+      "parentId": "ai-node-2",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          198.75,
+          43.65,
+          138
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          0.7,
+          4.04
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-107",
+      "name": "左正面加宽草沿1补段10",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -187.25,
+          42.6,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-108",
+      "name": "左正面加宽草沿1补段15",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -192.25,
+          42.6,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-471",
+      "name": "左正面加宽草沿3补段10",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -192.25,
+          42.2,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          2.3,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-472",
+      "name": "左正面加宽草沿4补段10",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          -194.75,
+          43,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          0.7,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-473",
+      "name": "右正面加宽草沿1补段10",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          187.25,
+          42.6,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-474",
+      "name": "右正面加宽草沿1补段15",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          192.25,
+          42.6,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          1.5,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-475",
+      "name": "右正面加宽草沿3补段10",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          192.25,
+          42.2,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
+          2.3,
+          0.08
+        ],
+        "color": "#65c51c",
+        "texturePattern": "solid",
+        "roblox": {
+          "surfaces": {
+            "top": "Studs",
+            "bottom": "Studs",
+            "left": "Studs",
+            "right": "Studs",
+            "front": "Studs",
+            "back": "Studs"
+          },
+          "faceTextures": {
+            "top": "checker",
+            "bottom": "checker",
+            "left": "checker",
+            "right": "checker",
+            "front": "checker",
+            "back": "checker"
+          }
+        }
+      }
+    },
+    {
+      "id": "ai-node-476",
+      "name": "右正面加宽草沿4补段10",
+      "parentId": "ai-node-3",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          194.75,
+          43,
+          -39.98
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          2.5,
           0.7,
           0.08
         ],

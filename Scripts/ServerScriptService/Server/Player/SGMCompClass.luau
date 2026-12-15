@@ -138,11 +138,11 @@ function Component:RequestGameplay(action, payload)
         return {success = success, key = success and TranslationTexts.Success or TranslationTexts.Unknown}
     end
     if action == "SetCartPower" then
-        local maxLevel = WorkshopRules.GetMaxLevel("strength")
+        local maxLevel = WorkshopRules.GetLevel(WorkshopRules.GetMaxLevel("strength"))
         if not IsPositiveInteger(payload.level, maxLevel) then
             return {success = false, key = TranslationTexts.InvalidCartLevel}
         end
-        local success = self:SetTableFields(Fields.UpgradeWorkshop, {strength = payload.level})
+        local success = self:SetTableFields(Fields.UpgradeWorkshop, {strength = payload.level - 1})
         return {success = success, key = success and TranslationTexts.Success or TranslationTexts.Unknown}
     end
     if action == "PrepareUpgrade" then

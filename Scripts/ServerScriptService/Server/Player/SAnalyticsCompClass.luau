@@ -546,7 +546,7 @@ function Comp:SelectTarget(progress, base, count)
         target.type = "Unlock"
         target.firstUnlock = progress.FirstSlot == nil
         if target.slot then
-            SetPrice(_G.GameConfig.BaseSlotData[target.slot].UnlockPrice)
+            SetPrice(Workshop.GetSlotUnlockPrice(target.slot))
             if target.short > 0 then
                 target.type, target.slot = if incomeSlot then "Collect" else "None", incomeSlot
             end

@@ -1,7 +1,7 @@
 -- 黄色摊位出售成品。以同步工具生成报价，服务端按真实库存重新结算。
-local CollectionService = game:GetService("CollectionService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
+local MarketStall = FXLoader:RequireFromParent(script, "CMarketStall")
 local Fields = _G.PlayerDataConfig
 local Rules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Multiplier = FXLoader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
@@ -22,18 +22,12 @@ function Comp:OnReady()
     Comp.Super.OnReady(self)
     self:Hide()
     self._slots = self._slots or {}
-    self._interactions = self:RequireComponent("CInteractionUI")
+    self._stall = MarketStall.Bind(self, "WeaponSellPrompt", TranslationTexts.Open, function()
+        self._visit = {}
+        self:UpdateQuotes()
+        self:Show()
+    end, true)
     self:BindUIData()
-    self:TrackConnection(CollectionService:GetInstanceAddedSignal("WeaponSellPrompt"):Connect(function(prompt)
-        self:RegisterStall(prompt)
-    end))
-    self:TrackConnection(CollectionService:GetInstanceRemovedSignal("WeaponSellPrompt"):Connect(function(prompt)
-        self._interactions:Unregister(prompt)
-        self:Hide()
-    end))
-    for index, prompt in ipairs(CollectionService:GetTagged("WeaponSellPrompt")) do
-        self:RegisterStall(prompt)
-    end
 end
 
 --- 钻石倍率和语言变化时同步当前报价。
@@ -42,22 +36,8 @@ function Comp:BindUIData()
         self:OnInventoryChanged(self._slots)
     end)
     self:TrackConnection(FC.Localization.Changed:Connect(function()
-        for index, prompt in ipairs(CollectionService:GetTagged("WeaponSellPrompt")) do
-            self._interactions:SetState(prompt, Text.Tr(TranslationTexts.Open), true, true)
-        end
         self:OnInventoryChanged(self._slots)
     end))
-end
-
---- 进入交互范围后可通过键盘、手柄或屏幕按钮打开。
---- @param prompt ProximityPrompt 黄色摊位的交互点。
-function Comp:RegisterStall(prompt)
-    self._interactions:Register(prompt, "YellowStall", "SellWeapons", 1, Enum.KeyCode.E, function()
-        self._visit = {}
-        self:UpdateQuotes()
-        self:Show()
-    end, Enum.KeyCode.ButtonX)
-    self._interactions:SetState(prompt, Text.Tr(TranslationTexts.Open), true, true)
 end
 
 --- 关闭后不允许旧确认框提交，即使玩家再次打开摊位。
@@ -65,18 +45,24 @@ function Comp:OnHide()
     self._visit = nil
 end
 
---- 隐藏时只记录最新库存，打开时再创建展示行。
+--- 隐藏时找到第一件可售物品即可更新提示，打开时再生成完整报价。
 --- @param slots table 按真实格号索引的背包及快捷栏快照。
 function Comp:OnInventoryChanged(slots)
     self._slots = slots
+    if not self._stall then
+        return
+    end
     if self.Panel and self:GetRootNode().Enabled then
         self:UpdateQuotes()
         self:RefreshUI()
+    else
+        self:UpdateQuotes(true)
     end
 end
 
 --- 只展示未手持、未锁定且属性完整的成品，格号只用于排序。
-function Comp:UpdateQuotes()
+--- @param checkOnly boolean? 仅检查是否存在可售物品。
+function Comp:UpdateQuotes(checkOnly)
     local paid = Multiplier.GetMultiplier(self:GetNumber(Fields.PaidMultiplierTier))
     local items, quotes = {}, {}
     local total = 0
@@ -98,6 +84,10 @@ function Comp:UpdateQuotes()
         if not Rules.IsValid(sword) then
             continue
         end
+        if checkOnly then
+            self._stall:SetAlert(true)
+            return
+        end
         local weapon = _G.GameConfig.WeaponData[sword.Quality]
         local mutation = Rules.GetMutation(sword.MutationId)
         local price = Rules.GetSellPrice(sword, paid)
@@ -110,6 +100,10 @@ function Comp:UpdateQuotes()
             color = Color3.fromHSV(0.36 + 0.4 * sword.Quality / #_G.GameConfig.WeaponData, 0.7, 0.94),
             price = "$" .. Utility.NumberToText(price),
         })
+    end
+    self._stall:SetAlert(#items > 0)
+    if checkOnly then
+        return
     end
     table.sort(items, function(left, right)
         return left.grid < right.grid
@@ -159,10 +153,8 @@ end
 --- 注销场景交互，阻止过期回执操作已销毁的组件。
 function Comp:Dtor()
     self._destroyed = true
-    if self._interactions then
-        for index, prompt in ipairs(CollectionService:GetTagged("WeaponSellPrompt")) do
-            self._interactions:Unregister(prompt)
-        end
+    if self._stall then
+        self._stall:Detach()
     end
     Comp.Super.Dtor(self)
 end

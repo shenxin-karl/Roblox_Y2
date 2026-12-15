@@ -91,8 +91,8 @@ local function UpdateOreOrbits()
     local time = workspace:GetServerTimeNow()
     local orbit = CFrame.Angles(0, time % 10 * math.pi / 5, 0)
         * CFrame.new(3, 0.8 + math.sin(time * 2) * 0.25, 0)
-    for index, weld in CollectionService:GetTagged("CarriedOreOrbit") do
-        weld.C0 = orbit
+    for _, weld in CollectionService:GetTagged("CarriedOreOrbit") do
+        weld.C0 = CFrame.Angles(0, weld:GetAttribute("OrbitAngle") or 0, 0) * orbit
     end
 end
 

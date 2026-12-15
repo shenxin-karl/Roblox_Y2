@@ -3,10 +3,12 @@ local HttpService = game:GetService("HttpService")
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
+local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local Text = FX.Text
 local TranslationTexts = Text.Define("MiningNavigation", {
     SafeZoneOnly = "Return to the safe zone to travel to the mine carts.",
+    ShopSafeZoneOnly = "Return to the safe zone to travel to the shops.",
     CarryFull = "Take your ore to the safe zone first.",
     BackpackFull = "Make room in your backpack to store your ore.",
 })
@@ -20,6 +22,7 @@ local SmeltMaxDelaySeconds = 1.25
 function Comp:Ctor(owner)
     Comp.Super.Ctor(self, owner)
     self._lastRequest = -math.huge
+    self._ores = {}
     self._smeltSequence = 0
     self._smeltRandom = Random.new()
 end
@@ -30,8 +33,9 @@ function Comp:GetCompName()
     return "SMiningComp"
 end
 
---- 仅允许安全区内可活动的角色传送到矿车发车点。
-function Comp:TeleportToMine()
+--- 矿车与商店共用安全区、角色状态和冷却检查。
+--- @param toShop boolean 由服务端协议处理器指定是否前往黄色摊位。
+function Comp:TravelInCamp(toShop)
     local manager = _G.SMiningManager
     if not self._active or os.clock() - self._lastRequest < Settings.RequestCooldown then
         return
@@ -42,9 +46,9 @@ function Comp:TeleportToMine()
         return
     end
     self._lastRequest = os.clock()
-    local arrival = manager:GetArrival(humanoid.RootPart.Position)
+    local arrival = manager:GetArrival(humanoid.RootPart.Position, toShop)
     if not arrival then
-        self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.SafeZoneOnly)
+        self:GetPlayerObject():ShowLocalizedTips(toShop and TranslationTexts.ShopSafeZoneOnly or TranslationTexts.SafeZoneOnly)
         return
     end
     forge:Teleport(character, humanoid, arrival)
@@ -216,19 +220,26 @@ function Comp:TryCarryOre(grade, rockId, remaining)
     if not self._active then
         return false
     end
-    if self:GetNumber(Fields.CarriedOreGrade) ~= 0 then
+    local capacity = Workshop.GetLevel(self:GetTableView(Fields.UpgradeWorkshop).carry)
+    if #self._ores >= capacity then
         self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.CarryFull)
         return false
     end
     local player = self:GetPlayerObject()
-    local items = {{Type = "Item", ItemId = Settings.OreItems[grade][rockId], Count = 1}}
+    local item = {Type = "Item", ItemId = Settings.OreItems[grade][rockId], Count = 1}
+    local items = {item}
+    for _, ore in ipairs(self._ores) do
+        table.insert(items, ore.Item)
+    end
     if not player:RequireComponent("FSRewardComp"):CanAddRewards(items) then
         player:ShowLocalizedTips(TranslationTexts.BackpackFull)
         return false
     end
-    self._oreRemaining = remaining
-    self:SetNumber(Fields.CarriedOreRockId, rockId)
-    self:SetNumber(Fields.CarriedOreGrade, grade)
+    table.insert(self._ores, {Grade = grade, RockId = rockId, Remaining = remaining, Item = item})
+    if #self._ores == 1 then
+        self:SetNumber(Fields.CarriedOreRockId, rockId)
+        self:SetNumber(Fields.CarriedOreGrade, grade)
+    end
     local analytics = self:RequireComponent("SAnalyticsComp")
     analytics:MiningAction("Pickup")
     if _G.GameConfig.MiningRockData[rockId].MutationId ~= "Normal" then
@@ -238,21 +249,40 @@ function Comp:TryCarryOre(grade, rockId, remaining)
     return true
 end
 
---- 死亡、放下和入包时结束本次搬运。
+--- 死亡或最后一块矿石离手时结束本次搬运，离服后不再写玩家数据。
 function Comp:ClearCarriedOre()
-    self._oreRemaining = nil
     self._oreCarrier = nil
     if self._oreDeathConnection then
         self._oreDeathConnection:Disconnect()
         self._oreDeathConnection = nil
     end
-    self:SetNumber(Fields.CarriedOreGrade, 0)
-    self:SetNumber(Fields.CarriedOreRockId, 0)
-    if self._oreVisual then
-        self._oreVisual:Destroy()
-        self._oreVisual = nil
+    if self._active then
+        self:SetNumber(Fields.CarriedOreGrade, 0)
+        self:SetNumber(Fields.CarriedOreRockId, 0)
     end
+    for _, ore in ipairs(self._ores) do
+        if ore.Visual then
+            ore.Visual:Destroy()
+        end
+    end
+    table.clear(self._ores)
     self._bagFullTip = nil
+end
+
+--- 按原矿种移除已交付或放下的单块矿石，旧引导和放下按钮始终对应队首。
+--- @param index number 携带列表中的位置。
+function Comp:RemoveOre(index)
+    local ore = table.remove(self._ores, index)
+    if ore.Visual then
+        ore.Visual:Destroy()
+    end
+    local first = self._ores[1]
+    if not first then
+        self:ClearCarriedOre()
+    elseif index == 1 then
+        self:SetNumber(Fields.CarriedOreRockId, first.RockId)
+        self:SetNumber(Fields.CarriedOreGrade, first.Grade)
+    end
 end
 
 --- 校验本次搬运的外观，避免延迟或重复请求放下后来拾取的矿石。
@@ -262,7 +292,8 @@ end
 --- @return number? 原矿种编号。
 --- @return number? 继续计时的剩余秒数。
 function Comp:DropCarriedOre(visual)
-    if not self._active or not visual or visual ~= self._oreVisual
+    local ore = self._ores[1]
+    if not self._active or not visual or not ore or visual ~= ore.Visual
         or os.clock() - self._lastRequest < Settings.RequestCooldown then
         return
     end
@@ -275,19 +306,16 @@ function Comp:DropCarriedOre(visual)
     if not position then
         return
     end
-    local grade, rockId = self:GetNumber(Fields.CarriedOreGrade), self:GetNumber(Fields.CarriedOreRockId)
-    local remaining = self._oreRemaining
-    self:ClearCarriedOre()
-    return position, grade, rockId, remaining
+    self:RemoveOre(1)
+    self:UpdateCarriedOre()
+    return position, ore.Grade, ore.RockId, ore.Remaining
 end
 
 --- 抵达安全区后把原矿种交付入包，背包已满时保留本次会话的搬运状态。
 function Comp:UpdateCarriedOre()
-    local grade = self:GetNumber(Fields.CarriedOreGrade)
-    if grade == 0 then
+    if #self._ores == 0 then
         return
     end
-    local rockId = self:GetNumber(Fields.CarriedOreRockId)
     local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
     local carrier = self._oreCarrier
     if carrier and (carrier.Health <= 0 or carrier.Parent ~= self:GetPlayerNode().Character) then
@@ -308,12 +336,17 @@ function Comp:UpdateCarriedOre()
     local player = self:GetPlayerObject()
     if _G.SMiningManager:IsInSafeZone(humanoid.RootPart.Position) then
         local reward = player:RequireComponent("FSRewardComp")
-        local items = {{Type = "Item", ItemId = Settings.OreItems[grade][rockId], Count = 1}}
-        if reward:CanAddRewards(items) and player:RunDataTransaction(function()
-            return reward:AddRewards(items)
-        end) then
-            self:ClearCarriedOre()
-            self:RequireComponent("SAnalyticsComp"):MiningAction("Ore")
+        -- 即使某种矿石需要新格子，其他矿种仍可能堆叠进背包。
+        for index = #self._ores, 1, -1 do
+            local items = {self._ores[index].Item}
+            if reward:CanAddRewards(items) and player:RunDataTransaction(function()
+                return reward:AddRewards(items)
+            end) then
+                self:RemoveOre(index)
+                self:RequireComponent("SAnalyticsComp"):MiningAction("Ore")
+            end
+        end
+        if #self._ores == 0 then
             return
         elseif not self._bagFullTip then
             self._bagFullTip = true
@@ -322,23 +355,31 @@ function Comp:UpdateCarriedOre()
     else
         self._bagFullTip = nil
     end
-    if not self._oreVisual or self._oreVisual.Parent ~= character then
-        if self._oreVisual then
-            self._oreVisual:Destroy()
+    for index, ore in ipairs(self._ores) do
+        local angle = (index - 1) * 2 * math.pi / #self._ores
+        local name = index == 1 and "CarriedOre" or "ExtraCarriedOre"
+        if ore.Visual and ore.Visual.Parent == character then
+            ore.Visual.Name = name
+            ore.Weld:SetAttribute("OrbitAngle", angle)
+            continue
+        elseif ore.Visual then
+            ore.Visual:Destroy()
         end
+        local grade, rockId = ore.Grade, ore.RockId
         local crystal = Settings.CreateCarriedOre(grade, rockId)
         crystal:SetAttribute("RockGrade", grade)
         crystal:SetAttribute("MutationId", _G.GameConfig.MiningRockData[rockId].MutationId)
-        crystal.Name = "CarriedOre"
+        crystal.Name = name
         local root = crystal.PrimaryPart
         local weld = Instance.new("Weld")
-        weld.C0 = CFrame.new(3, 0.8, 0)
+        weld:SetAttribute("OrbitAngle", angle)
+        weld.C0 = CFrame.Angles(0, angle, 0) * CFrame.new(3, 0.8, 0)
         crystal:PivotTo(humanoid.RootPart.CFrame * weld.C0)
         weld.Part0, weld.Part1 = humanoid.RootPart, root
         weld:AddTag("CarriedOreOrbit")
         weld.Parent = root
         crystal.Parent = character
-        self._oreVisual = crystal
+        ore.Visual, ore.Weld = crystal, weld
     end
 end
 
@@ -377,15 +418,7 @@ end
 --- 离服后关闭矿场交互并清理背负外观，只有已入包物品和待领剑胚会保留。
 function Comp:OnPlayerLogout()
     self._active = false
-    self._oreCarrier = nil
-    if self._oreDeathConnection then
-        self._oreDeathConnection:Disconnect()
-        self._oreDeathConnection = nil
-    end
-    if self._oreVisual then
-        self._oreVisual:Destroy()
-        self._oreVisual = nil
-    end
+    self:ClearCarriedOre()
     self._smeltRound = nil
     self._smeltDelivery = nil
 end

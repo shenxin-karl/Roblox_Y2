@@ -5,6 +5,7 @@ local FXLoader = FX.Loader
 local Text = FX.Text
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
+local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Fields = _G.PlayerDataConfig
 local Comp = FX.Class("CBaseCompClass", "FCPlayerCompClass")
 local TranslationTexts = Text.Define("BaseInteraction", {
@@ -82,7 +83,7 @@ function Comp:RefreshPrompt(prompt)
     if prompt.Enabled then
         prompt.AutoLocalize = false
         prompt.ActionText = Text.Tr(TranslationTexts.UnlockSlot, {slot = slotId})
-        prompt.ObjectText = "$" .. GameUtility.NumberToText(config.UnlockPrice)
+        prompt.ObjectText = "$" .. GameUtility.NumberToText(WorkshopRules.GetSlotUnlockPrice(slotId))
     end
 end
 

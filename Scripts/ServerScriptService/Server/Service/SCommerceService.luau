@@ -23,7 +23,7 @@ local function Register(name, handler)
     end
 end
 
---- 注册钻石购买、福利领取和矿区导航，保留福利组件返回的领取结果及原因。
+--- 注册钻石购买、福利领取和营地导航，保留福利组件返回的领取结果及原因。
 function Service.Init()
     FX.Network:RegClientMsgCallback("C2S_TransferSlotSword", function(userId, slotId, hadSword, placementId)
         if type(slotId) ~= "number" or slotId <= 0 or slotId % 1 ~= 0 or type(hadSword) ~= "boolean"
@@ -90,7 +90,14 @@ function Service.Init()
         local player = FS.PlayerManager:GetPlayerObject(userId)
         local mining = player and player:GetComponent("SMiningComp")
         if mining then
-            mining:TeleportToMine()
+            mining:TravelInCamp(false)
+        end
+    end)
+    Register("C2S_TeleportToShop", function(userId)
+        local player = FS.PlayerManager:GetPlayerObject(userId)
+        local mining = player and player:GetComponent("SMiningComp")
+        if mining then
+            mining:TravelInCamp(true)
         end
     end)
 end

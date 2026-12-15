@@ -1,4 +1,4 @@
--- 力量直接使用升级次数，锻造与收益从 1 级起算。
+-- 工坊各项从 1 级起算，存档和升级请求记录已升级次数。
 local FX = _G.FX
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local SwordRules = FX.Loader:RequireFromParent(script, "SwordRules")
@@ -7,6 +7,7 @@ local Rules = {
         forge = Numerical.forgeUpgradePriceCurve,
         income = Numerical.incomeUpgradePriceCurve,
         strength = Numerical.strengthUpgradePriceCurve,
+        carry = Numerical.carryUpgradePriceCurve,
     },
     FurnaceLevel = 1, -- 当前游戏的熔炉固定为初始等级。
 }
@@ -124,11 +125,13 @@ function Rules.GetMaxLevel(upgradeId)
         return math.min(curveMax, Numerical.forgeQualityCurves.input.max - 1, SwordRules.GetMaxForgeUpgrades())
     elseif upgradeId == "income" then
         return math.min(curveMax, Numerical.incomeUpgradeCurves.input.max - 1)
+    elseif upgradeId == "carry" then
+        return curveMax
     end
     return strengthCurve.input.max
 end
 
---- 按购买前的显示等级报价；力量逐级分摊，锻造和收益直接采样。
+--- 按购买前的升级次数报价；力量逐级分摊，其余直接采样。
 --- @param upgradeId string 固定升级 ID。
 --- @param level number 当前整数等级。
 --- @return number 升到下一级的金币消耗。
@@ -137,6 +140,15 @@ function Rules.GetPrice(upgradeId, level)
         return strengthPrices[level + 1]
     end
     return FX.CurveSampler:SampleCurve(Rules.BasePrices[upgradeId], level + 1)
+end
+
+--- 按目标槽位编号采样解锁价格，初始开放的槽位也占用曲线编号。
+--- @param slotId number 展示台的全局槽位编号。
+--- @return number 解锁该槽位所需的金币。
+function Rules.GetSlotUnlockPrice(slotId)
+    local curve = Numerical.slotUnlockCurve
+    assert(slotId >= curve.input.min and slotId <= curve.input.max, "槽位编号超出解锁曲线范围")
+    return FX.CurveSampler:SampleCurve(curve, slotId)
 end
 
 --- 按当前收益升级次数采样对应的收益倍率。
@@ -154,16 +166,17 @@ function Rules.GetCartSpeedMultiplier(level)
     return FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", level) / initialCartSpeed
 end
 
---- 读取此矿区入口要求的矿车力量等级。
+--- 模拟器门槛记录所需升级次数，通行判定和提示统一使用显示等级。
 --- @param zone number 矿区配置序号。
 --- @return number 允许矿车进入该矿区的最低显示等级。
 function Rules.GetMineRequiredStrength(zone)
-    return FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", zone)
+    local upgrades = FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", zone)
+    return Rules.GetLevel(upgrades)
 end
 
---- 熔炉与锻造分别从1级起步，存档各自记录已升级次数；不修改已有剑胚。
+--- 将工坊存档的升级次数换算为从 1 级起步的显示等级。
 --- @param level number 存档中的零起点升级等级。
---- @return number 实际熔炉等级或锻造等级。
+--- @return number 工坊显示等级。
 function Rules.GetLevel(level)
     return level + 1
 end

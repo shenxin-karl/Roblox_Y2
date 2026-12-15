@@ -43,7 +43,7 @@ local characterCollisionGroups = setmetatable({}, {__mode = "k"})
 --- @param strengthLevel number 存档中从零起算的车速升级次数。
 --- @return string 对应的矿车模板名。
 local function GetCartTemplateName(strengthLevel)
-    local level = math.max(1, strengthLevel)
+    local level = WorkshopRules.GetLevel(strengthLevel)
     local best = 0
     for threshold in GameConfig.MinecartSkinData do
         if threshold <= level and threshold > best then
@@ -400,7 +400,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
             ReplaceCartBody(ride, ride.templates[templateName])
         end
     end
-    local strength = strengthLevel
+    local strength = WorkshopRules.GetLevel(strengthLevel)
     local blockedImpactGate = ride.blockedImpactGate
     if blockedImpactGate and (ride.throttle <= 0 or strength >= blockedImpactGate.requiredStrength) then
         ride.blockedImpactGate = nil

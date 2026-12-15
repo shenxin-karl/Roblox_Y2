@@ -80,9 +80,9 @@ end
 --- @param data table 待提交的本轮锻造数据。
 --- @param random Random 服务端随机源。
 --- @param guaranteed boolean 是否保证普通结果成功。
-local function ResolveOrdinaryStrike(data, random, guaranteed)
+--- @param roll number 与幸运一锤共用的百分比抽样，避免重复计算升品率。
+local function ResolveOrdinaryStrike(data, random, guaranteed, roll)
     local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
-    local roll = random:NextNumber(0, 100)
     if probabilities.success == 100 or roll < probabilities.success then
         data.Quality += Rules.GetForgeGain(data, random:NextNumber(0, 100))
         data.Outcome = "Success"
@@ -111,19 +111,19 @@ function Comp:ResolveStrike()
             return
         end
         local firstStrike = data.HammerCount == 0
-        local luckyPercent = Rules.GetLuckyStrikePercent(data.HammerCount,
+        local luckyPercent = Rules.GetLuckyStrikePercent(data,
             self:GetPlayerNode():GetAttribute("GMLuckyForge") == true)
-        data.LuckyStrike = (luckyPercent == 100 or (luckyPercent > 0
-            and self._random:NextNumber(0, 100) < luckyPercent)) or nil
+        local roll = self._random:NextNumber(0, 100)
+        data.LuckyStrike = (luckyPercent == 100 or roll < luckyPercent) or nil
         if data.LuckyStrike then
             local index = FX.CurveSampler:SampleLotteryPrize(luckyOffsetWeights)
             local offset = Numerical.luckyForgeMinQualityOffset + index - 1
-            data.Quality = Rules.GetForgeQualityFloor(data.forgeLevel) + offset
+            data.Quality = Rules.GetForgeThreshold(data) + offset
             data.Outcome = "Success"
         else
             local guaranteed = (data.TutorialFirstWeapon and firstStrike)
                 or self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true
-            ResolveOrdinaryStrike(data, self._random, guaranteed)
+            ResolveOrdinaryStrike(data, self._random, guaranteed, roll)
         end
         data.HammerCount += 1
         if not self:SetTable(Fields.ForgeData, data) then

@@ -2,15 +2,15 @@
 升级工坊游戏接入契约
 
 职责边界：
-  展示层绑定三种固定升级、更新文字与按钮状态、发送 Upgrade 动作。
+  展示层绑定四种固定升级、更新文字与按钮状态、发送 Upgrade 动作。
   客户端接入订阅权威状态并发送请求，服务端负责资源校验和升级结算。
-  不覆�� Render，不重复绑定按钮，不在子类修改展示层管理的属性。
+  不覆盖 Render，不重复绑定按钮，不在子类修改展示层管理的属性。
 
-Config：无。各行稳定业务 ID 固定为 income、forge、strength。
+Config：无。各行稳定业务 ID 固定为 income、forge、strength、carry。
 
 State（完整快照，不合并增量）：
   entries: table，可选；省略或缺少单行时，该行不显示状态提示并清空旧值。
-    entries[id]: table；id 为 income / forge / strength，对应固定三行。
+    entries[id]: table；id 为 income / forge / strength / carry，对应固定四行。
       level: number，必填，无默认值，当前整数等级。
       currentValue: string，必填，无默认值，格式化的纯数值效果，如 ×1.20。
       nextValue: string，非满级必填，无默认值，下一级的纯数值效果。
@@ -22,7 +22,7 @@ State（完整快照，不合并增量）：
   GetUIState() 继承读取 self.State；RefreshUI() 调用 Render(GetUIState())。
   接入 OnReady 先父 OnReady，再 BindUIData()、Show()。
   异步未就绪时不显示加载提示，可提供 { entries = {} }；后续写入完整快照后 RefreshUI。
-  三枚 UpgradeIconImg 为静态图片位，正式资源确认后在设计节点替换；
+  四枚 UpgradeIconImg 为静态图片位，正式资源确认后在设计节点替换；
   不依赖业务状态查询图片，也不把占位图当作业务标识。
 
 展示与交互规则：
@@ -33,7 +33,7 @@ State（完整快照，不合并增量）：
   关闭按钮直接调用 Hide；不取消已发送请求，再次 Show 时刷新最新状态。
 
 动作：
-  Upgrade，payload.upgradeId: string，必填；只取 income / forge / strength。
+  Upgrade，payload.upgradeId: string，必填；只取 income / forge / strength / carry。
   余额不足或满级时可提示原因。服务端校验 ID、升级资格和资源。
   符合资格时发送请求，服务端一致地扣款并更新等级。
   成功使用权威结果更新等级、效果、价格、资格及满级状态；失败保留权威旧值。
@@ -58,7 +58,7 @@ State（完整快照，不合并增量）：
 项目接入步骤：
   1. 在 Generated 外编写继承 CUpgradeWorkshopView 的游戏类；玩家组件创建前
      require 并只挂载游戏子类，项目服务与协议使用已有实现。
-  2. 父构造后准备真实数据��赖与完整 State；未就绪提供空 entries，不显示加载提示。
+  2. 父构造后准备真实数据依赖与完整 State；未就绪提供空 entries，不显示加载提示。
   3. OnReady 先父绑定，再 BindUIData 读取状态、托管一次订阅，最后 Show。
   4. 数据订阅写入完整快照并 RefreshUI。
   5. 发送 Upgrade 请求，由服务端校验并结算，结果按上节处理。
@@ -94,10 +94,11 @@ local RowNames = {
     forge = "ForgeRowImg",
     income = "IncomeRowImg",
     strength = "StrengthRowImg",
+    carry = "CarryRowImg",
 
 }
 
--- 绑定固定三行；每个按钮仅连接一次，动作携带稳定升级 ID。
+-- 绑定固定四行；每个按钮仅连接一次，动作携带稳定升级 ID。
 function CUpgradeWorkshopView:OnReady()
     local root = FXLoader:PlayerGui("UpgradeWorkshopUI")
     self._rows = {}

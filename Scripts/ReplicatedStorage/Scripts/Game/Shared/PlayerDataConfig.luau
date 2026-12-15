@@ -26,7 +26,7 @@ return {
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
     UpgradeWorkshop = {
-        Type = "table", Key = "UpgradeWorkshop", DefVal = {forge = 0, income = 0, strength = 0},
+        Type = "table", Key = "UpgradeWorkshop", DefVal = {forge = 0, income = 0, strength = 0, carry = 0},
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
     -- 锻造进度与剑胚一起持久化；离开台位只暂停，不重抽或退回剑胚。

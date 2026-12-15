@@ -189,7 +189,7 @@ function Component:BindEarningsHUD()
     RefreshFriendBoost()
 end
 
---- 绑定 Studio 主界面的矿场传送、侧栏货币商店与福利入口。
+--- 顶栏负责传送，侧栏仍直接打开货币商店和福利界面。
 function Component:BindCommerceNavigation()
     local shop = FXLoader:Here(self._rootNode, "SideNav.CurrencyShop")
     self:TrackConnection(shop.Activated:Connect(DiamondPurchase.Open))
@@ -197,6 +197,10 @@ function Component:BindCommerceNavigation()
     local mine = FXLoader:Here(self._topNav, "Mine")
     self:TrackConnection(mine.Activated:Connect(function()
         FX.Network:SendMsgToServer("C2S_TeleportToMine")
+    end))
+    local shopTravel = FXLoader:Here(self._topNav, "Shop")
+    self:TrackConnection(shopTravel.Activated:Connect(function()
+        FX.Network:SendMsgToServer("C2S_TeleportToShop")
     end))
 
     local welfare = FXLoader:Here(self._rootNode, "SideNav.Shop")

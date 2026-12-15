@@ -23,6 +23,13 @@ function CUpgradeWorkshopPreview:Ctor(owner)
                 price = 500,
                 canUpgrade = true,
             },
+            carry = {
+                level = 1,
+                currentValue = "1",
+                nextValue = "2",
+                price = 200,
+                canUpgrade = true,
+            },
             strength = {
                 level = 3,
                 currentValue = "×1.20",
@@ -59,13 +66,13 @@ function CUpgradeWorkshopPreview:OnUIAction(action, payload)
     self._balance -= entry.price
     entry.level += 1
     entry.currentValue = entry.nextValue
-    if payload.upgradeId ~= "forge" then
+    if payload.upgradeId ~= "forge" and payload.upgradeId ~= "carry" then
         entry.nextValue = string.format("×%.2f", 1 + entry.level * 0.1)
     else
         entry.nextValue = tostring(entry.level + 1)
     end
     entry.price *= 2
-    entry.maxed = entry.level >= self._maxLevel
+    entry.maxed = entry.level >= (payload.upgradeId == "carry" and 4 or self._maxLevel)
     for upgradeId, currentEntry in pairs(self.State.entries) do
         currentEntry.canUpgrade = not currentEntry.maxed and self._balance >= currentEntry.price
     end

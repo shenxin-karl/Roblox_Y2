@@ -13,12 +13,19 @@ function Rules.GetForgeQualityFloor(forgeLevel)
     return math.max(Rules.StartingQuality, FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", forgeLevel))
 end
 
---- 幸运判定只在首锤生效，GM 强制开关与常规概率共用此规则。
---- @param hammerCount number 当前轮次已敲击的次数。
+--- 剑胚与锻炉取较低档，幸运和多重都在冲档起点关闭。
+--- @param data table 开锻时记录的剑胚等级和锻造等级。
+--- @return number 本轮冲档起点。
+function Rules.GetForgeThreshold(data)
+    return Rules.GetForgeQualityFloor(math.min(data.forgeLevel, math.ceil(data.blankLuckLevel / 2)))
+end
+
+--- 幸运占用首锤升品概率中的一段。
+--- @param data table 本轮锻造记录。
 --- @param forceLucky boolean 是否启用 GM 强制幸运首锤。
 --- @return number 本锤触发幸运结果的百分比。
-function Rules.GetLuckyStrikePercent(hammerCount, forceLucky)
-    if hammerCount ~= 0 then
+function Rules.GetLuckyStrikePercent(data, forceLucky)
+    if data.HammerCount ~= 0 or data.Quality >= Rules.GetForgeThreshold(data) then
         return 0
     end
     return if forceLucky then 100 else Numerical.luckyFirstStrikePercent
@@ -29,14 +36,17 @@ end
 --- @param roll number 服务端在 [0, 100) 的一次抽样。
 --- @return number 本锤成功时应提升的品质档数。
 function Rules.GetForgeGain(data, roll)
-    local level = math.min(data.forgeLevel, math.ceil(data.blankLuckLevel / 2))
-    local gap = Rules.GetForgeQualityFloor(level) - data.Quality
+    local gap = Rules.GetForgeThreshold(data) - data.Quality
     if gap <= 2 then
         return 1
     end
-    for gain, tier in pairs(_G.GameConfig.MultiForgeData) do
+    local curve = Numerical.forgeMultiCurves
+    local rates = FX.CurveSampler:SampleCurveGroup(curve, math.min(data.forgeLevel, curve.input.max))
+    -- 按模拟器的 gainN 列顺序抽取，N 为本锤提升的品质档数。
+    for index, column in ipairs(curve.columns) do
+        local gain = tonumber(string.match(column.key, "^gain(%d+)$"))
         if gain < gap then
-            roll -= tier.Chance[math.min(data.forgeLevel, #tier.Chance)]
+            roll -= rates[column.key]
             if roll < 0 then
                 return gain
             end
@@ -184,26 +194,44 @@ function Rules.GetUpgradeTarget(level, quality, count)
     return level, total
 end
 
---- 按锻造设计返回单锤百分比；剑胚幸运等级只在成功与破损之间转移概率，变异不参与。
+--- 界面与结算共用总升品率，超过单锤上限的部分转为不变。
 --- @param data table 当前未满档的锻造记录。
 --- @param guaranteed boolean? 当前是否为保证成功的首轮引导锤击或调试锤击。
 --- @return table success、unchanged、broken、destroy 四项百分比。
 function Rules.GetForgeProbabilities(data, guaranteed)
-    local base = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", data.forgeLevel)
-    local step = data.Quality - base
-    if guaranteed or step < 0 then
+    if guaranteed then
         return {success = 100, unchanged = 0, broken = 0, destroy = 0}
     end
-    -- +0 和 +1 共用首档。低等级剑胚只有冲击超过适用上限的品质时才扣减。
-    local rates = FX.CurveSampler:SampleCurveGroup(Numerical.forgeHammerCurves, math.max(1, step))
-    local gap = 2 * data.forgeLevel - data.blankLuckLevel
-    local adjustment = 0
-    if gap < 0 or Rules.GetNextForgeQuality(data) > Rules.GetForgeQualityCap(math.ceil(data.blankLuckLevel / 2)) then
-        adjustment = FX.CurveSampler:SampleCurve(Numerical.forgeBlankAdjustmentCurve, gap)
+    local maximum = Numerical.forgeMaxSuccess
+    if data.Quality < Rules.GetForgeThreshold(data) then
+        return {success = maximum, unchanged = 100 - maximum, broken = 0, destroy = 0}
+    end
+
+    local level, blank = data.forgeLevel, data.blankLuckLevel
+    local stage = math.ceil(blank / 2)
+    local base = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", level)
+    local rates = FX.CurveSampler:SampleCurveGroup(Numerical.forgeHammerCurves, math.max(1, data.Quality - base))
+    -- 旧矿保留自身曲线，高级矿以当前锻炉的后矿区为基准。
+    local reference = math.min(blank, 2 * level)
+    local center = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", math.ceil(reference / 2))
+        + (if reference % 2 == 1 then Numerical.forgeOddGain else Numerical.forgeEvenGain)
+    local curve = Numerical.forgeRateCurve
+    local weight = FX.CurveSampler:SampleCurve(curve, math.clamp(data.Quality - center, curve.input.min, curve.input.max))
+    local rate = weight * (100 - rates.unchanged) / 100
+    if stage < level and Rules.GetNextForgeQuality(data) > Rules.GetForgeQualityCap(stage) then
+        rate = math.max(Numerical.forgeOverMin, rate * (Numerical.forgeDecay / 100) ^ (level - stage))
+    else
+        local bonus = Numerical.forgeBlankBonus
+        if stage >= level then
+            bonus = math.clamp((blank - 2 * level) * bonus, 0, Numerical.forgeBonusCap)
+        end
+        rate = math.max(Numerical.forgeMinSuccess, rate + bonus)
     end
     local available = 100 - rates.unchanged - rates.destroy
-    local success = math.clamp(rates.success + adjustment, Numerical.forgeMinSuccess, available)
-    return {success = success, unchanged = rates.unchanged, broken = available - success, destroy = rates.destroy}
+    local adjusted = math.min(rate, available)
+    local success = math.min(maximum, adjusted)
+    return {success = success, unchanged = rates.unchanged + (adjusted - success),
+        broken = available - adjusted, destroy = rates.destroy}
 end
 
 --- 出售折算收益只叠加钻石倍率，未领金币按原额返还。

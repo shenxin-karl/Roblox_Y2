@@ -13,6 +13,10 @@ end
 
 --- 存档和握手完成后开放升级。
 function Comp:OnPlayerLogin()
+    -- 旧存档只补携带次数，保留其他工坊进度。
+    if self:GetTableView(Fields.UpgradeWorkshop).carry == nil then
+        self:SetTableFields(Fields.UpgradeWorkshop, {carry = Fields.UpgradeWorkshop.DefVal.carry})
+    end
     self._active = true
     self._lastRequest = -math.huge
 end

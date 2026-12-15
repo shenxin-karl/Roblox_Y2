@@ -461,65 +461,6 @@ return {
     },
     columns = {
       {
-        key = "success",
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 1,
-                fromValue = 92,
-                toValue = 92,
-              },
-              {
-                fromInput = 2,
-                toInput = 2,
-                fromValue = 79,
-                toValue = 79,
-              },
-              {
-                fromInput = 3,
-                toInput = 3,
-                fromValue = 74,
-                toValue = 74,
-              },
-              {
-                fromInput = 4,
-                toInput = 4,
-                fromValue = 60,
-                toValue = 60,
-              },
-              {
-                fromInput = 5,
-                toInput = 5,
-                fromValue = 47,
-                toValue = 47,
-              },
-              {
-                fromInput = 6,
-                toInput = 6,
-                fromValue = 36,
-                toValue = 36,
-              },
-              {
-                fromInput = 7,
-                toInput = 7,
-                fromValue = 20,
-                toValue = 20,
-              },
-            },
-          },
-          power = {
-            kind = "constant",
-            value = 0,
-          },
-          rounding = "none",
-        },
-      },
-      {
         key = "unchanged",
         formula = {
           kind = "Power",
@@ -639,11 +580,18 @@ return {
       },
     },
   },
-  forgeBlankAdjustmentCurve = {
+  forgeOddGain = 3,
+  forgeEvenGain = 5,
+  forgeMaxSuccess = 90,
+  forgeBlankBonus = 5,
+  forgeBonusCap = 10,
+  forgeDecay = 50,
+  forgeOverMin = 1,
+  forgeRateCurve = {
     kind = "curve",
     input = {
-      min = -22,
-      max = 23,
+      min = -3,
+      max = 2,
     },
     formula = {
       kind = "Power",
@@ -652,22 +600,40 @@ return {
         kind = "linear",
         ranges = {
           {
-            fromInput = -22,
+            fromInput = -3,
+            toInput = -3,
+            fromValue = 99.5,
+            toValue = 99.5,
+          },
+          {
+            fromInput = -2,
+            toInput = -2,
+            fromValue = 95,
+            toValue = 95,
+          },
+          {
+            fromInput = -1,
+            toInput = -1,
+            fromValue = 80,
+            toValue = 80,
+          },
+          {
+            fromInput = 0,
+            toInput = 0,
+            fromValue = 35,
+            toValue = 35,
+          },
+          {
+            fromInput = 1,
+            toInput = 1,
+            fromValue = 20,
+            toValue = 20,
+          },
+          {
+            fromInput = 2,
             toInput = 2,
-            fromValue = 110,
-            toValue = -10,
-          },
-          {
-            fromInput = 3,
-            toInput = 3,
-            fromValue = -20,
-            toValue = -20,
-          },
-          {
-            fromInput = 4,
-            toInput = 23,
-            fromValue = -35,
-            toValue = -320,
+            fromValue = 10,
+            toValue = 10,
           },
         },
       },
@@ -676,6 +642,249 @@ return {
         value = 0,
       },
       rounding = "none",
+    },
+  },
+  forgeMultiCurves = {
+    input = {
+      min = 1,
+      max = 5,
+    },
+    columns = {
+      {
+        key = "gain2",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 2,
+                toInput = 2,
+                fromValue = 20,
+                toValue = 20,
+              },
+              {
+                fromInput = 3,
+                toInput = 3,
+                fromValue = 30,
+                toValue = 30,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 25,
+                toValue = 25,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 25,
+                toValue = 25,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "none",
+        },
+      },
+      {
+        key = "gain4",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 2,
+                toInput = 2,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 3,
+                toInput = 3,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 10,
+                toValue = 10,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 12,
+                toValue = 12,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "none",
+        },
+      },
+      {
+        key = "gain6",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 2,
+                toInput = 2,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 3,
+                toInput = 3,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 5,
+                toValue = 5,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 7,
+                toValue = 7,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "none",
+        },
+      },
+      {
+        key = "gain8",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 2,
+                toInput = 2,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 3,
+                toInput = 3,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 4,
+                toValue = 4,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "none",
+        },
+      },
+      {
+        key = "gain10",
+        formula = {
+          kind = "Power",
+          base = 0,
+          multiplier = {
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 1,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 2,
+                toInput = 2,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 3,
+                toInput = 3,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 0,
+                toValue = 0,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 2,
+                toValue = 2,
+              },
+            },
+          },
+          power = {
+            kind = "constant",
+            value = 0,
+          },
+          rounding = "none",
+        },
+      },
     },
   },
   forgeMinSuccess = 10,

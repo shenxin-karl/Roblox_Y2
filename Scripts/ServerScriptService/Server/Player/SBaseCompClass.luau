@@ -412,13 +412,14 @@ function Comp:UnlockSlot(slotId)
     end
     local costs = {}
     local playerObject = self:GetPlayerObject()
-    if config.UnlockPrice > 0 then
-        if self:GetNumber(Fields.Money) < config.UnlockPrice then
+    local price = WorkshopRules.GetSlotUnlockPrice(slotId)
+    if price > 0 then
+        if self:GetNumber(Fields.Money) < price then
             playerObject:ShowLocalizedTips(TranslationTexts.SlotNotEnoughCash,
-                {value = GameUtility.NumberToText(config.UnlockPrice)})
+                {value = GameUtility.NumberToText(price)})
             return false
         end
-        costs = {{Type = "Money", Currency = "Money", Count = config.UnlockPrice}}
+        costs = {{Type = "Money", Currency = "Money", Count = price}}
     end
     local guideTarget = self:GetTableView(Fields.Guide).target
     local guidedUnlock = guideTarget.type == "Unlock" and guideTarget.firstUnlock and guideTarget.slot == slotId

@@ -5,9 +5,11 @@ local Fields = _G.PlayerDataConfig
 local Rules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local NotificationBadge = FXLoader:RequireFromParent(script, "CNotificationBadge")
+local MarketStall = FXLoader:RequireFromParent(script, "CMarketStall")
 FXLoader:RequireFromParent(script, "Generated.CUpgradeWorkshopView")
 local Text = FX.Text
 local TranslationTexts = Text.Define("UpgradeWorkshopFeedback", {
+    Open = "Upgrade",
     Success = "Workshop upgrade complete!",
     Failed = "Upgrade failed. Please try again.",
     MaxLevel = "This workshop upgrade is already at its maximum level.",
@@ -35,10 +37,13 @@ function Component:Ctor(owner)
     self.State = { entries = {} }
 end
 
---- 绑定导出按钮并刷新一次，界面保持关闭，等待侧栏入口打开。
+--- 侧栏和蓝色摊位共享同一升级界面和提示资格。
 function Component:OnReady()
     Component.Super.OnReady(self)
     self._upgradeBadge = NotificationBadge.Create(FXLoader:PlayerGui("Main.HUD.SideNav.Upgrade"))
+    self._stall = MarketStall.Bind(self, "UpgradeStallPrompt", TranslationTexts.Open, function()
+        self:Show()
+    end)
     self:BindUIData()
     self:Hide()
 end
@@ -82,13 +87,14 @@ function Component:UpdateState()
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
         local price = (maxed or free) and 0 or Rules.GetPrice(upgradeId, level)
-        if upgradeId == "strength" and self:GetTable(Fields.Guide).target.strengthSubsidized then
+        if upgradeId == "strength" and level == 0 and self:GetTable(Fields.Guide).target.strengthSubsidized then
             price = math.min(price, money)
         end
         local canUpgrade = not maxed and money >= price
         hasUpgrade = hasUpgrade or canUpgrade
         entries[upgradeId] = {
-            level = if upgradeId == "strength" then level else Rules.GetLevel(level),
+            expectedLevel = level,
+            level = Rules.GetLevel(level),
             currentValue = FormatEffect(upgradeId, level),
             nextValue = maxed and "" or FormatEffect(upgradeId, level + 1),
             price = price,
@@ -98,6 +104,7 @@ function Component:UpdateState()
     end
     self.State = {entries = entries}
     self._upgradeBadge.Visible = hasUpgrade
+    self._stall:SetAlert(hasUpgrade)
     self:RefreshUI()
 end
 
@@ -108,7 +115,7 @@ function Component:FormatAmount(amount)
     return GameUtility.NumberToText(amount)
 end
 
---- 满级或余额不足时显示提示；符合资格才提交当前等级，费用与结果由服务端裁定。
+--- 提交报价时的升级次数，服务端按该次数校验并扣款。
 --- @param action string View 发出的动作名称。
 --- @param payload table View 提供的稳定升级 ID。
 function Component:OnUIAction(action, payload)
@@ -125,11 +132,14 @@ function Component:OnUIAction(action, payload)
         self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.InsufficientCash)
         return
     end
-    FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.level - 1)
+    FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.expectedLevel)
 end
 
 --- 移除主界面徽标和升级结果回调，其余订阅由父类释放。
 function Component:Dtor()
+    if self._stall then
+        self._stall:Detach()
+    end
     if self._upgradeBadge then
         self._upgradeBadge:Destroy()
     end

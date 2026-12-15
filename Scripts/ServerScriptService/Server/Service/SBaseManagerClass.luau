@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local FXLoader = FX.Loader
 local Rules = _G.GameConfig.CommonConfig
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
+local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Manager = FX.Class("SBaseManagerClass")
 
 --- 运行时关闭整层投影，避免方块编辑器重新导出后恢复模板中的阴影设置。
@@ -71,8 +72,9 @@ function Manager:Ctor()
     self._floorHeight = templateLowerFloor.CFrame:ToObjectSpace(self._upperFloor.CFrame).Position.Y
     assert(self._floorHeight > 0, "基地楼层模板的地板高度不正确")
     for slotId = 1, Rules.BaseSlotsPerFloor * Rules.BaseMaxFloors do
-        local config = _G.GameConfig.BaseSlotData[slotId]
-        assert(config and config.UnlockPrice >= 0 and config.UnlockPrice < math.huge, "缺少有效基地槽位价格")
+        assert(_G.GameConfig.BaseSlotData[slotId], "缺少基地槽位配置")
+        local price = WorkshopRules.GetSlotUnlockPrice(slotId)
+        assert(price >= 0 and price < math.huge, "缺少有效基地槽位价格")
     end
     self._runtime = Instance.new("Folder")
     self._runtime.Name = "PlayerBases"
