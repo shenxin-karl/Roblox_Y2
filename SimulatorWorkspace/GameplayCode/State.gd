@@ -130,7 +130,7 @@ func hammer() -> String:
 	return result
 
 func _resolve_hammer(work: Dictionary, limits: Dictionary, rates: Dictionary, roll: float, unchanged_cutoff: float) -> String:
-	if roll < rates.success:
+	if rates.success == 100 or roll < rates.success:
 		if roll < rates.lucky:
 			work.quality = rates.threshold + Rules.lucky_offset(config)
 			return "lucky"

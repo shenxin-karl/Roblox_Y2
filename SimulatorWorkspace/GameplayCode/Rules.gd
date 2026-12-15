@@ -20,19 +20,25 @@ static func forge_rates(config: SimulatorConfig, work: Dictionary, quality_base:
 	var blank := forge_limits(config, stage)
 	var threshold := mini(blank.start, maxi(1, quality_base))
 	var quality := int(work.quality)
-	var maximum := config.get_number("forgeMaxSuccess")
 	if quality < threshold:
 		var lucky := 0.0 if work.get("hammered", true) else config.get_number("luckyFirstStrikePercent")
 		var row: Dictionary = config.sample_curve_group("forgeMultiCurves", mini(level, 5)).values
 		var gains := {}
 		for gain in [2, 4, 6, 8, 10]:
 			if quality + gain >= threshold: break
-			gains[gain] = (maximum - lucky) * row["gain%d" % gain] / 100.0
-		return {"success":maximum, "lucky":lucky, "gains":gains, "threshold":threshold,
-			"unchanged":100 - maximum, "destroy":0, "broken":0}
+			gains[gain] = (100 - lucky) * row["gain%d" % gain] / 100.0
+		return {"success":100, "lucky":lucky, "gains":gains, "threshold":threshold,
+			"unchanged":0, "destroy":0, "broken":0}
 
-	var step := maxi(1, quality - quality_base)
+	# 按冲档起点到最后一锤的进度插值，旧矿的冲档区间可能更长。
+	var last_quality: int = forge_limits(config, level).cap - 1
+	var last_step: int = config.get_entry("forgeHammerCurves").input.max
+	var risk_step := float(quality - threshold) * last_step / (last_quality - threshold)
+	var step := maxi(0, quality - quality_base)
 	var base: Dictionary = config.sample_curve_group("forgeHammerCurves", step).values
+	var low: float = config.sample_curve_group_column("forgeHammerCurves", "destroy", floori(risk_step))
+	var high: float = config.sample_curve_group_column("forgeHammerCurves", "destroy", ceili(risk_step))
+	var destroy := lerpf(low, high, risk_step - floorf(risk_step))
 	var reference := mini(mine, 2 * level)
 	var center := mini(blank.base, quality_base) + config.get_number("forgeOddGain" if reference % 2 else "forgeEvenGain")
 	var weight: float = config.sample_curve("forgeRateCurve", clampf(quality - center, -3, 2))
@@ -44,11 +50,11 @@ static func forge_rates(config: SimulatorConfig, work: Dictionary, quality_base:
 		if stage >= level:
 			bonus = clampf((mine - 2 * level) * bonus, 0, config.get_number("forgeBonusCap"))
 		rate = maxf(config.get_number("forgeMinSuccess"), rate + bonus)
-	var available: float = 100 - base.unchanged - base.destroy
-	var adjusted := minf(rate, available)
-	var success := minf(maximum, adjusted)
+	var available: float = 100 - base.unchanged - destroy
+	var adjusted := minf(rate, available - config.get_number("forgeMinBroken"))
+	var success := minf(config.get_number("forgeMaxSuccess"), adjusted)
 	return {"success":success, "lucky":0, "gains":{}, "unchanged":base.unchanged + (adjusted - success),
-		"destroy":base.destroy, "broken":available - adjusted}
+		"destroy":destroy, "broken":available - adjusted}
 
 static func lucky_offset(config: SimulatorConfig) -> int:
 	var first := int(config.get_number("luckyForgeMinQualityOffset"))

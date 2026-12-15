@@ -28,6 +28,7 @@ type TypedConfigValues = {
   carryUpgradePriceCurve: CurveValue;
   forgeQualityCurves: CurveGroupValue;
   forgeHammerCurves: CurveGroupValue;
+  forgeMinBroken: NumberConfigValue;
   forgeOddGain: NumberConfigValue;
   forgeEvenGain: NumberConfigValue;
   forgeMaxSuccess: NumberConfigValue;
