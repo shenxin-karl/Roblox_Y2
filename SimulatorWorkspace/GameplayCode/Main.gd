@@ -14,6 +14,7 @@ const PLAYER_UPGRADE_TITLES = {"income":"收益","forging":"锻造","strength":"
 const UPGRADE_SIGN_RANGE := 42.0
 const SOUND_LEVELS = {
 	"hammer": 0.55, "hammer-alt": 0.52, "forge-success": 0.48,
+	"lucky": 0.48, "multi": 0.48,
 	"forge-damage": 0.5, "forge-break": 0.5, "equip": 0.4,
 	"smelt": 0.38, "upgrade": 0.45, "stone": 0.45, "collect": 0.34,
 	"add-money": 0.6,
@@ -418,7 +419,13 @@ func toggle_upgrade_expenses() -> void:
 	expenses_button.hide()
 	expenses_panel.show()
 
-func notify(message: String) -> void:
+func notify(message: String, result: String = "") -> void:
+	if result in ["lucky", "multi"]:
+		notice.add_theme_color_override("font_color", Color("#ffed65" if result == "lucky" else "#69f5ff"))
+		notice.add_theme_font_size_override("font_size", 24)
+	else:
+		notice.add_theme_color_override("font_color", Color("#ffd382"))
+		notice.remove_theme_font_size_override("font_size")
 	feedback=message
 	feedback_until=time+3.5
 
@@ -779,14 +786,16 @@ func update_work(dt: float) -> void:
 		if hammer_time==0 and state.data.forging:
 			var previous_quality: int = state.data.forging.quality
 			var result: String=state.hammer()
-			sound("forge-success" if result in ["lucky","multi"] else result)
+			sound(result)
 			match result:
 				"forge-success","lucky","multi":
 					var current_quality: int = state.data.forged.quality if state.data.forged else state.data.forging.quality
 					var increase := current_quality - previous_quality
 					var label := "幸运一锤" if result == "lucky" else ("多重锻造" if result == "multi" else "敲击成功")
-					var feedback := "%s，品质 +%d。" % [label, increase]
-					notify(feedback + "达到上限，自动出炉！" if state.data.forged else feedback)
+					var message := "%s，品质 +%d。" % [label, increase]
+					if result in ["lucky", "multi"]:
+						message = "%s！品质 %d → %d（+%d）" % [label, previous_quality, current_quality, increase]
+					notify(message + "达到上限，自动出炉！" if state.data.forged else message, result)
 				"hammer": notify("品质维持不变。")
 				"forge-damage": notify("破损出炉，仍可领取成品。")
 				"forge-break": notify("这次敲击使武器损毁。")
