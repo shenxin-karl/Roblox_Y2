@@ -61,7 +61,6 @@ end
 --- 地图流送移除宝箱时解除本次绑定。
 function Component:UnbindChest()
     if self._chest then
-        self._click:Disconnect()
         self._interactions:Unregister(self._prompt)
         self._prompt = nil
         self._freeJump:Cancel()
@@ -83,7 +82,7 @@ function Component:RefreshChestAction()
     end
 end
 
---- 原子流送的宝箱允许点击或按键领取，已领玩家只在本机移除模型。
+--- 场景宝箱仅通过交互提示领取，已领玩家只在本机移除模型。
 --- @param chest Model 当前地图中的群组宝箱。
 function Component:BindChest(chest)
     self:UnbindChest()
@@ -112,13 +111,6 @@ function Component:BindChest(chest)
         self:ClaimGroupReward()
     end, Enum.KeyCode.ButtonX)
     self:RefreshChestAction()
-    local detector = Loader:Here(chest, "ClickDetector")
-    detector.MaxActivationDistance = prompt.MaxActivationDistance
-    self._click = detector.MouseClick:Connect(function(player)
-        if player == self:GetPlayerNode() then
-            self:ClaimGroupReward()
-        end
-    end)
 end
 
 --- 从屏幕中央散开，依次飞入主界面货币商店入口。

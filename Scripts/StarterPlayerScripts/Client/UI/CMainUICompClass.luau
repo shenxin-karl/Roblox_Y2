@@ -2,12 +2,14 @@
 local GuiService = game:GetService("GuiService")
 local SocialService = game:GetService("SocialService")
 local TextService = game:GetService("TextService")
+local UserInputService = game:GetService("UserInputService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
 local FCItemDescription = FXLoader:RequireShared("Scripts.Framework.Client.FCItemDescription")
 local ActionButton = FXLoader:RequireFromParent(script, "CActionButton")
 local DiamondPurchase = FXLoader:RequireFromParent(script, "CDiamondPurchase")
+local InventoryDisplay = FXLoader:RequireFromParent(script, "CInventoryDisplay")
 local MineRideControls = FXLoader:Require(script.Parent.Parent, "Player.CMineRideControls")
 local ItemConfig = FXLoader:RequireShared("Scripts.Game.Configs.ItemConfig")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
@@ -41,6 +43,12 @@ function Component:OnReady()
     self._moneyLabel = FXLoader:Here(self._rootNode, "Wallet.CashStat.Money")
     self:WatchDataChanged(PlayerDataConfig.Money, function()
         self:RefreshMoney()
+    end)
+    local diamondLabel = FXLoader:Here(self._rootNode, "Wallet.DiamondStat.Value")
+    --- 首次同步和钻石余额变动时更新钱包。
+    --- @param diamonds number 当前钻石余额。
+    self:WatchDataChanged(PlayerDataConfig.Diamonds, function(diamonds)
+        diamondLabel.Text = GameUtility.NumberToText(diamonds)
     end)
     self:BindHomeNavigation()
     self:BindCommerceNavigation()
@@ -162,12 +170,20 @@ function Component:BindTradeInvitePopup()
     end
 end
 
---- 绑定 Studio 的好友加成条，右侧加号打开好友邀请。
+--- 右下角仅展示好友收益和悬停说明，左侧邀请按钮打开官方菜单。
 function Component:BindEarningsHUD()
-    local friendRow = FXLoader:Here(self._rootNode, "Wallet.FriendBoost")
+    local friendRow = FXLoader:Here(self._rootNode, "FriendBoost")
     local friendLabel = FXLoader:Here(friendRow, "Bonus")
-    local inviteButton = FXLoader:Here(friendRow, "InviteFriend")
+    local inviteButton = FXLoader:Here(self._sideNav, "Invite")
+    local tooltip = FXLoader:Here(friendRow, "Tooltip")
+    self:TrackConnection(friendRow.MouseEnter:Connect(function()
+        tooltip.Visible = true
+    end))
+    self:TrackConnection(friendRow.MouseLeave:Connect(function()
+        tooltip.Visible = false
+    end))
     self:TrackConnection(inviteButton.Activated:Connect(function()
+        tooltip.Visible = false
         local player = self:GetPlayerNode()
         local success, message = pcall(function()
             if SocialService:CanSendGameInviteAsync(player) and inviteButton.Parent then
@@ -180,10 +196,10 @@ function Component:BindEarningsHUD()
     end))
 
     local friend = self:RequireComponent("FCFriendComp")
-    --- 好友人数变化后，更新图标旁的加成百分比。
+    --- 好友人数变化后，更新图标上方的加成百分比。
     local function RefreshFriendBoost()
         local bonus = MoneyMultiplier.GetFriendBonus(friend:GetFriendCountInRoom())
-        friendLabel.Text = string.format("+%d%%", bonus * 100)
+        friendLabel.Text = string.format("+%d%%", math.round(bonus * 100))
     end
     self:SubscribeEvent("FriendStateChanged", RefreshFriendBoost)
     RefreshFriendBoost()
@@ -343,7 +359,7 @@ function Component:AttachGMButtonToHUD()
 end
 
 --- 两侧入口按设备安全区定位，避免运行时原生顶栏挤低按钮，倍率按钮对齐左侧第一排的上边缘。
---- 顶部菜单保持水平居中，与原生顶栏重叠时下移。
+--- 触屏顶栏优先保留系统按钮右侧的背包位置，主导航尽量居中，整行放不下时下移。
 function Component:RefreshLayout()
     local size = self._rootNode.AbsoluteSize
     if size.X <= 0 or size.Y <= 0 then
@@ -353,7 +369,12 @@ function Component:RefreshLayout()
     for index, name in ipairs({"TopNav", "SideNav", "Wallet"}) do
         FXLoader:Here(self._rootNode, name .. ".ResponsiveScale").Scale = scale
     end
-    FXLoader:Here(self._rootNode, "Wallet").Position = UDim2.new(0, 16 * scale, 1, -24 * scale)
+    FXLoader:Here(self._rootNode, "Wallet").Position = UDim2.new(0, 16 * scale, 1, -16 * scale)
+    -- 好友倍率独立贴右下角，小屏保留至少 44 像素的显示高度。
+    local friendBoost = FXLoader:Here(self._rootNode, "FriendBoost")
+    local friendScale = math.max(scale, 0.6)
+    FXLoader:Here(friendBoost, "ResponsiveScale").Scale = friendScale
+    friendBoost.Position = UDim2.new(1, -16 * friendScale, 1, -16 * friendScale)
     self._itemDescriptionScale.Scale = scale
     self._tradeInviteScale.Scale = scale
 
@@ -396,6 +417,10 @@ function Component:RefreshLayout()
     local centerX = size.X / 2
     local halfWidth = self._topNav.Size.X.Offset * scale / 2
     local height = self._topNav.Size.Y.Offset * scale
+    if UserInputService.TouchEnabled then
+        leftEdge += InventoryDisplay.TopbarWidth
+        centerX = math.max(centerX, math.ceil(leftEdge + halfWidth))
+    end
     if centerX - halfWidth < leftEdge or centerX + halfWidth > rightEdge or height > topbarArea.Height then
         local position = self._topNavDefaultPosition
         local designY = size.Y * position.Y.Scale + position.Y.Offset
@@ -410,7 +435,7 @@ end
 
 --- 常驻文字随分组缩放；余额、倒计时和译文变化时只在溢出时降低设计字号。
 function Component:ConfigureHudTextSizing()
-    for groupIndex, groupName in ipairs({"TopNav", "SideNav", "Wallet"}) do
+    for groupIndex, groupName in ipairs({"TopNav", "SideNav", "Wallet", "FriendBoost"}) do
         local group = FXLoader:Here(self._rootNode, groupName)
         local responsiveScale = FXLoader:Here(group, "ResponsiveScale")
         for labelIndex, label in ipairs(group:GetDescendants()) do

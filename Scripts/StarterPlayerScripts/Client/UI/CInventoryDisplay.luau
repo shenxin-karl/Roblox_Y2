@@ -36,6 +36,8 @@ local OutlineColor = Color3.fromRGB(8, 9, 11)
 local TextColor = Color3.fromRGB(246, 247, 248)
 local TopbarButtonSize = 40
 local TopbarPadding = 8
+-- 主导航在触屏顶栏为背包按钮及其左边距预留的宽度。
+Display.TopbarWidth = TopbarButtonSize + TopbarPadding
 local TopbarCenterOffsetY = 5
 local TopbarDark = Color3.fromRGB(27, 29, 32)
 local TopbarLight = Color3.fromRGB(240, 243, 246)
