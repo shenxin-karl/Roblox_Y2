@@ -15,8 +15,7 @@ local function BuildItems(rows)
             id = entry.Id or tostring(entry.Index), day = entry.LoginDays, minutes = entry.Minutes,
             title = entry.Title, target = entry.Target,
             reward = {type = reward.Type, id = reward.Id, amount = reward.Count,
-                levelSource = reward.LevelSource, luckOffset = reward.LuckOffset,
-                luckOffsetMin = reward.LuckOffsetMin, luckOffsetMax = reward.LuckOffsetMax},
+                isSignIn = entry.LoginDays ~= nil, luckOffset = reward.LuckOffset},
         }
     end
     return items

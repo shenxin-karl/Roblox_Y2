@@ -13,6 +13,8 @@ local TranslationTexts = Text.Define("ForgeView", {
     IncomeGrowth = "{percent} Income",
     StrikeSuccess = "SUCCESS! +{quality:int} · {gain}",
     LuckyForge = "LUCKY FORGE +{quality:int} · {gain}",
+    MultiForge = "MULTI FORGE +{quality:int} · {gain}",
+    LuckyChance = "Strike now · {chance}% Lucky Strike chance",
     Strikes = "Strikes",
     Ready = "Equip a mold to start forging. You can smelt one at the furnace.",
     BlankPlaced = "Mold placed. Strike to start forging.",
@@ -228,6 +230,7 @@ function View.New(root)
         end
     end
     self._gmChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(RefreshGMChance)
+    self._luckyChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMLuckyForge"):Connect(RefreshGMChance)
     return self
 end
 
@@ -451,10 +454,16 @@ function View:RefreshText()
         and (data.Outcome == "Success" or self._incomeRoll ~= nil)
     if showGain then
         local gainSign = self._strikeGain >= 0 and "+" or "−"
-        self._labels.Result.Text = Text.Tr(self._multiGain and TranslationTexts.LuckyForge or TranslationTexts.StrikeSuccess, {
+        local strikeText = if data.LuckyStrike then TranslationTexts.LuckyForge
+            elseif self._multiGain then TranslationTexts.MultiForge else TranslationTexts.StrikeSuccess
+        self._labels.Result.Text = Text.Tr(strikeText, {
             quality = self._multiGain or data.Quality, gain = gainSign .. FormatIncome(math.abs(self._strikeGain)),
         })
-        resultColor = if self._multiGain then Color3.fromRGB(255, 212, 88) else IncomeGreen
+        resultColor = if data.LuckyStrike or self._multiGain then Color3.fromRGB(255, 212, 88) else IncomeGreen
+    elseif resultKey == TranslationTexts.BlankPlaced then
+        local lucky = Rules.GetLuckyStrikePercent(data, Players.LocalPlayer:GetAttribute("GMLuckyForge") == true)
+        self._labels.Result.Text = if lucky > 0 then Text.Tr(TranslationTexts.LuckyChance, {chance = tostring(lucky)})
+            else Text.Tr(resultKey)
     else
         self._labels.Result.Text = Text.Tr(resultKey)
     end
@@ -516,6 +525,7 @@ end
 --- 组件释放时只关闭本视图和自有补间。
 function View:Destroy()
     self._gmChanceConnection:Disconnect()
+    self._luckyChanceConnection:Disconnect()
     self:Close()
     self._incomeGroup:Destroy()
     self.RecoveryButton:Destroy()

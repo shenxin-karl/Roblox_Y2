@@ -6,7 +6,6 @@ local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Component = FX.Class("SWelfareCompClass", "FSPlayerCompClass")
-local Randomizer = Random.new()
 local GroupService = game:GetService("GroupService")
 
 --- @return string 玩家福利组件协作名。
@@ -38,19 +37,15 @@ function Component:GetBaseIncome()
         * self:RequireComponent("SSlotSwordComp"):GetPaidMultiplier()
 end
 
---- 在领取时确定剑胚幸运等级，配置道具（如收益卡、变异石）直接按道具 ID 发放。
+--- 领取时以力量可达的最高矿区为剑胚基础等级，其他道具按配置 ID 发放。
 --- @param reward table 福利配置中的奖励条目。
 --- @return table 奖励组件可发放的单条奖励。
 function Component:ResolveReward(reward)
     if reward.type == "Blank" then
         local upgrades = self:GetTableView(Fields.UpgradeWorkshop)
-        local level = if reward.levelSource == "smelt" then Workshop.FurnaceLevel else Workshop.GetLevel(upgrades[reward.levelSource])
-        local offset = reward.luckOffset
-        if not offset then
-            offset = Randomizer:NextInteger(reward.luckOffsetMin, reward.luckOffsetMax)
-        end
+        local level = Workshop.GetMaxReachableMineLevel(upgrades.strength)
         return {Type = "Item", ItemId = reward.id, Count = reward.amount,
-            ExtraData = {MutationId = "Normal", blankLuckLevel = math.max(1, level + offset),
+            ExtraData = {MutationId = "Normal", blankLuckLevel = level + reward.luckOffset,
                 SizePercent = _G.ItemConfig.ExtraDataSchema.SwordBlank.SizePercent}}
     elseif reward.type == "Item" then
         return {Type = "Item", ItemId = reward.id, Count = reward.amount}

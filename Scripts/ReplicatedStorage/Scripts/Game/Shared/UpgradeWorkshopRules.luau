@@ -9,7 +9,6 @@ local Rules = {
         strength = Numerical.strengthUpgradePriceCurve,
         carry = Numerical.carryUpgradePriceCurve,
     },
-    FurnaceLevel = 1, -- 当前游戏的熔炉固定为初始等级。
 }
 local strengthCurve = Numerical.strengthUpgradeCurves
 local initialCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", strengthCurve.input.min)
@@ -172,6 +171,20 @@ end
 function Rules.GetMineRequiredStrength(zone)
     local upgrades = FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", zone)
     return Rules.GetLevel(upgrades)
+end
+
+--- 从首个矿区逐门判断，福利剑胚和矿车通行共用力量门槛。
+--- @param strength number 存档中的力量升级次数。
+--- @return number 当前力量可到达的最高矿区编号。
+function Rules.GetMaxReachableMineLevel(strength)
+    local level = Rules.GetLevel(strength)
+    local zones = _G.GameConfig.MineLevelData
+    for zone = 2, #zones do
+        if zones[zone].GateTemplate and level < Rules.GetMineRequiredStrength(zone) then
+            return zone - 1
+        end
+    end
+    return #zones
 end
 
 --- 将工坊存档的升级次数换算为从 1 级起步的显示等级。

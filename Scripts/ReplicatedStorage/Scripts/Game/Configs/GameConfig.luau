@@ -723,6 +723,22 @@ return {
             IconId = [[rbxassetid://126093643550265]],
             BlankIconId = [[rbxassetid://139685104058778]],
             CollectionCashReward = 50
+        },
+        [51] = {
+            Quality = 51,
+            Name = [[Rift Crystal Blade]],
+            ModelPath = [[Assets.Decorations.PurchasedSwordPack.P32]],
+            IconId = [[rbxassetid://80881898048856]],
+            BlankIconId = [[rbxassetid://139685104058778]],
+            CollectionCashReward = 51
+        },
+        [52] = {
+            Quality = 52,
+            Name = [[Suncrest Greatsword]],
+            ModelPath = [[Assets.Decorations.PurchasedSwordPack.P31]],
+            IconId = [[rbxassetid://111661461356073]],
+            BlankIconId = [[rbxassetid://139685104058778]],
+            CollectionCashReward = 52
         }
     },
     MineLevelOreData = {

@@ -76,24 +76,30 @@ function Comp:PlaceEquippedBlank()
     return success
 end
 
---- 先判定普通锻造结果，仅成功时独立抽取多重增量，避免成功率影响各档条件概率。
+--- 与 Demo 共用抽样顺序，升品区间内先判幸运再判多重，其后依次为不变、消失和破损。
 --- @param data table 待提交的本轮锻造数据。
---- @param random Random 服务端随机源。
---- @param guaranteed boolean 是否保证普通结果成功。
---- @param roll number 与幸运一锤共用的百分比抽样，避免重复计算升品率。
-local function ResolveOrdinaryStrike(data, random, guaranteed, roll)
-    local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
+--- @param probabilities table 界面与服务端共用的单锤概率。
+--- @param luckyPercent number 升品区间内幸运一锤占用的百分点。
+--- @param roll number 本锤的服务端百分比抽样。
+local function ResolveStrikeOutcome(data, probabilities, luckyPercent, roll)
+    data.LuckyStrike = (luckyPercent == 100 or roll < luckyPercent) or nil
     if probabilities.success == 100 or roll < probabilities.success then
-        data.Quality += Rules.GetForgeGain(data, random:NextNumber(0, 100))
+        if data.LuckyStrike then
+            local index = FX.CurveSampler:SampleLotteryPrize(luckyOffsetWeights)
+            local offset = Numerical.luckyForgeMinQualityOffset + index - 1
+            data.Quality = Rules.GetForgeThreshold(data) + offset
+        else
+            data.Quality += Rules.GetForgeGain(data, roll, luckyPercent)
+        end
         data.Outcome = "Success"
         data.Finished = data.Quality >= Rules.GetForgeQualityCap(data.forgeLevel)
     elseif roll < probabilities.success + probabilities.unchanged then
         data.Outcome = "Unchanged"
-    elseif roll < probabilities.success + probabilities.unchanged + probabilities.broken then
-        data.Outcome, data.Finished = "Broken", true
+    elseif roll < probabilities.success + probabilities.unchanged + probabilities.destroy then
+        data.Outcome, data.Active, data.Finished = "Destroyed", false, true
         data.RecoveryId = HttpService:GenerateGUID(false)
     else
-        data.Outcome, data.Active, data.Finished = "Destroyed", false, true
+        data.Outcome, data.Finished = "Broken", true
         data.RecoveryId = HttpService:GenerateGUID(false)
     end
 end
@@ -110,21 +116,15 @@ function Comp:ResolveStrike()
         if not data.Active or data.Finished then
             return
         end
-        local firstStrike = data.HammerCount == 0
+        local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
+            or self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true
+        local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
+        if not probabilities then
+            return
+        end
         local luckyPercent = Rules.GetLuckyStrikePercent(data,
             self:GetPlayerNode():GetAttribute("GMLuckyForge") == true)
-        local roll = self._random:NextNumber(0, 100)
-        data.LuckyStrike = (luckyPercent == 100 or roll < luckyPercent) or nil
-        if data.LuckyStrike then
-            local index = FX.CurveSampler:SampleLotteryPrize(luckyOffsetWeights)
-            local offset = Numerical.luckyForgeMinQualityOffset + index - 1
-            data.Quality = Rules.GetForgeThreshold(data) + offset
-            data.Outcome = "Success"
-        else
-            local guaranteed = (data.TutorialFirstWeapon and firstStrike)
-                or self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true
-            ResolveOrdinaryStrike(data, self._random, guaranteed, roll)
-        end
+        ResolveStrikeOutcome(data, probabilities, luckyPercent, self._random:NextNumber(0, 100))
         data.HammerCount += 1
         if not self:SetTable(Fields.ForgeData, data) then
             return

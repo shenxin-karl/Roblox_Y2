@@ -16,7 +16,6 @@ return {
                 Type = [[Blank]],
                 Id = 1002,
                 Count = 1,
-                LevelSource = [[forge]],
                 LuckOffset = 3
             }
         },
@@ -75,9 +74,7 @@ return {
                 Type = [[Blank]],
                 Id = 1002,
                 Count = 1,
-                LevelSource = [[smelt]],
-                LuckOffsetMin = -1,
-                LuckOffsetMax = 1
+                LuckOffset = 0
             }
         },
         [2] = {
@@ -98,7 +95,6 @@ return {
                 Type = [[Blank]],
                 Id = 1002,
                 Count = 1,
-                LevelSource = [[smelt]],
                 LuckOffset = 2
             }
         },
@@ -128,7 +124,7 @@ return {
             Minutes = 30,
             Reward = {
                 Type = [[Item]],
-                Id = 1302,
+                Id = 1301,
                 Count = 1
             }
         }

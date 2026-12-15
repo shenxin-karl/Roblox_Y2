@@ -456,7 +456,7 @@ return {
   },
   forgeHammerCurves = {
     input = {
-      min = 1,
+      min = 0,
       max = 7,
     },
     columns = {
@@ -468,6 +468,12 @@ return {
           multiplier = {
             kind = "linear",
             ranges = {
+              {
+                fromInput = 0,
+                toInput = 0,
+                fromValue = 5,
+                toValue = 5,
+              },
               {
                 fromInput = 1,
                 toInput = 1,
@@ -528,46 +534,52 @@ return {
             kind = "linear",
             ranges = {
               {
+                fromInput = 0,
+                toInput = 0,
+                fromValue = 1,
+                toValue = 1,
+              },
+              {
                 fromInput = 1,
                 toInput = 1,
-                fromValue = 0,
-                toValue = 0,
+                fromValue = 1.5,
+                toValue = 1.5,
               },
               {
                 fromInput = 2,
                 toInput = 2,
-                fromValue = 0,
-                toValue = 0,
+                fromValue = 2,
+                toValue = 2,
               },
               {
                 fromInput = 3,
                 toInput = 3,
-                fromValue = 0,
-                toValue = 0,
-              },
-              {
-                fromInput = 4,
-                toInput = 4,
-                fromValue = 0,
-                toValue = 0,
-              },
-              {
-                fromInput = 5,
-                toInput = 5,
-                fromValue = 0,
-                toValue = 0,
-              },
-              {
-                fromInput = 6,
-                toInput = 6,
                 fromValue = 3,
                 toValue = 3,
               },
               {
-                fromInput = 7,
-                toInput = 7,
+                fromInput = 4,
+                toInput = 4,
+                fromValue = 4,
+                toValue = 4,
+              },
+              {
+                fromInput = 5,
+                toInput = 5,
+                fromValue = 5,
+                toValue = 5,
+              },
+              {
+                fromInput = 6,
+                toInput = 6,
                 fromValue = 7,
                 toValue = 7,
+              },
+              {
+                fromInput = 7,
+                toInput = 7,
+                fromValue = 10,
+                toValue = 10,
               },
             },
           },
@@ -580,6 +592,7 @@ return {
       },
     },
   },
+  forgeMinBroken = 4,
   forgeOddGain = 3,
   forgeEvenGain = 5,
   forgeMaxSuccess = 90,

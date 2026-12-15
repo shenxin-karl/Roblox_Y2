@@ -19,6 +19,7 @@ local TranslationTexts = Text.Define("Y2Welfare", {
     ClaimGroup = "CLAIM {amount} DIAMONDS",
     ApprovalPending = "Your group request is pending. Claim your reward after approval.",
     MembershipPending = "Group membership is still updating. Please try again shortly.",
+    LuckyMold = "Lucky Mold",
     HighLuckMold = "High-Luck Mold",
     FirstPlacement = "Your second sign-in gives you a high-luck mold. Can you forge a better weapon?",
 })
@@ -262,9 +263,11 @@ function Component:GetRewardDisplay(reward)
     if reward.type == "Blank" then
         local item = _G.ItemConfig.Display[reward.id]
         local icon = _G.GameConfig.WeaponData[1].BlankIconId or item.IconId
-        local name = if reward.luckOffset then "Lucky Mold" else item.Name
-        if reward.levelSource == "forge" then
+        local name = item.Name
+        if reward.isSignIn then
             name = TranslationTexts.HighLuckMold
+        elseif reward.luckOffset > 0 then
+            name = TranslationTexts.LuckyMold
         end
         return {name = name, icon = "Egg", image = icon}
     elseif reward.type == "Item" then
