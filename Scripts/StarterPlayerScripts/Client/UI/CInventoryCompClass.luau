@@ -207,7 +207,7 @@ function Inventory:OnReady()
     self:Show()
 end
 
---- 点击或按键选择变异石时打开界面；其他快捷格道具仍由服务端装备。
+--- 点击或按键选择快捷格时，由服务端装备或卸下道具。
 --- @param grid number 真实格号。
 --- @param expectedTool Tool 按下时看到的道具。
 function Inventory:_SelectGrid(grid, expectedTool)
@@ -217,10 +217,7 @@ function Inventory:_SelectGrid(grid, expectedTool)
     end
     self._focusedSmeltId = nil
     self:_QueueRefresh()
-    if SwordRules.GetStoneMutation(slot.tool:GetAttribute("FrameworkItemId")) then
-        self._display:ToggleBackpack(false)
-        self:GetOwner():RequireComponent("CWeaponMutationCompClass"):Open()
-    elseif grid <= self._shortcutCapacity then
+    if grid <= self._shortcutCapacity then
         FX.Network:SendMsgToServer("C2S_SelectInventoryGrid", grid, slot.tool)
     end
 end
