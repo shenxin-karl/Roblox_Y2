@@ -853,169 +853,6 @@
               {
                 "children": [],
                 "className": "UICorner",
-                "id": "0bf7efc9-468b-4201-b82f-0e78494abe4c",
-                "name": "UICorner",
-                "properties": {
-                  "CornerRadius": {
-                    "offset": 6,
-                    "scale": 0
-                  }
-                }
-              },
-              {
-                "children": [],
-                "className": "UIStroke",
-                "id": "65ec28d9-9ca8-48f3-a8cc-f05b7fe7dd0c",
-                "name": "UIStroke",
-                "properties": {
-                  "Color": "#8addff",
-                  "Enabled": true,
-                  "Thickness": 2,
-                  "Transparency": 0.45
-                }
-              },
-              {
-                "children": [],
-                "className": "TextLabel",
-                "id": "cc2f56a6-d4e9-4a5c-8cf1-cfccb13740d2",
-                "name": "TitleTxt",
-                "properties": {
-                  "AnchorPoint": {
-                    "x": 0,
-                    "y": 0
-                  },
-                  "AutoLocalize": false,
-                  "BackgroundColor3": "#ffffff",
-                  "BackgroundTransparency": 1,
-                  "ClipsDescendants": false,
-                  "Font": "GothamBold",
-                  "LayoutOrder": 0,
-                  "Position": {
-                    "x": {
-                      "offset": 6,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": 4,
-                      "scale": 0
-                    }
-                  },
-                  "Rotation": 0,
-                  "Size": {
-                    "x": {
-                      "offset": 274,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": 23,
-                      "scale": 0
-                    }
-                  },
-                  "Text": "",
-                  "TextColor3": "#ebefed",
-                  "TextScaled": false,
-                  "TextSize": 19,
-                  "TextTransparency": 0,
-                  "TextWrapped": true,
-                  "TextXAlignment": "Center",
-                  "TextYAlignment": "Center",
-                  "Visible": true,
-                  "ZIndex": 5
-                }
-              },
-              {
-                "children": [],
-                "className": "TextLabel",
-                "id": "9b5d6484-0231-4f3b-8210-16b0b8dc526e",
-                "name": "ActualTimeTxt",
-                "properties": {
-                  "AnchorPoint": {
-                    "x": 0,
-                    "y": 0
-                  },
-                  "AutoLocalize": false,
-                  "BackgroundColor3": "#ffffff",
-                  "BackgroundTransparency": 1,
-                  "ClipsDescendants": false,
-                  "Font": "GothamBold",
-                  "LayoutOrder": 0,
-                  "Position": {
-                    "x": {
-                      "offset": 6,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": 26,
-                      "scale": 0
-                    }
-                  },
-                  "Rotation": 0,
-                  "Size": {
-                    "x": {
-                      "offset": 274,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": 37,
-                      "scale": 0
-                    }
-                  },
-                  "Text": "",
-                  "TextColor3": "#8addff",
-                  "TextScaled": false,
-                  "TextSize": 27,
-                  "TextTransparency": 0,
-                  "TextWrapped": false,
-                  "TextXAlignment": "Center",
-                  "TextYAlignment": "Center",
-                  "Visible": true,
-                  "ZIndex": 5
-                }
-              }
-            ],
-            "className": "Frame",
-            "id": "f43cc6d8-9b5e-4396-80c2-d73507895b1d",
-            "name": "ActualTimeImg",
-            "properties": {
-              "AnchorPoint": {
-                "x": 0,
-                "y": 0
-              },
-              "AutoLocalize": true,
-              "BackgroundColor3": "#20313d",
-              "BackgroundTransparency": 0,
-              "ClipsDescendants": false,
-              "LayoutOrder": 0,
-              "Position": {
-                "x": {
-                  "offset": 30,
-                  "scale": 0
-                },
-                "y": {
-                  "offset": 180,
-                  "scale": 0
-                }
-              },
-              "Rotation": 0,
-              "Size": {
-                "x": {
-                  "offset": 286,
-                  "scale": 0
-                },
-                "y": {
-                  "offset": 69,
-                  "scale": 0
-                }
-              },
-              "Visible": false,
-              "ZIndex": 4
-            }
-          },
-          {
-            "children": [
-              {
-                "children": [],
-                "className": "UICorner",
                 "id": "ab992c76-8371-49ae-9a80-eb19449ea71e",
                 "name": "UICorner",
                 "properties": {
@@ -1066,7 +903,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 274,
+                      "offset": 578,
                       "scale": 0
                     },
                     "y": {
@@ -1115,7 +952,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 274,
+                      "offset": 578,
                       "scale": 0
                     },
                     "y": {
@@ -1151,7 +988,7 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 334,
+                  "offset": 30,
                   "scale": 0
                 },
                 "y": {
@@ -1162,7 +999,7 @@
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 286,
+                  "offset": 590,
                   "scale": 0
                 },
                 "y": {

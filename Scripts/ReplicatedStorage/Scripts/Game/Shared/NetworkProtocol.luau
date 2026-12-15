@@ -48,7 +48,7 @@ return {
         "C2S_ClaimWeaponCollection",
         -- 无客户端参数；矿区落点由服务端决定。
         "C2S_TeleportToMine",
-        -- 单向，无客户端参数，服务端将本人传送到黄色摊位前。
+        -- 单向，无客户端参数，服务端将本人传送到橙色货币商店前。
         "C2S_TeleportToShop",
         -- 单向(direction: -1 或 1)：仅请求本人正在乘坐的矿车向相邻轨道移动。
         "C2S_SwitchMineRail",

@@ -13,7 +13,7 @@ local Settings = {
     OreHitDistance = 9,
     RequestCooldown = 0.4,
     RefreshAttribute = "PublicOreRefreshAt",
-    QuarryVerticalRange = 12,
+    ZoneHeight = 10,
     MineBombRadius = 5,
 }
 
@@ -90,15 +90,15 @@ function Settings.CreateCarriedOre(grade, rockId)
     return model
 end
 
---- 按横放的椭圆矿面判断刷新区，距地太远也不算在矿区内。
---- @param ground BasePart 横放的矿面。
+--- 采矿与回家方向标按同一刷矿地面判定，区分相邻和上下层矿区。
+--- @param zone BasePart 刷矿地面。
 --- @param position Vector3 角色根部位置。
 --- @return boolean 是否在矿区内。
-function Settings.IsInQuarry(ground, position)
-    local offset = ground.CFrame:PointToObjectSpace(position)
-    local size = ground.Size
-    return math.abs(offset.X) <= Settings.QuarryVerticalRange
-        and (offset.Y / (size.Y / 2)) ^ 2 + (offset.Z / (size.Z / 2)) ^ 2 <= 1
+function Settings.IsInMineZone(zone, position)
+    local point = zone.CFrame:PointToObjectSpace(position)
+    local half = zone.Size / 2
+    return zone:IsDescendantOf(workspace) and math.abs(point.X) <= half.X and math.abs(point.Z) <= half.Z
+        and point.Y >= half.Y and point.Y <= half.Y + Settings.ZoneHeight
 end
 
 return Settings

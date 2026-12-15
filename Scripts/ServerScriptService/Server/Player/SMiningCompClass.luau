@@ -34,7 +34,7 @@ function Comp:GetCompName()
 end
 
 --- 矿车与商店共用安全区、角色状态和冷却检查。
---- @param toShop boolean 由服务端协议处理器指定是否前往黄色摊位。
+--- @param toShop boolean 由服务端协议处理器指定是否前往货币商店。
 function Comp:TravelInCamp(toShop)
     local manager = _G.SMiningManager
     if not self._active or os.clock() - self._lastRequest < Settings.RequestCooldown then

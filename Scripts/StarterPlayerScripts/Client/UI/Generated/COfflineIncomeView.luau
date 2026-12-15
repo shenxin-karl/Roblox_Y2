@@ -14,7 +14,7 @@ Config（完整对象）：
 
 State（完整快照，不合并增量）：
   amount: number，必填，无默认值；非负有限待领金币。
-  actualSeconds / earnedSeconds: number?，本笔待领收益的实际离线与计入收益时长；待领金额大于零时必填。
+  earnedSeconds: number?，本笔待领收益的计入收益时长；待领金额大于零时必填。
   diamonds: number，必填，无默认值；非负有限钻石余额。
   failed: boolean，可选，省略为false；请求失败，保留金额并允许重试。
   数据未就绪时提供nil，清空动态文字并禁用领取。
@@ -78,7 +78,6 @@ local COfflineIncomeView = FX.Class("COfflineIncomeView", "CUIView")
 local TranslationTexts = Text.Define("OfflineIncome", {
     Amount = "${value}",
     Limit = "Earn for up to {hours} hours each time you go offline.",
-    ActualTime = "Total Time Offline",
     EarnedTime = "Total Time Credited",
     Duration = "{hours:int}h {minutes:int}m {seconds:int}s",
     DurationWithDays = "{days:int}d {hours:int}h {minutes:int}m {seconds:int}s",
@@ -97,12 +96,9 @@ function COfflineIncomeView:OnReady()
     self._statusTxt = FXLoader:Here(root, "PopupPanelImg.StatusTxt")
     local panel = FXLoader:Here(root, "PopupPanelImg")
     self._limitTxt = FXLoader:Here(panel, "LimitTxt")
-    self._actualTimeCard = if game then FXLoader:Find(panel, "ActualTimeImg") else FXLoader:Here(panel, "ActualTimeImg")
     self._earnedTimeCard = if game then FXLoader:Find(panel, "EarnedTimeImg") else FXLoader:Here(panel, "EarnedTimeImg")
-    if self._actualTimeCard and self._earnedTimeCard then
-        self._actualTimeTitle = FXLoader:Here(self._actualTimeCard, "TitleTxt")
+    if self._earnedTimeCard then
         self._earnedTimeTitle = FXLoader:Here(self._earnedTimeCard, "TitleTxt")
-        self._actualTimeTxt = FXLoader:Here(self._actualTimeCard, "ActualTimeTxt")
         self._earnedTimeTxt = FXLoader:Here(self._earnedTimeCard, "EarnedTimeTxt")
     end
     self._claimBtn = FXLoader:Here(root, "PopupPanelImg.ClaimBtn")
@@ -158,13 +154,10 @@ function COfflineIncomeView:Render(state)
     self._limitTxt.Text = config and Text.Tr(TranslationTexts.Limit, {
         hours = tostring(config.maxHours),
     }) or ""
-    if self._actualTimeTxt and self._earnedTimeTxt then
+    if self._earnedTimeTxt then
         local showDuration = config ~= nil and state ~= nil and state.amount > 0
-        self._actualTimeTitle.Text = showDuration and Text.Tr(TranslationTexts.ActualTime) or ""
         self._earnedTimeTitle.Text = showDuration and Text.Tr(TranslationTexts.EarnedTime) or ""
-        self._actualTimeTxt.Text = showDuration and FormatDuration(state.actualSeconds) or ""
         self._earnedTimeTxt.Text = showDuration and FormatDuration(state.earnedSeconds) or ""
-        self._actualTimeCard.Visible = showDuration
         self._earnedTimeCard.Visible = showDuration
     end
     if not state or not config then

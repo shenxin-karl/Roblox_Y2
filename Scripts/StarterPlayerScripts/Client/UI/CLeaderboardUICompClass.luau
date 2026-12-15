@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local RankingDataConfig = _G.Provider:GetRankingEnum()
 local Component = FX.Class("CLeaderboardUICompClass", "FCUICompClass")
+local ViewRangeEpsilon = 0.001
 
 local TranslationTexts = Text.Define("MonthlyLeaderboard", {
     View = "E · View Leaderboard",
@@ -115,6 +116,7 @@ function Component:RefreshViewControlsSize()
 end
 
 --- 查看按钮位于右侧，退出按钮根据榜板投影选择右侧或底部。
+--- 查看范围包含边界，按面板局部坐标判定时需容纳坐标转换的浮点误差。
 function Component:BindCameraView()
     self._viewUI = Create("ScreenGui", self._playerGui, {
         Name = "LeaderboardViewControls", ResetOnSpawn = false, DisplayOrder = 30,
@@ -178,8 +180,10 @@ function Component:BindCameraView()
             if root and humanoid and humanoid.Health > 0 and panel:IsDescendantOf(workspace) then
                 local point = panel.CFrame:PointToObjectSpace(root.Position)
                 local bottom = -panel.Size.Y / 2
-                near = math.abs(point.X) <= panel.Size.X / 2 + 3
-                    and math.abs(point.Y - bottom) <= 9 and point.Z >= 0 and point.Z <= 14
+                near = math.abs(point.X) <= panel.Size.X / 2 + 3 + ViewRangeEpsilon
+                    and math.abs(point.Y - bottom) <= 9 + ViewRangeEpsilon
+                    and point.Z >= -ViewRangeEpsilon
+                    and point.Z <= 14 + ViewRangeEpsilon
             end
             if near then
                 local distance = (root.Position - panel.Position).Magnitude

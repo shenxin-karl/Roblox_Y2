@@ -14,23 +14,11 @@ local Service = {}
 local random = Random.new()
 local lastHitAt = setmetatable({}, {__mode = "k"})
 local pickaxes = {}
-local ZoneHeight = 10
 local SwingSpeed = 1.25
 local DropHoverHeight = 0.55
 local DropBobDistance = Vector3.new(0, 0.65, 0)
 local DropBobTween = TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local DropSpacing = 0.75
-
---- 使用刷矿地面的本地坐标区分相邻和上下层矿区。
---- @param zone BasePart 刷矿地面。
---- @param position Vector3 角色根部位置。
---- @return boolean 角色是否处于地面上方的矿区内。
-local function IsInZone(zone, position)
-    local point = zone.CFrame:PointToObjectSpace(position)
-    local half = zone.Size / 2
-    return zone:IsDescendantOf(workspace) and math.abs(point.X) <= half.X and math.abs(point.Z) <= half.Z
-        and point.Y >= half.Y and point.Y <= half.Y + ZoneHeight
-end
 
 --- 离开矿区或更换角色时释放矿镐和本次装备使用的动画轨道。
 --- @param playerNode Player 矿镐的拥有者。
@@ -60,7 +48,7 @@ local function RefreshPickaxe(playerNode, zones, template)
     local inZone = false
     if character and not humanoid.SeatPart and not humanoid.RootPart.Anchored then
         for zoneIndex, zone in ipairs(zones) do
-            if IsInZone(zone, humanoid.RootPart.Position) then
+            if Settings.IsInMineZone(zone, humanoid.RootPart.Position) then
                 inZone = true
                 break
             end
@@ -282,7 +270,7 @@ local function CanHitRock(playerNode, state, zone, model, prompt)
     local humanoid = state.Humanoid
     local root = humanoid.RootPart
     if humanoid.Parent ~= character or humanoid.Health <= 0 or not root or root.Anchored or humanoid.SeatPart
-        or Settings.IsKnockedDown(humanoid) or not IsInZone(zone, root.Position) then
+        or Settings.IsKnockedDown(humanoid) or not Settings.IsInMineZone(zone, root.Position) then
         return false
     end
     local origin = root.Position

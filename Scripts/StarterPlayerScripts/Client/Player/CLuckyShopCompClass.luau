@@ -1,4 +1,4 @@
--- 幸运商店店员：仅向靠近、面向店员且视线无遮挡的本地玩家招手。
+-- 橙色货币商店店员：仅向靠近、面向店员且视线无遮挡的本地玩家招手。
 local RunService = game:GetService("RunService")
 local FX = _G.FX
 local FXLoader = FX.Loader
@@ -47,41 +47,52 @@ function Comp:IsFacingShopkeeper()
     return workspace:Raycast(head.Position, self._head.Position - head.Position, self._raycastParams) == nil
 end
 
+--- 手臂与外套是独立的固定部件，结束招手时一起还原。
+function Comp:ResetWave()
+    if not self._waveTime then
+        return
+    end
+    self._waveTime = nil
+    if self._arm.Parent then
+        self._arm.CFrame = self._restPose
+    end
+    if self._sleeve.Parent then
+        self._sleeve.CFrame = self._sleeveRest
+    end
+end
+
 --- 店员部件流入后绑定，流出时收手，重新流入后恢复迎宾。
 --- @param deltaTime number 距离上一渲染帧的秒数。
 function Comp:RefreshWave(deltaTime)
     self._cooldown = math.max(0, self._cooldown - deltaTime)
     if not self._arm or not self._arm:IsDescendantOf(workspace)
         or self._head.Parent ~= self._npc or self._torso.Parent ~= self._npc
-        or self._sleeve.Parent ~= self._arm or self._hand.Parent ~= self._arm then
-        if self._waveTime and self._arm.Parent then
-            self._arm:PivotTo(self._restPose)
-        end
-        self._waveTime = nil
+        or not self._sleeve:IsDescendantOf(self._npc) then
+        self:ResetWave()
         self._arm = nil
         self._retryDelay -= deltaTime
         if self._retryDelay > 0 then
             return
         end
-        local npc = FXLoader:Find(workspace, "Decorations.LuckyShop.NPC")
-        local arm = npc and npc:FindFirstChild("RightArm")
+        local shopkeeper = FXLoader:FindFromWorkspace("Decorations.MineEntranceStalls.OrangeStall.Shopkeeper")
+        local npc = shopkeeper and shopkeeper:FindFirstChildOfClass("Model")
+        local arm = npc and npc:FindFirstChild("Right Arm")
+        local shoulder = arm and arm:FindFirstChild("RightShoulderAttachment")
         self._head = npc and npc:FindFirstChild("Head")
         self._torso = npc and npc:FindFirstChild("Torso")
-        self._sleeve = arm and arm:FindFirstChild("Sleeve")
-        self._hand = arm and arm:FindFirstChild("Hand")
-        if not (self._head and self._torso and self._sleeve and self._hand) then
+        self._sleeve = npc and FXLoader:Find(npc, "Cloak.rarm")
+        if not (self._head and self._torso and self._sleeve and shoulder) then
             self._retryDelay = 0.5
             return
         end
         self._npc = npc
         self._arm = arm
-        self._restPose = arm:GetPivot()
+        self._restPose = arm.CFrame
+        self._sleeveRest = self._sleeve.CFrame
+        self._shoulder = arm.CFrame * CFrame.new(shoulder.Position)
     end
     if not self:IsFacingShopkeeper() then
-        if self._waveTime then
-            self._waveTime = nil
-            self._arm:PivotTo(self._restPose)
-        end
+        self:ResetWave()
         return
     end
     if not self._waveTime and self._cooldown == 0 then
@@ -94,22 +105,22 @@ function Comp:RefreshWave(deltaTime)
     self._waveTime += deltaTime
     local elapsed = self._waveTime
     if elapsed >= 2.4 then
-        self._waveTime = nil
-        self._arm:PivotTo(self._restPose)
+        self:ResetWave()
         return
     end
     local blend = math.clamp(math.min(elapsed, 2.4 - elapsed) / 0.35, 0, 1)
     blend = blend * blend * (3 - 2 * blend)
     local angle = math.rad(140 + 18 * math.sin(elapsed * math.pi * 4)) * blend
-    self._arm:PivotTo(self._restPose * CFrame.Angles(math.rad(-12) * blend, 0, angle))
+    local rotation = self._shoulder * CFrame.Angles(0, 0, angle) * CFrame.Angles(math.rad(12) * blend, 0, 0)
+        * self._shoulder:Inverse()
+    self._arm.CFrame = rotation * self._restPose
+    self._sleeve.CFrame = rotation * self._sleeveRest
 end
 
 --- 释放监听并还原本地手臂，不销毁 Studio 中维护的商店和店员。
 function Comp:Dtor()
     Comp.Super.Dtor(self)
-    if self._arm and self._arm.Parent then
-        self._arm:PivotTo(self._restPose)
-    end
+    self:ResetWave()
 end
 
 return Comp

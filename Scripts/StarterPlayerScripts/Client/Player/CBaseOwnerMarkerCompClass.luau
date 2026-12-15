@@ -1,5 +1,6 @@
 -- 基地主人标记仅在本地 PlayerGui 中创建，复用服务端已有的公开基地归属。
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local FX = _G.FX
 local FXLoader = FX.Loader
@@ -117,10 +118,17 @@ function Comp:RefreshMineGuide()
     end
     local character = self:GetPlayerNode().Character
     local root = character and character.PrimaryPart
-    local ground = self._quarryGround
     local camera = workspace.CurrentCamera
-    if not root or not ground or not ground:IsDescendantOf(workspace) or not camera or not marker.Position
-        or not MiningSettings.IsInQuarry(ground, root.Position) then
+    local inMine = false
+    if root then
+        for index, floor in ipairs(self._mineFloors) do
+            if MiningSettings.IsInMineZone(floor, root.Position) then
+                inMine = true
+                break
+            end
+        end
+    end
+    if not inMine or not camera or not marker.Position then
         guide.Enabled = false
         return
     end
@@ -152,7 +160,7 @@ end
 function Comp:RefreshMarkers()
     local states = FX.SyncManager:GetTable(_G.ServerDataConfig.Bases)
     self._ownMarker = nil
-    self._quarryGround = FXLoader:FindFromWorkspace(MiningSettings.GroundPath)
+    self._mineFloors = CollectionService:GetTagged("MineOreFloor")
     for baseId, marker in pairs(self._markers) do
         local state = states[baseId]
         if not state or state.OwnerUserId == 0 then

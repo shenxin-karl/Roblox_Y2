@@ -2265,58 +2265,58 @@ return {
         },
         [1301] = {
             Id = 1301,
-            Name = [[Silver Mutation Stone]],
-            Desc = [[Set forged sword mutation to Silver (×1.5 income multiplier).]],
+            Name = [[剧毒变异石]],
+            Desc = [[将已锻造武器的变异改为「剧毒」（收益×1.5）。]],
             Quality = 1,
-            IconId = [[rbxassetid://85648539250241]],
+            IconId = [[rbxassetid://115997879580237]],
             DisplayModelId = nil
         },
         [1302] = {
             Id = 1302,
-            Name = [[Flame Mutation Stone]],
-            Desc = [[Set forged sword mutation to Flame (×2 income multiplier).]],
+            Name = [[烈焰变异石]],
+            Desc = [[将已锻造武器的变异改为「烈焰」（收益×2）。]],
             Quality = 1,
-            IconId = [[rbxassetid://135316051778860]],
+            IconId = [[rbxassetid://102692017323851]],
             DisplayModelId = nil
         },
         [1303] = {
             Id = 1303,
-            Name = [[Frost Mutation Stone]],
-            Desc = [[Set forged sword mutation to Frost (×3 income multiplier).]],
+            Name = [[冰蚀变异石]],
+            Desc = [[将已锻造武器的变异改为「冰蚀」（收益×3）。]],
             Quality = 1,
-            IconId = [[rbxassetid://89620960090242]],
+            IconId = [[rbxassetid://115915928050686]],
             DisplayModelId = nil
         },
         [1304] = {
             Id = 1304,
-            Name = [[Inferno Mutation Stone]],
-            Desc = [[Set forged sword mutation to Inferno (×5 income multiplier).]],
+            Name = [[雷暴变异石]],
+            Desc = [[将已锻造武器的变异改为「雷暴」（收益×5）。]],
             Quality = 1,
-            IconId = [[rbxassetid://84441068160642]],
+            IconId = [[rbxassetid://91325646922843]],
             DisplayModelId = nil
         },
         [1305] = {
             Id = 1305,
-            Name = [[Astral Mutation Stone]],
-            Desc = [[Set forged sword mutation to Astral (×8 income multiplier).]],
+            Name = [[彩虹变异石]],
+            Desc = [[将已锻造武器的变异改为「彩虹」（收益×8）。]],
             Quality = 1,
-            IconId = [[rbxassetid://127662661942024]],
+            IconId = [[rbxassetid://123708330211560]],
             DisplayModelId = nil
         },
         [1306] = {
             Id = 1306,
-            Name = [[Diamond Mutation Stone]],
-            Desc = [[Set forged sword mutation to Diamond (×15 income multiplier).]],
+            Name = [[星辉变异石]],
+            Desc = [[将已锻造武器的变异改为「星辉」（收益×15）。]],
             Quality = 1,
-            IconId = [[rbxassetid://92607755765167]],
+            IconId = [[rbxassetid://101667089308867]],
             DisplayModelId = nil
         },
         [1307] = {
             Id = 1307,
-            Name = [[Rainbow Mutation Stone]],
-            Desc = [[Set forged sword mutation to Rainbow (×20 income multiplier).]],
+            Name = [[暗蚀变异石]],
+            Desc = [[将已锻造武器的变异改为「暗蚀」（收益×20）。]],
             Quality = 1,
-            IconId = [[rbxassetid://108283185650211]],
+            IconId = [[rbxassetid://110911841455682]],
             DisplayModelId = nil
         },
         [20010] = {

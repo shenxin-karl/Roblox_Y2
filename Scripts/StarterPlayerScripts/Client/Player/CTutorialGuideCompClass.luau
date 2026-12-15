@@ -150,7 +150,8 @@ function Guide:OnReady()
     self._gui = gui
     local topNav = Loader:Here(playerGui, "Main.HUD.TopNav")
     local mine = Loader:Here(topNav, "Mine")
-    local toggleX = mine.Position.X.Offset + mine.Size.X.Offset + 12
+    local shop = Loader:Here(topNav, "Shop")
+    local toggleX = shop.Position.X.Offset + shop.Size.X.Offset + 12
     local toggleWidth = 132
     self._toggleNav = topNav
     self._toggleNavSize = topNav.Size

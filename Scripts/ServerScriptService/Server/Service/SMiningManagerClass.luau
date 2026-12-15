@@ -41,9 +41,9 @@ function Manager:IsInSafeZone(position)
     return ground ~= nil and ground.Instance:IsDescendantOf(self._camp)
 end
 
---- 只有安全区内的玩家能使用营地导航，商店落点随黄色柜台移动。
+--- 只有安全区内的玩家能使用营地导航，商店落点随橙色柜台移动。
 --- @param position Vector3 玩家根部的服务器位置。
---- @param toShop boolean 是否前往黄色摊位。
+--- @param toShop boolean 是否前往货币商店。
 --- @return CFrame? 服务端确定的角色落点。
 function Manager:GetArrival(position, toShop)
     if self:IsInSafeZone(position) then
@@ -67,7 +67,7 @@ function Manager:Ctor()
     assert(Numerical.miningRefreshInterval > 0, "miningRefreshInterval must be positive")
     assert(Numerical.miningSpawnCount > 0 and Numerical.miningSpawnCount % 1 == 0, "Invalid miningSpawnCount")
     local decorations = FXLoader:Workspace("Decorations")
-    self._shopArrival = FXLoader:Here(decorations, "MineEntranceStalls.YellowStall.Countertop.ShopArrival")
+    self._shopArrival = FXLoader:Here(decorations, "MineEntranceStalls.OrangeStall.Countertop.ShopArrival")
     local camp = FXLoader:FindFromWorkspace("BlockMeshs.ground")
     local mine = FXLoader:FindFromWorkspace("BlockMeshs.mine")
     if camp then
