@@ -16,6 +16,8 @@ local Settings = {
     MineLevelRefreshAttribute = "MineLevelOreRefreshAt",
     ZoneHeight = 10,
     MineBombRadius = 5,
+    MineRideHoldSeconds = 0.3,
+    MineCartGap = 2,
 }
 
 -- 每个矿区、变异组合对应一个可独立堆叠的道具。编号由道具源表维护。

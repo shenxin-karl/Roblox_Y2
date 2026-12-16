@@ -1,4 +1,4 @@
--- 基地客户端处理槽位说明、本人解锁提示和透明预览。
+-- 基地客户端处理槽位说明、本人解锁提示和锁图标。
 local CollectionService = game:GetService("CollectionService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
@@ -34,6 +34,7 @@ function Comp:Ctor(owner)
         self:TrackSign(sign)
     end
     self._slots = {}
+    self._slotLocks = {}
     self._safeSlotPrompts = {}
     self._interactions = self:RequireComponent("CInteractionUI")
     self:TrackConnection(CollectionService:GetInstanceAddedSignal("BaseDisplaySlot"):Connect(function(slot)
@@ -184,7 +185,7 @@ function Comp:RefreshPrompts()
     end
 end
 
---- 登记展示台，补齐晚复制的说明按钮和透明预览。
+--- 登记展示台，台面流入后补齐说明按钮和锁图标。
 --- @param slot Model 服务端标记的展示台。
 function Comp:TrackSlot(slot)
     if self._slots[slot] then
@@ -232,29 +233,52 @@ function Comp:RefreshSafeSlotPrompt(slot)
     prompt.Parent = top
 end
 
---- 只让本人基地的未解锁展示台半透明，其他展示台保持模板原样。
+--- 仅在本人未解锁的展示台上方显示锁，图标独立于场景模型。
 --- @param slot Model 待更新的展示台。
---- @param reset boolean? 移除或销毁时清除本地预览。
+--- @param reset boolean? 移除或销毁时清除锁图标。
 function Comp:RefreshSlot(slot, reset)
     local baseId = self:GetNumber(Fields.BaseId)
     local ownSlot = baseId > 0 and slot:GetAttribute("BaseId") == baseId
-    local preview = not reset and ownSlot
+    local locked = not reset and ownSlot
         and not self:GetTable(Fields.BaseData).UnlockedSlots[tostring(slot:GetAttribute("SlotId"))]
-    for index, node in ipairs(slot:GetDescendants()) do
-        if node:IsA("BasePart") or node:IsA("Decal") then
-            node.LocalTransparencyModifier = preview and 0.65 or 0
+    local top = locked and FXLoader:Find(slot, "StandardDisplay.DisplayTop")
+    local lock = self._slotLocks[slot]
+    if not top then
+        if lock then
+            self._slotLocks[slot] = nil
+            lock:Destroy()
         end
+        return
     end
+    if not lock then
+        lock = Instance.new("BillboardGui")
+        lock.Name = "SlotLock"
+        lock.Size = UDim2.fromScale(2, 2)
+        lock.MaxDistance = 80
+        lock.ResetOnSpawn = false
+        local icon = Instance.new("TextLabel")
+        icon.Name = "Icon"
+        icon.AutoLocalize = false
+        icon.BackgroundTransparency = 1
+        icon.Size = UDim2.fromScale(1, 1)
+        icon.TextScaled = true
+        icon.Text = "🔒"
+        icon.Parent = lock
+        self._slotLocks[slot] = lock
+    end
+    lock.Adornee = top
+    lock.StudsOffsetWorldSpace = Vector3.new(0, top.Size.Y / 2 + 1.6, 0)
+    lock.Parent = self._playerGui
 end
 
---- 玩家基地或解锁进度同步后刷新预览，不扫描整个场景。
+--- 玩家基地或解锁进度同步后刷新锁图标，不扫描整个场景。
 function Comp:RefreshSlots()
     for slot in pairs(self._slots) do
         self:RefreshSlot(slot)
     end
 end
 
---- 展示台流出或移除时释放说明按钮、监听和本地预览。
+--- 展示台流出或移除时释放说明按钮、监听和锁图标。
 --- @param slot Model 不再跟踪的展示台。
 function Comp:RemoveSlot(slot)
     local prompt = self._safeSlotPrompts[slot]

@@ -131,9 +131,9 @@ return {
         tables.BaseData = data
         return true
     end,
-    --- 精确移走本人手持格子的成品剑，连同等级与金币一起转入空槽。
+    --- 手持成品入槽；替换时同一计划已腾出槽位，原武器直接回填手持格。
     --- @param rewardComponent table 框架奖励组件。
-    --- @param entry table 服务端确定的槽位与手持格号。
+    --- @param entry table 目标槽位、手持格号及替换时的手持标识和返还属性。
     --- @param tables table 本次交易快照，背包与基地由框架共同提交。
     --- @return boolean 是否允许整批放置。
     SlotSwordPlace = function(rewardComponent, entry, tables)
@@ -151,7 +151,8 @@ return {
         local items = tables.Inventory or rewardComponent:GetTable(Fields.Inventory)
         local item = items[tostring(entry.Grid)]
         if not item or item.itemId ~= SwordRules.ItemId or item.stackCount ~= 1
-            or not SwordRules.IsValid(item.extraData) then
+            or not SwordRules.IsValid(item.extraData)
+            or (entry.ReturnSword and item.extraData.WeaponId ~= entry.HeldId) then
             return false
         end
         local traits = SwordRules.GetTraits(item.extraData)
@@ -179,7 +180,11 @@ return {
                 progress.SecondPlaced = true
             end
         end
-        items[tostring(entry.Grid)] = nil
+        if entry.ReturnSword then
+            item.extraData = entry.ReturnSword
+        else
+            items[tostring(entry.Grid)] = nil
+        end
         tables.Inventory, tables.BaseData = items, data
         return true
     end,

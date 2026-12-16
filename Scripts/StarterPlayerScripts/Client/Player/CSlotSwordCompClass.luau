@@ -17,6 +17,7 @@ local UpgradeColors = ColorSequence.new(Color3.fromRGB(81, 255, 67), Color3.from
 local PressedColors = ColorSequence.new(Color3.fromRGB(48, 206, 42), Color3.fromRGB(7, 162, 19))
 local UpgradeTenColors = ColorSequence.new(Color3.fromRGB(255, 84, 235), Color3.fromRGB(214, 0, 221))
 local PressedUpgradeTenColors = ColorSequence.new(Color3.fromRGB(206, 52, 190), Color3.fromRGB(160, 0, 167))
+local UnavailableColors = ColorSequence.new(Color3.fromRGB(174, 174, 174), Color3.fromRGB(103, 103, 103))
 local CollectColors = ColorSequence.new(Color3.fromRGB(146, 255, 210), Color3.fromRGB(1, 242, 83))
 local Ink = Color3.fromRGB(18, 10, 27)
 -- 按矿石配置的实际变异效果配色，历史 ID Astral 对应彩虹，Rainbow 对应暗蚀。
@@ -50,11 +51,20 @@ local TranslationTexts = Text.Define("SlotSword", {
     Collected = "${value}",
     Place = "Place Equipped Sword",
     Remove = "Recall Weapon",
+    Replace = "Replace Weapon",
     CollectAll = "Collect All Earnings",
     BuyCollectAll = "Buy for {value} Diamonds",
     CollectAllUnlocked = "Permanently Unlocked",
 })
 local Comp = FX.Class("CSlotSwordCompClass", "FCPlayerCompClass")
+
+--- 余额或按压状态变化时统一更新底色，置灰不影响点击提示和长按。
+--- @param upgrade table 单级或十级升级按钮的展示数据。
+local function RefreshUpgradeColor(upgrade)
+    upgrade.Gradient.Color = if not upgrade.CanUpgrade then UnavailableColors
+        elseif upgrade.Button.GuiState == Enum.GuiState.Press then upgrade.PressedColors
+        else upgrade.Colors
+end
 
 --- 返回玩家组件协作名称。
 --- @return string 槽位剑显示组件名。
@@ -95,13 +105,15 @@ function Comp:OnReady()
         self:RefreshPrompts()
     end))
     local player = self:GetPlayerNode()
-    self:TrackConnection(player:GetAttributeChangedSignal("GMFreeUpgrades"):Connect(function()
+    local function RefreshOwnedSigns()
         for display in pairs(self._views) do
             if display:GetAttribute("OwnerUserId") == player.UserId then
                 self:Render(display)
             end
         end
-    end))
+    end
+    self:TrackConnection(player:GetAttributeChangedSignal("GMFreeUpgrades"):Connect(RefreshOwnedSigns))
+    self:WatchDataChanged(_G.PlayerDataConfig.Money, RefreshOwnedSigns)
     self:TrackConnection(CollectionService:GetInstanceAddedSignal("BaseWeaponPrompt"):Connect(function(prompt)
         self:TrackSlotPrompt(prompt)
     end))
@@ -129,7 +141,7 @@ local function GetSlotTarget(baseId, slotId)
     return string.format("SwordSlot:%d:%d", baseId, slotId)
 end
 
---- 登记本人槽位的摆放和收回操作，升级统一通过牌面按钮完成。
+--- 同一槽位保留摆放和收回入口，另行登记手持成品时的替换操作。
 --- @param prompt ProximityPrompt 服务端创建的摆放或收回提示。
 function Comp:TrackSlotPrompt(prompt)
     local ownerId = prompt:GetAttribute("OwnerUserId")
@@ -146,29 +158,49 @@ function Comp:TrackSlotPrompt(prompt)
         FX.Network:SendMsgToServer("C2S_TransferSlotSword", slotId, state ~= false,
             if type(state) == "string" then state else nil)
     end, Enum.KeyCode.ButtonX, prompt.Parent)
-    self._prompts[prompt] = true
+    local replace = Instance.new("ProximityPrompt")
+    replace.Name = "ReplaceWeapon"
+    replace.ActionText, replace.ObjectText, replace.AutoLocalize = "", "", false
+    replace.MaxActivationDistance = prompt.MaxActivationDistance
+    replace.RequiresLineOfSight = prompt.RequiresLineOfSight
+    self._interactions:Register(replace, targetId, "Replace", 25, Enum.KeyCode.R, function(state)
+        FX.Network:SendMsgToServer("C2S_TransferSlotSword", slotId, true, state.PlacementId, state.HeldId)
+    end, Enum.KeyCode.ButtonR1)
+    replace.Parent = prompt.Parent
+    self._prompts[prompt] = {Replace = replace}
     self:RefreshPrompts()
 end
 
 --- 清理槽位提示在客户端流出时的交互登记。
 --- @param prompt ProximityPrompt 已移出的摆放或收回提示。
 function Comp:RemoveSlotPrompt(prompt)
-    if self._prompts[prompt] then
+    local entry = self._prompts[prompt]
+    if entry then
+        self._interactions:Unregister(entry.Replace)
+        entry.Replace:Destroy()
         self._interactions:Unregister(prompt)
         self._prompts[prompt] = nil
     end
 end
 
---- 按已同步的槽位数据刷新操作文字和可见性。
+--- 仅两端武器变化时更新替换标识，避免收益同步打断正在按下的按钮。
 function Comp:RefreshPrompts()
     local data = self:GetTable(_G.PlayerDataConfig.BaseData)
-    for prompt in pairs(self._prompts) do
+    local replaceText = Text.Tr(TranslationTexts.Replace)
+    for prompt, entry in pairs(self._prompts) do
         local key = tostring(prompt:GetAttribute("SlotId"))
         local unlocked = data.UnlockedSlots[key] == true
         local sword = data.SlotData[key]
         local state = if sword then sword.PlacementId or true else false
         self._interactions:SetState(prompt, Text.Tr(sword and TranslationTexts.Remove or TranslationTexts.Place),
             unlocked, unlocked, state)
+        local canReplace = unlocked and type(state) == "string" and self._heldId ~= nil
+        if not canReplace then
+            entry.State = nil
+        elseif not entry.State or entry.State.PlacementId ~= state or entry.State.HeldId ~= self._heldId then
+            entry.State = {PlacementId = state, HeldId = self._heldId}
+        end
+        self._interactions:SetState(entry.Replace, replaceText, canReplace, canReplace, entry.State)
     end
 end
 
@@ -373,9 +405,17 @@ local function AnimateSword(view, now)
     return swingCue
 end
 
---- 每帧处理升级长按、踩压、武器展示和彩虹流光；本人一键领取时合并同帧的挥砍声。
+--- 跟踪手持武器变化，处理升级长按、踩压、武器展示和彩虹流光。
 --- @param deltaTime number 距离上一渲染帧的秒数。
 function Comp:UpdateAnimations(deltaTime)
+    local character = self:GetPlayerCharacter()
+    local tool = character and character:FindFirstChildOfClass("Tool")
+    local heldId = if tool and tool:GetAttribute("FrameworkItemId") == SwordRules.ItemId
+        then tool:GetAttribute("WeaponId") else nil
+    if self._heldId ~= heldId then
+        self._heldId = heldId
+        self:RefreshPrompts()
+    end
     local hit = self:GetButtonContact()
     local now = os.clock()
     RainbowAura.Update(now)
@@ -711,7 +751,7 @@ function Comp:BuildView(display)
         local button = upgrade.Button
         table.insert(view.Connections, button:GetPropertyChangedSignal("GuiState"):Connect(function()
             local pressed = button.GuiState == Enum.GuiState.Press
-            upgrade.Gradient.Color = if pressed then upgrade.PressedColors else upgrade.Colors
+            RefreshUpgradeColor(upgrade)
             if pressed then
                 upgrade.Repeated = false
                 upgrade.NextRepeatAt = os.clock() + UpgradeRepeatInterval
@@ -811,6 +851,8 @@ function Comp:Render(display)
     local level, income = display:GetAttribute("Level"), display:GetAttribute("Income")
     local price, stored = display:GetAttribute("UpgradePrice"), display:GetAttribute("StoredMoney")
     local upgradeTenPrice = display:GetAttribute("UpgradeTenPrice")
+    -- 服务端按最多十级报价，连一级都不能升时没有报价，免费升级也受此限制。
+    local hasUpgradeTarget = upgradeTenPrice ~= nil
     if not view or not view.IncomeGui then
         return
     end
@@ -851,6 +893,12 @@ function Comp:Render(display)
     view.UpgradeTen.Active = isOwner
     view.UpgradeTen.Visible = upgradeTenPrice ~= nil
     view.UpgradeTen.Interactable = isOwner and ready and upgradeTenPrice ~= nil
+    local balance = self:GetNumber(_G.PlayerDataConfig.Money)
+    for index, upgrade in ipairs(view.UpgradeButtons) do
+        local cost = if upgrade.Button == view.Upgrade then price else upgradeTenPrice
+        upgrade.CanUpgrade = upgrade.Button.Interactable and hasUpgradeTarget and balance >= cost
+        RefreshUpgradeColor(upgrade)
+    end
     if upgradeTenPrice ~= nil then
         view.UpgradeTen.Text = Text.Tr(TranslationTexts.UpgradeTen)
     end

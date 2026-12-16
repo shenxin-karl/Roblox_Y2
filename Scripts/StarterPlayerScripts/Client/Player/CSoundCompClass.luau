@@ -37,13 +37,16 @@ function CSoundCompClass:GetBGMSoundIdList()
     }
 end
 
---- 预先绑定锤声、挥砍声和点击音，并为本地音乐和音效设置独立的音量分组。
+--- 预先绑定锤声、挥砍声、升级和点击音，并为本地音乐和音效设置独立的音量分组。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。
 function CSoundCompClass:Ctor(owner)
     CSoundCompClass.Super.Ctor(self, owner, 4)
     self._upgradeClickSound = self:EnsureSoundNode(self._soundGroup2D, "UpgradeClick")
     self._upgradeClickSound.SoundId = "rbxassetid://113397864512278"
     self._upgradeClickSound.Volume = 0.4
+    self._upgradeSound = self:EnsureSoundNode(self._soundGroup2D, "UpgradeSuccess")
+    self._upgradeSound.SoundId = "rbxassetid://119805546888645"
+    self._upgradeSound.Volume = 0.5
     self._slotSwingSound = self:EnsureSoundNode(self._soundGroup2D, "SlotSwordSwing")
     self._slotSwingSound.SoundId = "rbxassetid://5789211405"
     self._slotSwingSound.Volume = 0.08
@@ -105,11 +108,12 @@ function CSoundCompClass:GetCompName()
     return "CSoundComp"
 end
 
---- 预加载交互和锻造音效，并监听界面按钮和服务端同步的余额。
+--- 预加载交互和锻造音效，并监听界面按钮、余额及升级状态。
 function CSoundCompClass:OnReady()
     task.defer(function()
         local sounds = table.clone(self._forgeHitSounds)
         table.insert(sounds, self._upgradeClickSound)
+        table.insert(sounds, self._upgradeSound)
         table.insert(sounds, self._slotSwingSound)
         table.insert(sounds, self._forgeDamageSound)
         for _, sound in pairs(self._forgeContacts) do
@@ -125,6 +129,8 @@ function CSoundCompClass:OnReady()
     self._slotSequence = self:GetTable(Fields.SlotCollection).Sequence
     self:WatchDataChanged(Fields.Money, self.OnCurrencyChanged, self)
     self:WatchDataChanged(Fields.Diamonds, self.OnCurrencyChanged, self)
+    self:WatchDataChanged(Fields.BaseData, self.OnUpgradeChanged, self)
+    self:WatchDataChanged(Fields.UpgradeWorkshop, self.OnUpgradeChanged, self)
     self:BindUIClickSounds()
 end
 
@@ -263,6 +269,32 @@ function CSoundCompClass:PlaySlotMoney()
     sound.Volume = 0.68
     sound.PlaybackSpeed = 1 + self._slotStep * 0.07
     sound:Play()
+end
+
+--- 同一把剑或工坊项目升多级也只响一次，首次同步和换剑不播放。
+--- @param data table 当前基地或工坊数据。
+--- @param previous table? 同步前的数据。
+--- @param key string 区分基地与工坊的同步字段键。
+function CSoundCompClass:OnUpgradeChanged(data, previous, key)
+    if not previous then
+        return
+    end
+    if key == Fields.BaseData.Key then
+        for slotId, sword in pairs(data.SlotData) do
+            local old = previous.SlotData[slotId]
+            if old and sword.PlacementId and sword.PlacementId == old.PlacementId and sword.Level > old.Level then
+                self._upgradeSound:Play()
+                return
+            end
+        end
+    else
+        for id, level in pairs(data) do
+            if previous[id] and level > previous[id] then
+                self._upgradeSound:Play()
+                return
+            end
+        end
+    end
 end
 
 --- 等同批余额和领取序号都同步后选音，首次同步和消费不播放。

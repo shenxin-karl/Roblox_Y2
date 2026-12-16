@@ -24,10 +24,17 @@ local TranslationTexts = Text.Define("FurnaceSmelt", {
 })
 local Manager = FX.Class("SMiningManagerClass", "FXObjectBaseClass")
 
---- 按脚下地形区分营地和与之重叠的矿洞。
+--- 发车位到停车线之间有轨道覆盖，单独判定站台，其余位置按脚下地形区分营地和矿洞。
 --- @param position Vector3 玩家根部的服务器位置。
 --- @return boolean 玩家是否位于安全区内。
 function Manager:IsInSafeZone(position)
+    if self._stationDock then
+        local offset = self._stationDock:PointToObjectSpace(position)
+        if math.abs(offset.X) <= self._stationHalfWidth and offset.Y >= -self._stationBelow
+            and offset.Y <= self._stationAbove and offset.Z >= -self._stationFront and offset.Z <= self._stationBack then
+            return true
+        end
+    end
     if not self._camp then
         return false
     end
@@ -61,7 +68,7 @@ function Manager:GetSafeZoneReturn()
     return self._campReturn
 end
 
---- 初始化营地判定、矿车落点和熔炼数据。地图有公共矿面时立即刷矿并安排换批。
+--- 记录三条发车道和返程停车线，初始化营地、矿车落点和熔炼数据。
 function Manager:Ctor()
     Manager.Super.Ctor(self)
     assert(Numerical.miningRefreshInterval > 0, "miningRefreshInterval must be positive")
@@ -92,6 +99,14 @@ function Manager:Ctor()
         local arrival = (centerSeat.Position + rightSeat.Position) / 2
             - forward * 2.5 + Vector3.yAxis
         self._cartArrival = CFrame.lookAlong(arrival, forward)
+        local laneSpacing = (rightSeat.Position - centerSeat.Position).Magnitude
+        local cartSize = centerSeat.Parent:GetExtentsSize()
+        self._stationDock = centerSeat.CFrame
+        self._stationHalfWidth = laneSpacing * 1.5
+        self._stationBelow = centerSeat.Size.Z / 2
+        self._stationAbove = cartSize.Y + centerSeat.Size.Y
+        self._stationBack = cartSize.Z / 2
+        self._stationFront = cartSize.Z + Settings.MineCartGap + centerSeat.Size.Z / 2
     end
     self._ground = FXLoader:FindFromWorkspace(Settings.GroundPath)
     self._belt = self._ground and FXLoader:FindFromWorkspace(Settings.BeltPath)
@@ -273,7 +288,7 @@ function Manager:GetSmeltHearth(player, humanoid)
     return nil
 end
 
---- 只允许使用当前手持的矿石开启熔炼。
+--- 背包仅占一格且装有矿石时自动装备，仍以实际手持的矿石开启熔炼。
 --- @param player table 当前服务端玩家对象。
 --- @param humanoid Humanoid 已校验存活的当前角色。
 --- @return table? 选定的矿石配置。
@@ -286,7 +301,17 @@ function Manager:PrepareSmelt(player, humanoid)
     end
     local inventory = player:RequireComponent("FSInventoryComp")
     local items = inventory:GetData()
-    local held = items[inventory:GetEquippedGrid()]
+    local equippedGrid = inventory:GetEquippedGrid()
+    if not equippedGrid then
+        -- 背包格号可能不连续，按实际占用格数判断，整叠矿石也只占一格。
+        local grid, entry = next(items)
+        local candidate = grid and not next(items, grid) and _G.ItemConfig.Data[entry.itemId]
+        if candidate and candidate.Type == "Ore" then
+            inventory:EquipReceivedItem(entry.itemId, humanoid)
+            equippedGrid = inventory:GetEquippedGrid()
+        end
+    end
+    local held = items[equippedGrid]
     local item = held and _G.ItemConfig.Data[held.itemId]
     if not item or item.Type ~= "Ore" then
         player:RequireComponent("SAnalyticsComp"):Record("MissingOre")

@@ -19,16 +19,16 @@ local TranslationTexts = Text.Define("MineRide", {
 local FORWARD_SPEED = WorkshopRules.BaseCartSpeed
 local RETURN_ACCELERATION = 56
 local RETURN_BRAKING = 155
-local MANUAL_ACCEL_SECONDS = 0.36
-local MANUAL_BRAKE_SECONDS = 0.16
+local MANUAL_ACCEL_SECONDS = 0.14
+local MANUAL_BRAKE_SECONDS = 0.08
 local THROTTLE_TIMEOUT = 0.7
 -- 撞门特效和受阻回退保留原有节奏，独立于巡航曲线。
 local IMPACT_REFERENCE_SPEED = 44
 local RETREAT_SPEED = IMPACT_REFERENCE_SPEED * 2
 local IMPACT_SPEED_CAP = 64
-local CART_GAP = 2
+local CART_GAP = MiningSettings.MineCartGap
 local SWITCH_SECONDS = 0.45
-local MANUAL_SWITCH_SECONDS = 0.28
+local MANUAL_SWITCH_SECONDS = 0.18
 local MAX_RIDE_STEP = 0.1
 local BOMB_SPAWN_INTERVAL = 4
 local BOMB_WARNING_SECONDS = 1.5
@@ -303,7 +303,32 @@ local function IsBombEscapeClear(track, ride, rides, startDistance, endDistance)
     return true
 end
 
---- 手动驾驶按当前极速等时加减速，自动返程保留原有避障节奏，到站后卸客。
+--- 下车时先结算安全区交矿，再按背包格号选矿，避免漏掉刚入包的第一块矿石。
+--- @param ride table 尚未清空原乘客记录的矿车。
+local function EquipOreOnExit(ride)
+    local rider = ride.rider
+    local owner = ride.owner
+    if not rider or owner.Parent ~= Players or owner.Character ~= ride.riderCharacter
+        or rider.Parent ~= ride.riderCharacter or rider.Health <= 0 or not rider.RootPart
+        or (rider.SeatPart and rider.SeatPart ~= ride.seat)
+        or _G.SPlayerObjectManager:GetPlayerObject(owner.UserId) ~= ride.riderPlayer then
+        return
+    end
+
+    ride.riderPlayer:RequireComponent("SMiningComp"):UpdateCarriedOre()
+    local inventory = ride.riderPlayer:RequireComponent("FSInventoryComp")
+    local items = ride.riderPlayer:GetTableView(Fields.Inventory)
+    for grid = 1, inventory:GetTotalCapacity() do
+        local item = items[tostring(grid)]
+        local config = item and _G.ItemConfig.Data[item.itemId]
+        if config and config.Type == "Ore" then
+            inventory:EquipReceivedItem(item.itemId, rider)
+            return
+        end
+    end
+end
+
+--- 手动驾驶按当前极速等时加减速，卸客时在清空乘客记录前选矿。
 --- @param ride table 单条轨道的运行状态。
 --- @param rides table 场景中的全部矿车。
 --- @param tracks table 按序排列的轨道，用于返程避障。
@@ -317,6 +342,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     if occupant ~= ride.rider then
         if ride.rider then
             SetCharacterCollisionGroup(ride.riderCharacter, PLAYER_COLLISION_GROUP)
+            EquipOreOnExit(ride)
             ride.bombPose = nil
             ride.seat:SetAttribute("MineBomb", nil)
             ride.rider = nil
@@ -324,6 +350,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
             ride.riderPlayer = nil
             ride.upgrades = nil
             ride.returning = nil
+            ride.homeAfterReturn = nil
             UpdateRideFacing(ride)
             ride.seat:SetAttribute("AutoReturning", nil)
             ride.waitingForBrakeRelease = nil
@@ -737,6 +764,7 @@ local function StepBombReturn(ride, character, now)
     else
         ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)
     end
+    EquipOreOnExit(ride)
     return true
 end
 
@@ -808,7 +836,7 @@ local function GetTrackPartBounds(part, origin, direction)
     return center - halfLength, center + halfLength
 end
 
---- 按矿洞门框放置矿石门，并绑定矿车乘坐、撞击、返程与回收。
+--- 读取三条轨道的定位信息，只保留中央发车位，绑定乘坐、撞击、返程与回收。
 function SMineRideService.Init()
     local route = FXLoader:FindFromWorkspace("Decorations.MineRailRide")
     if not route then
@@ -884,7 +912,6 @@ function SMineRideService.Init()
     end)
     for laneIndex, lane in lanes do
         local seat = FXLoader:Here(lane, "Cart.Seat")
-        local prompt = FXLoader:Here(seat, "Board")
         local bumper = FXLoader:Here(seat, "Bumper")
         local rail = FXLoader:Here(lane, "Track.Rail1")
         local displacement = lane:GetAttribute("EndPosition") - seat.Position
@@ -908,7 +935,6 @@ function SMineRideService.Init()
         end)
         local track = {
             dock = seat.CFrame,
-            wakeTemplate = seat.Parent.Chassis,
             laneIndex = laneIndex,
             railTop = rail.Position.Y + rail.Size.Y / 2,
             cartLength = seat.Parent:GetExtentsSize().Z,
@@ -917,7 +943,15 @@ function SMineRideService.Init()
             crossings = crossings,
         }
         tracks[laneIndex] = track
+        -- 两侧车仅用于记录轨道坐标，运行时不保留车身、碰撞和上车交互。
+        if lane.Name ~= "Lane2" then
+            seat.Parent:Destroy()
+            continue
+        end
+        track.wakeTemplate = seat.Parent.Chassis
         seat.Disabled = true
+        local prompt = FXLoader:Here(seat, "Board")
+        prompt.HoldDuration = MiningSettings.MineRideHoldSeconds
         prompt.Triggered:Connect(function(player)
             local character = player.Character
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -960,6 +994,7 @@ function SMineRideService.Init()
             ride.seat.CanTouch = false
             ride.seat:SetAttribute("MineRideSeat", true)
             ride.prompt, ride.bumper = ride.seat.Board, ride.seat.Bumper
+            ride.prompt.HoldDuration = MiningSettings.MineRideHoldSeconds
             ride.distance, ride.resumeAt, ride.impactCount = start, 0, 0
             ride.speed, ride.throttle, ride.throttleExpiresAt = 0, 0, 0
             ride.drive, ride.orientation = CreateCartDrive(ride.seat)
@@ -976,6 +1011,15 @@ function SMineRideService.Init()
             ride.seat:Sit(humanoid)
         end)
     end
+
+    --- 只解除本人当前座位，复用正常离座时的停车和碰撞恢复逻辑。
+    --- @param userId number 网络层认证的乘客 ID。
+    FX.Network:RegClientMsgCallback("C2S_ExitMineRide", function(userId)
+        local ride = GetRiddenCart(rides, userId)
+        if ride then
+            ride.seat.Occupant.Sit = false
+        end
+    end)
 
     FX.Network:RegClientMsgCallback("C2S_SwitchMineRail", function(userId, direction)
         if direction ~= -1 and direction ~= 1 then
@@ -1002,6 +1046,7 @@ function SMineRideService.Init()
         if ride.returning then
             if backwardHeld then
                 ride.returning = nil
+                ride.homeAfterReturn = nil
                 UpdateRideFacing(ride)
                 ride.seat:SetAttribute("AutoReturning", nil)
                 ride.waitingForBrakeRelease = true
@@ -1022,13 +1067,15 @@ function SMineRideService.Init()
         ride.throttleExpiresAt = os.clock() + THROTTLE_TIMEOUT
     end)
 
-    --- 锁定本车的驾驶输入，由服务器按正常车距控制全速返程。
+    --- 乘车点返程只到站，背矿步行点基地才在离座后继续回家。
     --- @param ride table? 已确认乘客身份的矿车。
-    local function StartReturn(ride)
+    --- @param homeAfterReturn boolean 是否由基地导航发起。
+    local function StartReturn(ride, homeAfterReturn)
         if not ride or ride.returning or ride.waitingForBrakeRelease then
             return
         end
         ride.returning = true
+        ride.homeAfterReturn = homeAfterReturn
         UpdateRideFacing(ride)
         ride.seat:SetAttribute("AutoReturning", true)
         if ride.riderPlayer and ride.riderPlayer:GetNumber(Fields.CarriedOreGrade) > 0 then
@@ -1052,17 +1099,17 @@ function SMineRideService.Init()
                     ride.returnOnBoard = humanoid
                     ride.seat:Sit(humanoid)
                 elseif ride.seat.Occupant == humanoid then
-                    StartReturn(ride)
+                    StartReturn(ride, true)
                 end
                 return
             end
         end
     end
 
-    --- 已乘车的回家请求沿用同一套返程控制。
+    --- 乘车时的返程按钮仅请求返回发车站。
     --- @param userId number 网络层已认证的请求者 ID。
     FX.Network:RegClientMsgCallback("C2S_ReturnMineRide", function(userId)
-        StartReturn(GetRiddenCart(rides, userId))
+        StartReturn(GetRiddenCart(rides, userId), false)
     end)
 
     RunService.PreSimulation:Connect(function(deltaTime)
@@ -1077,16 +1124,16 @@ function SMineRideService.Init()
                 end
             elseif ride.owner.Parent ~= Players or (not ride.seat.Occupant and (ride.returned or not root
                 or (ride.wasRidden and _G.SMiningManager:IsInSafeZone(root.Position)))) then
-                -- 座椅和角色可能分帧解除绑定，保留自动返程请求直到原乘客离座。
-                local returnHome = ride.returned and ride.returning and ride.owner.Parent == Players
+                -- 等原乘客完全离座再交矿，避免角色仍焊在即将回收的车上。
+                local arrived = ride.returned and ride.owner.Parent == Players
                     and character == ride.riderCharacter and root and ride.rider.Health > 0
-                if returnHome and ride.rider.SeatPart == ride.seat then
+                if arrived and ride.rider.SeatPart == ride.seat then
                     continue
                 end
                 table.remove(rides, index)
                 DestroyRide(ride)
-                if returnHome and not ride.rider.SeatPart then
-                    ride.riderPlayer:RequireComponent("SMiningComp"):UpdateCarriedOre()
+                EquipOreOnExit(ride)
+                if arrived and not ride.rider.SeatPart and ride.homeAfterReturn then
                     ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)
                 end
             else
@@ -1094,7 +1141,7 @@ function SMineRideService.Init()
                 StepRide(ride, rides, tracks, math.min(deltaTime, MAX_RIDE_STEP), now)
                 if ride.returnOnBoard then
                     if ride.rider == ride.returnOnBoard and ride.seat.Occupant == ride.rider then
-                        StartReturn(ride)
+                        StartReturn(ride, true)
                     end
                     ride.returnOnBoard = nil
                 end

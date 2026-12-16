@@ -13,6 +13,8 @@ local TranslationTexts = Text.Define("BaseWeapon", {
     FinishedRequired = "Equip a finished sword before placing it in an empty slot.",
     BackpackFull = "Not enough backpack space to remove this weapon.",
     Placed = "Weapon placed.",
+    Replaced = "Weapons swapped.",
+    ReplaceFailed = "Could not swap weapons. Check your equipped weapon and try again.",
     Removed = "Weapon returned to your backpack.",
     UpgradeSuccess = "Weapon upgraded to level {level:int}!",
     UpgradeFailed = "Weapon upgrade failed. Please try again.",
@@ -257,7 +259,10 @@ function Comp:RefreshSlots()
         end
     end
     for slotId, view in pairs(self._displays) do
-        if not data.UnlockedSlots[tostring(slotId)] or not self:GetSword(slotId) then
+        local sword = data.SlotData[tostring(slotId)]
+        -- 替换时槽位不会经历空置，按入槽标识重建外观并重新计时。
+        if not data.UnlockedSlots[tostring(slotId)] or not sword or sword.ItemId ~= Rules.ItemId
+            or view.Model:GetAttribute("PlacementId") ~= sword.PlacementId then
             view.Model:Destroy()
             self._displays[slotId] = nil
         end
@@ -281,7 +286,8 @@ end
 --- @param slotId number 本人基地的目标槽位。
 --- @param hadSword boolean 玩家执行操作时目标槽位是否已有武器。
 --- @param placementId string? 玩家看到的入槽标识，空槽时为 nil。
-function Comp:Transfer(slotId, hadSword, placementId)
+--- @param heldId string? 仅替换时传入点击时的手持武器标识。
+function Comp:Transfer(slotId, hadSword, placementId, heldId)
     local entry = self._prompts[slotId]
     if not entry or not self:IsNear(entry.Anchor, 6, entry.Prompt.MaxActivationDistance)
         or os.clock() - self._lastTransfer < 0.5 then
@@ -302,11 +308,22 @@ function Comp:Transfer(slotId, hadSword, placementId)
         end
         traits.Level, traits.StoredMoney = sword.Level, sword.StoredMoney
         traits.Locked = sword.Locked == true or nil
-        local success = reward:AddRewards({
-            {Type = "SlotSwordRemove", SlotId = slotId, Level = sword.Level, StoredMoney = sword.StoredMoney},
-            {Type = "Item", ItemId = sword.ItemId, Count = 1,
-                ExtraData = traits},
-        })
+        local remove = {Type = "SlotSwordRemove", SlotId = slotId, Level = sword.Level, StoredMoney = sword.StoredMoney}
+        if heldId then
+            local inventory = self:RequireComponent("FSInventoryComp")
+            local grid = inventory:GetEquippedGrid()
+            local humanoid = self:GetPlayerNode().Character:FindFirstChildOfClass("Humanoid")
+            local success = grid and Rules.IsValid(sword) and reward:AddRewards({
+                remove,
+                {Type = "SlotSwordPlace", SlotId = slotId, Grid = grid, HeldId = heldId, ReturnSword = traits},
+            })
+            if success then
+                inventory:EquipReceivedItem(sword.ItemId, humanoid, "WeaponId", sword.WeaponId)
+            end
+            self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Replaced or TranslationTexts.ReplaceFailed)
+            return
+        end
+        local success = reward:AddRewards({remove, {Type = "Item", ItemId = sword.ItemId, Count = 1, ExtraData = traits}})
         self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Removed or TranslationTexts.BackpackFull)
     else
         local grid = self:RequireComponent("FSInventoryComp"):GetEquippedGrid()

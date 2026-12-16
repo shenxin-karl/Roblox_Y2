@@ -9,8 +9,10 @@ local UserInputService = game:GetService("UserInputService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
+local MiningSettings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local TranslationTexts = Text.Define("MineRideControls", {
     GateLevel = "Required Lv. {level:int}",
+    Exit = "Get Off",
 })
 local CMineRideTrapEffects = FXLoader:RequireFromParent(script, "CMineRideTrapEffects")
 local ACTION_LEFT = "MineRailLeft"
@@ -40,6 +42,7 @@ local lastSentAt = 0
 local stopRideCamera
 local rideHumanoid
 local rideSeat
+local exitPrompt
 local inputBound = false
 local touchMode = "Buttons"
 local stickThrottle = 0
@@ -464,6 +467,16 @@ local function BindRideInput()
     ContextActionService:BindActionAtPriority(ACTION_BACKWARD, Drive, showButtons, priority,
         Enum.KeyCode.S, Enum.KeyCode.Down, Enum.KeyCode.DPadDown)
     inputBound = true
+    -- 上车前已按住方向键时不会再收到 Begin，接管输入时补读当前状态。
+    if not UserInputService:GetFocusedTextBox() then
+        for index, key in {Enum.KeyCode.W, Enum.KeyCode.Up, Enum.KeyCode.S, Enum.KeyCode.Down} do
+            if UserInputService:IsKeyDown(key) then
+                local inputs = if key == Enum.KeyCode.W or key == Enum.KeyCode.Up then forwardInputs else backwardInputs
+                inputs[key] = true
+            end
+        end
+        UpdateThrottle()
+    end
     if not showButtons or not UserInputService.TouchEnabled then
         return
     end
@@ -489,7 +502,14 @@ local function BindRideInput()
     end)
 end
 
---- 等座位与轨道层级都复制后再绑定乘车控制，离开层级时立即清理。
+--- 切换语言时同步刷新当前乘客的原生提示。
+local function RefreshExitText()
+    if exitPrompt then
+        exitPrompt.ActionText = Text.Tr(TranslationTexts.Exit)
+    end
+end
+
+--- 等座位与轨道层级都复制后再绑定乘车控制和本人专用的下车提示，离座时清理。
 --- @param humanoid Humanoid? 当前角色。
 --- @param seat BasePart? 当前座位。
 local function UpdateControls(humanoid, seat)
@@ -502,6 +522,10 @@ local function UpdateControls(humanoid, seat)
         return
     end
     rideSeat = nextSeat
+    if exitPrompt then
+        exitPrompt:Destroy()
+        exitPrompt = nil
+    end
     FC.PlayerObject:PublishEvent("MineRideSeatChanged")
     if stopRideCamera then
         stopRideCamera()
@@ -510,6 +534,19 @@ local function UpdateControls(humanoid, seat)
     rideHumanoid = if rideSeat then humanoid else nil
     BindRideInput()
     if rideSeat then
+        exitPrompt = Instance.new("ProximityPrompt")
+        exitPrompt.Name = "ExitMineRide"
+        exitPrompt.AutoLocalize = false
+        exitPrompt.KeyboardKeyCode = Enum.KeyCode.E
+        exitPrompt.HoldDuration = MiningSettings.MineRideHoldSeconds
+        exitPrompt.RequiresLineOfSight = false
+        RefreshExitText()
+        exitPrompt.Triggered:Connect(function()
+            if rideSeat == seat and humanoid.SeatPart == seat then
+                FX.Network:SendMsgToServer("C2S_ExitMineRide")
+            end
+        end)
+        exitPrompt.Parent = rideSeat
         stopRideCamera = BindRideCamera(rideSeat, cart, lanes)
     end
 end
@@ -596,6 +633,7 @@ function CMineRideControls.Init()
     CMineRideTrapEffects.Init()
     CollectionService:GetInstanceAddedSignal("MineGateLevel"):Connect(RefreshGateLevel)
     FC.Localization.Changed:Connect(RefreshGateLevels)
+    FC.Localization.Changed:Connect(RefreshExitText)
     RefreshGateLevels()
     local player = Players.LocalPlayer
     CollectionService:GetInstanceAddedSignal("MineRideGate"):Connect(RefreshMineGate)

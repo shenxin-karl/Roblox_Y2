@@ -57,9 +57,6 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     MoldSize = "Mold size affects your weapon's earnings!",
     Forge = "Place your mold on the workbench.",
     ForgeAgain = "Time to forge another weapon!",
-    ForgeStrike = "Tap Strike to start forging!",
-    ForgeFinish = "Looking good! Tap Finish Sword.",
-    ForgeCollect = "Tap Collect Weapon to claim your weapon!",
     ForgePending = "Make room in your backpack, then tap Finish Sword.",
     ForgeLeave = "Leave the workbench to place your weapon!",
     Pending = "Make room in your backpack, then collect the finished weapon at your workbench.",
@@ -140,7 +137,6 @@ function Guide:OnReady()
     local playerGui = Loader:Here(self:GetPlayerNode(), "PlayerGui", math.huge)
     local commonUI = self:RequireComponent("CCommonUICompClass")
     self._instructionGui, self._instruction = TextPrompt.CreateInstruction(self, playerGui, commonUI.Tips)
-    self._instructionDisplayOrder = self._instructionGui.DisplayOrder
     self._instruction.Visible = false
     self._instructionPadding = Instance.new("UIPadding")
     self._instructionPadding.Parent = self._instruction
@@ -357,8 +353,13 @@ function Guide:CreateActionFocus(playerGui)
     self:TrackConnection(ProximityPromptService.PromptHidden:Connect(function(prompt)
         shownPrompts[prompt] = nil
     end))
+    local commonUI = self:RequireComponent("CCommonUICompClass")
+    --- 与通用提示共用顶部位置，横向缩进仍按道具说明的实际范围计算。
     self:TrackConnection(RunService.RenderStepped:Connect(function()
         self:UpdateActionFocus()
+        if self._instructionGui.Enabled and self._instruction.Visible then
+            commonUI:UpdateTipPosition(self._instruction.AbsoluteSize.Y)
+        end
         self:UpdateInstructionPadding()
     end))
 end
@@ -537,7 +538,7 @@ function Guide:UpdateActionFocus()
         self._actionFocusGui.Enabled = false
         return
     end
-    self._actionFocusGui.DisplayOrder = self._forgeFocusDisplayOrder or self._actionFocusDisplayOrder
+    self._actionFocusGui.DisplayOrder = self._actionFocusDisplayOrder
     local character = self:GetPlayerCharacter()
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.Health > 0 and humanoid.RootPart
@@ -973,12 +974,10 @@ function Guide:Refresh()
     self._instruction.Visible = visible and not hidden or false
     self._toggle.Visible = visible and target.step >= 9 and target.step <= 12 or false
     local forge = self:GetNumber(Fields.ForgeStation) > 0 and self:RequireComponent("CForgeComp")
-    local forgeButton, forgeKey, resultDisplayOrder
+    local forgeButton, forgeKey
     if forge and self._instruction.Visible then
-        forgeButton, forgeKey, resultDisplayOrder = forge:GetTutorialFocus()
+        forgeButton, forgeKey = forge:GetTutorialFocus()
     end
-    self._forgeFocusDisplayOrder = resultDisplayOrder and resultDisplayOrder + 1
-    self._instructionGui.DisplayOrder = resultDisplayOrder and resultDisplayOrder + 2 or self._instructionDisplayOrder
     local board = self._toggle.Visible and forge and forge:GetTutorialToggleParent()
     local toggleParent = board or self._toggleNav
     if self._toggle.Parent ~= toggleParent then
@@ -1034,7 +1033,7 @@ function Guide:Refresh()
     end
     if forge and target.type ~= "Complete" then
         self._focusButton = forgeButton
-        self._focusMask = target.step <= 4 and forgeKey ~= "ForgePending"
+        self._focusMask = target.step <= 4 and forgeKey == "ForgeLeave"
         self._instruction.Visible = forgeKey ~= nil
         if forgeKey then
             self._instruction.Text = Text.Tr(TranslationTexts[forgeKey])

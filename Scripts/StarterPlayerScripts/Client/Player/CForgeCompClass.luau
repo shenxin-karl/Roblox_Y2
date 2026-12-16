@@ -42,33 +42,18 @@ function Comp:GetCompName()
     return "CForgeComp"
 end
 
---- 按实际交付状态区分出炉、关闭结果和离开，损毁恢复页保留原有交互。
---- 「完成锻造」只在第一把自制武器的教学中提示。
+--- 玩家自主锻造和收下成品，仅在背包满或结果页关闭后提示后续操作。
 --- @return GuiButton? 当前步骤的操作按钮。
 --- @return string? 当前步骤说明的文案键。
---- @return number? 当前目标所在的结果页层级。
 function Comp:GetTutorialFocus()
-    if not self._effects or self._luckyFilm then
+    if not self._effects or self._luckyFilm or self:RequireComponent("CForgeResultComp"):IsOpen() then
         return nil
     end
-    local resultView = self:RequireComponent("CForgeResultComp")
     local data = self:GetTable(Fields.ForgeData)
-    if resultView:IsOpen() then
-        local collectButton, resultDisplayOrder = resultView:GetTutorialFocus()
-        if collectButton then
-            return collectButton, data.Active and "ForgeCollect" or "ForgeLeave", resultDisplayOrder
-        end
-        return nil
-    end
     if not data.Active then
         return self._view.LeaveButton, "ForgeLeave"
     elseif data.DeliveryAttempted then
         return self._view.GreatStrikeButton, "ForgePending"
-    elseif not data.Finished and data.HammerCount == 0 then
-        return self._view.StrikeButton, "ForgeStrike"
-    end
-    if data.TutorialFirstWeapon then
-        return self._view.GreatStrikeButton, "ForgeFinish"
     end
     return nil
 end

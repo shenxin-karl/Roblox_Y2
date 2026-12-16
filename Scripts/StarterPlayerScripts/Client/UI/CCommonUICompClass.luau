@@ -11,6 +11,7 @@ local UI = FX.Class("CCommonUICompClass", "FCCommonUICompClass")
 --- @param owner table 所属客户端玩家对象。
 function UI:Ctor(owner)
     UI.Super.Ctor(self, owner)
+    self._defaultTipPosition = self.Tips.Position
     self.Localization = FC.Localization
     for index, node in ipairs({self.Tips, self.Description}) do
         node.AutoLocalize = false
@@ -37,10 +38,15 @@ function UI:Ctor(owner)
     end
 end
 
---- 两个画布的安全区不同，将升级面板边界换算到通用画布，原位能放下时保持原位。
-function UI:_UpdateTipPosition()
+--- 更新黑框和黄色引导共用的位置参照，始终从原位计算，避免偏移累积。
+--- @param instructionHeight number? 引导单独显示时的实际高度，黑框刷新时省略。
+function UI:UpdateTipPosition(instructionHeight)
     local group = self._tipGroup
-    local position = self.Tips.Position
+    if instructionHeight and group then
+        -- 黑框显示和淡出期间由它刷新参照，框架会将引导排在黑框下方。
+        return
+    end
+    local position = self._defaultTipPosition
     local reminder = self.Root.Parent:FindFirstChild("UpgradeReminderUI")
     local panel = reminder and reminder.Enabled and reminder:FindFirstChild("PopupPanelImg")
     if panel and panel.Visible then
@@ -48,11 +54,15 @@ function UI:_UpdateTipPosition()
         local tipTop = height * position.Y.Scale + position.Y.Offset
         local panelTop = panel.AbsolutePosition.Y - self.Root.AbsolutePosition.Y
         local below = panelTop + panel.AbsoluteSize.Y + 8
-        if tipTop < below and tipTop + group.AbsoluteSize.Y + 8 > panelTop then
+        local tipHeight = instructionHeight or group.AbsoluteSize.Y
+        if tipTop < below and tipTop + tipHeight + 8 > panelTop then
             position = UDim2.new(position.X.Scale, position.X.Offset, 0, math.round(below))
         end
     end
-    if group.Position ~= position then
+    if self.Tips.Position ~= position then
+        self.Tips.Position = position
+    end
+    if group and group.Position ~= position then
         group.Position = position
     end
 end
@@ -72,10 +82,10 @@ function UI:ShowTips(message, duration)
     self.Tips.Line2.Size = UDim2.new(1, 0, 0, 2 * scale)
     self.Tips.Line2.Position = UDim2.new(0, 0, 1, -2 * scale)
     UI.Super.ShowTips(self, message, duration)
-    self:_UpdateTipPosition()
+    self:UpdateTipPosition()
     --- 提醒可能晚于领取提示出现，淡出期间也要让开按钮。
     self._tipLayoutConnection = RunService.PreRender:Connect(function()
-        self:_UpdateTipPosition()
+        self:UpdateTipPosition()
     end)
 end
 

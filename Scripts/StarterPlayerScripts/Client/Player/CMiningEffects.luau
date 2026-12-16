@@ -14,6 +14,7 @@ local Effects = {}
 Effects.__index = Effects
 local BeltTreadCount = 48
 local BeltTreadAngle = math.pi * 2 / BeltTreadCount
+local MineableVisualScale = 1.25
 
 --- 倒地、乘车或失去角色时，客户端同步收起挖掘提示和动作。
 --- @param player Player 本地玩家。
@@ -106,8 +107,15 @@ function Effects:AddRock(rock)
     local model = rock:Clone()
     CollectionService:RemoveTag(model, Settings.RockTag)
     local visual = model.PrimaryPart
+    local visualOffset = Vector3.zero
     if prompt then
         visual[Settings.OrePromptName]:Destroy()
+        -- 围绕包围盒底面中心放大本地外观，保留服务端矿点和交互位置。
+        local bounds, size = model:GetBoundingBox()
+        local bottom = bounds.Position - Vector3.yAxis * (size.Y / 2)
+        visualOffset = (model:GetPivot().Position - bottom) * (MineableVisualScale - 1)
+        model:ScaleTo(model:GetScale() * MineableVisualScale)
+        model:PivotTo(rock:GetPivot() + visualOffset)
     end
     for index, node in ipairs(model:GetDescendants()) do
         if node:IsA("BasePart") then
@@ -120,7 +128,7 @@ function Effects:AddRock(rock)
     model.Parent = self._folder
     local entry = {
         Model = model, ModelScale = model:GetScale(),
-        Visual = visual, Size = visual.Size,
+        Visual = visual, Size = visual.Size, VisualOffset = visualOffset,
         Hits = hits, MaxHits = maxHits,
         Crystal = model.Crystals:FindFirstChildWhichIsA("BasePart"),
         Transparencies = {}, Lights = {},
@@ -184,13 +192,14 @@ end
 --- @param rock Model 客户端收到的服务器矿石。
 --- @param entry table 该矿石的客户端表现记录。
 function Effects:CreateOreHud(rock, entry)
-    local bounds, size = rock:GetBoundingBox()
     local isDrop = not entry.Prompt
-    local height = if isDrop then 3.7 else 3.05
+    local displayModel = if isDrop then rock else entry.Model
+    local bounds, size = displayModel:GetBoundingBox()
+    local height = if isDrop then 3.7 else 3.05 * MineableVisualScale
     local hud = Instance.new("BillboardGui")
     hud.Name = "MineOreHud"
     hud.Adornee = rock.PrimaryPart
-    hud.Size = UDim2.fromScale(6.2, height)
+    hud.Size = UDim2.fromScale(if isDrop then 6.2 else 6.2 * MineableVisualScale, height)
     hud.StudsOffsetWorldSpace = bounds.Position - rock.PrimaryPart.Position + Vector3.new(0, size.Y / 2 + height / 2 + 0.275, 0)
     hud.MaxDistance = if isDrop then 65 else 36
     hud.AlwaysOnTop = true
@@ -507,7 +516,7 @@ function Effects:Update()
             end
         end
         if entry.Hits > 0 and rock.PrimaryPart then
-            local pose = rock:GetPivot()
+            local pose = rock:GetPivot() + entry.VisualOffset
             if not entry.Started then
                 if pose ~= entry.LastPose then
                     entry.Model:PivotTo(pose)

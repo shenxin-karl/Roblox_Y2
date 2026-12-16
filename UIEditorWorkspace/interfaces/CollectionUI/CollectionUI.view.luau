@@ -6,7 +6,7 @@ Config.items 为连续数组，按武器品质升序排列，每 8 把一组，�
   forgeLevel: number?，首次开放等级，超过现有上限的条目排在末尾并留空。rarity: {Name: string, Top: Color3, Bottom: Color3}，品质名称与渐变。
   name: string，必填，名称原文。
   icon: string?，Roblox 图片地址，省略或空字符串时使用问号。
-  lockedIcon: string?，可选的专用剪影地址。省略或为空时将 icon 染成黑色。
+  lockedIcon: string?，可选的专用剪影地址。省略或为空时将 icon 染成深灰色以区别于纯黑背景。
   cashReward: number，必填，单把武器的一次性现金奖励，非负整数。
 State.entries 为按武器 ID 索引的字典，必填，每个配置项均须有记录。
   entry.status: "Locked" | "Claimable" | "Claimed"，必填。
@@ -96,6 +96,8 @@ function CCollectionView:OnReady()
 
     local detail = FXLoader:Here(root, "PopupPanelImg.DetailImg")
     self._detail = detail
+    self._detailGradient = FXLoader:Here(detail, "DetailGradient")
+    self._halo = FXLoader:Here(detail, "HaloImg")
     self._rarity = FXLoader:Here(detail, "RarityTxt")
     self._burst = FXLoader:Here(detail, "BurstImg")
     self._weapon = FXLoader:Here(detail, "WeaponImg")
@@ -183,6 +185,10 @@ function CCollectionView:RenderDetail(row, entry, cashReward)
     self._name.Text = row.name.Text
     self._rarity.Text = Text.Tr(TranslationTexts[row.rarity.Name])
     self._rarity.TextColor3 = row.rarity.Top
+    self._detail.BackgroundColor3 = row.node.BackgroundColor3
+    self._detailGradient.Enabled = unlocked
+    self._halo.Visible = unlocked
+    self._burst.Visible = unlocked
     self._burst.ImageColor3 = row.rarity.Top
     self._reward.Text = "+" .. self:FormatNumber(cashReward)
     self._mutation.Text = unlocked and entry.bestMutation and Text.TrSource(entry.bestMutation) or "—"
@@ -308,6 +314,8 @@ function CCollectionView:Render(state)
         end
 
         row.badge.Visible = status == "Claimable"
+        row.node.BackgroundColor3 = locked and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
+        row.gradient.Enabled = not locked
         if row.rarity ~= item.rarity then
             row.rarity = item.rarity
             -- App 使用起止色，Roblox 使用原生色序列。
@@ -325,7 +333,7 @@ function CCollectionView:Render(state)
             if item.lockedIcon and item.lockedIcon ~= "" then
                 icon = item.lockedIcon
             else
-                iconColor = Color3.new(0, 0, 0)
+                iconColor = Color3.fromRGB(90, 90, 90)
             end
         else
             collectedCount += 1
@@ -351,7 +359,7 @@ function CCollectionView:Render(state)
             self.Rows[id] = nil
         else
             local active = id == self._selectedId
-            row.border.Color = active and Color3.fromRGB(255, 227, 38) or row.rarity.Top
+            row.border.Color = active and Color3.fromRGB(255, 227, 38) or (row.gradient.Enabled and row.rarity.Top or Color3.new(0, 0, 0))
             row.border.Thickness = active and 4 or 2
         end
     end

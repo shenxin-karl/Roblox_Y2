@@ -32,17 +32,6 @@ function Comp:IsOpen()
     return self:GetRootNode().Enabled
 end
 
---- 让新手引导聚焦 View 已绑定的「收下武器」，排序高于结果页。
---- @return GuiButton? 打开结果页时的收下按钮。
---- @return number? 当前结果页的屏幕层级。
-function Comp:GetTutorialFocus()
-    local root = self:GetRootNode()
-    if root.Enabled and not self._recoveryId then
-        return self.CollectBtn, root.DisplayOrder
-    end
-    return nil, nil
-end
-
 --- 展示已发放的成品或可恢复的损毁武器，收益按一级武器计算。
 --- @param data table 当前轮次的服务端锻造记录。
 --- @param recoveryAvailable boolean 锤击动画和冷却结束后允许点击恢复。

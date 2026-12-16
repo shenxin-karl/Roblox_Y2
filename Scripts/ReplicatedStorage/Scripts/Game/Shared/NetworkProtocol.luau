@@ -80,6 +80,8 @@ return {
         "C2S_DropCarriedOre",
         -- 单向(action)：本人空闲重进请求或取消。
         "C2S_IdleRejoin",
+        -- 单向，无参数；仅离开服务端确认的本人当前矿车。
+        "C2S_ExitMineRide",
     },
     -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。
