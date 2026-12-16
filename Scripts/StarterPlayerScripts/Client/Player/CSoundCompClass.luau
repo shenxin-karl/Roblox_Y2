@@ -249,13 +249,13 @@ function CSoundCompClass:PlayForgeResult(outcome, firstHammer)
     end
 end
 
---- 每次领取从头播放一个固定音高，前一声的尾音留在独立声道。
+--- 连续领取时循环播放九档音高，前一声的尾音留在独立声道。
 function CSoundCompClass:PlaySlotMoney()
     local now = os.clock()
     if not self._lastSlotTime or now - self._lastSlotTime >= SLOT_STREAK_TIMEOUT then
         self._slotStep = 0
     else
-        self._slotStep = math.min(self._slotStep + 1, 8)
+        self._slotStep = (self._slotStep + 1) % 9
     end
     self._lastSlotTime = now
     local sound = self:GetNextEffectSoundNode()

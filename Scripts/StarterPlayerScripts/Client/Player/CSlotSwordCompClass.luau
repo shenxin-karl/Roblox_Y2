@@ -172,13 +172,47 @@ function Comp:RefreshPrompts()
     end
 end
 
---- 服务端确认后触发双挥，短时间连续到账时让当前动作完整播完。
+-- 相对槽位正面的前倾、转刃、侧摆角度。三套动作共用出刀和收势时点。
+local SwingStep = 0.13
+local LeftSlash = {
+    Vector3.zero,
+    Vector3.new(12, -18, 44),
+    Vector3.new(58, -8, -5),
+    Vector3.new(70, 12, -52),
+    Vector3.new(61, 44, -48),
+    Vector3.new(59, 18, 6),
+    Vector3.new(16, -16, 47),
+    Vector3.new(-4, -6, 14),
+    Vector3.new(2, 2, -4),
+    Vector3.zero,
+}
+local RightSlash = {}
+for index, angles in ipairs(LeftSlash) do
+    RightSlash[index] = Vector3.new(angles.X, -angles.Y, -angles.Z)
+end
+-- 正面下劈后略向侧边翻刃，沿另一侧回挑。
+local DownSlash = {
+    Vector3.zero,
+    Vector3.new(-18, -8, 9),
+    Vector3.new(36, -4, 4),
+    Vector3.new(86, 8, -5),
+    Vector3.new(78, 36, -19),
+    Vector3.new(34, 14, -14),
+    Vector3.new(-12, -8, -4),
+    Vector3.new(6, -4, 3),
+    Vector3.new(-2, 2, -1),
+    Vector3.zero,
+}
+local SwingPatterns = {LeftSlash, RightSlash, DownSlash}
+
+--- 每把剑在双挥开始时随机选一次方向，连续到账时让当前动作完整播完。
 --- @param view table 对应槽位的展示状态。
 --- @param now number 当前客户端时刻。
 local function StartDoubleSwing(view, now)
     if not view.Sword or view.SwingStartedAt then
         return
     end
+    view.SwingAngles = SwingPatterns[math.random(#SwingPatterns)]
     view.SwingStartedAt = now
     -- 已经跳起时让它自然落下，避免领取瞬间向下瞬移。
     if view.NextHopAt > now then
@@ -273,21 +307,6 @@ local function CreateSlash(sword)
     return tip
 end
 
--- 相对槽位正面的前倾、转刃、侧摆角度。左上起势，扫到右下后顺势翻刃，再反向挑起。
-local SwingStep = 0.13
-local SwingAngles = {
-    Vector3.zero,
-    Vector3.new(12, -18, 44),
-    Vector3.new(58, -8, -5),
-    Vector3.new(70, 12, -52),
-    Vector3.new(61, 44, -48),
-    Vector3.new(59, 18, 6),
-    Vector3.new(16, -16, 47),
-    Vector3.new(-4, -6, 14),
-    Vector3.new(2, 2, -4),
-    Vector3.zero,
-}
-
 --- 用相邻姿态的切线平滑衔接两刀，首尾速度为零，换向时不经过直立姿态。
 --- @param view table 带有初始朝向和剑身尺寸的槽位视图。
 --- @param frame number 从零开始的连续动作帧。
@@ -295,8 +314,9 @@ local SwingAngles = {
 local function GetSwingPose(view, frame)
     local index = math.floor(frame) + 1
     local t = frame % 1
-    local a, b = SwingAngles[index], SwingAngles[index + 1]
-    local previous, following = SwingAngles[index - 1] or b, SwingAngles[index + 2] or a
+    local poses = view.SwingAngles
+    local a, b = poses[index], poses[index + 1]
+    local previous, following = poses[index - 1] or b, poses[index + 2] or a
     local angles = a:Lerp(b, t * t * (3 - 2 * t))
         + ((b - previous) * (1 - t) - (following - a) * t) * (0.5 * t * (1 - t))
     local pitch, twist, roll = math.rad(angles.X), math.rad(angles.Y), math.rad(angles.Z)
@@ -311,7 +331,7 @@ local function GetSwingPose(view, frame)
     return CFrame.new(origin.Position - grip + travel) * rotation * CFrame.new(grip) * origin.Rotation
 end
 
---- 仅在两段横扫时点亮刃光，翻刃和收势时保持文字直立。
+--- 仅在两次出刀时点亮刃光，翻刃和收势时保持文字直立。
 --- @param view table 已创建悬浮牌的槽位视图。
 --- @param now number 当前客户端时刻。
 --- @return number? 仅在刃光亮起的首帧返回出刀序号。
@@ -323,7 +343,7 @@ local function AnimateSword(view, now)
     local swingCue
     if view.SwingStartedAt then
         local frame = (now - view.SwingStartedAt) / SwingStep
-        if frame < #SwingAngles - 1 then
+        if frame < #view.SwingAngles - 1 then
             pose = GetSwingPose(view, frame)
             cutting = (frame >= 1 and frame < 3) or (frame >= 4 and frame < 6)
             if cutting and (not view.Slash or not view.Slash.Glow.Enabled) then

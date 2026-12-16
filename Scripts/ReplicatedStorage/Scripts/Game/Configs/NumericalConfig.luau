@@ -219,15 +219,21 @@ return {
       base = 0,
       multiplier = {
         kind = "constant",
-        value = 125000,
+        value = 50000,
       },
       power = {
         kind = "linear",
         ranges = {
           {
             fromInput = 1,
-            toInput = 15,
-            fromValue = 3,
+            toInput = 2,
+            fromValue = 2,
+            toValue = 2,
+          },
+          {
+            fromInput = 3,
+            toInput = 5,
+            fromValue = 2.5,
             toValue = 3,
           },
         },
@@ -258,15 +264,21 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 125000,
+            value = 50000,
           },
           power = {
             kind = "linear",
             ranges = {
               {
                 fromInput = 1,
-                toInput = 15,
-                fromValue = 3,
+                toInput = 2,
+                fromValue = 2,
+                toValue = 2,
+              },
+              {
+                fromInput = 3,
+                toInput = 5,
+                fromValue = 2.5,
                 toValue = 3,
               },
             },
@@ -299,15 +311,21 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 125000,
+            value = 50000,
           },
           power = {
             kind = "linear",
             ranges = {
               {
                 fromInput = 1,
-                toInput = 15,
-                fromValue = 3,
+                toInput = 2,
+                fromValue = 2,
+                toValue = 2,
+              },
+              {
+                fromInput = 3,
+                toInput = 5,
+                fromValue = 2.5,
                 toValue = 3,
               },
             },
@@ -340,15 +358,21 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 125000,
+            value = 50000,
           },
           power = {
             kind = "linear",
             ranges = {
               {
                 fromInput = 1,
-                toInput = 15,
-                fromValue = 3,
+                toInput = 2,
+                fromValue = 2,
+                toValue = 2,
+              },
+              {
+                fromInput = 3,
+                toInput = 5,
+                fromValue = 2.5,
                 toValue = 3,
               },
             },
@@ -386,15 +410,21 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 125000,
+            value = 50000,
           },
           power = {
             kind = "linear",
             ranges = {
               {
                 fromInput = 1,
-                toInput = 15,
-                fromValue = 3,
+                toInput = 2,
+                fromValue = 2,
+                toValue = 2,
+              },
+              {
+                fromInput = 3,
+                toInput = 5,
+                fromValue = 2.5,
                 toValue = 3,
               },
             },
