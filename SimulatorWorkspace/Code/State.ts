@@ -210,11 +210,8 @@ export class State extends BaseState<StateValues> {
   }
 
   progressTier(): number {
-    const mine = this.highestMine();
-    const { income, forging } = this.playerUpgradeLevels;
-    // 每两区完成一档，最后一档沿用已开放的最高矿区。
-    const mineTier = mine === (this.config as ProjectConfig).mineGateCurves.input.max ? Infinity : Math.floor(mine / 2);
-    return Math.min(mineTier, income, forging);
+    const { strength, income, forging } = this.playerUpgradeLevels;
+    return Math.min(1 + Math.floor(strength / 30), income, forging);
   }
 
   availableOres(): MiningOreState[] {
