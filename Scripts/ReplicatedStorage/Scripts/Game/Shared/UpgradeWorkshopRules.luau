@@ -11,7 +11,10 @@ local Rules = {
     },
 }
 local strengthCurve = Numerical.strengthUpgradeCurves
-local initialCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", strengthCurve.input.min)
+-- 存档只记购买次数，模拟器的初始力量已占用对应等级的报价。
+local initialStrength = Numerical.initialStrengthLevel
+-- 服务端巡航基速与工坊倍率共用曲线起点。
+Rules.BaseCartSpeed = FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", strengthCurve.input.min)
 
 
 --- 平滑全部档位的对数涨幅，返回每笔目标价格的自然对数。
@@ -127,7 +130,7 @@ function Rules.GetMaxLevel(upgradeId)
     elseif upgradeId == "carry" then
         return curveMax
     end
-    return strengthCurve.input.max
+    return strengthCurve.input.max - initialStrength
 end
 
 --- 按购买前的升级次数报价；力量逐级分摊，其余直接采样。
@@ -136,7 +139,7 @@ end
 --- @return number 升到下一级的金币消耗。
 function Rules.GetPrice(upgradeId, level)
     if upgradeId == "strength" then
-        return strengthPrices[level + 1]
+        return strengthPrices[initialStrength + level + 1]
     end
     return FX.CurveSampler:SampleCurve(Rules.BasePrices[upgradeId], level + 1)
 end
@@ -195,19 +198,20 @@ function Rules.GetMultiplier(level)
     return FX.CurveSampler:SampleCurveGroupColumn(curve, "effect", level + 1)
 end
 
---- 把模拟器车速换算成相对初始车速的倍数，沿用 Roblox 轨道的基准速度。
+--- 把模拟器车速换算成相对曲线起点的倍数。
 --- @param level number 存档中的力量升级次数。
 --- @return number 前进、倒车和冲刺使用的速度倍率。
 function Rules.GetCartSpeedMultiplier(level)
-    return FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", level) / initialCartSpeed
+    local strength = initialStrength + level
+    return FX.CurveSampler:SampleCurveGroupColumn(strengthCurve, "cartSpeed", strength) / Rules.BaseCartSpeed
 end
 
---- 模拟器门槛记录所需升级次数，通行判定和提示统一使用显示等级。
+--- 将模拟器的力量门槛换算成工坊显示等级，初始力量无需购买。
 --- @param zone number 矿区配置序号。
 --- @return number 允许矿车进入该矿区的最低显示等级。
 function Rules.GetMineRequiredStrength(zone)
-    local upgrades = FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", zone)
-    return Rules.GetLevel(upgrades)
+    local required = FX.CurveSampler:SampleCurveGroupColumn(Numerical.mineGateCurves, "requiredStrength", zone)
+    return Rules.GetLevel(math.max(0, required - initialStrength))
 end
 
 --- 从首个矿区逐门判断，福利剑胚和矿车通行共用力量门槛。

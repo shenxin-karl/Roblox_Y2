@@ -1,5 +1,6 @@
 return {
   initialUnlockedSlotCount = 5,
+  initialStrengthLevel = 1,
   initialCoins = 0,
   slotUnlockCurve = {
     kind = "curve",
@@ -211,7 +212,7 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 11,
+      max = 21,
     },
     formula = {
       kind = "Power",
@@ -250,7 +251,7 @@ return {
         input = {
           rounding = "none",
           min = 1,
-          max = 11,
+          max = 21,
         },
         formula = {
           kind = "Power",
@@ -280,7 +281,7 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 11,
+      max = 21,
     },
     formula = {
       kind = "Reference",
@@ -291,7 +292,7 @@ return {
         input = {
           rounding = "none",
           min = 1,
-          max = 11,
+          max = 21,
         },
         formula = {
           kind = "Power",
@@ -321,7 +322,7 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 11,
+      max = 21,
     },
     formula = {
       kind = "Reference",
@@ -332,7 +333,7 @@ return {
         input = {
           rounding = "none",
           min = 1,
-          max = 11,
+          max = 21,
         },
         formula = {
           kind = "Power",
@@ -378,7 +379,7 @@ return {
         input = {
           rounding = "none",
           min = 1,
-          max = 11,
+          max = 21,
         },
         formula = {
           kind = "Power",
@@ -448,17 +449,17 @@ return {
   forgeQualityCurves = {
     input = {
       min = 1,
-      max = 12,
+      max = 22,
     },
     columns = {
       {
         key = "qualityBase",
         formula = {
           kind = "Power",
-          base = -4,
+          base = -2,
           multiplier = {
             kind = "constant",
-            value = 4,
+            value = 2,
           },
           power = {
             kind = "constant",
@@ -628,8 +629,7 @@ return {
     },
   },
   forgeMinBroken = 4,
-  forgeOddGain = 3,
-  forgeEvenGain = 5,
+  forgeExpectedGain = 3,
   forgeMaxSuccess = 90,
   forgeBlankBonus = 5,
   forgeBonusCap = 10,
@@ -940,7 +940,7 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 12,
+      max = 22,
     },
     columns = {
       {

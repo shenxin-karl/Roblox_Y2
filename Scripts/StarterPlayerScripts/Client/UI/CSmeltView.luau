@@ -1,4 +1,4 @@
--- Roblox 原生熔炉判定条，区块高度和命中区共用服务端规则。
+-- Roblox 原生熔炉判定条，区块宽度和命中区共用服务端规则。
 local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -185,23 +185,23 @@ function View.New(owner)
     local timing = Instance.new("CanvasGroup")
     timing.Name = "Timing"
     timing.BackgroundTransparency = 1
-    timing.AnchorPoint = Vector2.new(0, 0.5)
-    timing.Position = UDim2.fromScale(0, 0.51)
-    timing.Size = UDim2.new(0, 94, 0.63, 0)
+    timing.AnchorPoint = Vector2.new(0.5, 0.5)
+    timing.Position = UDim2.fromScale(0.5, 0.75)
+    timing.Size = UDim2.fromScale(0.65, 0.12)
     timing.Parent = screen
     self._timing = timing
 
     local meter = Instance.new("Frame")
     meter.Name = "Meter"
     meter.AnchorPoint = Vector2.new(0.5, 0)
-    meter.Position = UDim2.fromScale(0.5, 0.18)
-    meter.Size = UDim2.fromScale(0.43, 0.73)
+    meter.Position = UDim2.fromScale(0.5, 0.48)
+    meter.Size = UDim2.fromScale(0.94, 0.45)
     meter.BackgroundColor3 = Ink
     round(meter, UDim.new(0, 14))
     stroke(meter, 3, Ink)
     local limit = Instance.new("UISizeConstraint")
     limit.MinSize = Vector2.new(34, 0)
-    limit.MaxSize = Vector2.new(90, 1000)
+    limit.MaxSize = Vector2.new(1000, 42)
     limit.Parent = meter
     meter.Parent = timing
 
@@ -216,8 +216,8 @@ function View.New(owner)
         segment.Name = "Zone" .. index
         segment.BorderSizePixel = 0
         segment.BackgroundColor3 = Color3.new(1, 1, 1)
-        segment.Position = UDim2.fromScale(0, 1 - zone.Upper)
-        segment.Size = UDim2.fromScale(1, zone.Upper - zone.Lower)
+        segment.Position = UDim2.fromScale(zone.Lower, 0)
+        segment.Size = UDim2.fromScale(zone.Upper - zone.Lower, 1)
         local gradient = Instance.new("UIGradient")
         gradient.Rotation = 90
         gradient.Color = ColorSequence.new(Colors[index][2], Colors[index][1])
@@ -229,9 +229,9 @@ function View.New(owner)
             divider.Name = "Divider" .. index
             divider.BorderSizePixel = 0
             divider.BackgroundColor3 = Ink
-            divider.AnchorPoint = Vector2.new(0, 0.5)
-            divider.Position = UDim2.fromScale(0, 1 - zone.Lower)
-            divider.Size = UDim2.new(1, 0, 0, 2)
+            divider.AnchorPoint = Vector2.new(0.5, 0)
+            divider.Position = UDim2.fromScale(zone.Lower, 0)
+            divider.Size = UDim2.new(0, 2, 1, 0)
             divider.ZIndex = 2
             divider.Parent = fill
         end
@@ -240,7 +240,7 @@ function View.New(owner)
     local marker = Instance.new("Frame")
     marker.Name = "Pointer"
     marker.AnchorPoint = Vector2.new(0.5, 0.5)
-    marker.Size = UDim2.new(1, 14, 0, 12)
+    marker.Size = UDim2.new(0, 8, 1, 10)
     marker.BackgroundColor3 = Color3.new(1, 1, 1)
     marker.ZIndex = 3
     round(marker, UDim.new(1, 0))
@@ -250,7 +250,7 @@ function View.New(owner)
 
     local value = makeText("TextLabel", "SizeRange", timing)
     value.Position = UDim2.fromScale(0.04, 0)
-    value.Size = UDim2.new(0.92, 0, 0.12, 0)
+    value.Size = UDim2.fromScale(0.92, 0.42)
     value.ZIndex = 4
     self._value = value
 
@@ -582,28 +582,6 @@ function View:Open(roundId, token, origin, firstMold)
     end
     self._hearth, self._humanoid = hearth, humanoid
     self._firstTiming = firstMold
-    local timing = self._timing
-    timing.Size = if self._firstTiming then UDim2.fromScale(0.65, 0.12) else UDim2.new(0, 94, 0.63, 0)
-    local meter = timing.Meter
-    meter.UISizeConstraint.MaxSize = if self._firstTiming then Vector2.new(1000, 42) else Vector2.new(90, 1000)
-    meter.Size = if self._firstTiming then UDim2.fromScale(0.94, 0.45) else UDim2.fromScale(0.43, 0.73)
-    meter.Position = UDim2.fromScale(0.5, if self._firstTiming then 0.48 else 0.18)
-    self._value.Size = UDim2.fromScale(0.92, if self._firstTiming then 0.42 else 0.12)
-    self._marker.Size = if self._firstTiming then UDim2.new(0, 8, 1, 10) else UDim2.new(1, 14, 0, 12)
-    for index, zone in Rules.Zones do
-        local part = self._zones[index]
-        local width = zone.Upper - zone.Lower
-        part.Position = if self._firstTiming then UDim2.fromScale(zone.Lower, 0) else UDim2.fromScale(0, 1 - zone.Upper)
-        part.Size = if self._firstTiming then UDim2.fromScale(width, 1) else UDim2.fromScale(1, width)
-        local divider = meter.Zones:FindFirstChild("Divider" .. index)
-        if divider then
-            divider.AnchorPoint = if self._firstTiming then Vector2.new(0.5, 0) else Vector2.new(0, 0.5)
-            divider.Position = if self._firstTiming then UDim2.fromScale(zone.Lower, 0) else UDim2.fromScale(0, 1 - zone.Lower)
-            divider.Size = if self._firstTiming then UDim2.new(0, 2, 1, 0) else UDim2.new(1, 0, 0, 2)
-        end
-    end
-    timing.AnchorPoint = Vector2.new(if self._firstTiming then 0.5 else 0, 0.5)
-    timing.Position = if self._firstTiming then UDim2.fromScale(0.5, 0.75) else UDim2.fromScale(0, 0.51)
     self._scene = Scene.New(hearth, humanoid)
     self._hudWasEnabled, self._hotbarWasEnabled = self._hud.Enabled, self._hotbar.Enabled
     self._hiddenGuides = {}
@@ -639,7 +617,7 @@ end
 function View:ShowPointerAt(displayedAt, locked)
     self._displayedAt = displayedAt
     local progress = Rules.GetProgress(self._origin, displayedAt)
-    self._marker.Position = if self._firstTiming then UDim2.fromScale(progress, 0.5) else UDim2.fromScale(0.5, 1 - progress)
+    self._marker.Position = UDim2.fromScale(progress, 0.5)
     local index = Rules.GetZoneIndex(progress)
     if locked or index ~= self._zone then
         self._zone = index

@@ -16,13 +16,15 @@ local TranslationTexts = Text.Define("MineRide", {
     RequiresStrength = "Upgrade minecart strength to level {level:int} to pass.",
 })
 
-local FORWARD_SPEED = 44
+local FORWARD_SPEED = WorkshopRules.BaseCartSpeed
 local RETURN_ACCELERATION = 56
 local RETURN_BRAKING = 155
 local MANUAL_ACCEL_SECONDS = 0.36
 local MANUAL_BRAKE_SECONDS = 0.16
 local THROTTLE_TIMEOUT = 0.7
-local RETREAT_SPEED = FORWARD_SPEED * 2
+-- 撞门特效和受阻回退保留原有节奏，独立于巡航曲线。
+local IMPACT_REFERENCE_SPEED = 44
+local RETREAT_SPEED = IMPACT_REFERENCE_SPEED * 2
 local IMPACT_SPEED_CAP = 64
 local CART_GAP = 2
 local SWITCH_SECONDS = 0.45
@@ -471,7 +473,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
                     MoveCart(ride, crossing.distance)
                     return
                 end
-                local impactStrength = math.clamp(ride.speed / FORWARD_SPEED, 0.65, IMPACT_SPEED_CAP / FORWARD_SPEED)
+                local impactStrength = math.clamp(ride.speed / IMPACT_REFERENCE_SPEED, 0.65, IMPACT_SPEED_CAP / IMPACT_REFERENCE_SPEED)
                 if blocked then
                     impactStrength *= 0.6
                 end

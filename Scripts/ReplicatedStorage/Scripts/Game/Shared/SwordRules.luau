@@ -17,7 +17,7 @@ end
 --- @param data table 开锻时记录的剑胚等级和锻造等级。
 --- @return number 本轮冲档起点。
 function Rules.GetForgeThreshold(data)
-    return Rules.GetForgeQualityFloor(math.min(data.forgeLevel, math.ceil(data.blankLuckLevel / 2)))
+    return Rules.GetForgeQualityFloor(math.min(data.forgeLevel, data.blankLuckLevel))
 end
 
 --- 幸运占用首锤升品概率中的一段。
@@ -228,24 +228,22 @@ function Rules.GetForgeProbabilities(data, guaranteed)
     end
 
     local level, blank = data.forgeLevel, data.blankLuckLevel
-    local stage = math.ceil(blank / 2)
     local base = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", level)
     local unchanged = FX.CurveSampler:SampleCurveGroupColumn(Numerical.forgeHammerCurves, "unchanged",
         math.max(0, data.Quality - base))
     local destroy = GetDestroyPercent(data.Quality, threshold, cap)
-    -- 旧矿保留自身曲线，高级矿以当前锻炉的后矿区为基准。
-    local reference = math.min(blank, 2 * level)
-    local center = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", math.ceil(reference / 2))
-        + (if reference % 2 == 1 then Numerical.forgeOddGain else Numerical.forgeEvenGain)
+    -- 同级匹配，首级期望仍从曲线基准 0 起算。
+    local center = FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", math.min(blank, level))
+        + Numerical.forgeExpectedGain
     local curve = Numerical.forgeRateCurve
     local weight = FX.CurveSampler:SampleCurve(curve, math.clamp(data.Quality - center, curve.input.min, curve.input.max))
     local rate = weight * (100 - unchanged) / 100
-    if stage < level and Rules.GetNextForgeQuality(data) > Rules.GetForgeQualityCap(stage) then
-        rate = math.max(Numerical.forgeOverMin, rate * (Numerical.forgeDecay / 100) ^ (level - stage))
+    if blank < level and Rules.GetNextForgeQuality(data) > Rules.GetForgeQualityCap(blank) then
+        rate = math.max(Numerical.forgeOverMin, rate * (Numerical.forgeDecay / 100) ^ (level - blank))
     else
         local bonus = Numerical.forgeBlankBonus
-        if stage >= level then
-            bonus = math.clamp((blank - 2 * level) * bonus, 0, Numerical.forgeBonusCap)
+        if blank >= level then
+            bonus = math.clamp((blank - level) * bonus, 0, Numerical.forgeBonusCap)
         end
         rate = math.max(Numerical.forgeMinSuccess, rate + bonus)
     end
