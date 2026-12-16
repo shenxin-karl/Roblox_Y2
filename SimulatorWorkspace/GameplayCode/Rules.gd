@@ -16,8 +16,7 @@ static func forge_limits(config: SimulatorConfig, level: int) -> Dictionary:
 static func forge_rates(config: SimulatorConfig, work: Dictionary, quality_base: int) -> Dictionary:
 	var level := int(work.forgeLevel)
 	var mine := int(work.blank.stage)
-	var stage := ceili(mine / 2.0)
-	var blank := forge_limits(config, stage)
+	var blank := forge_limits(config, mine)
 	var threshold := mini(blank.start, maxi(1, quality_base))
 	var quality := int(work.quality)
 	if quality < threshold:
@@ -39,16 +38,15 @@ static func forge_rates(config: SimulatorConfig, work: Dictionary, quality_base:
 	var low: float = config.sample_curve_group_column("forgeHammerCurves", "destroy", floori(risk_step))
 	var high: float = config.sample_curve_group_column("forgeHammerCurves", "destroy", ceili(risk_step))
 	var destroy := lerpf(low, high, risk_step - floorf(risk_step))
-	var reference := mini(mine, 2 * level)
-	var center := mini(blank.base, quality_base) + config.get_number("forgeOddGain" if reference % 2 else "forgeEvenGain")
+	var center := mini(blank.base, quality_base) + config.get_number("forgeExpectedGain")
 	var weight: float = config.sample_curve("forgeRateCurve", clampf(quality - center, -3, 2))
 	var rate: float = weight * (100 - base.unchanged) / 100.0
 	if quality + 1 > blank.cap:
-		rate = maxf(config.get_number("forgeOverMin"), rate * pow(config.get_number("forgeDecay") / 100, level - stage))
+		rate = maxf(config.get_number("forgeOverMin"), rate * pow(config.get_number("forgeDecay") / 100, level - mine))
 	else:
 		var bonus := config.get_number("forgeBlankBonus")
-		if stage >= level:
-			bonus = clampf((mine - 2 * level) * bonus, 0, config.get_number("forgeBonusCap"))
+		if mine >= level:
+			bonus = clampf((mine - level) * bonus, 0, config.get_number("forgeBonusCap"))
 		rate = maxf(config.get_number("forgeMinSuccess"), rate + bonus)
 	var available: float = 100 - base.unchanged - destroy
 	var adjusted := minf(rate, available - config.get_number("forgeMinBroken"))

@@ -209,10 +209,10 @@ export function calculateSwordLevelMultiplier(curves: CurveGroupValue, level: nu
 
 /** 按矿区和锻造等级取曲线中心，返回直接出炉品质及相对锻造基准的进度。 */
 export function expectedForge(config: ProjectConfig, mine: number, level: number) {
-  const reference = Math.min(mine, 2 * level);
+  const reference = Math.min(mine, level);
   const { qualityBase, qualityCap } = sampleCurveGroup(config.forgeQualityCurves, level).values;
-  const base = sampleCurveGroupColumn(config.forgeQualityCurves, "qualityBase", Math.ceil(reference / 2));
-  const quality = Math.min(qualityCap, base + (reference % 2 ? config.forgeOddGain : config.forgeEvenGain));
+  const base = sampleCurveGroupColumn(config.forgeQualityCurves, "qualityBase", reference);
+  const quality = Math.min(qualityCap, base + config.forgeExpectedGain);
   return { quality, forgeStep: quality - qualityBase };
 }
 

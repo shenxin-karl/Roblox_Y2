@@ -228,8 +228,9 @@ export class Game extends BaseGame<ProjectConfig, State> {
       const currentTier = this.state.progressTier();
       for (let tier = previousTier + 1; tier <= currentTier; tier++) {
         const { strength, income, forging } = this.state.playerUpgradeLevels;
-        editor.addRewindPoint("进度");
-        editor.addRewindPointMessage("进度", `达到进度 ${tier}｜第 ${this.state.highestMine()} 矿区｜力量 Lv.${strength}｜收益倍率 Lv.${income}｜锻造 Lv.${forging}`);
+        const label = `进度${tier}`;
+        editor.addRewindPoint(label);
+        editor.addRewindPointMessage(label, `达到${label}｜第 ${this.state.highestMine()} 矿区｜力量 Lv.${strength}｜收益倍率 Lv.${income}｜锻造 Lv.${forging}`);
       }
     }
     this.UpdateUI();

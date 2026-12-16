@@ -29,8 +29,7 @@ type TypedConfigValues = {
   forgeQualityCurves: CurveGroupValue;
   forgeHammerCurves: CurveGroupValue;
   forgeMinBroken: NumberConfigValue;
-  forgeOddGain: NumberConfigValue;
-  forgeEvenGain: NumberConfigValue;
+  forgeExpectedGain: NumberConfigValue;
   forgeMaxSuccess: NumberConfigValue;
   forgeBlankBonus: NumberConfigValue;
   forgeBonusCap: NumberConfigValue;
@@ -40,6 +39,7 @@ type TypedConfigValues = {
   forgeMultiCurves: CurveGroupValue;
   forgeMinSuccess: NumberConfigValue;
   swordSizeIncomeStepPercent: NumberConfigValue;
+  initialStrengthLevel: NumberConfigValue;
   initialCoins: NumberConfigValue;
   incomeUpgradeCurves: CurveGroupValue;
   swordQualityIncomeCurve: CurveValue;

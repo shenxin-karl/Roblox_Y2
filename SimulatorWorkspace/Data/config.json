@@ -14,6 +14,14 @@
       }
     }
   },
+  "initialStrengthLevel": {
+    "kind": "number",
+    "value": 1,
+    "editor": {
+      "displayName": "初始矿车力量等级",
+      "folder": "玩家升级"
+    }
+  },
   "initialCoins": {
     "kind": "number",
     "value": 0,
@@ -365,7 +373,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 11
+      "max": 21
     },
     "formula": {
       "kind": "Power",
@@ -396,7 +404,7 @@
         "yLabel": "金币",
         "sampleRange": {
           "min": 1,
-          "max": 11,
+          "max": 21,
           "step": 1
         }
       }
@@ -441,7 +449,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 11
+      "max": 21
     },
     "formula": {
       "kind": "Reference",
@@ -460,7 +468,7 @@
         "yLabel": "金币",
         "sampleRange": {
           "min": 1,
-          "max": 11,
+          "max": 21,
           "step": 1
         }
       }
@@ -473,7 +481,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 11
+      "max": 21
     },
     "formula": {
       "kind": "Reference",
@@ -492,7 +500,7 @@
         "yLabel": "金币",
         "sampleRange": {
           "min": 1,
-          "max": 11,
+          "max": 21,
           "step": 1
         }
       }
@@ -636,17 +644,17 @@
     "input": {
       "key": "level",
       "min": 1,
-      "max": 12
+      "max": 22
     },
     "columns": [
       {
         "key": "qualityBase",
         "formula": {
           "kind": "Power",
-          "base": -4,
+          "base": -2,
           "multiplier": {
             "kind": "constant",
-            "value": 4
+            "value": 2
           },
           "power": {
             "kind": "constant",
@@ -840,19 +848,11 @@
       "folder": "锻造规则"
     }
   },
-  "forgeOddGain": {
+  "forgeExpectedGain": {
     "kind": "number",
     "value": 3,
     "editor": {
-      "displayName": "前矿区期望增量",
-      "folder": "锻造规则"
-    }
-  },
-  "forgeEvenGain": {
-    "kind": "number",
-    "value": 5,
-    "editor": {
-      "displayName": "后矿区期望增量",
+      "displayName": "锻造期望增量",
       "folder": "锻造规则"
     }
   },
@@ -1222,7 +1222,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 12
+      "max": 22
     },
     "columns": [
       {
@@ -1250,7 +1250,7 @@
         "xLabel": "当前等级",
         "sampleRange": {
           "min": 1,
-          "max": 12,
+          "max": 22,
           "step": 1
         },
         "columns": {

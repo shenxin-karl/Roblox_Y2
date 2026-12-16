@@ -58,7 +58,7 @@ export class State extends BaseState<StateValues> {
   currentSwordId: number | null = null;
   lastForgeResult: ForgeResultState | null = null;
   pendingReplacements: ReplacementRequest[] = [];
-  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 0, forging: 1, income: 1 };
+  playerUpgradeLevels: Record<PlayerUpgradeKind, number> = { strength: 1, forging: 1, income: 1 };
   diamonds: number;
   paidMultiplierTier: number;
   lastDiamondRewardDay = 1; // 第一天发放新手钻石，第二天起发放每日钻石。
@@ -70,7 +70,8 @@ export class State extends BaseState<StateValues> {
     this.money = config.initialCoins;
     this.diamonds = config.initialDiamonds;
     this.paidMultiplierTier = config.initialPaidMultiplierTier;
-    for (const kind of ["strength", "forging", "income"] as const) {
+    this.playerUpgradeLevels.strength = config.initialStrengthLevel;
+    for (const kind of ["forging", "income"] as const) {
       this.playerUpgradeLevels[kind] = getPlayerUpgradeCurves(config, kind).input.min!;
     }
     this.initialSlots = Array.from({ length: config.slotUnlockCurve.input.max! }, (_, index) => ({
@@ -210,8 +211,8 @@ export class State extends BaseState<StateValues> {
   }
 
   progressTier(): number {
-    const { strength, income, forging } = this.playerUpgradeLevels;
-    return Math.min(1 + Math.floor(strength / 30), income, forging);
+    const { income, forging } = this.playerUpgradeLevels;
+    return Math.min(this.highestMine(), income, forging) - 1;
   }
 
   availableOres(): MiningOreState[] {
