@@ -4,6 +4,8 @@ local Loader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local Weapons = _G.GameConfig.WeaponData
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
+local SwordRules = Loader:RequireShared("Scripts.Game.Shared.SwordRules")
+local WeaponRarity = Loader:RequireShared("Scripts.Game.Shared.WeaponRarity")
 local NotificationBadge = Loader:RequireFromParent(script, "CNotificationBadge")
 Loader:RequireFromParent(script, "Generated.CCollectionView")
 local Component = FX.Class("CWeaponCollectionUICompClass", "CCollectionView")
@@ -20,16 +22,23 @@ function Component:OnReady()
     local indexButton = Loader:PlayerGui("Main.HUD.SideNav.Index")
     self._rewardBadge = NotificationBadge.Create(indexButton)
 
-    local qualities = {}
-    for quality, weapon in pairs(Weapons) do
-        table.insert(qualities, quality)
-    end
-    table.sort(qualities)
+    -- 各级上限包含之前开放的武器，只取本级新增的区间。
     local items = {}
-    for index, quality in ipairs(qualities) do
-        local weapon = Weapons[quality]
-        items[index] = {id = tostring(quality), name = weapon.Name, icon = weapon.IconId,
-            cashReward = weapon.CollectionCashReward}
+    local first = SwordRules.StartingQuality
+    for level = 1, SwordRules.GetMaxForgeUpgrades() + 1 do
+        local cap = SwordRules.GetForgeQualityCap(level)
+        for quality = first, cap do
+            local weapon = Weapons[quality]
+            table.insert(items, {
+                id = tostring(quality),
+                name = weapon.Name,
+                icon = weapon.IconId,
+                cashReward = weapon.CollectionCashReward,
+                forgeLevel = level,
+                rarity = WeaponRarity.Get(quality),
+            })
+        end
+        first = cap + 1
     end
     self.Config = {items = items}
     self:WatchDataChanged(Fields.WeaponCollection, function()

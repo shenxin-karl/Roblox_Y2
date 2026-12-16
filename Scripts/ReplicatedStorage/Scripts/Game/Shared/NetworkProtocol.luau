@@ -5,6 +5,8 @@ return {
         "C2S_SaveSettings",
         -- 无客户端目标参数，只能回到服务端为本人分配的基地。
         "C2S_ReturnHome",
+        -- 单向(slotId: integer)：本人升级牌当前显示的槽位，身份、范围和费用由服务端核定。
+        "C2S_UpgradeBase",
         -- 仅请求进入或离开，不接受客户端指定的台位或传送坐标。
         "C2S_EnterForge",
         "C2S_LeaveForge",
@@ -28,7 +30,7 @@ return {
         "C2S_SmeltSword",
         -- 单向(roundId: number, token: string, displayedAt: number)：回传轮次凭证与定格帧的同步时间。
         "C2S_FinishSmelt",
-        -- upgradeId 使用工坊配置键；expectedLevel 为当前存档等级，服务端校验等级并决定价格。
+        -- (upgradeId, expectedLevel, count?) 工坊项目、当前存档等级、购买次数（默认 1），服务端逐级核价。
         "C2S_UpgradeWorkshop",
         -- failureId: 当前损毁进度的服务端标识；费用及恢复内容均由服务端决定。
         "C2S_RecoverForgeSword",

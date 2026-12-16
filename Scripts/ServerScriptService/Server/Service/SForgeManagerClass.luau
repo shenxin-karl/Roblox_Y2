@@ -28,14 +28,16 @@ local function SetTableCollision(desktop, groundY)
     collider.Parent = model
 end
 
---- 用各锻造台放在地面的模型轴心初始化碰撞，避免角色踩上桌沿。
+--- 以地面轴心放大原台和道具，再按放大后的桌面生成平整碰撞体。
 function Manager:Ctor()
     local decorations = FXLoader:Workspace("Decorations")
     for index, workshop in ipairs(decorations:GetChildren()) do
         if workshop.Name:match("^PersonalWorkshop_Base%d+$") then
             local desktop = FXLoader:Find(workshop, Settings.PersonalForgePart)
             if desktop then
-                SetTableCollision(desktop, desktop.Parent:GetPivot().Position.Y)
+                local station = desktop.Parent
+                station:ScaleTo(station:GetScale() * Settings.ForgeTableScale)
+                SetTableCollision(desktop, station:GetPivot().Position.Y)
             end
         end
     end

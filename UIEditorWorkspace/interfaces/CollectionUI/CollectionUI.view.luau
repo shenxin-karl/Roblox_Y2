@@ -1,8 +1,9 @@
 --[[
 武器图鉴接入契约
 
-Config.items 为连续数组，顺序即展示顺序，可传 {}。
+Config.items 为连续数组，按首次开放锻炉等级升序排列，可传 {}。
   id: string，必填，唯一稳定的武器 ID，不含点。数值 ID 先转为字符串。
+  forgeLevel: number，首次开放等级。rarity: {Name: string, Top: Color3, Bottom: Color3}，品质名称与渐变。
   name: string，必填，名称原文。
   icon: string?，Roblox 图片地址，省略或空字符串时使用问号。
   lockedIcon: string?，可选的专用剪影地址。省略或为空时将 icon 染成黑色。
@@ -15,8 +16,8 @@ State.entries 为按武器 ID 索引的字典，必填，每个配置项均须�
   空配置或加载时使用 items={}、entries={}。
 
 最小数据示例（在接入类调用父构造后赋值）：
-  self.Config = { items = { { id = "3", name = "Novice Iron Sword", cashReward = 100 } } }
-  self.State = { entries = { ["3"] = { status = "Claimable" } } }
+  self.Config = { items = {} }
+  self.State = { entries = {} }
 
 游戏子类在 Generated 之外继承 CCollectionView。OnReady 调用父方法并绑定
   数据或订阅，之后通过 Show / Hide 控制显隐。OnShow 会 RefreshUI。
@@ -37,6 +38,13 @@ local CCollectionView = FX.Class("CCollectionView", "CUIView")
 
 local TranslationTexts = Text.Define("CollectionUI", {
     CollectedCount = "{count:int}/{total:int} collected",
+    ForgeLevel = "Forge Lv. {level:int}",
+    Common = "Common",
+    Uncommon = "Uncommon",
+    Rare = "Rare",
+    Epic = "Epic",
+    Legendary = "Legendary",
+    Mythic = "Mythic",
     Locked = "Not collected",
     Claimable = "Claim",
     Claimed = "Claimed",
@@ -49,31 +57,27 @@ local StatusStyles = {
         button = Color3.fromRGB(54, 69, 70),
         edge = Color3.fromRGB(31, 43, 44),
         label = Color3.fromRGB(191, 205, 203),
-        card = Color3.fromRGB(30, 45, 46),
         textureTransparency = 0.72,
     },
     Claimable = {
         button = Color3.fromRGB(103, 237, 20),
         edge = Color3.fromRGB(34, 90, 7),
         label = Color3.fromRGB(255, 255, 255),
-        card = Color3.fromRGB(69, 168, 90),
         textureTransparency = 0,
     },
     Claimed = {
         button = Color3.fromRGB(99, 128, 121),
         edge = Color3.fromRGB(38, 62, 54),
         label = Color3.fromRGB(235, 247, 239),
-        card = Color3.fromRGB(38, 58, 58),
         textureTransparency = 0.5,
     },
 }
 
-local Columns = 3
-local ColumnStep = 188
-local RowStep = 180
+local Columns = 4
+local ColumnStep = 151
+local RowStep = 150
 local ViewportHeight = 538
-local CanvasWidth = 574
-local RowInset = 4
+local CanvasWidth = 752
 
 -- 绑定现有节点及关闭动作。
 function CCollectionView:OnReady()
@@ -81,11 +85,15 @@ function CCollectionView:OnReady()
     self.List = FXLoader:Here(root, "PopupPanelImg.ItemListBox")
     self.CountTxt = FXLoader:Here(root, "TitleBox.CountTxt")
     self.Template = FXLoader:Here(root, "Templates.ItemRowImg")
+    self._groupTemplate = FXLoader:Here(root, "Templates.ForgeGroupImg")
+    self._groups = {}
     self.Rows = {}
     self.CanvasHeight = ViewportHeight
 
     local detail = FXLoader:Here(root, "PopupPanelImg.DetailImg")
     self._detail = detail
+    self._rarity = FXLoader:Here(detail, "RarityTxt")
+    self._burst = FXLoader:Here(detail, "BurstImg")
     self._weapon = FXLoader:Here(detail, "WeaponImg")
     self._unknown = FXLoader:Here(detail, "UnknownTxt")
     self._name = FXLoader:Here(detail, "WeaponNameTxt")
@@ -138,6 +146,8 @@ function CCollectionView:CreateRow(weaponId)
         name = FXLoader:Here(node, "ItemNameTxt"),
         icon = FXLoader:Here(node, "ItemIconImg"),
         unknown = FXLoader:Here(node, "UnknownTxt"),
+        badge = FXLoader:Here(node, "BadgeImg"),
+        gradient = FXLoader:Here(node, "Gradient"),
         border = FXLoader:Here(node, "UIStroke"),
     }
 
@@ -167,6 +177,9 @@ function CCollectionView:RenderDetail(row, entry, cashReward)
     self._weapon.Visible = row.icon.Visible
     self._unknown.Visible = row.unknown.Visible
     self._name.Text = row.name.Text
+    self._rarity.Text = Text.Tr(TranslationTexts[row.rarity.Name])
+    self._rarity.TextColor3 = row.rarity.Top
+    self._burst.ImageColor3 = row.rarity.Top
     self._reward.Text = "+" .. self:FormatNumber(cashReward)
     self._mutation.Text = unlocked and entry.bestMutation and Text.TrSource(entry.bestMutation) or "—"
     self._size.Text = unlocked and entry.maxSizePercent and ("×" .. tostring(entry.maxSizePercent / 100)) or "—"
@@ -178,7 +191,81 @@ function CCollectionView:RenderDetail(row, entry, cashReward)
     self:SetButtonEnabled(self._claim, status == "Claimable")
 end
 
--- 刷新三列卡片、奖励状态与收集进度，保留当前滚动位置。
+-- 按锻炉等级复用分区，各组只统计收集数，不参与奖励结算。
+-- @param level number 首次开放等级。
+-- @return table 分组实例与进度控件。
+function CCollectionView:GetGroup(level)
+    local group = self._groups[level]
+    if group then
+        return group
+    end
+    local node = self._groupTemplate:Clone()
+    node.Name = "Forge_" .. tostring(level)
+    node.Parent = self.List
+    node.Visible = true
+    group = {
+        node = node,
+        level = FXLoader:Here(node, "LevelImg.LevelTxt"),
+        percent = FXLoader:Here(node, "LevelImg.PercentTxt"),
+        progress = FXLoader:Here(node, "ProgressBarImg.ProgressTxt"),
+        fill = FXLoader:Here(node, "ProgressBarImg.ProgressFillImg"),
+    }
+    group.release = self:TrackCleanup(function()
+        node:Destroy()
+    end)
+    self._groups[level] = group
+    return group
+end
+
+-- 每组按实际数量换行，更新进度时保留滚动位置。
+-- @param items table 按锻炉等级排列的武器配置。
+-- @param entries table 按武器 ID 索引的收集记录。
+function CCollectionView:LayoutGroups(items, entries)
+    local kept = {}
+    local top = 4
+    local first = 1
+    while first <= #items do
+        local level = items[first].forgeLevel
+        local group = self:GetGroup(level)
+        kept[level] = true
+        local count = 0
+        local total = 0
+        while items[first + total] and items[first + total].forgeLevel == level do
+            local id = items[first + total].id
+            if entries[id].status ~= "Locked" then
+                count += 1
+            end
+            self.Rows[id].node.Position = UDim2.fromOffset(
+                136 + (total % Columns) * ColumnStep,
+                top + 8 + math.floor(total / Columns) * RowStep
+            )
+            total += 1
+        end
+        local height = 194 + (math.ceil(total / Columns) - 1) * RowStep
+        group.node.Position = UDim2.fromOffset(4, top)
+        group.node.Size = UDim2.fromOffset(736, height)
+        group.level.Text = Text.Tr(TranslationTexts.ForgeLevel, { level = level })
+        group.progress.Text = tostring(count) .. "/" .. tostring(total)
+        group.percent.Text = tostring(math.floor(count * 100 / total)) .. "%"
+        group.fill.Size = UDim2.fromScale(count / total, 1)
+        group.fill.Visible = count > 0
+        top += height + 12
+        first += total
+    end
+    for level, group in pairs(self._groups) do
+        if not kept[level] then
+            group.release()
+            self._groups[level] = nil
+        end
+    end
+    local canvasHeight = math.max(ViewportHeight, top - 8)
+    if canvasHeight ~= self.CanvasHeight then
+        self.List.CanvasSize = UDim2.fromOffset(CanvasWidth, canvasHeight)
+        self.CanvasHeight = canvasHeight
+    end
+end
+
+-- 刷新品质卡片、单件领取状态与收集进度。
 -- @param state table 文件头定义的完整状态。
 function CCollectionView:Render(state)
     local config = self:GetUIConfig()
@@ -190,7 +277,6 @@ function CCollectionView:Render(state)
 
     for index, item in ipairs(config.items) do
         local status = state.entries[item.id].status
-        local style = StatusStyles[status]
         local locked = status == "Locked"
         local row = self.Rows[item.id]
 
@@ -209,12 +295,17 @@ function CCollectionView:Render(state)
             firstUnlocked = item
         end
 
-        local slot = index - 1
-        row.node.Position = UDim2.fromOffset(
-            RowInset + (slot % Columns) * ColumnStep,
-            RowInset + math.floor(slot / Columns) * RowStep
-        )
-        row.node.BackgroundColor3 = style.card
+        row.badge.Visible = status == "Claimable"
+        if row.rarity ~= item.rarity then
+            row.rarity = item.rarity
+            -- App 使用起止色，Roblox 使用原生色序列。
+            if ColorSequence then
+                row.gradient.Color = ColorSequence.new(item.rarity.Top, item.rarity.Bottom)
+            else
+                row.gradient.ColorStart = item.rarity.Top
+                row.gradient.ColorEnd = item.rarity.Bottom
+            end
+        end
 
         local icon = item.icon or ""
         local iconColor = Color3.new(1, 1, 1)
@@ -248,17 +339,12 @@ function CCollectionView:Render(state)
             self.Rows[id] = nil
         else
             local active = id == self._selectedId
-            row.border.Color = active and Color3.fromRGB(255, 227, 38) or Color3.new(0, 0, 0)
+            row.border.Color = active and Color3.fromRGB(255, 227, 38) or row.rarity.Top
             row.border.Thickness = active and 4 or 2
         end
     end
 
-    local canvasHeight = math.max(ViewportHeight, math.ceil(#config.items / Columns) * RowStep - 2)
-    if canvasHeight ~= self.CanvasHeight then
-        self.List.CanvasSize = UDim2.fromOffset(CanvasWidth, canvasHeight)
-        self.CanvasHeight = canvasHeight
-    end
-
+    self:LayoutGroups(config.items, state.entries)
     self.CountTxt.Text = Text.Tr(TranslationTexts.CollectedCount, {
         count = collectedCount,
         total = #config.items,

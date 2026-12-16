@@ -13,6 +13,7 @@ local TranslationTexts = Text.Define("Y2MoneyMultiplier", {
     Category = "MONEY MULTIPLIER",
     Description = "Permanently increase cash from displayed swords, including offline income.",
     Maxed = "Your money multiplier has reached ×256.",
+    PurchaseSuccess = "Purchase successful!",
     Unavailable = "This purchase is currently unavailable.",
     OfferChanged = "This offer has changed. Open it again to continue.",
 })
@@ -47,7 +48,8 @@ function Component:OpenPurchase(entry)
         price = price,
         icon = "rbxassetid://88523199655864",
     }, function()
-        return FX.Network:InvokeServer("C2S_BuyMoneyMultiplier", tier)
+        local result = FX.Network:InvokeServer("C2S_BuyMoneyMultiplier", tier)
+        return result, TranslationTexts.PurchaseSuccess
     end, function()
         self:OpenPurchase(entry)
     end)
@@ -58,7 +60,7 @@ end
 
 --- 每次打开都替换报价快照，旧回执只对提交时的快照有效。
 --- @param config table 购买 View 所需的商品信息和钻石价格。
---- @param submit function 仅在确认后调用，返回业务结果字符串。
+--- @param submit function 返回业务结果字符串，可附带购买成功后提示并关窗的文案定义。
 --- @param refreshQuote function? 报价失效时重新打开当前商品。
 --- @return boolean 是否已打开确认页。
 function Component:OpenDiamondPurchase(config, submit, refreshQuote)
@@ -88,7 +90,7 @@ function Component:FormatNumber(amount)
     return Utility.NumberToText(amount)
 end
 
---- 提交当前报价；只有仍在展示同一报价时才处理回执。
+--- 仅处理当前报价的回执，避免旧购买成功时误关新窗口。
 --- @param action string Buy 或 Close。
 --- @param payload table View 提供的商品 ID。
 function Component:OnUIAction(action, payload)
@@ -106,7 +108,7 @@ function Component:OnUIAction(action, payload)
         state.error = nil
         self:RefreshUI()
     end
-    local ok, result = pcall(submit)
+    local ok, result, successTip = pcall(submit)
     local owner = self:GetOwner()
     if not owner or self._submit ~= submit or self.State ~= state or state.status ~= "Ready" then
         return
@@ -114,6 +116,9 @@ function Component:OnUIAction(action, payload)
     if ok and result == "InsufficientDiamonds" then
         self:CloseDiamondPurchase()
         DiamondPurchase.Open()
+    elseif ok and result == "Purchased" and successTip then
+        owner:RequireComponent("CCommonUICompClass"):ShowLocalizedTips(successTip)
+        self:CloseDiamondPurchase()
     elseif ok and (result == "Purchased" or result == "AlreadyOwned") then
         state.status = "Purchased"
         state.error = nil

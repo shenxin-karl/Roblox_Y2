@@ -141,6 +141,43 @@ function Rules.GetPrice(upgradeId, level)
     return FX.CurveSampler:SampleCurve(Rules.BasePrices[upgradeId], level + 1)
 end
 
+--- 逐级累加同一项目的报价，首级力量补贴不延续到后续等级。
+--- @param upgradeId string 工坊项目。
+--- @param level number 已购买次数。
+--- @param money number 可用余额。
+--- @param free boolean 是否免费升级。
+--- @param subsidized boolean 首次力量升级是否有补贴。
+--- @param limit number? 本次最多购买次数，默认到满级。
+--- @return number 可购买次数。
+--- @return number 合计费用。
+--- @return number 下一级单价。
+function Rules.GetOffer(upgradeId, level, money, free, subsidized, limit)
+    local remaining = Rules.GetMaxLevel(upgradeId) - level
+    local count = math.min(remaining, limit or remaining)
+    if count <= 0 then
+        return 0, 0, 0
+    end
+    if free then
+        return count, 0, 0
+    end
+    local first = Rules.GetPrice(upgradeId, level)
+    if subsidized and upgradeId == "strength" and level == 0 then
+        first = math.min(first, money)
+    end
+    if first > money then
+        return 0, 0, first
+    end
+    local total = first
+    for offset = 1, count - 1 do
+        local nextTotal = total + Rules.GetPrice(upgradeId, level + offset)
+        if nextTotal > money then
+            return offset, total, first
+        end
+        total = nextTotal
+    end
+    return count, total, first
+end
+
 --- 按目标槽位编号采样解锁价格，初始开放的槽位也占用曲线编号。
 --- @param slotId number 展示台的全局槽位编号。
 --- @return number 解锁该槽位所需的金币。

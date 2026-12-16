@@ -11,6 +11,9 @@ local Text = FX.Text
 local TranslationTexts = Text.Define("UpgradeWorkshopFeedback", {
     Open = "Upgrade",
     Success = "Workshop upgrade complete!",
+    MineProgress = "Upgrade minecart strength by {levels:int} more levels to unlock Mine Zone {zone:int}!",
+    MineOneLevel = "Upgrade minecart strength by 1 more level to unlock Mine Zone {zone:int}!",
+    AllMinesUnlocked = "All mine zones unlocked!",
     Failed = "Upgrade failed. Please try again.",
     MaxLevel = "This workshop upgrade is already at its maximum level.",
     InsufficientCash = "Not enough cash to upgrade.",
@@ -35,11 +38,13 @@ end
 function Component:Ctor(owner)
     Component.Super.Ctor(self, owner)
     self.State = { entries = {} }
+    self._pending = {}
 end
 
 --- 侧栏和蓝色摊位共享同一升级界面和提示资格。
 function Component:OnReady()
     Component.Super.OnReady(self)
+    self._reminder = self:GetOwner():RequireComponent("CUpgradeReminderUICompClass")
     self._upgradeBadge = NotificationBadge.Create(FXLoader:PlayerGui("Main.HUD.SideNav.Upgrade"))
     self._stall = MarketStall.Bind(self, "UpgradeStallPrompt", TranslationTexts.Open, function()
         self:Show()
@@ -51,8 +56,12 @@ end
 --- 订阅权威等级和金币，跳过重复档位和限流回执的通用失败提示。
 function Component:BindUIData()
     FX.Network:RegServerMsgCallback("S2C_UpgradeWorkshopResult", function(upgradeId, success, expectedLevel, reason)
-        if not Rules.BasePrices[upgradeId] then
+        -- 动力升级由等级同步触发彩色提示，避免普通成功回执将其覆盖。
+        if not Rules.BasePrices[upgradeId] or (success and upgradeId == "strength") then
             return
+        end
+        if not success and self._pending[upgradeId] == expectedLevel then
+            self._pending[upgradeId] = nil
         end
         if not success and (reason == "Stale" or reason == "RateLimited"
             or (expectedLevel ~= nil and self:GetTable(Fields.UpgradeWorkshop)[upgradeId] > expectedLevel)) then
@@ -76,21 +85,39 @@ function Component:BindUIData()
     end))
 end
 
---- 将权威等级与余额转换为 View 所需的完整升级快照。
+--- 按升级后的实际动力寻找第一个未通过的门槛，批量升级只提示最终差值。
+--- @param strength number 从零开始的动力升级次数。
+function Component:_ShowMineProgress(strength)
+    local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
+    local zone = Rules.GetMaxReachableMineLevel(strength) + 1
+    if zone > #_G.GameConfig.MineLevelData then
+        commonUI:ShowColorfulLocalizedTips(TranslationTexts.AllMinesUnlocked)
+        return
+    end
+    local levels = Rules.GetMineRequiredStrength(zone) - Rules.GetLevel(strength)
+    if levels == 1 then
+        commonUI:ShowColorfulLocalizedTips(TranslationTexts.MineOneLevel, {zone = zone})
+    else
+        commonUI:ShowColorfulLocalizedTips(TranslationTexts.MineProgress, {zone = zone, levels = levels})
+    end
+end
+
+--- 将权威等级与余额转换为完整快照，仅在已有快照的动力上升时提示。
 function Component:UpdateState()
     local levels = self:GetTable(Fields.UpgradeWorkshop)
     local money = self:GetNumber(Fields.Money)
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
+    local subsidized = self:GetTable(Fields.Guide).target.strengthSubsidized
     local entries = {}
     local hasUpgrade = false
     for upgradeId in pairs(Rules.BasePrices) do
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
-        local price = (maxed or free) and 0 or Rules.GetPrice(upgradeId, level)
-        if upgradeId == "strength" and level == 0 and self:GetTable(Fields.Guide).target.strengthSubsidized then
-            price = math.min(price, money)
+        local maxCount, maxPrice, price = Rules.GetOffer(upgradeId, level, money, free, subsidized)
+        if self._pending[upgradeId] ~= level then
+            self._pending[upgradeId] = nil
         end
-        local canUpgrade = not maxed and money >= price
+        local canUpgrade = maxCount > 0
         hasUpgrade = hasUpgrade or canUpgrade
         entries[upgradeId] = {
             expectedLevel = level,
@@ -98,11 +125,18 @@ function Component:UpdateState()
             currentValue = FormatEffect(upgradeId, level),
             nextValue = maxed and "" or FormatEffect(upgradeId, level + 1),
             price = price,
+            maxCount = maxCount,
+            maxPrice = maxPrice,
             canUpgrade = canUpgrade,
             maxed = maxed,
         }
     end
+    local previous = self.State.entries
     self.State = {entries = entries}
+    if previous.strength and levels.strength > previous.strength.expectedLevel then
+        self:_ShowMineProgress(levels.strength)
+    end
+    self._reminder:UpdateOffers(previous, entries)
     self._upgradeBadge.Visible = hasUpgrade
     self._stall:SetAlert(hasUpgrade)
     self:RefreshUI()
@@ -121,7 +155,7 @@ end
 function Component:OnUIAction(action, payload)
     local upgradeId = payload.upgradeId
     local entry = self.State.entries[upgradeId]
-    if action ~= "Upgrade" or not entry then
+    if (action ~= "Upgrade" and action ~= "UpgradeMax") or not entry or self._pending[upgradeId] then
         return
     end
     if entry.maxed then
@@ -132,7 +166,12 @@ function Component:OnUIAction(action, payload)
         self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.InsufficientCash)
         return
     end
-    FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.expectedLevel)
+    if action == "UpgradeMax" and entry.maxCount < 2 then
+        return
+    end
+    local count = action == "UpgradeMax" and entry.maxCount or 1
+    self._pending[upgradeId] = entry.expectedLevel
+    FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.expectedLevel, count)
 end
 
 --- 移除主界面徽标和升级结果回调，其余订阅由父类释放。

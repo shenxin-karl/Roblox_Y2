@@ -51,11 +51,13 @@ return {
     UpgradeWorkshop = function(rewardComponent, entry, tables)
         local levels = tables.UpgradeWorkshop or rewardComponent:GetTable(Fields.UpgradeWorkshop)
         local level = levels[entry.UpgradeId]
+        local count = entry.Count
         if not WorkshopRules.BasePrices[entry.UpgradeId] or level ~= entry.ExpectedLevel
-            or level < 0 or level >= WorkshopRules.GetMaxLevel(entry.UpgradeId) or level % 1 ~= 0 then
+            or level < 0 or level % 1 ~= 0 or type(count) ~= "number" or count < 1 or count % 1 ~= 0
+            or level + count > WorkshopRules.GetMaxLevel(entry.UpgradeId) then
             return false
         end
-        levels[entry.UpgradeId] = level + 1
+        levels[entry.UpgradeId] = level + count
         if entry.TutorialStrength then
             local progress = TutorialProgress(rewardComponent, tables)
             if entry.UpgradeId ~= "strength" or not Tutorial.NeedsStrengthUpgrade(progress) then
@@ -66,7 +68,7 @@ return {
         tables.UpgradeWorkshop = levels
         return true
     end,
-    --- 收益与当前累计额一致才清零；首次领取进度只接受单槽绿键结算。
+    --- 收益与当前累计额一致才清零，只有单槽领取推进提示音和首次领取进度。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 服务端读取的 Amount 快照。
     --- @param tables table 本次交易待提交的字段快照。
@@ -87,6 +89,11 @@ return {
         end
         sword.StoredMoney = 0
         tables.BaseData = data
+        if entry.Individual then
+            local receipt = rewardComponent:GetTable(Fields.SlotCollection)
+            receipt.Sequence += 1
+            tables.SlotCollection = receipt
+        end
         return true
     end,
     --- 扣费和等级共同提交；再次升级必须是摆出两把自制武器后的一笔独立操作。

@@ -69,6 +69,8 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Upgrade = "Spend ${price} to upgrade your weapon!",
     UpgradeShort = "Earn ${short} more to upgrade your weapon!",
     Collect = "Step on the green button to collect your cash!",
+    SaveForSlot = "Your weapons are earning cash. Earn ${short} more to unlock a slot!",
+    CollectForSlot = "Step on the green button to collect ${short} more for a new slot!",
     BuyMultiplier = "Use your {price} welcome diamonds to buy the 2x Money Multiplier on the right!",
     Unlock = "You have enough cash to unlock a new slot!",
     UnlockShort = "Unlock this slot for ${price}. You need ${short} more.",
@@ -881,7 +883,7 @@ function Guide:ShowMining(target, humanoid, root)
     self:HideGuideArrow()
 end
 
---- 情境提示短暂占用主栏，工坊打开后跟随实际按钮。
+--- 情境提示短暂占用主栏，收款提醒只展示一次，避免反复覆盖后续主线。
 --- @param target table 当前主线目标。
 --- @param humanoid Humanoid 当前角色。
 --- @param root BasePart 当前角色根部。
@@ -937,7 +939,8 @@ function Guide:ShowContext(target, humanoid, root)
     self._contextRow = row
     if not key and atBase and target.canCollectMultiplier and target.step >= 9 and not self._contextSeen.income then
         local anchor, distance = self:FindWorldTarget({type = "Collect", slot = target.incomeSlot})
-        if anchor then
+        if anchor and now < (self._contextSeen.collect or math.huge) then
+            self._contextSeen.collect = self._contextSeen.collect or now + 4
             self._focusWorldTarget, self._focusWorldDistance = anchor, distance
             self._contextCollect = true
             self._instruction.Text = Text.Tr(TranslationTexts.Collect)
@@ -959,7 +962,7 @@ function Guide:ShowContext(target, humanoid, root)
     return true
 end
 
---- 刷新步骤说明、操作目标与路线；无关弹窗期间暂停定位，关闭后按当前状态恢复。
+--- 刷新步骤说明与路线；解锁槽位时，待领收益足够补齐差额才指向收款按钮。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
@@ -1062,8 +1065,18 @@ function Guide:Refresh()
         self:ShowMining(target, humanoid, root)
         return
     end
+    if target.step == 8 and target.short and target.short > 0 then
+        local remaining = target.short - target.pending
+        if remaining > 0 then
+            self._instruction.Text = Text.Tr(TranslationTexts.SaveForSlot, {short = Utility.NumberToText(remaining)})
+            self:HideGuideArrow()
+            return
+        end
+        self._instruction.Text = Text.Tr(TranslationTexts.CollectForSlot, {short = Utility.NumberToText(target.short)})
+    else
+        self._instruction.Text = self:Format(target)
+    end
     local worldTarget, distance, visibleModel = self:FindWorldTarget(target)
-    self._instruction.Text = self:Format(target)
     local button
     if target.type == "Strength" then
         local inWorkshop

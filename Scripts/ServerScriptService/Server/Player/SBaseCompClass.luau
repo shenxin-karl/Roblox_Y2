@@ -4,6 +4,8 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local FX = _G.FX
+local FXLoader = FX.Loader
+local UpgradeSign = FXLoader:Shared("Assets.Decorations.BaseUpgradeSign")
 local MineRideService = FX.Loader:Require(script.Parent.Parent, "Service.SMineRideService")
 local Fields = _G.PlayerDataConfig
 local GameConfig = _G.GameConfig
@@ -24,6 +26,7 @@ local TranslationTexts = Text.Define("BaseInteraction", {
     Inferno = "Your base now has the Inferno skin!",
     SlotNotEnoughCash = "Not enough cash to unlock this slot. You need ${value}.",
     SlotUnlockFailed = "Couldn't unlock the weapon slot. Please try again.",
+    MoveCloser = "Move closer to your upgrade sign.",
 })
 local Comp = FX.Class("SBaseCompClass", "FSPlayerCompClass")
 
@@ -117,7 +120,7 @@ function Comp:TryAllocate()
     end
 end
 
---- 登录和升级时，按锻造等级刷新锻造台、熔炉及其地台。
+--- 刷新各档工坊外观，替换桌台与初始化时放大的原台保持相同倍率。
 function Comp:RefreshWorkshopAppearance()
     if not self._active or not self._base then
         return
@@ -136,6 +139,7 @@ function Comp:RefreshWorkshopAppearance()
         local template = FX.Loader:Find(ReplicatedStorage, "Assets.Decorations.WorkshopTierVisuals.Forge." .. forgeTier)
         if template then
             local visual = template:Clone()
+            visual:ScaleTo(visual:GetScale() * ForgeSettings.ForgeTableScale)
             visual:PivotTo(desktop.CFrame)
             local collisions = Instance.new("Folder")
             collisions.Name = "OriginalCollisions"
@@ -155,6 +159,7 @@ function Comp:RefreshWorkshopAppearance()
             local template = FX.Loader:Find(ReplicatedStorage, "Assets.Decorations.ForgeDragonVisuals." .. forgeTier)
             if template then
                 local decoration = template:Clone()
+                decoration:ScaleTo(decoration:GetScale() * ForgeSettings.ForgeTableScale)
                 decoration:PivotTo(desktop.CFrame)
                 decoration.Parent = station
                 self._forgeDecoration = decoration
@@ -197,7 +202,7 @@ function Comp:ClearForgeAppearance()
     end
 end
 
---- 切换当前档位的炉体和地台，各档用相同的交互锚点。
+--- 各档按原地基适配后统一放大，地台覆盖侧置风箱，交互锚点保持不动。
 --- @param workshop Model 基地的私人小工坊。
 --- @param tier number 熔炉外观档位。
 function Comp:RefreshFurnaceAppearance(workshop, tier)
@@ -217,19 +222,27 @@ function Comp:RefreshFurnaceAppearance(workshop, tier)
     self:ClearFurnaceAppearance()
     local furnace = hearth.Parent
     local foundation = FX.Loader:Find(furnace, "SingleHearthFoundation")
-    local groundY = hearth.Position.Y - hearth.Size.Y / 2
+    local pivot = hearth.CFrame
+    local visual = template and template:Clone() or furnace
     if foundation then
         local ground = foundation.CFrame * CFrame.new(0, -foundation.Size.Y / 2, 0)
-        groundY = ground.Position.Y
         local size = Vector2.new(foundation.Size.X + 2.1, foundation.Size.Z + 2.1)
-        self._furnaceFloor = WorkshopVisuals.CreateFloor(workshop, "FurnaceVisualFloor", ground, size, tier)
-    end
-    local visual = furnace
-    if template then
-        visual = template:Clone()
-        local pivot = hearth.CFrame
         if tierTemplate then
-            pivot += Vector3.new(0, groundY - hearth.Position.Y, 0)
+            pivot += Vector3.new(0, ground.Position.Y - hearth.Position.Y, 0)
+            local center, bounds = visual:GetBoundingBox()
+            local fit = math.min((foundation.Size.X + 0.8) / bounds.X, (foundation.Size.Z + 1) / bounds.Z)
+            local scale = math.max(1, fit) * 1.1
+            local offset = visual:GetPivot():PointToObjectSpace(center.Position) * scale
+            visual:ScaleTo(visual:GetScale() * scale)
+            ground = pivot * CFrame.new(offset.X, 0, offset.Z)
+            size = Vector2.new(math.max(size.X, bounds.X * scale + 1.2), math.max(size.Y, bounds.Z * scale + 1.2))
+        end
+        self._furnaceFloor = WorkshopVisuals.CreateFloor(workshop, "FurnaceVisualFloor", ground, size, tier)
+    elseif tierTemplate then
+        pivot -= Vector3.new(0, hearth.Size.Y / 2, 0)
+    end
+    if template then
+        if tierTemplate then
             self._furnaceHearth = hearth
             self._furnaceHearthTransparency = hearth.Transparency
             hearth.Transparency = 1
@@ -329,7 +342,7 @@ function Comp:PositionCharacter(character)
     end)
 end
 
---- 背矿时乘自己的矿车返程，空手时与楼层圆环共用传送冷却。
+--- 矿区背矿时乘自己的矿车返程，抵达营地后先尝试交矿，再按普通回家流程传送。
 function Comp:ReturnHome()
     local player = self:GetPlayerNode()
     local character = player and player.Character
@@ -339,8 +352,14 @@ function Comp:ReturnHome()
         return
     end
     if self:GetNumber(Fields.CarriedOreGrade) > 0 then
-        MineRideService.BoardAndReturn(player, humanoid)
-        return
+        if humanoid.SeatPart or not _G.SMiningManager:IsInSafeZone(humanoid.RootPart.Position) then
+            MineRideService.BoardAndReturn(player, humanoid)
+            return
+        end
+        if humanoid.RootPart.Anchored then
+            return
+        end
+        self:RequireComponent("SMiningComp"):UpdateCarriedOre()
     end
     self._lastTeleport = os.clock()
     if not self._base then
@@ -387,10 +406,45 @@ function Comp:CreateSlotPrompt(slotId, slot)
     end))
 end
 
---- 校验解锁资格并按实际结果反馈，首轮目标槽位解锁后使用引导祝贺。
---- @param slotId number 由展示台交互回调固定的全局槽位编号。
+--- 每块已分配基地只挂一块牌，随 Runtime 一起回收。允许玩家先在展台跳号购买。
+--- @param data table 当前基地进度。
+--- @param count number 当前可见的已解锁数量。
+function Comp:RefreshUpgradeSign(data, count)
+    local base = self._base
+    local sign = self._upgradeSign
+    if not sign then
+        -- 面向入口时，玩家右手边对应基地局部坐标的负 X。牌脚落在边沿外的草坪。
+        local edge = FXLoader:Here(base.Floors[1].Model, "Architecture.LowerEdge_FrontLeft")
+        sign = UpgradeSign:Clone()
+        sign:PivotTo(edge.CFrame * CFrame.new(0, -edge.Size.Y / 2, -2))
+        sign:SetAttribute("OwnerUserId", self:GetPlayerId())
+        -- 客户端把可交互副本挂到 PlayerGui，避免原件重叠显示。
+        sign.Board.Face.Enabled = false
+        self._upgradeSign = sign
+    end
+    local limit = Rules.BaseSlotsPerFloor * Rules.BaseMaxFloors
+    local nextSlot
+    if count < limit then
+        for id = 1, limit do
+            if not data.UnlockedSlots[tostring(id)] then
+                nextSlot = id
+                break
+            end
+        end
+    end
+    sign:SetAttribute("UnlockedSlotCount", count)
+    sign:SetAttribute("NextSlot", nextSlot)
+    if not sign.Parent then
+        sign:AddTag("BaseUpgradeSign")
+        sign.Parent = base.Runtime
+    end
+end
+
+--- 两个入口共用解锁校验与结算，按触发位置检查距离。
+--- @param slotId any 展台编号或客户端点击时显示的编号。
+--- @param fromSign boolean? 是否由升级牌协议触发。
 --- @return boolean 是否成功解锁所选展示台。
-function Comp:UnlockSlot(slotId)
+function Comp:UnlockSlot(slotId, fromSign)
     local player = self:GetPlayerNode()
     local character = player and player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -399,9 +453,21 @@ function Comp:UnlockSlot(slotId)
         or os.clock() - self._lastUnlock < 0.5 then
         return false
     end
+    local sign = self._upgradeSign
+    if fromSign and (not sign or type(slotId) ~= "number" or slotId ~= sign:GetAttribute("NextSlot")) then
+        return false
+    end
     local prompt = self._slotPrompts[slotId]
-    if not prompt or not prompt.Enabled
-        or (root.Position - prompt.Parent.Position).Magnitude > prompt.MaxActivationDistance then
+    if not prompt or not prompt.Enabled then
+        return false
+    end
+    if fromSign then
+        if (root.Position - sign.Board.Position).Magnitude > sign:GetAttribute("UpgradeDistance") then
+            self._lastUnlock = os.clock()
+            self:GetPlayerObject():ShowLocalizedTips(TranslationTexts.MoveCloser)
+            return false
+        end
+    elseif (root.Position - prompt.Parent.Position).Magnitude > prompt.MaxActivationDistance then
         return false
     end
     self._lastUnlock = os.clock()
@@ -456,7 +522,46 @@ function Comp:BindRing(floor, floorIndex)
     floor.Arrival = trigger.CFrame * CFrame.new(0, 1, -6)
 end
 
---- 基地主人连续站在同一圆环内达到停留时间后，才传送到下一层。
+--- 在落点叠加低频掠过声和上行双音，短回声随角色移动并受音效音量控制。
+--- @param root BasePart 已传送角色的根部件。
+local function PlayAscentSound(root)
+    local origin = Instance.new("Attachment")
+    origin.Name = "FloorAscent"
+    origin.Parent = root
+    Debris:AddItem(origin, 2)
+
+    --- 在同一声源上混合瞬态和回声，角色离场时取消余音。
+    --- @param id string 项目已有的音效资源。
+    --- @param speed number 播放倍率。
+    --- @param volume number 分层音量。
+    local function PlayLayer(id, speed, volume)
+        if not origin.Parent then
+            return
+        end
+        local sound = Instance.new("Sound")
+        sound.SoundId = id
+        sound.PlaybackSpeed = speed
+        sound.Volume = volume
+        sound.RollOffMaxDistance = 30
+        local echo = Instance.new("EchoSoundEffect")
+        echo.Delay = 0.09
+        echo.Feedback = 0.28
+        echo.WetLevel = -9
+        echo.Parent = sound
+        sound:AddTag("GameSpatialSoundEffect")
+        sound.Parent = origin
+        sound:Play()
+    end
+
+    PlayLayer("rbxassetid://5789211405", 0.72, 0.26)
+    local pulse = "rbxassetid://129693150046974"
+    PlayLayer(pulse, 1.25, 0.16)
+    FX.Task:Delay(0.13, function()
+        PlayLayer(pulse, 1.875, 0.2)
+    end)
+end
+
+--- 连续站稳后传送，仅从一楼升至二楼时播放上行音效。
 function Comp:UpdateRingTeleport()
     local base = self._base
     local now = os.clock()
@@ -483,6 +588,9 @@ function Comp:UpdateRingTeleport()
                 self._ringFloor = nil
                 self._lastTeleport = now
                 character:PivotTo(target.Arrival)
+                if floorIndex == 1 then
+                    PlayAscentSound(root)
+                end
                 root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
                 local burst = Instance.new("ParticleEmitter")
                 burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -586,6 +694,7 @@ function Comp:Refresh()
     base.UnlockedSlotCount, base.FloorCount = count, floorCount
     base.Runtime:SetAttribute("UnlockedSlotCount", count)
     base.Runtime:SetAttribute("FloorCount", floorCount)
+    self:RefreshUpgradeSign(data, count)
     self._manager:Publish()
 end
 
@@ -596,6 +705,7 @@ function Comp:OnPlayerLogout()
     self:ClearFurnaceAppearance()
     self:ClearForgeAppearance()
     self._manager:Release(self:GetPlayerId())
+    self._upgradeSign = nil
     self._slotPrompts = {}
     self._base = nil
 end

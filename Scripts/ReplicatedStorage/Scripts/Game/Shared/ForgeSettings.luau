@@ -6,6 +6,7 @@ local Settings = {
     RequestCooldown = 0.5,
     RecoveryDiamondCost = _G.GoodsConfig.GemGoodsData[202].Price,
     PersonalStationOffset = 8,
+    ForgeTableScale = 1.2,
     PersonalForgePart = "ForgeTable.ThickSteelDesktop",
     PersonalFurnacePart = "Furnace.ProjectingStoneHearth",
     PersonalInteractDistance = 9,

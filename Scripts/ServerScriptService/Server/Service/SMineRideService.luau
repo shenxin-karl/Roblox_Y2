@@ -17,13 +17,16 @@ local TranslationTexts = Text.Define("MineRide", {
 })
 
 local FORWARD_SPEED = 44
-local ACCELERATION = 56
-local BRAKING = 155
+local RETURN_ACCELERATION = 56
+local RETURN_BRAKING = 155
+local MANUAL_ACCEL_SECONDS = 0.36
+local MANUAL_BRAKE_SECONDS = 0.16
 local THROTTLE_TIMEOUT = 0.7
 local RETREAT_SPEED = FORWARD_SPEED * 2
 local IMPACT_SPEED_CAP = 64
 local CART_GAP = 2
 local SWITCH_SECONDS = 0.45
+local MANUAL_SWITCH_SECONDS = 0.28
 local MAX_RIDE_STEP = 0.1
 local BOMB_SPAWN_INTERVAL = 4
 local BOMB_WARNING_SECONDS = 1.5
@@ -257,6 +260,7 @@ local function RequestSwitch(lanes, rides, ride, direction)
     end
     ride.switchTo = lane
     ride.switchStartedAt = now
+    ride.switchDuration = if ride.returning then SWITCH_SECONDS else MANUAL_SWITCH_SECONDS
     ride.switchProgress = 0
 end
 
@@ -297,7 +301,7 @@ local function IsBombEscapeClear(track, ride, rides, startDistance, endDistance)
     return true
 end
 
---- 驱动矿车并在抵达矿洞或返程到站时卸客，按乘客等级结算撞门和回弹。
+--- 手动驾驶按当前极速等时加减速，自动返程保留原有避障节奏，到站后卸客。
 --- @param ride table 单条轨道的运行状态。
 --- @param rides table 场景中的全部矿车。
 --- @param tracks table 按序排列的轨道，用于返程避障。
@@ -359,7 +363,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     end
 
     if ride.switchTo then
-        local alpha = math.min(1, (now - ride.switchStartedAt) / SWITCH_SECONDS)
+        local alpha = math.min(1, (now - ride.switchStartedAt) / ride.switchDuration)
         ride.switchProgress = alpha * alpha * (3 - 2 * alpha)
         if alpha == 1 then
             ride.lane = ride.switchTo
@@ -412,7 +416,12 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     if ride.speed * targetSpeed < 0 then
         targetSpeed = 0
     end
-    local speedStep = (if targetSpeed == 0 then BRAKING else ACCELERATION) * deltaTime
+    local rate = if targetSpeed == 0 then RETURN_BRAKING else RETURN_ACCELERATION
+    if not ride.returning then
+        local seconds = if targetSpeed == 0 then MANUAL_BRAKE_SECONDS else MANUAL_ACCEL_SECONDS
+        rate = FORWARD_SPEED * ride.speedMultiplier / seconds
+    end
+    local speedStep = rate * deltaTime
     ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
     local wantedDistance = ride.distance + ride.speed * deltaTime
     if ride.returning then
@@ -1066,12 +1075,15 @@ function SMineRideService.Init()
                 end
             elseif ride.owner.Parent ~= Players or (not ride.seat.Occupant and (ride.returned or not root
                 or (ride.wasRidden and _G.SMiningManager:IsInSafeZone(root.Position)))) then
+                -- 座椅和角色可能分帧解除绑定，保留自动返程请求直到原乘客离座。
+                local returnHome = ride.returned and ride.returning and ride.owner.Parent == Players
+                    and character == ride.riderCharacter and root and ride.rider.Health > 0
+                if returnHome and ride.rider.SeatPart == ride.seat then
+                    continue
+                end
                 table.remove(rides, index)
                 DestroyRide(ride)
-                -- 确认自动返程到站且座椅已释放，再把原乘客送回本人基地首层。
-                if ride.returned and ride.returning and ride.owner.Parent == Players
-                    and character == ride.riderCharacter and root and ride.rider.Health > 0
-                    and not ride.rider.SeatPart then
+                if returnHome and not ride.rider.SeatPart then
                     ride.riderPlayer:RequireComponent("SMiningComp"):UpdateCarriedOre()
                     ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)
                 end

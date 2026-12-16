@@ -6,8 +6,11 @@ local Guard = {}
 local PatrolSpeed = 8
 local ChaseSpeed = 15
 local AttackDistance = 6
-local AttackCooldown = 3
-local KnockdownSeconds = 0.25
+local WindupSeconds = 0.2
+local RecoverySeconds = 0.4
+local KnockdownSeconds = 1.1
+local GetUpGraceSeconds = 0.85
+local protectedUntil = setmetatable({}, {__mode = "k"})
 local ZoneHeight = 10
 
 --- 角色必须在这层刷矿区的地表范围内；车上的玩家继续由矿车系统控制。
@@ -28,39 +31,47 @@ local function GetTargetRoot(zone, humanoid)
     return nil
 end
 
---- 服务端短暂接管击退，倒地结束时按受击前朝向扶正角色，保留击退速度。
+--- 服务端接管倒地过程，覆盖迎面跑动的速度，起身后给当前角色留出脱离时间。
 --- @param humanoid Humanoid 命中的当前角色控制器。
 --- @param root BasePart 命中的角色根部。
 --- @param forward Vector3 守卫面向的水平单位向量。
 local function KnockDown(humanoid, root, forward)
-    local _, yaw = root.CFrame:ToOrientation()
+    local walkSpeed, autoRotate = humanoid.WalkSpeed, humanoid.AutoRotate
     local canSetOwner = root:CanSetNetworkOwnership()
     if canSetOwner then
         root:SetNetworkOwner(nil)
     end
+    protectedUntil[humanoid] = math.huge
     humanoid:SetAttribute("GuardKnockdowns", (humanoid:GetAttribute("GuardKnockdowns") or 0) + 1)
+    humanoid.WalkSpeed = 0
+    humanoid.AutoRotate = false
+    humanoid.Jump = false
     humanoid.PlatformStand = true
     humanoid:ChangeState(Enum.HumanoidStateType.PlatformStanding)
-    root:ApplyImpulse((forward * 12 + Vector3.new(0, 5, 0)) * root.AssemblyMass)
-    root:ApplyAngularImpulse(Vector3.yAxis:Cross(forward) * root.AssemblyMass * 2)
+    local axis = Vector3.yAxis:Cross(forward)
+    root.CFrame = CFrame.new(root.Position) * CFrame.fromAxisAngle(axis, math.rad(55)) * root.CFrame.Rotation
+    root.AssemblyLinearVelocity = forward * 18 + Vector3.yAxis * 9
+    root.AssemblyAngularVelocity = axis * 4
     task.delay(KnockdownSeconds, function()
-        if humanoid.RootPart ~= root or not root:IsDescendantOf(workspace) then
-            return
-        end
-        if humanoid.Health > 0 then
-            root.AssemblyAngularVelocity = Vector3.zero
-            root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+        protectedUntil[humanoid] = os.clock() + GetUpGraceSeconds
+        if humanoid.Health > 0 and humanoid.Parent then
+            if humanoid.WalkSpeed == 0 then
+                humanoid.WalkSpeed = walkSpeed
+            end
+            humanoid.AutoRotate = autoRotate
             humanoid.PlatformStand = false
-            humanoid:ChangeState(if humanoid.FloorMaterial == Enum.Material.Air
-                then Enum.HumanoidStateType.Freefall else Enum.HumanoidStateType.Running)
+            if humanoid.RootPart == root and root:IsDescendantOf(workspace) and not humanoid.SeatPart and not root.Anchored then
+                root.AssemblyAngularVelocity = Vector3.zero
+                humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            end
         end
-        if canSetOwner and root:CanSetNetworkOwnership() then
+        if canSetOwner and root:IsDescendantOf(workspace) and not humanoid.SeatPart and root:CanSetNetworkOwnership() then
             root:SetNetworkOwnershipAuto()
         end
     end)
 end
 
---- 每层有独立的巡逻路线和攻击节奏；守卫接近可攻击的角色后按距离出拳。
+--- 每层独立巡逻，出拳锁定原目标，拳头伸到最远时才判定命中。
 --- @param zone BasePart 当前矿层使用的刷矿地面。
 --- @param folder Folder 守卫运行时容器。
 --- @param levelId number 矿层配置 ID。
@@ -83,7 +94,8 @@ function Guard.Start(zone, folder, levelId)
     local route = {Vector3.new(-x, 0, -z), Vector3.new(x, 0, -z), Vector3.new(x, 0, z), Vector3.new(-x, 0, z)}
     local waypoint, position = 2, route[1]
     local forward = surface.RightVector
-    local nextAttack, stepPhase = 0, 0
+    local stepPhase = 0
+    local swingTarget
     local swingStartedAt = -math.huge
 
     --- 仅驱动石像关节，巡逻和挥击不使用模型内的行为脚本。
@@ -117,11 +129,12 @@ function Guard.Start(zone, folder, levelId)
             for index, player in ipairs(Players:GetPlayers()) do
                 local character = player.Character
                 local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-                local root = GetTargetRoot(zone, humanoid)
-                if root then
-                    local distance = (root.Position - origin).Magnitude
+                local targetRoot = GetTargetRoot(zone, humanoid)
+                if targetRoot and (not swingTarget or swingTarget == humanoid)
+                    and now >= (protectedUntil[humanoid] or 0) then
+                    local distance = (targetRoot.Position - origin).Magnitude
                     if not nearestDistance or distance < nearestDistance then
-                        nearestTarget, nearestDistance = root, distance
+                        nearestTarget, nearestDistance = targetRoot, distance
                     end
                 end
             end
@@ -134,7 +147,8 @@ function Guard.Start(zone, folder, levelId)
             end
 
             local offset = destination - position
-            if offset.Magnitude > 0.01 then
+            local recovering = not swingTarget and now - swingStartedAt < WindupSeconds + RecoverySeconds
+            if not recovering and (nearestTarget or not swingTarget) and offset.Magnitude > 0.01 then
                 forward = surface:VectorToWorldSpace(offset.Unit)
                 local move = math.min(speed * elapsed, math.max(0, offset.Magnitude - (nearestTarget and 3.3 or 0)))
                 if move > 0 then
@@ -144,13 +158,24 @@ function Guard.Start(zone, folder, levelId)
                 end
             end
             local chasing = nearestTarget and nearestTarget.Parent:FindFirstChildOfClass("Humanoid")
-            if chasing and now >= nextAttack and nearestDistance <= AttackDistance then
-                KnockDown(chasing, nearestTarget, forward)
-                nextAttack = now + AttackCooldown
+            if chasing and not swingTarget and not recovering and nearestDistance <= AttackDistance then
+                swingTarget = chasing
                 swingStartedAt = now
             end
-            if now - swingStartedAt < 0.18 then
-                swing = 1.6 * (1 - (now - swingStartedAt) / 0.18)
+            local age = now - swingStartedAt
+            if swingTarget and age >= WindupSeconds then
+                local hitOrigin = surface:PointToWorldSpace(position) + Vector3.yAxis * 2.35
+                if chasing == swingTarget and (nearestTarget.Position - hitOrigin).Magnitude <= AttackDistance then
+                    KnockDown(chasing, nearestTarget, forward)
+                    chasing = nil
+                end
+                swingTarget = nil
+                swing = 1.6
+            elseif swingTarget then
+                local progress = age / WindupSeconds
+                swing = -0.55 * math.sin(progress * math.pi) + 1.6 * progress ^ 3
+            elseif recovering then
+                swing = 1.6 * (1 - (age - WindupSeconds) / RecoverySeconds) ^ 2
             end
             if chasing ~= chasedHumanoid then
                 if chasedHumanoid and chasedHumanoid:GetAttribute("GuardZone") == levelId then

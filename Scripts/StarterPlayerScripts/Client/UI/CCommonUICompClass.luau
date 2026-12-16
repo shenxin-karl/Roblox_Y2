@@ -1,3 +1,5 @@
+-- 通用提示与确认界面的项目适配。
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
@@ -35,7 +37,27 @@ function UI:Ctor(owner)
     end
 end
 
---- 显示前按屏幕缩小提示，并清除旧 Key，避免语言变化恢复旧提示。
+--- 两个画布的安全区不同，将升级面板边界换算到通用画布，原位能放下时保持原位。
+function UI:_UpdateTipPosition()
+    local group = self._tipGroup
+    local position = self.Tips.Position
+    local reminder = self.Root.Parent:FindFirstChild("UpgradeReminderUI")
+    local panel = reminder and reminder.Enabled and reminder:FindFirstChild("PopupPanelImg")
+    if panel and panel.Visible then
+        local height = self.Root.AbsoluteSize.Y
+        local tipTop = height * position.Y.Scale + position.Y.Offset
+        local panelTop = panel.AbsolutePosition.Y - self.Root.AbsolutePosition.Y
+        local below = panelTop + panel.AbsoluteSize.Y + 8
+        if tipTop < below and tipTop + group.AbsoluteSize.Y + 8 > panelTop then
+            position = UDim2.new(position.X.Scale, position.X.Offset, 0, math.round(below))
+        end
+    end
+    if group.Position ~= position then
+        group.Position = position
+    end
+end
+
+--- 按屏幕缩小提示，显示期间跟随升级提醒的显隐与布局变化。
 --- @param message string 已准备好的提示内容。
 --- @param duration number? 显示时长，单位为秒。
 function UI:ShowTips(message, duration)
@@ -50,12 +72,18 @@ function UI:ShowTips(message, duration)
     self.Tips.Line2.Size = UDim2.new(1, 0, 0, 2 * scale)
     self.Tips.Line2.Position = UDim2.new(0, 0, 1, -2 * scale)
     UI.Super.ShowTips(self, message, duration)
+    self:_UpdateTipPosition()
+    --- 提醒可能晚于领取提示出现，淡出期间也要让开按钮。
+    self._tipLayoutConnection = RunService.PreRender:Connect(function()
+        self:_UpdateTipPosition()
+    end)
 end
 
 --- 沿用通用提示的翻译和显隐，附加项目已有的彩色扫光。
 --- @param definition table 本地化提示定义。
-function UI:ShowColorfulLocalizedTips(definition)
-    self:ShowLocalizedTips(definition)
+--- @param arguments table? 传给本地化模板的动态参数。
+function UI:ShowColorfulLocalizedTips(definition, arguments)
+    self:ShowLocalizedTips(definition, arguments)
     -- 边缘淡化放在整组，给文字标签留出彩色渐变。
     self._tipLabel.EdgeFade.Parent = self._tipGroup
     self._tipTextEffect = TextPrompt.AttachGradient(self._tipLabel)
@@ -114,8 +142,12 @@ function UI:CreateBottomNotice(owner, name, rowOffset, height)
     return band, label, effect
 end
 
---- 提示替换、淡出结束或组件销毁时，先断开彩色文字动画。
+--- 提示替换、淡出结束或组件销毁时，释放布局监听和彩色文字动画。
 function UI:_ClearTip()
+    if self._tipLayoutConnection then
+        self._tipLayoutConnection:Disconnect()
+        self._tipLayoutConnection = nil
+    end
     if self._tipTextEffect then
         self._tipTextEffect:Destroy()
         self._tipTextEffect = nil

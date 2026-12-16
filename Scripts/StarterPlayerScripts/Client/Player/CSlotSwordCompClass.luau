@@ -5,6 +5,8 @@ local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FX.Text
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
+local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
+local WeaponRarity = FXLoader:RequireShared("Scripts.Game.Shared.WeaponRarity")
 local ModelAnimation = FXLoader:Require(script.Parent.Parent, "CModelAnimation")
 local RainbowAura = FXLoader:RequireFromParent(script, "CRainbowAura")
 local MoneyRain = FXLoader:Require(script.Parent.Parent, "UI.CMoneyRain")
@@ -17,8 +19,32 @@ local UpgradeTenColors = ColorSequence.new(Color3.fromRGB(255, 84, 235), Color3.
 local PressedUpgradeTenColors = ColorSequence.new(Color3.fromRGB(206, 52, 190), Color3.fromRGB(160, 0, 167))
 local CollectColors = ColorSequence.new(Color3.fromRGB(146, 255, 210), Color3.fromRGB(1, 242, 83))
 local Ink = Color3.fromRGB(18, 10, 27)
+-- 按矿石配置的实际变异效果配色，历史 ID Astral 对应彩虹，Rainbow 对应暗蚀。
+local MutationColors = {
+    Silver = ColorSequence.new(Color3.fromHex("E1FF56"), Color3.fromHex("28E876")), -- 剧毒
+    Flame = ColorSequence.new(Color3.fromHex("FFE96B"), Color3.fromHex("FF441B")), -- 烈焰
+    Frost = ColorSequence.new(Color3.fromHex("EBFFFF"), Color3.fromHex("26BDFF")), -- 冰蚀
+    Inferno = ColorSequence.new(Color3.fromHex("ACECFF"), Color3.fromHex("7461FF")), -- 雷暴
+    Astral = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromHex("FF5376")),
+        ColorSequenceKeypoint.new(0.25, Color3.fromHex("FFDF46")),
+        ColorSequenceKeypoint.new(0.5, Color3.fromHex("50FF93")),
+        ColorSequenceKeypoint.new(0.75, Color3.fromHex("48CEFF")),
+        ColorSequenceKeypoint.new(1, Color3.fromHex("E77BFF")),
+    }),
+    Diamond = ColorSequence.new(Color3.fromHex("FFFDD6"), Color3.fromHex("FFAD18")), -- 星辉
+    Rainbow = ColorSequence.new(Color3.fromHex("FF78F6"), Color3.fromHex("AC45FF")), -- 暗蚀
+    Storm = ColorSequence.new(Color3.fromHex("DDE5FF"), Color3.fromHex("829AFF")),
+}
 local TranslationTexts = Text.Define("SlotSword", {
-    Income = "Sword\n${value} per second",
+    -- 旧 Income 的云端译文含固定剑名，独立的速率行使用自己的键。
+    IncomeValue = "${value}/s",
+    Common = "Common",
+    Uncommon = "Uncommon",
+    Rare = "Rare",
+    Epic = "Epic",
+    Legendary = "Legendary",
+    Mythic = "Mythic",
     Upgrade = "Level {level:int}",
     UpgradeTen = "+10",
     Collected = "${value}",
@@ -62,7 +88,8 @@ function Comp:OnReady()
         self:RemoveDisplay(display)
     end))
     self:TrackConnection(FC.Localization.Changed:Connect(function()
-        for display in pairs(self._views) do
+        for display, view in pairs(self._views) do
+            view.RenderedQuality = nil
             self:Render(display)
         end
         self:RefreshPrompts()
@@ -145,7 +172,21 @@ function Comp:RefreshPrompts()
     end
 end
 
---- 跟踪动态实例；服务器确认领取后让对应武器跳起，只给领取者播放金币雨。
+--- 服务端确认后触发双挥，短时间连续到账时让当前动作完整播完。
+--- @param view table 对应槽位的展示状态。
+--- @param now number 当前客户端时刻。
+local function StartDoubleSwing(view, now)
+    if not view.Sword or view.SwingStartedAt then
+        return
+    end
+    view.SwingStartedAt = now
+    -- 已经跳起时让它自然落下，避免领取瞬间向下瞬移。
+    if view.NextHopAt > now then
+        view.NextHopAt = now + math.random(5, 10)
+    end
+end
+
+--- 服务端确认后让对应武器向前双挥，只有领取者看到单槽飞钱或一键金币雨。
 --- @param display Model 服务端创建的槽位剑展示容器。
 function Comp:TrackDisplay(display)
     if self._views[display] then
@@ -163,17 +204,22 @@ function Comp:TrackDisplay(display)
     view.Connections[3] = display:GetAttributeChangedSignal("CollectSequence"):Connect(function()
         local now = os.clock()
         local ownerId = display:GetAttribute("OwnerUserId")
-        if display:GetAttribute("CollectAll") then
+        local collectAll = display:GetAttribute("CollectAll")
+        if collectAll then
             for otherDisplay, otherView in pairs(self._views) do
                 if otherView.Sword and otherDisplay:GetAttribute("OwnerUserId") == ownerId then
-                    otherView.JumpStartedAt = now
+                    StartDoubleSwing(otherView, now)
                 end
             end
         else
-            view.JumpStartedAt = now
+            StartDoubleSwing(view, now)
         end
         if ownerId == self:GetPlayerId() then
-            MoneyRain.Play()
+            if collectAll then
+                MoneyRain.Play()
+            else
+                MoneyRain.FlyToWallet()
+            end
         end
     end)
     self:BuildView(display)
@@ -200,7 +246,114 @@ function Comp:GetButtonContact()
     return hit and hit.Instance
 end
 
---- 每帧处理升级长按、踩压、武器漂浮和彩虹流光；未购买的一键领取踩住半秒后只弹一次确认。
+--- 首次挥动时创建白色刃光，外沿亮线和内侧薄光都沿真实剑身运动轨迹淡出。
+--- @param sword BasePart 槽位展示根部件。
+--- @return Attachment 挂点及两层拖尾的清理根节点。
+local function CreateSlash(sword)
+    local tip = Instance.new("Attachment")
+    tip.Name = "SlotSlash"
+    tip.Position = Vector3.new(0, sword.Size.Y * 0.5, 0)
+    tip.Parent = sword
+    for index, width in ipairs({0.32, 0.045}) do
+        local inner = Instance.new("Attachment")
+        inner.Position = Vector3.new(0, -sword.Size.Y * width, 0)
+        inner.Parent = tip
+        local trail = Instance.new("Trail")
+        trail.Name = if index == 1 then "Glow" else "Edge"
+        trail.Enabled = false
+        trail.Attachment0, trail.Attachment1 = tip, inner
+        trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
+        trail.LightEmission, trail.LightInfluence = 1, 0
+        trail.Lifetime = 0.16
+        trail.MinLength = 0.025
+        trail.WidthScale = NumberSequence.new(1, 0)
+        trail.Transparency = NumberSequence.new(if index == 1 then 0.62 else 0.04, 1)
+        trail.Parent = tip
+    end
+    return tip
+end
+
+-- 相对槽位正面的前倾、转刃、侧摆角度。左上起势，扫到右下后顺势翻刃，再反向挑起。
+local SwingStep = 0.13
+local SwingAngles = {
+    Vector3.zero,
+    Vector3.new(12, -18, 44),
+    Vector3.new(58, -8, -5),
+    Vector3.new(70, 12, -52),
+    Vector3.new(61, 44, -48),
+    Vector3.new(59, 18, 6),
+    Vector3.new(16, -16, 47),
+    Vector3.new(-4, -6, 14),
+    Vector3.new(2, 2, -4),
+    Vector3.zero,
+}
+
+--- 用相邻姿态的切线平滑衔接两刀，首尾速度为零，换向时不经过直立姿态。
+--- @param view table 带有初始朝向和剑身尺寸的槽位视图。
+--- @param frame number 从零开始的连续动作帧。
+--- @return CFrame 包含剑柄位移和转刃的世界姿态。
+local function GetSwingPose(view, frame)
+    local index = math.floor(frame) + 1
+    local t = frame % 1
+    local a, b = SwingAngles[index], SwingAngles[index + 1]
+    local previous, following = SwingAngles[index - 1] or b, SwingAngles[index + 2] or a
+    local angles = a:Lerp(b, t * t * (3 - 2 * t))
+        + ((b - previous) * (1 - t) - (following - a) * t) * (0.5 * t * (1 - t))
+    local pitch, twist, roll = math.rad(angles.X), math.rad(angles.Y), math.rad(angles.Z)
+    local basis = view.IncomeOrigin.Rotation
+    local rotation = basis * CFrame.Angles(-pitch, 0, roll) * CFrame.Angles(0, twist, 0) * basis:Inverse()
+    local origin = view.SwordOrigin
+    -- 剑柄随横扫探出，大剑的额外位移封顶，避免整把剑冲出展台。
+    local reach = math.min(view.Sword.Size.Y, 5)
+    local grip = origin.UpVector * (reach * 0.29)
+    local travel = basis:VectorToWorldSpace(Vector3.new(-0.085 * math.sin(roll), 0.06, -0.15)
+        * (reach * math.sin(pitch)))
+    return CFrame.new(origin.Position - grip + travel) * rotation * CFrame.new(grip) * origin.Rotation
+end
+
+--- 仅在两段横扫时点亮刃光，翻刃和收势时保持文字直立。
+--- @param view table 已创建悬浮牌的槽位视图。
+--- @param now number 当前客户端时刻。
+--- @return number? 仅在刃光亮起的首帧返回出刀序号。
+local function AnimateSword(view, now)
+    local phase = (now - view.FloatStartedAt) * (2 * math.pi / 2.8)
+    local lift = 0.12 + 0.16 * (1 - math.cos(phase))
+    local pose = view.SwordOrigin
+    local cutting = false
+    local swingCue
+    if view.SwingStartedAt then
+        local frame = (now - view.SwingStartedAt) / SwingStep
+        if frame < #SwingAngles - 1 then
+            pose = GetSwingPose(view, frame)
+            cutting = (frame >= 1 and frame < 3) or (frame >= 4 and frame < 6)
+            if cutting and (not view.Slash or not view.Slash.Glow.Enabled) then
+                swingCue = if frame < 3 then 1 else 2
+            end
+        else
+            view.SwingStartedAt = nil
+        end
+    end
+    if now >= view.NextHopAt then
+        local t = (now - view.NextHopAt) / 0.55
+        if t < 1 then
+            lift += 0.85 * 4 * t * (1 - t)
+        else
+            view.NextHopAt = now + math.random(5, 10)
+        end
+    end
+    if cutting and not view.Slash then
+        view.Slash = CreateSlash(view.Sword)
+    end
+    if view.Slash and view.Slash.Glow.Enabled ~= cutting then
+        view.Slash.Glow.Enabled, view.Slash.Edge.Enabled = cutting, cutting
+    end
+    local offset = Vector3.new(0, lift, 0)
+    view.Sword.CFrame = pose + offset
+    view.IncomeAnchor.CFrame = view.IncomeOrigin + offset
+    return swingCue
+end
+
+--- 每帧处理升级长按、踩压、武器展示和彩虹流光；本人一键领取时合并同帧的挥砍声。
 --- @param deltaTime number 距离上一渲染帧的秒数。
 function Comp:UpdateAnimations(deltaTime)
     local hit = self:GetButtonContact()
@@ -208,6 +361,7 @@ function Comp:UpdateAnimations(deltaTime)
     RainbowAura.Update(now)
     local camera = workspace.CurrentCamera
     local playerId = self:GetPlayerId()
+    local swingCue
     for display, view in pairs(self._views) do
         if view.CollectArea and display:GetAttribute("CollectAll") then
             local target = view.CollectArea:FindFirstChild("AnimationTarget")
@@ -258,21 +412,15 @@ function Comp:UpdateAnimations(deltaTime)
                 end
             end
         end
-        if camera and view.Sword and (camera.CFrame.Position - view.SwordOrigin.Position).Magnitude < 100 then
-            local phase = (now - view.FloatStartedAt) * (2 * math.pi / 2.8)
-            local lift = 0.12 + 0.32 * (1 - math.cos(phase)) / 2
-            if view.JumpStartedAt then
-                local progress = (now - view.JumpStartedAt) / 0.45
-                if progress < 1 then
-                    lift += 0.85 * math.sin(math.pi * progress)
-                else
-                    view.JumpStartedAt = nil
-                end
+        if view.Sword and (view.SwingStartedAt or (camera and (camera.CFrame.Position - view.SwordOrigin.Position).Magnitude < 100)) then
+            local cue = AnimateSword(view, now)
+            if cue and display:GetAttribute("OwnerUserId") == playerId then
+                swingCue = cue
             end
-            local offset = Vector3.new(0, lift, 0)
-            view.Sword.CFrame = view.SwordOrigin + offset
-            view.IncomeAnchor.CFrame = view.IncomeOrigin + offset
         end
+    end
+    if swingCue then
+        self:RequireComponent("CSoundComp"):PlaySlotSwing(swingCue)
     end
 end
 
@@ -344,8 +492,8 @@ function Comp:CreatePlate(label, colors, size)
     return gradient
 end
 
---- 创建带粗黑描边的价格、等级或箭头，文字由调用处提供翻译结果。
---- @param parent Instance 本组件拥有的按钮。
+--- 创建带粗黑描边的牌面文字，文字由调用处提供翻译结果。
+--- @param parent Instance 本组件拥有的按钮或显示面。
 --- @param name string 文本节点名称。
 --- @param position UDim2 相对按钮的位置。
 --- @param size UDim2 相对按钮的尺寸。
@@ -565,24 +713,47 @@ function Comp:BuildView(display)
     view.CollectArea = collect
     local anchor = Instance.new("Part")
     anchor.Name = "IncomeUIAnchor"
-    anchor.Size = Vector3.new(4.6, 1.5, 0.01)
+    -- 实际高度已经包含品质和体型增幅，压缩大剑增幅以免盖住相邻槽位。
+    local scale = math.clamp((sword.Size.Y / 4) ^ 0.32, 1, 1.55)
+    anchor.Size = Vector3.new(6.4 * scale, 3.7 * scale, 0.01)
     anchor.Anchored, anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = true, false, false, false
     anchor.Transparency = 1
     anchor.CastShadow = false
     local halfHeight = (math.abs(sword.CFrame.RightVector.Y) * sword.Size.X
         + math.abs(sword.CFrame.UpVector.Y) * sword.Size.Y
         + math.abs(sword.CFrame.LookVector.Y) * sword.Size.Z) / 2
-    local position = sword.Position + Vector3.new(0, halfHeight + 1 + anchor.Size.Y / 2, 0)
+    local position = sword.Position + Vector3.new(0, halfHeight + 0.45 + anchor.Size.Y / 2, 0)
     local forward = Vector3.new(sign.CFrame.LookVector.X, 0, sign.CFrame.LookVector.Z).Unit
     anchor.CFrame = CFrame.lookAt(position, position + forward)
     view.IncomeGui, view.Income = self:CreateSurface(anchor, Enum.NormalId.Front, false)
+    view.IncomeGui.LightInfluence = 0
     view.IncomeAnchor = anchor
     view.Sword, view.SwordOrigin, view.IncomeOrigin = sword, sword.CFrame, anchor.CFrame
     view.FloatStartedAt = os.clock()
+    view.NextHopAt = view.FloatStartedAt + math.random(2, 8)
     -- 先登记界面再挂入展示容器，避免 ChildAdded 回调重复创建。
     anchor.Parent = display
+    -- 从剑尖向上依次排收益、品质、剑名和可选变异，隐藏变异时其余三行不移位。
+    local white = Color3.new(1, 1, 1)
+    view.Mutation = self:CreateSignText(view.IncomeGui, "Mutation", UDim2.fromScale(0.02, 0.01),
+        UDim2.fromScale(0.96, 0.18), white)
+    view.MutationGradient = Instance.new("UIGradient")
+    view.MutationGradient.Rotation = 90
+    view.MutationGradient.Parent = view.Mutation
+    view.WeaponName = self:CreateSignText(view.IncomeGui, "WeaponName", UDim2.fromScale(0.02, 0.21),
+        UDim2.fromScale(0.96, 0.21), white)
+    view.Rarity = self:CreateSignText(view.IncomeGui, "Rarity", UDim2.fromScale(0.02, 0.44),
+        UDim2.fromScale(0.96, 0.19), white)
+    view.RarityGradient = Instance.new("UIGradient")
+    view.RarityGradient.Rotation = 90
+    view.RarityGradient.Parent = view.Rarity
     view.Income.Name = "Income"
-    view.Income.TextColor3 = Color3.fromRGB(120, 255, 80)
+    view.Income.Position = UDim2.fromScale(0.5, 0.82)
+    view.Income.Size = UDim2.fromScale(0.96, 0.32)
+    local incomeGradient = Instance.new("UIGradient")
+    incomeGradient.Rotation = 90
+    incomeGradient.Color = ColorSequence.new(Color3.fromRGB(228, 255, 62), Color3.fromRGB(89, 255, 24))
+    incomeGradient.Parent = view.Income
     -- 收益文字使用粗黑边，避免默认细描边在草地背景上丢失轮廓。
     view.Income.TextStrokeTransparency = 1
     local outline = Instance.new("UIStroke")
@@ -626,7 +797,29 @@ function Comp:Render(display)
     WeaponCommerce.Render(self, display, view.CommercePrompt)
     local ready = display:GetAttribute("HasSword") == true
         and level ~= nil and income ~= nil and price ~= nil and stored ~= nil
-    view.Sign.Enabled, view.Collect.Enabled, view.IncomeGui.Enabled = ready, ready, ready
+    view.Sign.Enabled, view.Collect.Enabled = ready, ready
+    local quality = display:GetAttribute("Quality")
+    local weapon = _G.GameConfig.WeaponData[quality]
+    view.IncomeGui.Enabled = ready and weapon ~= nil
+    local mutationId = display:GetAttribute("MutationId")
+    -- 存钱数值频繁刷新，只有换剑、变异或切换语言才需要重绘标题。
+    if ready and weapon and (quality ~= view.RenderedQuality or mutationId ~= view.RenderedMutation) then
+        local rarity = WeaponRarity.Get(quality)
+        local mutation = SwordRules.GetMutation(mutationId)
+        view.Mutation.Visible = mutation ~= nil and mutation.MutationId ~= "Normal"
+        if view.Mutation.Visible then
+            view.Mutation.Text = Text.TrSource(mutation.MutationName)
+            local colors = MutationColors[mutation.MutationId]
+            view.MutationGradient.Enabled = colors ~= nil
+            if colors then
+                view.MutationGradient.Color = colors
+            end
+        end
+        view.WeaponName.Text = Text.TrSource(weapon.Name)
+        view.Rarity.Text = Text.Tr(TranslationTexts[rarity.Name])
+        view.RarityGradient.Color = ColorSequence.new(rarity.Top, rarity.Top:Lerp(rarity.Bottom, 0.55))
+        view.RenderedQuality, view.RenderedMutation = quality, mutationId
+    end
     local isOwner = display:GetAttribute("OwnerUserId") == self:GetPlayerId()
     if isOwner and self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true then
         price, upgradeTenPrice = 0, 0
@@ -642,7 +835,7 @@ function Comp:Render(display)
         view.UpgradeTen.Text = Text.Tr(TranslationTexts.UpgradeTen)
     end
     if ready then
-        view.Income.Text = Text.Tr(TranslationTexts.Income, {value = GameUtility.NumberToText(income)})
+        view.Income.Text = Text.Tr(TranslationTexts.IncomeValue, {value = GameUtility.NumberToText(income)})
         view.Price.Text = Text.Tr(TranslationTexts.Collected, {value = GameUtility.NumberToText(price)})
         view.Levels.Text = Text.Tr(TranslationTexts.Upgrade, {level = level})
         view.Amount.Text = Text.Tr(TranslationTexts.Collected, {value = GameUtility.NumberToText(stored)})
@@ -665,6 +858,9 @@ function Comp:RemoveDisplay(display)
     end
     if view.AnimationTarget then
         ModelAnimation.Stop(view.AnimationTarget)
+    end
+    if view.Slash then
+        view.Slash:Destroy()
     end
     if view.Sword and view.Sword.Parent then
         view.Sword.CFrame = view.SwordOrigin

@@ -7,19 +7,31 @@ function CCollectionPreview:Ctor(owner)
     CCollectionPreview.Super.Ctor(self, owner)
     self.Config = {
         items = {
-            { id = "3", name = "Novice Iron Sword", icon = "rbxassetid://72237625079956", cashReward = 100 },
-            { id = "5", name = "Militia Longsword", icon = "rbxassetid://114045323972770", cashReward = 250 },
-            { id = "8", name = "Refined Steel Sword", icon = "rbxassetid://116034100288426", cashReward = 500 },
-            { id = "9", name = "Hunters Curved Blade", cashReward = 750 },
-            { id = "10", name = "Rangers Sword", cashReward = 900 },
-            { id = "11", name = "Kingdom Standard Sword", cashReward = 1200 },
-            { id = "12", name = "Clockwork Sword", cashReward = 1500 },
-            { id = "13", name = "Knights Oath Sword", cashReward = 1800 },
-            { id = "14", name = "Silvermoon Rapier", cashReward = 2200 },
-            { id = "1", name = "Wooden Practice Sword", cashReward = 50 },
-            { id = "2", name = "Stone Shortsword", cashReward = 75 },
-            { id = "4", name = "Patched Blunt Sword", cashReward = 150 },
+            { name = "Novice Iron Sword", icon = "rbxassetid://72237625079956", cashReward = 100 },
+            { name = "Militia Longsword", icon = "rbxassetid://114045323972770", cashReward = 250 },
+            { name = "Refined Steel Sword", icon = "rbxassetid://116034100288426", cashReward = 500 },
+            { name = "Hunters Curved Blade", cashReward = 750 },
+            { name = "Iron Fortress Siegebreaker", cashReward = 900 },
+            { name = "Kingdom Standard Sword", cashReward = 1200 },
+            { name = "Clockwork Sword", cashReward = 1500 },
+            { name = "Knights Oath Sword", cashReward = 1800 },
+            { name = "Silvermoon Rapier", cashReward = 2200 },
+            { name = "Wooden Practice Sword", cashReward = 50 },
+            { name = "Stone Shortsword", cashReward = 75 },
+            { name = "Patched Blunt Sword", cashReward = 150 },
+            { name = "Silverleaf Sword", cashReward = 200 },
+            { name = "Clockwork Sword", cashReward = 300 },
+            { name = "Forest Guardian Sword", cashReward = 400 },
+            { name = "Crimson Sigil Sword", cashReward = 500 },
         },
+    }
+    local colors = {
+        { "Common", "B5C9E9", "59698D" },
+        { "Uncommon", "56F36B", "168536" },
+        { "Rare", "39CAFF", "1251D9" },
+        { "Epic", "D276FF", "7129CE" },
+        { "Legendary", "FFD85C", "EF780A" },
+        { "Mythic", "FF7272", "C51643" },
     }
     self.State = { entries = {} }
     for index, item in ipairs(self.Config.items) do
@@ -27,8 +39,14 @@ function CCollectionPreview:Ctor(owner)
         if not item.icon then
             item.icon = self.Config.items[(index - 1) % 3 + 1].icon
         end
+        item.id = tostring(index)
+        item.forgeLevel = math.max(1, math.ceil(index / 4) - 1)
+        local color = colors[if index <= 4 then math.ceil(index / 2) else 3 + (index - 5) % 4]
+        item.rarity = { Name = color[1], Top = Color3.fromHex(color[2]), Bottom = Color3.fromHex(color[3]) }
         self.State.entries[item.id] = { status = "Locked" }
     end
+    self.State.entries["1"].status = "Claimed"
+    self.State.entries["2"].status = "Claimed"
     self.State.entries["3"].status = "Claimed"
     self.State.entries["5"].status = "Claimable"
     self.State.entries["8"].status = "Claimable"

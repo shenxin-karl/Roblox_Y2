@@ -7,6 +7,8 @@ local FXLoader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local SPATIAL_EFFECT_TAG = "GameSpatialSoundEffect"
 local MONEY_RECEIVED_SOUND_ID = "rbxassetid://99533862853751"
+local SLOT_MONEY_SOUND_ID = "rbxassetid://129693150046974"
+local SLOT_STREAK_TIMEOUT = 1.5
 local ForgeHits = {
     "rbxassetid://87978634320654", -- ForgeStrike_0
     "rbxassetid://98535355239875", -- ForgeStrike_1
@@ -35,13 +37,16 @@ function CSoundCompClass:GetBGMSoundIdList()
     }
 end
 
---- 预先绑定锤声和点击音，并为本地音乐和音效设置独立的音量分组。
+--- 预先绑定锤声、挥砍声和点击音，并为本地音乐和音效设置独立的音量分组。
 --- @param owner CPlayerObjectClass 当前客户端玩家对象。
 function CSoundCompClass:Ctor(owner)
     CSoundCompClass.Super.Ctor(self, owner, 4)
     self._upgradeClickSound = self:EnsureSoundNode(self._soundGroup2D, "UpgradeClick")
     self._upgradeClickSound.SoundId = "rbxassetid://113397864512278"
     self._upgradeClickSound.Volume = 0.4
+    self._slotSwingSound = self:EnsureSoundNode(self._soundGroup2D, "SlotSwordSwing")
+    self._slotSwingSound.SoundId = "rbxassetid://5789211405"
+    self._slotSwingSound.Volume = 0.08
     self._forgeHitSounds = {}
     for index, soundId in ipairs(ForgeHits) do
         local sound = self:EnsureSoundNode(self._soundGroup2D, "ForgeStrike_" .. (index - 1))
@@ -100,22 +105,24 @@ function CSoundCompClass:GetCompName()
     return "CSoundComp"
 end
 
---- 就绪后监听界面按钮和服务端同步的余额，覆盖通用点击及各个发奖入口。
+--- 预加载交互和锻造音效，并监听界面按钮和服务端同步的余额。
 function CSoundCompClass:OnReady()
     task.defer(function()
         local sounds = table.clone(self._forgeHitSounds)
         table.insert(sounds, self._upgradeClickSound)
+        table.insert(sounds, self._slotSwingSound)
         table.insert(sounds, self._forgeDamageSound)
         for _, sound in pairs(self._forgeContacts) do
             table.insert(sounds, sound)
         end
-        for _, soundId in ipairs({ForgeReward, ForgeBreak}) do
+        for _, soundId in ipairs({ForgeReward, ForgeBreak, SLOT_MONEY_SOUND_ID}) do
             local sound = Instance.new("Sound")
             sound.SoundId = soundId
             table.insert(sounds, sound)
         end
         ContentProvider:PreloadAsync(sounds)
     end)
+    self._slotSequence = self:GetTable(Fields.SlotCollection).Sequence
     self:WatchDataChanged(Fields.Money, self.OnCurrencyChanged, self)
     self:WatchDataChanged(Fields.Diamonds, self.OnCurrencyChanged, self)
     self:BindUIClickSounds()
@@ -172,6 +179,15 @@ end
 function CSoundCompClass:PlayUpgradeClick()
     self._upgradeClickSound.TimePosition = 0
     self._upgradeClickSound:Play()
+end
+
+--- 两次前挥复用同一个声源，第二下略提音调，避免尾音叠加盖住到账声。
+--- @param swingIndex number 当前双挥中的出刀序号。
+function CSoundCompClass:PlaySlotSwing(swingIndex)
+    local sound = self._slotSwingSound
+    sound.PlaybackSpeed = if swingIndex == 1 then 1 else 1.1
+    sound.TimePosition = 0
+    sound:Play()
 end
 
 --- 砧面放剑只响一次；从砧面取走成品时交替使用两种金属摩擦声。
@@ -233,13 +249,43 @@ function CSoundCompClass:PlayForgeResult(outcome, firstHammer)
     end
 end
 
---- 只在余额实际增加时播放，首次同步和消费不播放。
+--- 每次领取从头播放一个固定音高，前一声的尾音留在独立声道。
+function CSoundCompClass:PlaySlotMoney()
+    local now = os.clock()
+    if not self._lastSlotTime or now - self._lastSlotTime >= SLOT_STREAK_TIMEOUT then
+        self._slotStep = 0
+    else
+        self._slotStep = math.min(self._slotStep + 1, 8)
+    end
+    self._lastSlotTime = now
+    local sound = self:GetNextEffectSoundNode()
+    sound.SoundId = SLOT_MONEY_SOUND_ID
+    sound.Volume = 0.68
+    sound.PlaybackSpeed = 1 + self._slotStep * 0.07
+    sound:Play()
+end
+
+--- 等同批余额和领取序号都同步后选音，首次同步和消费不播放。
 --- @param balance number 当前余额。
 --- @param previousBalance number? 同步前的余额，首次同步时为空。
-function CSoundCompClass:OnCurrencyChanged(balance, previousBalance)
-    if previousBalance ~= nil and balance > previousBalance then
-        self:PlayEffectSoundWithBGMDuck(MONEY_RECEIVED_SOUND_ID, 2, 0.2)
+--- @param key string 余额字段键。
+function CSoundCompClass:OnCurrencyChanged(balance, previousBalance, key)
+    if previousBalance == nil or balance <= previousBalance then
+        return
     end
+    if key == Fields.Diamonds.Key then
+        self:PlayEffectSoundWithBGMDuck(MONEY_RECEIVED_SOUND_ID, 2, 0.2)
+        return
+    end
+    task.defer(function()
+        local sequence = self:GetTable(Fields.SlotCollection).Sequence
+        if sequence ~= self._slotSequence then
+            self._slotSequence = sequence
+            self:PlaySlotMoney()
+        else
+            self:PlayEffectSoundWithBGMDuck(MONEY_RECEIVED_SOUND_ID, 2, 0.2)
+        end
+    end)
 end
 
 return CSoundCompClass

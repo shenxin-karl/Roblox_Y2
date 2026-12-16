@@ -120,6 +120,7 @@ function Comp:CreateDisplay(slotId, slot, base, floorPart)
     display:SetAttribute("SlotId", slotId)
     local swordData = self:GetSword(slotId)
     display:SetAttribute("PlacementId", swordData.PlacementId)
+    display:SetAttribute("MutationId", swordData.MutationId)
     local sword = WeaponVisual.Create(swordData.Quality, 4, swordData.MutationId, swordData.SizePercent)
     sword.Name = "Sword"
     sword.Anchored, sword.CanCollide, sword.CanTouch, sword.CanQuery = true, false, false, false
@@ -186,8 +187,10 @@ function Comp:CreateSlotPanels(parent, top, floorPart)
     sign.Parent = parent
     local collect = Instance.new("Part")
     collect.Name = "CollectPanel"
-    collect.Size = Vector3.new(sign.Size.X, 0.2, 2.35)
-    local collectPosition = top.CFrame:PointToWorldSpace(Vector3.new(0, 0, -top.Size.Z / 2 - 2.8))
+    collect.Size = Vector3.new(6.4, 0.2, 3.2)
+    -- 固定靠近升级牌的边缘，增加的踩踏深度全部延伸到过道一侧。
+    local collectOffset = top.Size.Z / 2 + 1.625 + collect.Size.Z / 2
+    local collectPosition = top.CFrame:PointToWorldSpace(Vector3.new(0, 0, -collectOffset))
     collect.CFrame = CFrame.new(collectPosition.X, floorY + collect.Size.Y / 2 + 0.04, collectPosition.Z)
         * top.CFrame.Rotation
     collect.Anchored, collect.CanCollide, collect.CanTouch, collect.CanQuery = true, true, false, true

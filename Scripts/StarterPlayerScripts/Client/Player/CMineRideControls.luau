@@ -18,7 +18,9 @@ local ACTION_RIGHT = "MineRailRight"
 local ACTION_FORWARD = "MineRailForward"
 local ACTION_BACKWARD = "MineRailBackward"
 local THROTTLE_KEEPALIVE = 0.2
-local JOYSTICK_DEAD_ZONE = 0.35
+local JOYSTICK_DEAD_ZONE = 0.22
+local STEER_PRESS = 0.5
+local STEER_RELEASE = 0.28
 local CAMERA_STEP = "MineRideCamera"
 local IMPACT_SECONDS = 0.24
 local WIND_STREAK_COUNT = 18
@@ -102,7 +104,7 @@ local function SwitchRail(actionName, inputState)
     return Enum.ContextActionResult.Sink
 end
 
---- 绑定驾驶者视角的切风线和高速换轨火花。
+--- 绑定驾驶者本地的车轮声、切风线和高速换轨火花。
 --- @param seat BasePart 用作特效坐标原点的矿车座位。
 --- @param cart Model 本地玩家乘坐的矿车车身。
 --- @return function 根据实际车速和驾驶状态更新乘车特效。
@@ -175,18 +177,42 @@ local function BindRideEffects(seat, cart)
         emitter.Parent = contact
         table.insert(sparks[side], emitter)
     end
+    local rolling = Instance.new("Sound")
+    rolling.Name = "MinecartRolling"
+    rolling.SoundId = "rbxassetid://110562963452423"
+    rolling.Looped = true
+    rolling.Volume = 0
+    rolling.RollOffMinDistance = 24
+    rolling:AddTag("GameSpatialSoundEffect")
+    rolling.Parent = anchor
     anchor.Parent = workspace
 
+    local rollLevel = 0
+    local rollingActive = false
     local wind = 0
     local sparkSide = 0
 
-    --- 实际前进速度控制风线的数量和流速，横移速度决定哪侧车轮迸出火花。
+    --- 前进和倒车共用轮轨声，过滤停车抖动，横移速度决定哪侧车轮迸出火花。
     --- @param deltaTime number 距上一帧的秒数。
     --- @param cartPose CFrame 当前矿车座位的位置和朝向。
     --- @param forwardSpeed number 车身前进速度，倒车时为负数。
     --- @param lateralSpeed number 车身横移速度，向右为正数。
     local function StepEffects(deltaTime, cartPose, forwardSpeed, lateralSpeed)
         anchor.CFrame = cartPose
+        local targetRoll = math.clamp((math.abs(forwardSpeed) - 1) / 64, 0, 1)
+        rollLevel += (targetRoll - rollLevel) * (1 - math.exp(-18 * deltaTime))
+        if rollLevel > 0.01 then
+            rolling.Volume = 0.28 * math.sqrt(rollLevel)
+            rolling.PlaybackSpeed = 0.68 + 0.62 * rollLevel
+            if not rollingActive then
+                rollingActive = true
+                rolling:Play()
+            end
+        elseif rollingActive then
+            rollingActive = false
+            rolling:Stop()
+        end
+
         local targetWind = math.clamp((forwardSpeed - 14) / 42, 0, 1)
         wind += (targetWind - wind) * (1 - math.exp(-14 * deltaTime))
         local density = wind * WIND_STREAK_COUNT
@@ -220,7 +246,7 @@ local function BindRideEffects(seat, cart)
         end
     end
 
-    --- 下车时回收驾驶者本地的风线和火花。
+    --- 下车时随锚点一并回收轮轨声、风线和火花。
     local function StopEffects()
         anchor:Destroy()
     end
@@ -377,7 +403,7 @@ local function UpdateThumbstickVisibility()
     end
 end
 
---- 将原生触屏移动向量投影回屏幕方向，横向拨动每次只触发一次换轨。
+--- 分开读取油门和换轨，斜推可持续加速，横向回正后可再次换轨。
 local function StepThumbstick()
     local camera = workspace.CurrentCamera
     if not rideHumanoid or touchMode ~= "Joystick" or not camera
@@ -400,14 +426,12 @@ local function StepThumbstick()
             right = right.Unit
             local horizontal = move:Dot(right)
             local forward = move:Dot(Vector3.yAxis:Cross(right))
-            if math.abs(horizontal) > math.abs(forward) then
-                stickThrottle = 0
-                if stickSteer == 0 then
-                    stickSteer = math.sign(horizontal)
-                    FX.Network:SendMsgToServer("C2S_SwitchMineRail", stickSteer)
-                end
-            else
-                stickThrottle = math.sign(forward)
+            stickThrottle = if math.abs(forward) >= JOYSTICK_DEAD_ZONE then math.sign(forward) else 0
+            if math.abs(horizontal) < STEER_RELEASE then
+                stickSteer = 0
+            elseif math.abs(horizontal) >= STEER_PRESS and stickSteer ~= math.sign(horizontal) then
+                stickSteer = math.sign(horizontal)
+                FX.Network:SendMsgToServer("C2S_SwitchMineRail", stickSteer)
             end
         end
     end

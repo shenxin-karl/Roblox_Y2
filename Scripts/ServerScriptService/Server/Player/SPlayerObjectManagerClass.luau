@@ -121,7 +121,8 @@ function Manager:RegUpgradeWorkshopMsg()
     --- @param userId number 引擎认证的请求者 ID。
     --- @param upgradeId any 固定升级 ID，由服务端组件检查。
     --- @param expectedLevel any 客户端当前等级，由服务端与存档比较。
-    FX.Network:RegClientMsgCallback("C2S_UpgradeWorkshop", function(userId, upgradeId, expectedLevel)
+    --- @param count number? 本次申请购买的等级数。
+    FX.Network:RegClientMsgCallback("C2S_UpgradeWorkshop", function(userId, upgradeId, expectedLevel, count)
         local player = self:GetPlayerObject(userId)
         local workshop = player and player:GetComponent("SUpgradeWorkshopComp")
         if type(upgradeId) ~= "string" or not WorkshopRules.BasePrices[upgradeId]
@@ -130,7 +131,7 @@ function Manager:RegUpgradeWorkshopMsg()
         end
         local success, reason = false, nil
         if workshop then
-            success, reason = workshop:Upgrade(upgradeId, expectedLevel)
+            success, reason = workshop:Upgrade(upgradeId, expectedLevel, count)
         end
         FX.Network:SendMsgToClient(userId, "S2C_UpgradeWorkshopResult", upgradeId, success, expectedLevel, reason)
     end)
@@ -268,8 +269,18 @@ function Manager:RegForgeMsg()
     end)
 end
 
---- 回家请求只按引擎认证身份查找本人的组件，不接收目标玩家或坐标。
+--- 回家和升级牌请求只按引擎认证身份查找本人的基地组件。
 function Manager:RegBaseMsg()
+    --- 仅转交点击时的槽位编号，组件按当前牌面复核。
+    --- @param userId number 引擎认证的请求者 ID。
+    --- @param slotId any 客户端点击的槽位编号。
+    FX.Network:RegClientMsgCallback("C2S_UpgradeBase", function(userId, slotId)
+        local player = self:GetPlayerObject(userId)
+        local base = player and player:GetComponent("SBaseComp")
+        if base then
+            base:UnlockSlot(slotId, true)
+        end
+    end)
     --- 未登录或尚未挂载基地组件的请求不进入传送流程。
     --- @param userId number 引擎认证的请求者 ID。
     FX.Network:RegClientMsgCallback("C2S_ReturnHome", function(userId)

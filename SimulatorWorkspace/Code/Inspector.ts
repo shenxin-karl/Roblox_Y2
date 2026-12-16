@@ -1,9 +1,9 @@
-import { Inspector as BaseInspector, numberToText, UIButton, UILabel } from "@game-simulator/framework";
+import { Inspector as BaseInspector, numberToText, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
 import type { CurveValue, InspectorSelection } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
-import type { Game } from "./Game";
-import { QueueSwordReplacementAction, ReplaceQueuedSwordAction, UnlockSlotAction } from "./Actions";
+import { playerUpgrades, type Game } from "./Game";
+import { QueueSwordReplacementAction, ReplaceQueuedSwordAction, UnlockSlotAction, UpgradePlayerAction } from "./Actions";
 import { calculateSlotUnlockPrice, calculateSwordQualityIncome, calculateSwordUpgradePlan } from "./Formulas";
 
 export class SlotInspector extends BaseInspector<ProjectConfig, State> {
@@ -11,7 +11,7 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
     this.ClearUpdateCallback();
     this.UIRoot.ClearChildren();
     this.UIRoot.Width = 300;
-    this.UIRoot.Height = 516;
+    this.UIRoot.Height = 536;
     this.UIRoot.BackgroundColor = "transparent";
     this.UIRoot.BorderColor = "transparent";
 
@@ -25,14 +25,81 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       VerticalAlign: "Top",
       Text: "请选择槽位",
     });
+    const batch = new UIPanel(this.UIRoot, {
+      Name: "BatchUpgrades", X: 8, Y: selection?.type === "slot" ? 318 : 64, Width: 284, Height: 208,
+      BackgroundColor: "#f5f8fc", BorderColor: "#dbe5f1",
+    });
+    const heading = new UILabel(batch, {
+      Name: "Title", X: 12, Y: 8, Width: 80, Height: 22,
+      Text: "<b>批量升级</b>", FontSize: 14, HorizontalAlign: "Left", TextColor: "#233957",
+    });
+    heading.RichText = true;
+    const balance = new UILabel(batch, {
+      Name: "PlayerUpgradeBalance", X: 94, Y: 8, Width: 176, Height: 22,
+      FontSize: 12, HorizontalAlign: "Right", TextColor: "#805312", TextWrap: false,
+    });
+    const result = new UILabel(batch, {
+      Name: "PlayerUpgradeResult", X: 12, Y: 178, Width: 258, Height: 24,
+      FontSize: 11, HorizontalAlign: "Left", TextColor: "#61748d", Text: "点「最大」可一次升到买得起的最高等级",
+    });
+    const options = [
+      { limit: 1, x: 94, width: 50 },
+      { limit: 10, x: 150, width: 56 },
+      { limit: Infinity, x: 212, width: 60 },
+    ];
+    const rows = playerUpgrades.map((item, index) => {
+      const y = 38 + index * 48;
+      new UILabel(batch, {
+        Name: item.kind, X: 12, Y: y, Width: 80, Height: 21, Text: item.title,
+        FontSize: 13, HorizontalAlign: "Left", TextColor: "#263e5c",
+      });
+      const label = new UILabel(batch, {
+        Name: `${item.kind}Status`, X: 12, Y: y + 21, Width: 80, Height: 18,
+        FontSize: 11, HorizontalAlign: "Left", TextWrap: false,
+      });
+      const buttons = options.map(({ limit, x, width }) => {
+        const button = new UIButton(batch, {
+          Name: `Upgrade_${item.kind}_${limit}`, X: x, Y: y, Width: width, Height: 40,
+          FontSize: 12, TextWrap: false, Text: limit === Infinity ? "最大" : `+${limit}`,
+        });
+        button.OnClick = ({ editor }) => {
+          const before = this.state.playerUpgradeLevels[item.kind];
+          const money = this.state.money;
+          (this.game as Game).upgradePlayer(item, limit, editor);
+          const gained = this.state.playerUpgradeLevels[item.kind] - before;
+          result.Text = `${item.title}升了 ${gained} 级 · 花费 ${numberToText(money - this.state.money)} 金`;
+          update(this.state);
+        };
+        return { button, primary: limit === Infinity };
+      });
+      return { item, label, buttons };
+    });
+    const updateUpgrades = (state: State) => {
+      balance.Text = `余额  ${numberToText(state.money)} 金`;
+      for (const { item, label, buttons } of rows) {
+        const blocker = this.getActionBlocker(new UpgradePlayerAction(item.kind));
+        const status = blocker?.kind === "moneyNotEnough" ? "余额不足" : blocker?.kind === "playerUpgradeMaxLevel" ? "已满级" : "不可升级";
+        label.Text = `L${state.playerUpgradeLevels[item.kind]}  ${blocker ? status : "可升级"}`;
+        label.TextColor = blocker?.kind === "moneyNotEnough" ? "#946123" : "#61748d";
+        for (const { button, primary } of buttons) {
+          button.Disabled = blocker !== null;
+          button.ButtonColor = blocker ? "#e4eaf2" : primary ? "#216ee8" : "#e2eeff";
+          button.BorderColor = blocker ? "#d2dce9" : primary ? "#216ee8" : "#b7d2fb";
+          button.TextColor = blocker ? "#445771" : primary ? "#ffffff" : "#1854aa";
+        }
+      }
+    };
+    let update = updateUpgrades;
     if (selection?.type !== "slot") {
+      updateUpgrades(this.state);
+      this.RegisterUpdateUI(updateUpgrades);
       return;
     }
 
     const unlock = new UIButton(this.UIRoot, {
       Name: "UnlockSlot",
       X: 24,
-      Y: 144,
+      Y: 120,
       Width: 252,
       Height: 40,
       Text: "解锁 (W)",
@@ -40,7 +107,7 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
     const replace = new UIButton(this.UIRoot, {
       Name: "ReplaceSword",
       X: 24,
-      Y: 288,
+      Y: 168,
       Width: 252,
       Height: 44,
       Text: "一键置换升级 (R)",
@@ -48,7 +115,7 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
     const upgrade = new UIButton(this.UIRoot, {
       Name: "UpgradeSword",
       X: 24,
-      Y: 344,
+      Y: 220,
       Width: 252,
       Height: 40,
       Text: "一键升级 (W)",
@@ -56,15 +123,16 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
     const hint = new UILabel(this.UIRoot, {
       Name: "ReplaceHint",
       X: 24,
-      Y: 412,
+      Y: 268,
       Width: 252,
-      Height: 80,
+      Height: 48,
       FontSize: 12,
       TextColor: "#667085",
       HorizontalAlign: "Left",
       VerticalAlign: "Top",
     });
-    const update = (state: State): void => {
+    update = (state: State): void => {
+      updateUpgrades(state);
       const slot = state.slots.find((item) => `${item.id}` === selection.id);
       if (!slot) {
         details.Text = "请选择槽位";

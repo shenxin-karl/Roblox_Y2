@@ -195,9 +195,10 @@ end
 --- 记录工坊实际购买结果，首次锻造或倍率升级触发情境反馈。
 --- @param id string 工坊项目 ID。
 --- @param level number 扣费前等级。
-function Comp:WorkshopUpgraded(id, level)
+--- @param count number 本次购买的等级数。
+function Comp:WorkshopUpgraded(id, level, count)
     local milestone = if id == "income" then "IncomeUpgrade" elseif id == "forge" then "ForgeUpgrade" else nil
-    self:Record("WorkshopUpgrade", milestone, id .. "/" .. level .. "/" .. (level + 1))
+    self:Record("WorkshopUpgrade", milestone, id .. "/" .. level .. "/" .. (level + count))
     if self:IsComplete() then
         self:FirstPostUpgrade(id)
     end

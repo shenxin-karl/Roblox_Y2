@@ -1,9 +1,15 @@
 import { Game as BaseGame, numberToText, sampleCurveGroupColumn, UIButton, UILabel, UIPanel } from "@game-simulator/framework";
-import type { DailyScheduleContext } from "@game-simulator/framework";
+import type { DailyScheduleContext, SimulatorEditor } from "@game-simulator/framework";
 import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAction, InitializeMiningOresAction, QueueSwordReplacementAction, RefreshMiningOresAction, ReplaceQueuedSwordAction, SetAutoBuyPaidMultiplierAction, SetAutoUnlockSlotsAction, UnlockSlotAction, UpgradeAllSwordsAction, UpgradePlayerAction, UpgradeSwordMaxAction, isSwordReplacementRecommended } from "./Actions";
 import { calculateBaseIncome, calculateCartSpeed, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
+
+export const playerUpgrades = [
+  { kind: "income", title: "收益倍率" },
+  { kind: "forging", title: "锻造" },
+  { kind: "strength", title: "矿车力量" },
+] as const;
 
 export class Game extends BaseGame<ProjectConfig, State> {
   readonly UIRoot = new UIPanel();
@@ -49,27 +55,14 @@ export class Game extends BaseGame<ProjectConfig, State> {
       Name: "Title", X: 10, Y: 8, Width: 292, Height: 18, Text: "升级与付费",
       FontSize: 12, HorizontalAlign: "Left", TextColor: "#526782",
     });
-    const upgrades = [
-      { kind: "income", title: "收益倍率" },
-      { kind: "forging", title: "锻造" },
-      { kind: "strength", title: "矿车力量" },
-    ] as const;
-    upgrades.forEach(({ kind, title }, index) => {
+    playerUpgrades.forEach((item, index) => {
+      const { kind, title } = item;
       const button = new UIButton(upgradeControls, {
         Name: `PlayerUpgrade_${kind}`, X: 10 + (index % 2) * 150, Y: 32 + Math.floor(index / 2) * 48,
         Width: kind === "strength" ? controlsWidth - 20 : 142, Height: 40, FontSize: 11,
       });
       button.OnClick = ({ editor }) => {
-        const previousTier = this.state.progressTier();
-        if (this.consumeAction(new UpgradePlayerAction(kind), [title])) {
-          const currentTier = this.state.progressTier();
-          for (let tier = previousTier + 1; tier <= currentTier; tier++) {
-            const { strength, income, forging } = this.state.playerUpgradeLevels;
-            editor.addRewindPoint("进度");
-            editor.addRewindPointMessage("进度", `达到进度 ${tier}｜第 ${this.state.highestMine()} 矿区｜力量 Lv.${strength}｜收益倍率 Lv.${income}｜锻造 Lv.${forging}`);
-          }
-        }
-        this.UpdateUI();
+        this.upgradePlayer(item, 1, editor);
       };
       this.playerUpgradeButtons.push({ kind, title, button });
     });
@@ -224,6 +217,22 @@ export class Game extends BaseGame<ProjectConfig, State> {
       }
       this.UpdateUI();
     };
+  }
+
+  upgradePlayer({ kind, title }: typeof playerUpgrades[number], limit: number, editor: SimulatorEditor): void {
+    for (let i = 0; i < limit; i++) {
+      const action = new UpgradePlayerAction(kind);
+      if (this.getActionBlocker(action)) break;
+      const previousTier = this.state.progressTier();
+      if (!this.consumeAction(action, [title])) break;
+      const currentTier = this.state.progressTier();
+      for (let tier = previousTier + 1; tier <= currentTier; tier++) {
+        const { strength, income, forging } = this.state.playerUpgradeLevels;
+        editor.addRewindPoint("进度");
+        editor.addRewindPointMessage("进度", `达到进度 ${tier}｜第 ${this.state.highestMine()} 矿区｜力量 Lv.${strength}｜收益倍率 Lv.${income}｜锻造 Lv.${forging}`);
+      }
+    }
+    this.UpdateUI();
   }
 
   BuildEditorUI(): void {

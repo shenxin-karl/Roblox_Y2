@@ -10,6 +10,9 @@ local Fields = _G.PlayerDataConfig
 local Comp = FX.Class("CBaseCompClass", "FCPlayerCompClass")
 local TranslationTexts = Text.Define("BaseInteraction", {
     UnlockSlot = "Unlock Sword Slot {slot:int}",
+    UpgradeBase = "Upgrade Base",
+    SlotProgress = "{count:int} / {limit:int} Slots",
+    Max = "MAX",
     Info = "Info",
     SafeSlotInfo = "Safe slot: Weapons placed here cannot be stolen by other players.",
 })
@@ -19,6 +22,17 @@ local TranslationTexts = Text.Define("BaseInteraction", {
 function Comp:Ctor(owner)
     Comp.Super.Ctor(self, owner)
     self._prompts = {}
+    self._signs = {}
+    self._playerGui = self:GetPlayerNode():WaitForChild("PlayerGui")
+    self:TrackConnection(CollectionService:GetInstanceAddedSignal("BaseUpgradeSign"):Connect(function(sign)
+        self:TrackSign(sign)
+    end))
+    self:TrackConnection(CollectionService:GetInstanceRemovedSignal("BaseUpgradeSign"):Connect(function(sign)
+        self:RemoveSign(sign)
+    end))
+    for index, sign in ipairs(CollectionService:GetTagged("BaseUpgradeSign")) do
+        self:TrackSign(sign)
+    end
     self._slots = {}
     self._safeSlotPrompts = {}
     self._interactions = self:RequireComponent("CInteractionUI")
@@ -56,9 +70,20 @@ function Comp:Ctor(owner)
         self:RefreshPrompts()
         self:RefreshSlots()
     end)
+    --- 收款或消费后只更新本人牌子的购买状态。
+    self:WatchDataChanged(Fields.Money, function()
+        for sign in pairs(self._signs) do
+            if sign:GetAttribute("OwnerUserId") == self:GetPlayerId() then
+                self:RefreshSign(sign)
+            end
+        end
+    end)
     --- 语言改变时只重译文案，不改变购买资格或服务器进度。
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self:RefreshPrompts()
+        for sign in pairs(self._signs) do
+            self:RefreshSign(sign)
+        end
         for slot, prompt in pairs(self._safeSlotPrompts) do
             self._interactions:SetState(prompt, Text.Tr(TranslationTexts.Info), true, true)
         end
@@ -69,6 +94,71 @@ end
 --- @return string 组件名称。
 function Comp:GetCompName()
     return "CBaseComp"
+end
+
+--- 牌子整组流入时读取服务端公布的进度，旁观者也能看到正确价格。
+--- @param sign Model 原子流送的升级牌。
+function Comp:TrackSign(sign)
+    if self._signs[sign] then
+        return
+    end
+    -- SurfaceGui 放入 PlayerGui 后才能接收鼠标和触屏输入。
+    local face = sign.Board.Face:Clone()
+    face.Adornee = sign.Board
+    face.Enabled = true
+    local view = {Face = face}
+    self._signs[sign] = view
+    view.Changed = sign.AttributeChanged:Connect(function()
+        self:RefreshSign(sign)
+    end)
+    face.PriceBar.Activated:Connect(function()
+        if view.SlotId and self._signs[sign] == view then
+            FX.Network:SendMsgToServer("C2S_UpgradeBase", view.SlotId)
+        end
+    end)
+    self:RefreshSign(sign)
+    face.Parent = self._playerGui
+end
+
+--- 牌子流出或基地释放时停止监听。
+--- @param sign Model 不再显示的升级牌。
+function Comp:RemoveSign(sign)
+    local view = self._signs[sign]
+    if view then
+        view.Changed:Disconnect()
+        view.Face:Destroy()
+        self._signs[sign] = nil
+    end
+end
+
+--- 按本地语言展示牌主进度，仅主人能够使用升级交互。
+--- @param sign Model 服务端克隆的升级牌。
+function Comp:RefreshSign(sign)
+    local rules = _G.GameConfig.CommonConfig
+    local view = self._signs[sign]
+    local face = view.Face
+    local slotId = sign:GetAttribute("NextSlot")
+    face.Title.Text = Text.Tr(TranslationTexts.UpgradeBase)
+    face.Slots.Text = Text.Tr(TranslationTexts.SlotProgress, {
+        count = sign:GetAttribute("UnlockedSlotCount"),
+        limit = rules.BaseSlotsPerFloor * rules.BaseMaxFloors,
+    })
+    local price = slotId and WorkshopRules.GetSlotUnlockPrice(slotId)
+    local canUpgrade = price ~= nil and sign:GetAttribute("OwnerUserId") == self:GetPlayerId()
+        and self:GetNumber(Fields.Money) >= price
+    local button = face.PriceBar
+    button.Price.Text = price and "$" .. GameUtility.NumberToText(price) or Text.Tr(TranslationTexts.Max)
+    view.SlotId = canUpgrade and slotId or nil
+    sign.Alert.Face.Enabled = canUpgrade
+    button.Interactable = canUpgrade
+    face.Active = canUpgrade
+    button.Shine.Enabled = canUpgrade
+    button.BackgroundColor3 = canUpgrade and Color3.new(1, 1, 1) or Color3.fromRGB(132, 132, 132)
+    for index, child in ipairs(button:GetChildren()) do
+        if child.Name == "Stud" then
+            child.Visible = canUpgrade
+        end
+    end
 end
 
 --- 仅显示本人所选未解锁展示台的价格，金额沿用钱包的 $ 格式。
@@ -182,6 +272,9 @@ end
 
 --- 组件销毁时恢复展示台显示，不影响其他玩家看到的场景。
 function Comp:Dtor()
+    for sign in pairs(self._signs) do
+        self:RemoveSign(sign)
+    end
     for slot in pairs(self._slots) do
         self:RemoveSlot(slot)
     end

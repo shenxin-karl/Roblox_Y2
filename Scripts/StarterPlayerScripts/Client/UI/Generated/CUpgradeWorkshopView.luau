@@ -18,7 +18,8 @@ State（完整快照，不合并增量）：
       nextValue: string，非满级必填，无默认值，下一级的纯数值效果。
       price: number，非满级必填，无默认值，钞票消耗数量。
       canUpgrade: boolean，必填，无默认值，游戏业务给出的资格。
-      maxed: boolean，可选，省略为 false；满级后隐藏箭头、下级数值和价格。
+      maxCount: number，可选，能购买的级数；至少两级时提供 maxPrice 数字总价。
+    maxed: boolean，可选，省略为 false；满级后隐藏箭头、下级数值和价格。
 
 初始化与刷新：
   GetUIState() 继承读取 self.State；RefreshUI() 调用 Render(GetUIState())。
@@ -35,7 +36,7 @@ State（完整快照，不合并增量）：
   关闭按钮直接调用 Hide；不取消已发送请求，再次 Show 时刷新最新状态。
 
 动作：
-  Upgrade，payload.upgradeId: string，必填；只取 income / forge / strength / carry。
+  Upgrade 单级、UpgradeMax 多级，payload.upgradeId: string，必填；只取 income / forge / strength / carry。
   余额不足或满级时可提示原因。服务端校验 ID、升级资格和资源。
   符合资格时发送请求，服务端一致地扣款并更新等级。
   成功使用权威结果更新等级、效果、价格、资格及满级状态；失败保留权威旧值。
@@ -43,7 +44,7 @@ State（完整快照，不合并增量）：
 
 接口实现清单：
   必须实现：OnUIAction(action: string, payload: table) -> 无返回值。
-    点击时由 EmitUIAction 调用；处理上述 Upgrade，不调用报错的父实现。
+    点击时由 EmitUIAction 调用；处理上述 Upgrade 和 UpgradeMax，不调用报错的父实现。
   生命周期：OnReady() -> 无返回值，必须先父方法，再 BindUIData、Show。
     Ctor(owner: table) -> 无返回值，准备依赖与 State 时先父 Ctor(self, owner)。
     BindUIData() -> 无返回值，需要实时数据时覆写，读取首次状态、刷新并订阅一次。
@@ -107,7 +108,11 @@ function CUpgradeWorkshopView:OnReady()
     for upgradeId, rowName in pairs(RowNames) do
         local row = FXLoader:Here(root, "PopupPanelImg." .. rowName)
         local button = FXLoader:Here(row, "UpgradeBtn")
+        local multi = FXLoader:Here(row, "UpgradeMaxBtn")
         self._rows[upgradeId] = {
+            multi = multi,
+            count = FXLoader:Here(multi, "CountImg.CountTxt"),
+            multiText = FXLoader:Here(multi, "ButtonTxt"),
             button = button,
             buttonText = FXLoader:Here(button, "ButtonTxt"),
             status = FXLoader:Here(button, "StatusTxt"),
@@ -118,6 +123,9 @@ function CUpgradeWorkshopView:OnReady()
             arrow = FXLoader:Here(row, "ArrowBox"),
         }
         -- 已就绪的行可以点击；具体资格和提示由业务接入处理。
+        self:TrackConnection(multi.Activated:Connect(function()
+            self:EmitUIAction("UpgradeMax", {upgradeId = upgradeId})
+        end))
         self:TrackConnection(button.Activated:Connect(function()
             local state = self:GetUIState()
             local entry = state.entries and state.entries[upgradeId]
@@ -151,6 +159,13 @@ function CUpgradeWorkshopView:Render(state)
     for upgradeId, row in pairs(self._rows) do
         local entry = state.entries and state.entries[upgradeId]
         local enabled = entry ~= nil and entry.canUpgrade and not entry.maxed
+        local multi = enabled and (entry.maxCount or 0) >= 2
+        row.multi.Visible = multi
+        row.button.Position = UDim2.new(0, multi and 460 or 620, 0, 36)
+        if multi then
+            row.count.Text = "+" .. tostring(entry.maxCount)
+            row.multiText.Text = "$" .. self:FormatAmount(entry.maxPrice)
+        end
         local statusText = ""
         if entry and entry.maxed then
             statusText = Text.Tr(TranslationTexts.Maxed)
@@ -186,7 +201,7 @@ function CUpgradeWorkshopView:Render(state)
 end
 
 -- 真实升级动作必须由项目业务实现。
--- @param action string Upgrade
+-- @param action string Upgrade 或 UpgradeMax
 -- @param payload table 含稳定 upgradeId
 function CUpgradeWorkshopView:OnUIAction(action, payload)
     error("Upgrade integration must implement OnUIAction")

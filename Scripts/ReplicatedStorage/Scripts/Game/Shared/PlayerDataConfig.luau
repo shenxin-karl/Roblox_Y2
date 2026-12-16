@@ -21,6 +21,10 @@ return {
         Type = "number", Key = "Diamonds", DefVal = 0,
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
+    -- 仅在本服区分单槽领取和其他金币到账，不写入存档。
+    SlotCollection = {
+        Type = "table", Key = "SlotCollection", DefVal = {Sequence = 0}, Sync = true,
+    },
     CollectAllIncomeUnlocked = {
         Type = "boolean", Key = "CollectAllIncomeUnlocked", DefVal = false,
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,

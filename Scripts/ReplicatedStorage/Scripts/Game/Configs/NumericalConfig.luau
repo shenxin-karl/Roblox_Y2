@@ -17,7 +17,7 @@ return {
       },
       power = {
         kind = "constant",
-        value = 3,
+        value = 2.7,
       },
       rounding = "floor",
     },
@@ -218,11 +218,18 @@ return {
       base = 0,
       multiplier = {
         kind = "constant",
-        value = 100000,
+        value = 125000,
       },
       power = {
-        kind = "constant",
-        value = 15,
+        kind = "linear",
+        ranges = {
+          {
+            fromInput = 1,
+            toInput = 15,
+            fromValue = 3,
+            toValue = 3,
+          },
+        },
       },
       rounding = "round",
     },
@@ -250,11 +257,18 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 100000,
+            value = 125000,
           },
           power = {
-            kind = "constant",
-            value = 15,
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 15,
+                fromValue = 3,
+                toValue = 3,
+              },
+            },
           },
           rounding = "round",
         },
@@ -284,11 +298,18 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 100000,
+            value = 125000,
           },
           power = {
-            kind = "constant",
-            value = 15,
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 15,
+                fromValue = 3,
+                toValue = 3,
+              },
+            },
           },
           rounding = "round",
         },
@@ -318,11 +339,18 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 100000,
+            value = 125000,
           },
           power = {
-            kind = "constant",
-            value = 15,
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 15,
+                fromValue = 3,
+                toValue = 3,
+              },
+            },
           },
           rounding = "round",
         },
@@ -357,11 +385,18 @@ return {
           base = 0,
           multiplier = {
             kind = "constant",
-            value = 100000,
+            value = 125000,
           },
           power = {
-            kind = "constant",
-            value = 15,
+            kind = "linear",
+            ranges = {
+              {
+                fromInput = 1,
+                toInput = 15,
+                fromValue = 3,
+                toValue = 3,
+              },
+            },
           },
           rounding = "round",
         },

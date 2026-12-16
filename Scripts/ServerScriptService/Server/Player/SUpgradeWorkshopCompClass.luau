@@ -29,12 +29,17 @@ end
 --- 服务端先核对旧等级，再限流和原子兑换，便于识别已处理的档位。
 --- @param upgradeId any 客户端提交的升级 ID。
 --- @param expectedLevel any 客户端看到的旧等级。
+--- @param count number? 按钮报价对应的购买次数。
 --- @return boolean 是否完成本次扣费升级。
 --- @return string? Stale 表示等级已变更，RateLimited 表示请求过于频繁。
-function Comp:Upgrade(upgradeId, expectedLevel)
+function Comp:Upgrade(upgradeId, expectedLevel, count)
+    if count == nil then
+        count = 1
+    end
     if not self._active or type(upgradeId) ~= "string" or not Rules.BasePrices[upgradeId]
         or type(expectedLevel) ~= "number" or expectedLevel < 0
-        or expectedLevel >= Rules.GetMaxLevel(upgradeId) or expectedLevel % 1 ~= 0 then
+        or expectedLevel % 1 ~= 0 or type(count) ~= "number" or count % 1 ~= 0
+        or count < 1 or count > Rules.GetMaxLevel(upgradeId) - expectedLevel then
         return false
     end
     local levels = self:GetTableView(Fields.UpgradeWorkshop)
@@ -52,19 +57,22 @@ function Comp:Upgrade(upgradeId, expectedLevel)
     end
     local tutorialStrength = upgradeId == "strength" and expectedLevel == 0
         and Tutorial.NeedsStrengthUpgrade(self:GetTableView(Fields.TutorialProgress))
+    local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
+    local available, charge = Rules.GetOffer(upgradeId, expectedLevel, self:GetNumber(Fields.Money),
+        free, tutorialStrength, count)
+    if available ~= count then
+        return false
+    end
     local costs = {}
-    if self:GetPlayerNode():GetAttribute("GMFreeUpgrades") ~= true then
-        local price = Rules.GetPrice(upgradeId, expectedLevel)
-        local charge = if tutorialStrength then math.min(price, self:GetNumber(Fields.Money)) else price
-        if charge > 0 then
-            costs = {{Type = "Money", Currency = "Money", Count = charge}}
-        end
+    if charge > 0 then
+        costs = {{Type = "Money", Currency = "Money", Count = charge}}
     end
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
-        {{Type = "UpgradeWorkshop", UpgradeId = upgradeId, ExpectedLevel = expectedLevel, TutorialStrength = tutorialStrength}}
+        {{Type = "UpgradeWorkshop", UpgradeId = upgradeId, ExpectedLevel = expectedLevel,
+            Count = count, TutorialStrength = tutorialStrength}}
     )
     if success then
-        self:RequireComponent("SAnalyticsComp"):WorkshopUpgraded(upgradeId, expectedLevel)
+        self:RequireComponent("SAnalyticsComp"):WorkshopUpgraded(upgradeId, expectedLevel, count)
     end
     return success
 end

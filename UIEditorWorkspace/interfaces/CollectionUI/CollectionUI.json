@@ -53,7 +53,7 @@
               },
               "CanvasSize": {
                 "x": {
-                  "offset": 574,
+                  "offset": 752,
                   "scale": 0
                 },
                 "y": {
@@ -65,7 +65,7 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 14,
+                  "offset": 8,
                   "scale": 0
                 },
                 "y": {
@@ -78,7 +78,7 @@
               "ScrollingDirection": "Y",
               "Size": {
                 "x": {
-                  "offset": 574,
+                  "offset": 752,
                   "scale": 0
                 },
                 "y": {
@@ -172,22 +172,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 44,
+                      "offset": 125,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 45,
+                      "offset": 25,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 150,
+                      "offset": 132,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 150,
+                      "offset": 132,
                       "scale": 0
                     }
                   },
@@ -228,11 +228,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 9,
+                      "offset": 100,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 10,
+                      "offset": 1,
                       "scale": 0
                     }
                   },
@@ -240,11 +240,11 @@
                   "ScaleType": "Fit",
                   "Size": {
                     "x": {
-                      "offset": 220,
+                      "offset": 182,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 220,
+                      "offset": 182,
                       "scale": 0
                     }
                   },
@@ -293,22 +293,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 9,
+                      "offset": 100,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 10,
+                      "offset": 1,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 220,
+                      "offset": 182,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 220,
+                      "offset": 182,
                       "scale": 0
                     }
                   },
@@ -355,29 +355,29 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 227,
+                      "offset": 6,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 24,
+                      "offset": 200,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 315,
+                      "offset": 370,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 116,
+                      "offset": 60,
                       "scale": 0
                     }
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
-                  "TextSize": 32,
+                  "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Center",
@@ -407,11 +407,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 252,
+                      "offset": 115,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 145,
+                      "offset": 264,
                       "scale": 0
                     }
                   },
@@ -419,11 +419,11 @@
                   "ScaleType": "Fit",
                   "Size": {
                     "x": {
-                      "offset": 62,
+                      "offset": 46,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 54,
+                      "offset": 40,
                       "scale": 0
                     }
                   },
@@ -472,29 +472,29 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 322,
+                      "offset": 172,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 142,
+                      "offset": 260,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 211,
+                      "offset": 196,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 60,
+                      "offset": 48,
                       "scale": 0
                     }
                   },
                   "Text": "",
                   "TextColor3": "#ffe326",
                   "TextScaled": false,
-                  "TextSize": 36,
+                  "TextSize": 31,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Left",
@@ -549,11 +549,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 14,
+                          "offset": 7,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 10,
                           "scale": 0
                         }
                       },
@@ -561,11 +561,11 @@
                       "ScaleType": "Fit",
                       "Size": {
                         "x": {
-                          "offset": 50,
+                          "offset": 38,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 50,
+                          "offset": 38,
                           "scale": 0
                         }
                       },
@@ -614,7 +614,7 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 68,
+                          "offset": 46,
                           "scale": 0
                         },
                         "y": {
@@ -625,18 +625,18 @@
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 179,
+                          "offset": 148,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 58,
                           "scale": 0
                         }
                       },
                       "Text": "Best Mutation",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 22,
+                      "TextSize": 18,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -675,22 +675,22 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 255,
+                          "offset": 194,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 16,
+                          "offset": 10,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 3,
+                          "offset": 2,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 42,
+                          "offset": 38,
                           "scale": 0
                         }
                       },
@@ -729,7 +729,7 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 264,
+                          "offset": 198,
                           "scale": 0
                         },
                         "y": {
@@ -740,18 +740,18 @@
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 236,
+                          "offset": 157,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 58,
                           "scale": 0
                         }
                       },
                       "Text": "",
                       "TextColor3": "#ffac22",
                       "TextScaled": false,
-                      "TextSize": 29,
+                      "TextSize": 21,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -776,22 +776,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 26,
+                      "offset": 12,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 236,
+                      "offset": 316,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 507,
+                      "offset": 358,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 74,
+                      "offset": 58,
                       "scale": 0
                     }
                   },
@@ -846,11 +846,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 17,
+                          "offset": 7,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 15,
+                          "offset": 10,
                           "scale": 0
                         }
                       },
@@ -858,11 +858,11 @@
                       "ScaleType": "Fit",
                       "Size": {
                         "x": {
-                          "offset": 44,
+                          "offset": 38,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 44,
+                          "offset": 38,
                           "scale": 0
                         }
                       },
@@ -911,7 +911,7 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 68,
+                          "offset": 46,
                           "scale": 0
                         },
                         "y": {
@@ -922,18 +922,18 @@
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 179,
+                          "offset": 148,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 58,
                           "scale": 0
                         }
                       },
                       "Text": "Max Size",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 22,
+                      "TextSize": 18,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -972,22 +972,22 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 255,
+                          "offset": 194,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 16,
+                          "offset": 10,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 3,
+                          "offset": 2,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 42,
+                          "offset": 38,
                           "scale": 0
                         }
                       },
@@ -1026,7 +1026,7 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 264,
+                          "offset": 198,
                           "scale": 0
                         },
                         "y": {
@@ -1037,18 +1037,18 @@
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 236,
+                          "offset": 157,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 58,
                           "scale": 0
                         }
                       },
                       "Text": "",
                       "TextColor3": "#ffe326",
                       "TextScaled": false,
-                      "TextSize": 29,
+                      "TextSize": 21,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -1073,22 +1073,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 26,
+                      "offset": 12,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 320,
+                      "offset": 382,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 507,
+                      "offset": 358,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 74,
+                      "offset": 58,
                       "scale": 0
                     }
                   },
@@ -1150,7 +1150,7 @@
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 495,
+                          "offset": 342,
                           "scale": 0
                         },
                         "y": {
@@ -1183,14 +1183,14 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 95,
+                          "offset": 69,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 495,
+                          "offset": 342,
                           "scale": 0
                         },
                         "y": {
@@ -1283,11 +1283,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 26,
+                      "offset": 14,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 428,
+                      "offset": 458,
                       "scale": 0
                     }
                   },
@@ -1295,11 +1295,11 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 507,
+                      "offset": 354,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 102,
+                      "offset": 76,
                       "scale": 0
                     }
                   },
@@ -1338,11 +1338,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": -4,
+                      "offset": 93,
                       "scale": 0
                     },
                     "y": {
-                      "offset": -3,
+                      "offset": -2,
                       "scale": 0
                     }
                   },
@@ -1350,11 +1350,11 @@
                   "ScaleType": "Fit",
                   "Size": {
                     "x": {
-                      "offset": 246,
+                      "offset": 196,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 246,
+                      "offset": 196,
                       "scale": 0
                     }
                   },
@@ -1370,6 +1370,68 @@
                   },
                   "Visible": true,
                   "ZIndex": 4
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "2c2a9487-39ed-4401-937f-68f62307b99c",
+                    "name": "TextStroke",
+                    "properties": {
+                      "Color": "#000000",
+                      "Enabled": true,
+                      "Thickness": 1.4,
+                      "Transparency": 0
+                    }
+                  }
+                ],
+                "className": "TextLabel",
+                "id": "c2fc1ecf-5ded-42f6-8cd8-4ab6075ee515",
+                "name": "RarityTxt",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": false,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Font": "GothamBold",
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 6,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 172,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 370,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 28,
+                      "scale": 0
+                    }
+                  },
+                  "Text": "",
+                  "TextColor3": "#FFFFFF",
+                  "TextScaled": false,
+                  "TextSize": 22,
+                  "TextTransparency": 0,
+                  "TextWrapped": true,
+                  "TextXAlignment": "Center",
+                  "TextYAlignment": "Center",
+                  "Visible": true,
+                  "ZIndex": 8
                 }
               }
             ],
@@ -1388,27 +1450,36 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 598,
+                  "offset": 770,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 3,
+                  "offset": 8,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 559,
+                  "offset": 382,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 560,
+                  "offset": 550,
                   "scale": 0
                 }
               },
               "Visible": true,
               "ZIndex": 4
+            }
+          },
+          {
+            "children": [],
+            "className": "UIScale",
+            "id": "2f949faa-1d20-4fd9-8071-412558f4fd46",
+            "name": "WindowScale",
+            "properties": {
+              "Scale": 0.7
             }
           }
         ],
@@ -1421,17 +1492,17 @@
             "y": 0
           },
           "AutoLocalize": true,
-          "BackgroundColor3": "#000000",
-          "BackgroundTransparency": 0.3,
+          "BackgroundColor3": "#09111F",
+          "BackgroundTransparency": 0.08,
           "ClipsDescendants": false,
           "LayoutOrder": 0,
           "Position": {
             "x": {
-              "offset": 60,
+              "offset": 234,
               "scale": 0
             },
             "y": {
-              "offset": 112,
+              "offset": 186,
               "scale": 0
             }
           },
@@ -2125,6 +2196,15 @@
               "Visible": true,
               "ZIndex": 5
             }
+          },
+          {
+            "children": [],
+            "className": "UIScale",
+            "id": "e437cc08-e59b-498f-828e-bf7f75c811ac",
+            "name": "WindowScale",
+            "properties": {
+              "Scale": 0.7
+            }
           }
         ],
         "className": "Frame",
@@ -2142,11 +2222,11 @@
           "LayoutOrder": 0,
           "Position": {
             "x": {
-              "offset": 60,
+              "offset": 234,
               "scale": 0
             },
             "y": {
-              "offset": 42,
+              "offset": 137,
               "scale": 0
             }
           },
@@ -2226,11 +2306,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 33,
+                      "offset": 28,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 7,
+                      "offset": 0,
                       "scale": 0
                     }
                   },
@@ -2238,11 +2318,11 @@
                   "ScaleType": "Fit",
                   "Size": {
                     "x": {
-                      "offset": 112,
+                      "offset": 85,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 112,
+                      "offset": 85,
                       "scale": 0
                     }
                   },
@@ -2257,7 +2337,7 @@
                     }
                   },
                   "Visible": true,
-                  "ZIndex": 5
+                  "ZIndex": 6
                 }
               },
               {
@@ -2291,22 +2371,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 33,
+                      "offset": 28,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 7,
+                      "offset": 0,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 112,
+                      "offset": 85,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 112,
+                      "offset": 85,
                       "scale": 0
                     }
                   },
@@ -2319,7 +2399,7 @@
                   "TextXAlignment": "Center",
                   "TextYAlignment": "Center",
                   "Visible": true,
-                  "ZIndex": 6
+                  "ZIndex": 7
                 }
               },
               {
@@ -2353,22 +2433,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 3,
+                      "offset": 2,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 121,
+                      "offset": 76,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 172,
+                      "offset": 137,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 44,
+                      "offset": 60,
                       "scale": 0
                     }
                   },
@@ -2381,7 +2461,7 @@
                   "TextXAlignment": "Center",
                   "TextYAlignment": "Center",
                   "Visible": true,
-                  "ZIndex": 6
+                  "ZIndex": 7
                 }
               },
               {
@@ -2435,6 +2515,147 @@
                     }
                   },
                   "Visible": true,
+                  "ZIndex": 10
+                }
+              },
+              {
+                "children": [],
+                "className": "UIGradient",
+                "id": "09ee75a9-dc1e-4cdd-b7ce-445e57cb4be1",
+                "name": "Gradient",
+                "properties": {
+                  "ColorEnd": "#59698D",
+                  "ColorStart": "#B5C9E9",
+                  "Enabled": true,
+                  "Rotation": 90,
+                  "TransparencyEnd": 0,
+                  "TransparencyStart": 0
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "16510bde-d764-4724-acfe-b9d362ae9436",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 16,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "bd002351-b722-49ca-aaf2-c3692e67352b",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#FFFFFF",
+                      "Enabled": true,
+                      "Thickness": 2,
+                      "Transparency": 0
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "927324e8-4807-45d5-bd2b-4801bef412ec",
+                        "name": "TextStroke",
+                        "properties": {
+                          "Color": "#000000",
+                          "Enabled": true,
+                          "Thickness": 1.4,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "e0bcc0b6-410a-4f73-9f3a-bcf256fe384a",
+                    "name": "MarkTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": -1,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 31,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 31,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "!",
+                      "TextColor3": "#FFFFFF",
+                      "TextScaled": false,
+                      "TextSize": 25,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 9
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "96349c53-c17e-4074-b94f-d351a5571ef9",
+                "name": "BadgeImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#FF243E",
+                  "BackgroundTransparency": 0,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 107,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 3,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 31,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 31,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
                   "ZIndex": 8
                 }
               }
@@ -2448,28 +2669,520 @@
                 "y": 0
               },
               "AutoLocalize": true,
-              "BackgroundColor3": "#263A3A",
-              "BackgroundTransparency": 0.12,
+              "BackgroundColor3": "#FFFFFF",
+              "BackgroundTransparency": 0,
               "ClipsDescendants": false,
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 4,
+                  "offset": 0,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 4,
+                  "offset": 0,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 178,
+                  "offset": 141,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 170,
+                  "offset": 138,
+                  "scale": 0
+                }
+              },
+              "Visible": true,
+              "ZIndex": 5
+            }
+          },
+          {
+            "children": [
+              {
+                "children": [],
+                "className": "UICorner",
+                "id": "cceb926d-7ef3-4d14-a802-69aae3d966fa",
+                "name": "UICorner",
+                "properties": {
+                  "CornerRadius": {
+                    "offset": 12,
+                    "scale": 0
+                  }
+                }
+              },
+              {
+                "children": [],
+                "className": "UIStroke",
+                "id": "ca44daa0-e20a-4ee5-ac9d-00be0c9317fc",
+                "name": "UIStroke",
+                "properties": {
+                  "Color": "#405674",
+                  "Enabled": true,
+                  "Thickness": 2,
+                  "Transparency": 0
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "6b574fa6-d06b-4770-a69d-15834d225a67",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 10,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIGradient",
+                    "id": "cf39bdbe-1984-496d-a3dd-6097f89173ce",
+                    "name": "Gradient",
+                    "properties": {
+                      "ColorEnd": "#E38922",
+                      "ColorStart": "#FFDC61",
+                      "Enabled": true,
+                      "Rotation": 90,
+                      "TransparencyEnd": 0,
+                      "TransparencyStart": 0
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "2a5841f4-b76f-44fc-91e7-084656ffa19c",
+                        "name": "TextStroke",
+                        "properties": {
+                          "Color": "#000000",
+                          "Enabled": true,
+                          "Thickness": 1.4,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "f436d19f-4760-46a0-8407-6a5e1bf6927b",
+                    "name": "LevelTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 4,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 112,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 54,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#FFFFFF",
+                      "TextScaled": false,
+                      "TextSize": 21,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 8
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "ImageLabel",
+                    "id": "dbe19007-a67d-40fc-ac2e-e9210d05b017",
+                    "name": "ForgeIconImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Image": "rbxassetid://122742425726805",
+                      "ImageColor3": "#ffffff",
+                      "ImageTransparency": 0,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 11,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": -39,
+                          "scale": 0.5
+                        }
+                      },
+                      "Rotation": 0,
+                      "ScaleType": "Fit",
+                      "Size": {
+                        "x": {
+                          "offset": 90,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 90,
+                          "scale": 0
+                        }
+                      },
+                      "TileSize": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 1
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 1
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 6
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "f8c54527-e12b-4076-88e7-979ad0f3e9fb",
+                        "name": "TextStroke",
+                        "properties": {
+                          "Color": "#000000",
+                          "Enabled": true,
+                          "Thickness": 1.4,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "a5492396-d9ab-4d81-a689-701f5f9194ef",
+                    "name": "PercentTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": -40,
+                          "scale": 1
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 112,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 38,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#FFFFFF",
+                      "TextScaled": false,
+                      "TextSize": 25,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 8
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "6cae4401-3a42-4865-995a-ac490cefc906",
+                "name": "LevelImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#FFFFFF",
+                  "BackgroundTransparency": 0,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 8,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 8,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 112,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": -16,
+                      "scale": 1
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 5
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "071f39fb-7167-4023-be11-851bd7b97733",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 10,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "24e5a698-2b59-451d-9262-91ca8953158b",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 10,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIGradient",
+                        "id": "4a2adf9b-097c-4837-8b28-916c975b264f",
+                        "name": "Gradient",
+                        "properties": {
+                          "ColorEnd": "#57CA17",
+                          "ColorStart": "#D9FF57",
+                          "Enabled": true,
+                          "Rotation": 90,
+                          "TransparencyEnd": 0,
+                          "TransparencyStart": 0
+                        }
+                      }
+                    ],
+                    "className": "Frame",
+                    "id": "486067d8-81c6-49d3-8f5d-2083ceef22c2",
+                    "name": "ProgressFillImg",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#FFFFFF",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 594,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 30,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 6
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "9e6e722e-8bc1-4f4c-8126-0af6e6fa4eee",
+                        "name": "TextStroke",
+                        "properties": {
+                          "Color": "#000000",
+                          "Enabled": true,
+                          "Thickness": 1.4,
+                          "Transparency": 0
+                        }
+                      }
+                    ],
+                    "className": "TextLabel",
+                    "id": "9cc3ba7d-bfe2-46a4-8988-3afd73795bf8",
+                    "name": "ProgressTxt",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": false,
+                      "BackgroundColor3": "#ffffff",
+                      "BackgroundTransparency": 1,
+                      "ClipsDescendants": false,
+                      "Font": "GothamBold",
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 594,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 30,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#FFFFFF",
+                      "TextScaled": false,
+                      "TextSize": 21,
+                      "TextTransparency": 0,
+                      "TextWrapped": true,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 8
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "310dee34-f96d-4f57-9d34-063f7912687b",
+                "name": "ProgressBarImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#0A1425",
+                  "BackgroundTransparency": 0,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 132,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": -38,
+                      "scale": 1
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 594,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 30,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 5
+                }
+              }
+            ],
+            "className": "Frame",
+            "id": "fa7cbb9b-1a23-4b28-a244-7dd1d0ebba9d",
+            "name": "ForgeGroupImg",
+            "properties": {
+              "AnchorPoint": {
+                "x": 0,
+                "y": 0
+              },
+              "AutoLocalize": true,
+              "BackgroundColor3": "#202E43",
+              "BackgroundTransparency": 0,
+              "ClipsDescendants": false,
+              "LayoutOrder": 0,
+              "Position": {
+                "x": {
+                  "offset": 0,
+                  "scale": 0
+                },
+                "y": {
+                  "offset": 0,
+                  "scale": 0
+                }
+              },
+              "Rotation": 0,
+              "Size": {
+                "x": {
+                  "offset": 736,
+                  "scale": 0
+                },
+                "y": {
+                  "offset": 188,
                   "scale": 0
                 }
               },
