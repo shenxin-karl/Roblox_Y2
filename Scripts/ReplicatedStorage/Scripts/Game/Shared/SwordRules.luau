@@ -20,12 +20,12 @@ function Rules.GetForgeThreshold(data)
     return Rules.GetForgeQualityFloor(math.min(data.forgeLevel, data.blankLuckLevel))
 end
 
---- 幸运占用首锤升品概率中的一段。
+--- GM 可用初始剑胚测试幸运首锤，普通锻造仍受冲档起点限制。
 --- @param data table 本轮锻造记录。
 --- @param forceLucky boolean 是否启用 GM 强制幸运首锤。
 --- @return number 本锤触发幸运结果的百分比。
 function Rules.GetLuckyStrikePercent(data, forceLucky)
-    if data.HammerCount ~= 0 or data.Quality >= Rules.GetForgeThreshold(data) then
+    if data.HammerCount ~= 0 or (not forceLucky and data.Quality >= Rules.GetForgeThreshold(data)) then
         return 0
     end
     return if forceLucky then 100 else Numerical.luckyFirstStrikePercent

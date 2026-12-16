@@ -398,7 +398,7 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
     end
 end
 
---- 每个矿区固定一种基础模型，独立按本区权重抽取变异和结算档位。
+--- 每个矿区独立抽取变异和结算档位，统一刷矿并同步下次刷新时间。
 function Service.Init()
     local pickaxe = FXLoader:Shared("Assets.Decorations.MiningPickaxe")
     local root = Instance.new("Folder")
@@ -473,8 +473,10 @@ function Service.Init()
             for _, refresh in pairs(refreshByZone) do
                 task.spawn(refresh)
             end
+            workspace:SetAttribute(Settings.MineLevelRefreshAttribute, workspace:GetServerTimeNow() + refreshSeconds)
             task.wait(refreshSeconds)
         end
+        workspace:SetAttribute(Settings.MineLevelRefreshAttribute, nil)
     end)
 
     --- 手动放下沿用拾取时的剩余时间，防止反复拾取重置倒计时。

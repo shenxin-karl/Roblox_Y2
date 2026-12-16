@@ -13,6 +13,7 @@ local Settings = {
     OreHitDistance = 9,
     RequestCooldown = 0.4,
     RefreshAttribute = "PublicOreRefreshAt",
+    MineLevelRefreshAttribute = "MineLevelOreRefreshAt",
     ZoneHeight = 10,
     MineBombRadius = 5,
 }

@@ -17,7 +17,7 @@ function Preview:Ctor(owner)
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
-        luckyForge = false,
+        luckyForgeMode = "Off",
         resetPending = false,
         grantPending = false,
     }
@@ -39,7 +39,7 @@ function Preview:OnUIAction(action, payload)
     elseif action == "SetGuaranteedForge" then
         self.State.guaranteedForge = payload.enabled
     elseif action == "SetLuckyForge" then
-        self.State.luckyForge = payload.enabled
+        self.State.luckyForgeMode = payload.mode
     end
     if action == "GiveOre" or action == "GiveBlank" or action == "GiveDiamonds" then
         print(string.format("GM action: %s, quantity: %d", action, payload.quantity))

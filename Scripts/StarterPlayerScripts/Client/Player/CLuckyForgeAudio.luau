@@ -31,8 +31,9 @@ end)
 --- @param parent Instance 演出销毁时一并释放的容器。
 --- @param mixer table 项目音效组件。
 --- @param storm boolean 是否播放雷神分镜。
+--- @param track table 分镜配色与静音时长。
 --- @return table 本次演出音轨。
-function Audio.New(parent, mixer, storm)
+function Audio.New(parent, mixer, storm, track)
     local self = setmetatable({}, Audio)
     --- 音源由电影容器持有，中断时连同循环声立即清理。
     --- @param name string 本地声道名称。
@@ -51,7 +52,12 @@ function Audio.New(parent, mixer, storm)
     self._heat = layer("RisingSteel", Clips.Heat, 0.8, 0)
     self._charge = layer("RisingTone", Clips.Charge, 0.7, 0)
     self._heavy = layer("FinalHammer", Clips.Hammer, 0.74, 1.05)
-    if storm then
+    if track.Color then
+        self._silence = track.Silence or 0
+        self._swell = layer("OrbitalSwell", if track.Silence then Clips.Motor else Clips.Wind, 0.42, 0)
+        self._swell.Looped = true
+        self._blast = layer("Starburst", Clips.Thunder, if track.Silence then 0.55 else 0.9, 0.56)
+    elseif storm then
         self._hum = layer("LowHum", Clips.Motor, 0.42, 0)
         self._wind = layer("GatheringWind", Clips.Wind, 0.8, 0)
         self._hum.Looped, self._wind.Looped = true, true
@@ -73,6 +79,20 @@ end
 --- @param firstHit number 本分镜的首个自动落锤时刻。
 --- @param finish number 整段演出结束的时刻。
 function Audio:Update(age, rollEnd, wake, firstHit, finish)
+    if self._swell then
+        firstHit -= self._silence
+        if age >= wake and age < firstHit then
+            if not self._charging then
+                self._swell:Play()
+            end
+            local rise = (age - wake) / (firstHit - wake)
+            self._swell.PlaybackSpeed = 0.42 + 1.12 * rise ^ 2
+            self._swell.Volume = 0.45 * rise * math.min(1, (firstHit - age) / 0.06)
+        elseif self._charging then
+            self._swell:Stop()
+        end
+        self._blast.Volume = 0.56 * math.clamp((finish - age) / 0.55, 0, 1)
+    end
     if self._wind and age >= rollEnd then
         if not self._windStarted and age < firstHit then
             self._windStarted = true

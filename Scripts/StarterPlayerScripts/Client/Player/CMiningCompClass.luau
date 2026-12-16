@@ -174,7 +174,7 @@ function Comp:RefreshToolNames()
     end
 end
 
---- 刷新地面矿石和公共倒计时、换批提示及背包道具名称。
+--- 按矿洞刷矿时间更新倒计时和换批提示，同时刷新掉落矿石和背包道具名称。
 function Comp:Refresh()
     local now = os.clock()
     local serverTime = workspace:GetServerTimeNow()
@@ -184,7 +184,7 @@ function Comp:Refresh()
             self._effects:UpdateDropHud(drop, math.max(0, math.ceil(expiresAt - serverTime)))
         end
     end
-    local deadline = workspace:GetAttribute(Settings.RefreshAttribute)
+    local deadline = workspace:GetAttribute(Settings.MineLevelRefreshAttribute)
     if deadline and self._miningDeadline and deadline > self._miningDeadline then
         self._refreshNoticeUntil = now + 4
     end

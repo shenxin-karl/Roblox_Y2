@@ -2,9 +2,9 @@
 require(script.Parent.CUIView)
 --[[
 【Config】oreOptions 为 {id, name} 数组；blankQualityMax、cartLevelMax 为显示等级上限。
-【State】freeUpgrades、guaranteedForge、luckyForge、resetPending、grantPending 为布尔值。
+【State】freeUpgrades、guaranteedForge、resetPending、grantPending 为布尔值。luckyForgeMode 为当前分镜名或 Off。
 【动作】GiveBlank {quality, quantity}、GiveOre {id, quantity}、GiveDiamonds {quantity}、
-SetCartPower {level} 使用独立输入框；剑胚品质和矿石从选择器读取。开关发送 {enabled}，其他按钮发送 {}。
+SetCartPower {level} 使用独立输入框；剑胚品质和矿石从选择器读取。SetLuckyForge 循环发送 {mode}，其他开关发送 {enabled}，其他按钮发送 {}。
 接入层准备 Config/State，调用父 OnReady 后刷新，实现 OnUIAction 和输入错误提示。
 ]]
 local FX = _G.FX
@@ -12,6 +12,10 @@ local FXLoader = FX.Loader
 local View = FX.Class("CGMPanelView", "CUIView")
 View.ScreenGuiName = "GMPanelUI"
 
+local LuckyModes = {"Off", "Random", "Rainbow", "Thunder", "Solar", "BlackHole"}
+local LuckyLabels = {
+    Off = "关闭", Random = "随机", Rainbow = "彩虹", Thunder = "雷霆", Solar = "太阳", BlackHole = "黑洞",
+}
 local DiamondQuantityMax = 2147483647
 local Pages = {
     Grant = {"GiveBlank", "GiveOre", "GiveDiamonds", "GiveLevelOneSword"},
@@ -96,8 +100,9 @@ function View:Render(state)
     for action in pairs(ParameterActions) do
         self:SetButtonEnabled(self._buttons[action], not state.grantPending)
     end
+    self._buttons.SetLuckyForge.ButtonTxt.Text = LuckyLabels[state.luckyForgeMode]
     self:SetButtonEnabled(self._buttons.ResetData, not state.resetPending)
-    for action, field in pairs({SetFreeUpgrades = "freeUpgrades", SetGuaranteedForge = "guaranteedForge", SetLuckyForge = "luckyForge"}) do
+    for action, field in pairs({SetFreeUpgrades = "freeUpgrades", SetGuaranteedForge = "guaranteedForge"}) do
         self._buttons[action].ButtonTxt.Text = state[field] and "开启" or "关闭"
     end
 end
@@ -143,7 +148,8 @@ function View:ExecuteCommand(action)
     elseif action == "SetGuaranteedForge" then
         payload.enabled = not state.guaranteedForge
     elseif action == "SetLuckyForge" then
-        payload.enabled = not state.luckyForge
+        local index = table.find(LuckyModes, state.luckyForgeMode)
+        payload.mode = LuckyModes[index % #LuckyModes + 1]
     end
     self:EmitUIAction(action, payload)
 end

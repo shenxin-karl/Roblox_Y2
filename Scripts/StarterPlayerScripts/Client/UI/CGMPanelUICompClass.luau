@@ -51,7 +51,7 @@ function Component:Ctor(owner)
     self.State = {
         freeUpgrades = false,
         guaranteedForge = false,
-        luckyForge = false,
+        luckyForgeMode = "Off",
         resetPending = false,
         grantPending = false,
     }
@@ -64,15 +64,16 @@ function Component:OnReady()
     end
     Component.Super.OnReady(self)
     local player = self:GetPlayerNode()
+    --- 服务端清除分镜属性即恢复普通幸运概率。
     local function syncSwitches()
         self.State.freeUpgrades = player:GetAttribute("GMFreeUpgrades") == true
         self.State.guaranteedForge = player:GetAttribute("GMGuaranteedForge") == true
-        self.State.luckyForge = player:GetAttribute("GMLuckyForge") == true
+        self.State.luckyForgeMode = player:GetAttribute("GMLuckyForgeMode") or "Off"
         self:RefreshUI()
     end
     self:TrackConnection(player:GetAttributeChangedSignal("GMFreeUpgrades"):Connect(syncSwitches))
     self:TrackConnection(player:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(syncSwitches))
-    self:TrackConnection(player:GetAttributeChangedSignal("GMLuckyForge"):Connect(syncSwitches))
+    self:TrackConnection(player:GetAttributeChangedSignal("GMLuckyForgeMode"):Connect(syncSwitches))
     syncSwitches()
     self:Hide()
     self._bound = true

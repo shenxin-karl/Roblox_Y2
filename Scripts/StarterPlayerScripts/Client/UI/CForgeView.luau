@@ -230,7 +230,7 @@ function View.New(root)
         end
     end
     self._gmChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(RefreshGMChance)
-    self._luckyChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMLuckyForge"):Connect(RefreshGMChance)
+    self._luckyChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMLuckyForgeMode"):Connect(RefreshGMChance)
     return self
 end
 
@@ -461,7 +461,7 @@ function View:RefreshText()
         })
         resultColor = if data.LuckyStrike or self._multiGain then Color3.fromRGB(255, 212, 88) else IncomeGreen
     elseif resultKey == TranslationTexts.BlankPlaced then
-        local lucky = Rules.GetLuckyStrikePercent(data, Players.LocalPlayer:GetAttribute("GMLuckyForge") == true)
+        local lucky = Rules.GetLuckyStrikePercent(data, Players.LocalPlayer:GetAttribute("GMLuckyForgeMode") ~= nil)
         self._labels.Result.Text = if lucky > 0 then Text.Tr(TranslationTexts.LuckyChance, {chance = tostring(lucky)})
             else Text.Tr(resultKey)
     else
@@ -471,7 +471,8 @@ function View:RefreshText()
     self._labels.Result.TextSize = showGain and 32 or self._resultTextSize
     local probabilities
     if data and data.Active and not data.Finished then
-        local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
+        local forceLucky = Players.LocalPlayer:GetAttribute("GMLuckyForgeMode") ~= nil
+        local guaranteed = ((data.TutorialFirstWeapon or forceLucky) and data.HammerCount == 0)
             or Players.LocalPlayer:GetAttribute("GMGuaranteedForge") == true
         probabilities = Rules.GetForgeProbabilities(data, guaranteed)
     end

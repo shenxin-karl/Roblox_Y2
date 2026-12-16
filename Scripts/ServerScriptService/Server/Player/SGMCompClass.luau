@@ -21,8 +21,8 @@ local GameConfig = _G.GameConfig
 local SwitchAttributes = {
     SetFreeUpgrades = "GMFreeUpgrades",
     SetGuaranteedForge = "GMGuaranteedForge",
-    SetLuckyForge = "GMLuckyForge",
 }
+local LuckyModes = {Off = true, Random = true, Rainbow = true, Thunder = true, Solar = true, BlackHole = true}
 local Component = FX.Class("SGMCompClass", "FSPlayerCompClass")
 
 --- 请求状态归属当前玩家会话。
@@ -116,6 +116,14 @@ end
 function Component:RequestGameplay(action, payload)
     if not self._active or type(payload) ~= "table" then
         return {success = false, key = TranslationTexts.Unknown}
+    end
+    if action == "SetLuckyForge" then
+        local mode = payload.mode
+        if type(mode) ~= "string" or not LuckyModes[mode] then
+            return {success = false, key = TranslationTexts.Unknown}
+        end
+        self:GetPlayerNode():SetAttribute("GMLuckyForgeMode", if mode == "Off" then nil else mode)
+        return {success = true, key = TranslationTexts.Success}
     end
     local attribute = SwitchAttributes[action]
     if attribute then

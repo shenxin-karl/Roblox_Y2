@@ -128,6 +128,7 @@ function Effects.New(station)
     localBoard.Parent = self._root
 
     self._hammer = original:Clone()
+    self._hammerHead = FXLoader:Here(self._hammer, "BlackForgedHammerHead")
     self._hammer.Name = "AnimatedHammer"
     -- 模板平放在桌上；绕握柄长轴翻转 90 度，让锤头长边竖直并用底端敲击。
     local hammerRoll = CFrame.Angles(math.pi / 2, 0, 0)
@@ -527,6 +528,12 @@ end
 --- @return BasePart 本次会话的本地放大木牌面板。
 function Effects:GetBoardPanel()
     return self._boardPanel
+end
+
+--- 太阳落入当前锤头，跟随实际握柄旋转与位移。
+--- @return Vector3 动画锤头的世界坐标。
+function Effects:GetHammerPosition()
+    return self._hammerHead.Position
 end
 
 --- 围绕握柄尾端旋转，负角度抬起位于负 X 方向的锤头。

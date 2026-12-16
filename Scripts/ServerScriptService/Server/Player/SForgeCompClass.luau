@@ -87,7 +87,8 @@ local function ResolveStrikeOutcome(data, probabilities, luckyPercent, roll)
         if data.LuckyStrike then
             local index = FX.CurveSampler:SampleLotteryPrize(luckyOffsetWeights)
             local offset = Numerical.luckyForgeMinQualityOffset + index - 1
-            data.Quality = Rules.GetForgeThreshold(data) + offset
+            -- GM 在初级锻炉可从冲档起点触发，零偏移也至少完成一次普通升品。
+            data.Quality = math.max(data.Quality + 1, Rules.GetForgeThreshold(data) + offset)
         else
             data.Quality += Rules.GetForgeGain(data, roll, luckyPercent)
         end
@@ -116,14 +117,14 @@ function Comp:ResolveStrike()
         if not data.Active or data.Finished then
             return
         end
-        local guaranteed = (data.TutorialFirstWeapon and data.HammerCount == 0)
+        local forceLucky = self:GetPlayerNode():GetAttribute("GMLuckyForgeMode") ~= nil
+        local guaranteed = ((data.TutorialFirstWeapon or forceLucky) and data.HammerCount == 0)
             or self:GetPlayerNode():GetAttribute("GMGuaranteedForge") == true
         local probabilities = Rules.GetForgeProbabilities(data, guaranteed)
         if not probabilities then
             return
         end
-        local luckyPercent = Rules.GetLuckyStrikePercent(data,
-            self:GetPlayerNode():GetAttribute("GMLuckyForge") == true)
+        local luckyPercent = Rules.GetLuckyStrikePercent(data, forceLucky)
         ResolveStrikeOutcome(data, probabilities, luckyPercent, self._random:NextNumber(0, 100))
         data.HammerCount += 1
         if not self:SetTable(Fields.ForgeData, data) then
