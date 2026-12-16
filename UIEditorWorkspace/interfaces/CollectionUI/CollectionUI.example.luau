@@ -40,7 +40,7 @@ function CCollectionPreview:Ctor(owner)
             item.icon = self.Config.items[(index - 1) % 3 + 1].icon
         end
         item.id = tostring(index)
-        item.forgeLevel = math.max(1, math.ceil(index / 4) - 1)
+        item.forgeLevel = math.max(1, math.ceil(index / 2) - 3)
         local color = colors[if index <= 4 then math.ceil(index / 2) else 3 + (index - 5) % 4]
         item.rarity = { Name = color[1], Top = Color3.fromHex(color[2]), Bottom = Color3.fromHex(color[3]) }
         self.State.entries[item.id] = { status = "Locked" }

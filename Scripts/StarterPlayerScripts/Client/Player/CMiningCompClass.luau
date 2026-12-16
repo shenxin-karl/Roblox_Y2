@@ -18,12 +18,30 @@ function Comp:GetCompName()
     return "CMiningComp"
 end
 
---- 在快捷栏上方显示跟随 HUD 缩放的彩色换批提示。
+--- 矿区进度和矿石换批共用快捷栏上方的彩色文字。
 function Comp:CreateRefreshNotice()
     local commonUI = self:RequireComponent("CCommonUICompClass")
     self._refreshNoticeArea, self._refreshNotice, self._refreshTextEffect =
         commonUI:CreateBottomNotice(self, "OreRefreshNotice", 0, 80)
     self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
+end
+
+--- 升级期间优先显示最新差值，结束后恢复仍在显示期内的换批提示。
+--- @param definition table 矿区进度译文。
+--- @param arguments table 剩余等级及矿区编号。
+function Comp:ShowMineProgress(definition, arguments)
+    self._progressText = definition
+    self._progressArgs = arguments
+    self._progressUntil = os.clock() + 2
+    self._refreshNotice.Text = Text.Tr(definition, arguments)
+    self._refreshNotice.Visible = not self._smeltView:IsOpen()
+end
+
+--- 连续升级解锁最后一个矿区时，立即撤下旧差值。
+function Comp:ClearMineProgress()
+    self._progressUntil, self._progressText, self._progressArgs = nil, nil, nil
+    self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
+    self._refreshNotice.Visible = not self._smeltView:IsOpen() and os.clock() < (self._refreshNoticeUntil or 0)
 end
 
 --- 沿用快捷栏上方的缩放容器，只提交点击时角色身上的矿石。
@@ -109,7 +127,7 @@ function Comp:OnReady()
     end))
     self:TrackConnection(FC.Localization.Changed:Connect(function()
         self._dropLabel.Text = Text.Tr(TranslationTexts.Drop)
-        self._refreshNotice.Text = Text.Tr(TranslationTexts.Refreshed)
+        self._refreshNotice.Text = Text.Tr(self._progressText or TranslationTexts.Refreshed, self._progressArgs)
         self._effects:RefreshOreLanguage()
         self:Refresh()
     end))
@@ -177,9 +195,12 @@ function Comp:Refresh()
         and character:FindFirstChild("CarriedOre") ~= nil
         and humanoid.RootPart ~= nil and not humanoid.SeatPart
         and Settings.GetOreDropPosition(character, humanoid.RootPart) ~= nil
+    if self._progressUntil and now >= self._progressUntil then
+        self:ClearMineProgress()
+    end
     self._refreshNotice.Position = UDim2.new(0.5, 0, 1, if self._dropArea.Visible then -80 else 0)
     self._refreshNotice.Visible = not self._smeltView:IsOpen()
-        and self._refreshNoticeUntil ~= nil and now < self._refreshNoticeUntil
+        and (self._progressUntil ~= nil or now < (self._refreshNoticeUntil or 0))
     if deadline then
         local seconds = math.max(0, math.ceil(deadline - serverTime))
         self._countdown.Text = string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)

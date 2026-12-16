@@ -3,9 +3,9 @@ require(script.Parent.CUIView)
 --[[
 武器图鉴接入契约
 
-Config.items 为连续数组，按首次开放锻炉等级升序排列，可传 {}。
+Config.items 为连续数组，按武器品质升序排列，每 8 把一组，可传 {}。
   id: string，必填，唯一稳定的武器 ID，不含点。数值 ID 先转为字符串。
-  forgeLevel: number，首次开放等级。rarity: {Name: string, Top: Color3, Bottom: Color3}，品质名称与渐变。
+  forgeLevel: number?，首次开放等级，超过现有上限的条目排在末尾并留空。rarity: {Name: string, Top: Color3, Bottom: Color3}，品质名称与渐变。
   name: string，必填，名称原文。
   icon: string?，Roblox 图片地址，省略或空字符串时使用问号。
   lockedIcon: string?，可选的专用剪影地址。省略或为空时将 icon 染成黑色。
@@ -41,6 +41,9 @@ local CCollectionView = FX.Class("CCollectionView", "CUIView")
 local TranslationTexts = Text.Define("CollectionUI", {
     CollectedCount = "{count:int}/{total:int} collected",
     ForgeLevel = "Forge Lv. {level:int}",
+    ForgeRange = "Forge\nLv. {first:int}–{last:int}",
+    ForgePlus = "Forge\nLv. {level:int}+",
+    Upcoming = "Coming soon",
     Common = "Common",
     Uncommon = "Uncommon",
     Rare = "Rare",
@@ -76,6 +79,7 @@ local StatusStyles = {
 }
 
 local Columns = 4
+local GroupSize = Columns * 2
 local ColumnStep = 151
 local RowStep = 150
 local ViewportHeight = 538
@@ -193,16 +197,16 @@ function CCollectionView:RenderDetail(row, entry, cashReward)
     self:SetButtonEnabled(self._claim, status == "Claimable")
 end
 
--- 按锻炉等级复用分区，各组只统计收集数，不参与奖励结算。
--- @param level number 首次开放等级。
+-- 按首张卡片序号复用分区，各组只统计收集数，不参与奖励结算。
+-- @param first number 首张卡片序号。
 -- @return table 分组实例与进度控件。
-function CCollectionView:GetGroup(level)
-    local group = self._groups[level]
+function CCollectionView:GetGroup(first)
+    local group = self._groups[first]
     if group then
         return group
     end
     local node = self._groupTemplate:Clone()
-    node.Name = "Forge_" .. tostring(level)
+    node.Name = "Forge_" .. tostring(first)
     node.Parent = self.List
     node.Visible = true
     group = {
@@ -215,38 +219,46 @@ function CCollectionView:GetGroup(level)
     group.release = self:TrackCleanup(function()
         node:Destroy()
     end)
-    self._groups[level] = group
+    self._groups[first] = group
     return group
 end
 
 -- 每组按实际数量换行，更新进度时保留滚动位置。
--- @param items table 按锻炉等级排列的武器配置。
+-- @param items table 按品质排列的武器配置。
 -- @param entries table 按武器 ID 索引的收集记录。
 function CCollectionView:LayoutGroups(items, entries)
     local kept = {}
     local top = 4
     local first = 1
     while first <= #items do
-        local level = items[first].forgeLevel
-        local group = self:GetGroup(level)
-        kept[level] = true
+        local group = self:GetGroup(first)
+        kept[first] = true
         local count = 0
-        local total = 0
-        while items[first + total] and items[first + total].forgeLevel == level do
-            local id = items[first + total].id
+        local total = math.min(GroupSize, #items - first + 1)
+        for offset = 0, total - 1 do
+            local id = items[first + offset].id
             if entries[id].status ~= "Locked" then
                 count += 1
             end
             self.Rows[id].node.Position = UDim2.fromOffset(
-                136 + (total % Columns) * ColumnStep,
-                top + 8 + math.floor(total / Columns) * RowStep
+                136 + (offset % Columns) * ColumnStep,
+                top + 8 + math.floor(offset / Columns) * RowStep
             )
-            total += 1
         end
         local height = 194 + (math.ceil(total / Columns) - 1) * RowStep
         group.node.Position = UDim2.fromOffset(4, top)
         group.node.Size = UDim2.fromOffset(736, height)
-        group.level.Text = Text.Tr(TranslationTexts.ForgeLevel, { level = level })
+        local startLevel = items[first].forgeLevel
+        local endLevel = items[first + total - 1].forgeLevel
+        if not startLevel then
+            group.level.Text = Text.Tr(TranslationTexts.Upcoming)
+        elseif not endLevel then
+            group.level.Text = Text.Tr(TranslationTexts.ForgePlus, { level = startLevel })
+        elseif startLevel == endLevel then
+            group.level.Text = Text.Tr(TranslationTexts.ForgeLevel, { level = startLevel })
+        else
+            group.level.Text = Text.Tr(TranslationTexts.ForgeRange, { first = startLevel, last = endLevel })
+        end
         group.progress.Text = tostring(count) .. "/" .. tostring(total)
         group.percent.Text = tostring(math.floor(count * 100 / total)) .. "%"
         group.fill.Size = UDim2.fromScale(count / total, 1)
@@ -254,10 +266,10 @@ function CCollectionView:LayoutGroups(items, entries)
         top += height + 12
         first += total
     end
-    for level, group in pairs(self._groups) do
-        if not kept[level] then
+    for groupStart, group in pairs(self._groups) do
+        if not kept[groupStart] then
             group.release()
-            self._groups[level] = nil
+            self._groups[groupStart] = nil
         end
     end
     local canvasHeight = math.max(ViewportHeight, top - 8)

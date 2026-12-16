@@ -22,23 +22,24 @@ function Component:OnReady()
     local indexButton = Loader:PlayerGui("Main.HUD.SideNav.Index")
     self._rewardBadge = NotificationBadge.Create(indexButton)
 
-    -- 各级上限包含之前开放的武器，只取本级新增的区间。
+    -- 图鉴覆盖全部配置，超过当前锻炉上限的武器暂不标注开放等级。
     local items = {}
-    local first = SwordRules.StartingQuality
-    for level = 1, SwordRules.GetMaxForgeUpgrades() + 1 do
-        local cap = SwordRules.GetForgeQualityCap(level)
-        for quality = first, cap do
-            local weapon = Weapons[quality]
-            table.insert(items, {
-                id = tostring(quality),
-                name = weapon.Name,
-                icon = weapon.IconId,
-                cashReward = weapon.CollectionCashReward,
-                forgeLevel = level,
-                rarity = WeaponRarity.Get(quality),
-            })
+    local maxLevel = SwordRules.GetMaxForgeUpgrades() + 1
+    local level = 1
+    local cap = SwordRules.GetForgeQualityCap(level)
+    for quality, weapon in ipairs(Weapons) do
+        while quality > cap and level < maxLevel do
+            level += 1
+            cap = SwordRules.GetForgeQualityCap(level)
         end
-        first = cap + 1
+        table.insert(items, {
+            id = tostring(quality),
+            name = weapon.Name,
+            icon = weapon.IconId,
+            cashReward = weapon.CollectionCashReward,
+            forgeLevel = if quality <= cap then level else nil,
+            rarity = WeaponRarity.Get(quality),
+        })
     end
     self.Config = {items = items}
     self:WatchDataChanged(Fields.WeaponCollection, function()

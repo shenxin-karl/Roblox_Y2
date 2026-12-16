@@ -56,7 +56,7 @@ end
 --- 订阅权威等级和金币，跳过重复档位和限流回执的通用失败提示。
 function Component:BindUIData()
     FX.Network:RegServerMsgCallback("S2C_UpgradeWorkshopResult", function(upgradeId, success, expectedLevel, reason)
-        -- 动力升级由等级同步触发彩色提示，避免普通成功回执将其覆盖。
+        -- 动力升级由等级同步触发矿区提示，跳过重复的成功回执。
         if not Rules.BasePrices[upgradeId] or (success and upgradeId == "strength") then
             return
         end
@@ -88,17 +88,18 @@ end
 --- 按升级后的实际动力寻找第一个未通过的门槛，批量升级只提示最终差值。
 --- @param strength number 从零开始的动力升级次数。
 function Component:_ShowMineProgress(strength)
-    local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
+    local mining = self:GetOwner():RequireComponent("CMiningCompClass")
     local zone = Rules.GetMaxReachableMineLevel(strength) + 1
     if zone > #_G.GameConfig.MineLevelData then
-        commonUI:ShowColorfulLocalizedTips(TranslationTexts.AllMinesUnlocked)
+        mining:ClearMineProgress()
+        self:GetOwner():RequireComponent("CCommonUICompClass"):ShowColorfulLocalizedTips(TranslationTexts.AllMinesUnlocked)
         return
     end
     local levels = Rules.GetMineRequiredStrength(zone) - Rules.GetLevel(strength)
     if levels == 1 then
-        commonUI:ShowColorfulLocalizedTips(TranslationTexts.MineOneLevel, {zone = zone})
+        mining:ShowMineProgress(TranslationTexts.MineOneLevel, {zone = zone})
     else
-        commonUI:ShowColorfulLocalizedTips(TranslationTexts.MineProgress, {zone = zone, levels = levels})
+        mining:ShowMineProgress(TranslationTexts.MineProgress, {zone = zone, levels = levels})
     end
 end
 
