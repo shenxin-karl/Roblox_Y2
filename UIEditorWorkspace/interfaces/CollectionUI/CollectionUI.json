@@ -337,6 +337,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "2520a073-af63-40f6-9095-ceae55aafc0f",
+                    "name": "TextSizeLimit",
+                    "properties": {
+                      "MaxTextSize": 32,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -376,8 +386,8 @@
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
-                  "TextSize": 24,
+                  "TextScaled": true,
+                  "TextSize": 32,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Center",
@@ -454,6 +464,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "0ef6f972-1aae-401b-bee7-6da046bea559",
+                    "name": "TextSizeLimit",
+                    "properties": {
+                      "MaxTextSize": 35,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -493,8 +513,8 @@
                   },
                   "Text": "",
                   "TextColor3": "#ffe326",
-                  "TextScaled": false,
-                  "TextSize": 31,
+                  "TextScaled": true,
+                  "TextSize": 35,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Left",
@@ -596,6 +616,16 @@
                           "Thickness": 1.5,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "8bf88732-5762-4931-984f-7988e2c76f68",
+                        "name": "TextSizeLimit",
+                        "properties": {
+                          "MaxTextSize": 25,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -635,8 +665,8 @@
                       },
                       "Text": "Best Mutation",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
-                      "TextSize": 18,
+                      "TextScaled": true,
+                      "TextSize": 25,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -711,6 +741,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "802f1875-fece-47b7-a55d-f88102629aa3",
+                        "name": "TextSizeLimit",
+                        "properties": {
+                          "MaxTextSize": 27,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -750,8 +790,8 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffac22",
-                      "TextScaled": false,
-                      "TextSize": 21,
+                      "TextScaled": true,
+                      "TextSize": 27,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -893,6 +933,16 @@
                           "Thickness": 1.5,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "27adaee8-9c6a-41f2-8b33-3d2575c944e2",
+                        "name": "TextSizeLimit",
+                        "properties": {
+                          "MaxTextSize": 25,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -932,8 +982,8 @@
                       },
                       "Text": "Max Size",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
-                      "TextSize": 18,
+                      "TextScaled": true,
+                      "TextSize": 25,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -1008,6 +1058,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "711e2d02-05bb-4204-8179-e75003cc39f5",
+                        "name": "TextSizeLimit",
+                        "properties": {
+                          "MaxTextSize": 27,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -1047,8 +1107,8 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffe326",
-                      "TextScaled": false,
-                      "TextSize": 21,
+                      "TextScaled": true,
+                      "TextSize": 27,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -1385,6 +1445,16 @@
                       "Thickness": 1.4,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "3734b688-d38c-4d25-b153-7617dc756b87",
+                    "name": "TextSizeLimit",
+                    "properties": {
+                      "MaxTextSize": 27,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -1424,8 +1494,8 @@
                   },
                   "Text": "",
                   "TextColor3": "#FFFFFF",
-                  "TextScaled": false,
-                  "TextSize": 22,
+                  "TextScaled": true,
+                  "TextSize": 27,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Center",
@@ -1891,7 +1961,7 @@
               "Text": "",
               "TextColor3": "#ffea54",
               "TextScaled": false,
-              "TextSize": 21,
+              "TextSize": 28,
               "TextTransparency": 0,
               "TextWrapped": false,
               "TextXAlignment": "Center",
@@ -2127,7 +2197,7 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 0,
+                      "offset": 12,
                       "scale": 0
                     },
                     "y": {
@@ -2138,18 +2208,18 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 438,
+                      "offset": 414,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 44,
+                      "offset": 58,
                       "scale": 0
                     }
                   },
                   "Text": "Track each weapon’s best mutation and max size",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
-                  "TextSize": 17,
+                  "TextSize": 25,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Center",
@@ -2178,7 +2248,7 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 13,
+                  "offset": 6,
                   "scale": 0
                 }
               },
@@ -2189,7 +2259,7 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 44,
+                  "offset": 58,
                   "scale": 0
                 }
               },
@@ -2415,6 +2485,16 @@
                       "Thickness": 1.4,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "3c61ae01-f02d-4ec3-8397-241a56b0479c",
+                    "name": "TextSizeLimit",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -2454,8 +2534,8 @@
                   },
                   "Text": "",
                   "TextColor3": "#FFFFFF",
-                  "TextScaled": false,
-                  "TextSize": 16,
+                  "TextScaled": true,
+                  "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
                   "TextXAlignment": "Center",

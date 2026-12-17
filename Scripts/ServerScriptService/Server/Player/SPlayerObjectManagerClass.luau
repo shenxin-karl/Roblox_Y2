@@ -311,6 +311,15 @@ end
 
 --- 音量和矿车触屏偏好只保存到认证请求者的存档。
 function Manager:RegSettingsMsg()
+    --- 只允许本人将驾驶提示标为已读，后续偏好更新保留该标记。
+    --- @param userId number 引擎认证的玩家 ID。
+    FX.Network:RegClientMsgCallback("C2S_MineRideHintSeen", function(userId)
+        local player = self:GetPlayerObject(userId)
+        if player and not player:GetTableView(Fields.Settings).mineRideHintCompleted then
+            player:SetTableFields(Fields.Settings, {mineRideHintCompleted = true})
+        end
+    end)
+
     --- 校验音量和触屏方式，仅写入约定字段。
     --- @param userId number 引擎认证的玩家 ID。
     --- @param settings any 客户端提交的设置快照。
@@ -329,7 +338,7 @@ function Manager:RegSettingsMsg()
         if mode ~= "Buttons" and mode ~= "Joystick" then
             return
         end
-        player:SetTable(Fields.Settings, {
+        player:SetTableFields(Fields.Settings, {
             musicVolume = settings.musicVolume,
             soundEffectsVolume = settings.soundEffectsVolume,
             mineRideTouchMode = mode,

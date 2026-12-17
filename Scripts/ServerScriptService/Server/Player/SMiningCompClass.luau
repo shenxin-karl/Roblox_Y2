@@ -257,6 +257,7 @@ function Comp:ClearCarriedOre()
         self._oreDeathConnection = nil
     end
     if self._active then
+        self:GetPlayerNode():SetAttribute("CarryingOreOutsideCamp", nil)
         self:SetNumber(Fields.CarriedOreGrade, 0)
         self:SetNumber(Fields.CarriedOreRockId, 0)
     end
@@ -334,12 +335,14 @@ function Comp:UpdateCarriedOre()
         end)
     end
     local player = self:GetPlayerObject()
-    -- 首次接送进入站台仍在车上，离座后由到站流程统一尝试交付。
+    -- 进站即结束追逐音乐，首次接送和背包已满时交付可能晚于进站。
+    local inSafeZone = _G.SMiningManager:IsInSafeZone(humanoid.RootPart.Position)
+    self:GetPlayerNode():SetAttribute("CarryingOreOutsideCamp", not inSafeZone)
     local seat = humanoid.SeatPart
     if seat and seat:GetAttribute("TutorialReturn") then
         return
     end
-    if _G.SMiningManager:IsInSafeZone(humanoid.RootPart.Position) then
+    if inSafeZone then
         local reward = player:RequireComponent("FSRewardComp")
         -- 即使某种矿石需要新格子，其他矿种仍可能堆叠进背包。
         for index = #self._ores, 1, -1 do

@@ -228,6 +228,26 @@ function Rules.GetMaxReachableMineLevel(strength)
     return #zones
 end
 
+--- 三项以最低大级为准，先到下一档的项目等待其余两项；携带量独立。
+--- @param upgradeId string 工坊项目。
+--- @param levels table 四项已购买次数。
+--- @return number 本轮允许达到的最高购买次数。
+--- @return number? 三项共同的下一目标大级，独立项目和最后一轮无目标。
+function Rules.GetRoundLimit(upgradeId, levels)
+    local maximum = Rules.GetMaxLevel(upgradeId)
+    if upgradeId == "carry" then
+        return maximum
+    end
+    local tier = math.min(Rules.GetMaxReachableMineLevel(levels.strength),
+        Rules.GetLevel(levels.forge), Rules.GetLevel(levels.income))
+    if tier >= #_G.GameConfig.MineLevelData then
+        return maximum
+    end
+    local target = tier + 1
+    local limit = if upgradeId == "strength" then Rules.GetMineRequiredStrength(target) - 1 else target - 1
+    return math.min(maximum, limit), target
+end
+
 --- 将工坊存档的升级次数换算为从 1 级起步的显示等级。
 --- @param level number 存档中的零起点升级等级。
 --- @return number 工坊显示等级。

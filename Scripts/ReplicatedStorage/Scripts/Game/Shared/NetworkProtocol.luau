@@ -3,6 +3,8 @@ return {
     ClientMsgID = {
         -- settings: {musicVolume: integer 0..100, soundEffectsVolume: integer 0..100}。
         "C2S_SaveSettings",
+        -- 无参数，仅记录本人已看到触屏驾驶提示。
+        "C2S_MineRideHintSeen",
         -- 无客户端目标参数，只能回到服务端为本人分配的基地。
         "C2S_ReturnHome",
         -- 单向(slotId: integer)：本人升级牌当前显示的槽位，身份、范围和费用由服务端核定。

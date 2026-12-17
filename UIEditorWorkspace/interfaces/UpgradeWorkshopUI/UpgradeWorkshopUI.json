@@ -291,7 +291,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Forge Level",
+                  "Text": "Forge higher-quality swords",
                   "TextColor3": "#DCEBFA",
                   "TextScaled": false,
                   "TextSize": 16,
@@ -1715,7 +1715,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Income Multiplier",
+                  "Text": "Earn more from swords on display",
                   "TextColor3": "#F7E7C7",
                   "TextScaled": false,
                   "TextSize": 16,
@@ -3140,7 +3140,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Speed Multiplier",
+                  "Text": "Ride faster and reach better mines",
                   "TextColor3": "#F7E7C7",
                   "TextScaled": false,
                   "TextSize": 16,
@@ -4565,7 +4565,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Ores per Trip",
+                  "Text": "Carry more ore in one trip",
                   "TextColor3": "#F7E7C7",
                   "TextScaled": false,
                   "TextSize": 16,

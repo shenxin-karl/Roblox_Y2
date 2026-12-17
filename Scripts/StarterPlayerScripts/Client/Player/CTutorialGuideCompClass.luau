@@ -21,13 +21,13 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Drive = "Drive forward to the first mine!",
     ForwardKeys = "W or ↑",
     ForwardButtons = "▲",
+    JoystickHint = "Switch to joystick controls for your minecart in Settings (top right)!",
     ForwardJoystick = "Push the joystick forward.",
     Trap = "Bomb! Switch tracks!",
     SwitchKeys = "A/D or ←/→",
     SwitchButtons = "◀ / ▶",
     SwitchJoystick = "Move the joystick left or right.",
     ExitCart = "You made it! Hop out and head to the rocks.",
-    Chase = "The guard is chasing you! Get away from the rocks!",
     Break = "Break this rock to see what's inside.",
     Pickup = "You found ore! Pick it up.",
     Retry = "No worries! Try another rock.",
@@ -126,11 +126,12 @@ function Guide:GetCompName()
     return "CTutorialGuideComp"
 end
 
---- 复用框架的顶部黄色引导，并在通用提示显示时让出位置。
+--- 黄色引导文字顶对齐，避免不同设备的文本框高度影响导航栏下方的间距。
 function Guide:OnReady()
     local playerGui = Loader:Here(self:GetPlayerNode(), "PlayerGui", math.huge)
     local commonUI = self:RequireComponent("CCommonUICompClass")
     self._instructionGui, self._instruction = TextPrompt.CreateInstruction(self, playerGui, commonUI.Tips)
+    self._instruction.TextYAlignment = Enum.TextYAlignment.Top
     self._instruction.Visible = false
     self._instructionPadding = Instance.new("UIPadding")
     self._instructionPadding.Parent = self._instruction
@@ -209,11 +210,24 @@ function Guide:OnReady()
     self._noticeArea, self._notice, self._noticeEffect =
         commonUI:CreateBottomNotice(self, "TutorialMilestoneNotice", 80, 64)
     self._pendingMilestones = {}
+    if not self:GetTable(Fields.Settings).mineRideHintCompleted then
+        --- 只响应第一次按下触屏前进键，独立显示以免打断黄色引导。
+        self:SubscribeEvent("MineRideTouchForward", function()
+            self:UnsubscribeEvent("MineRideTouchForward")
+            self._rideHintArea, self._rideHint, self._rideHintEffect =
+                commonUI:CreateBottomNotice(self, "MineRideJoystickHint", 0, 64)
+            TextPrompt.SetReminderText(self._rideHint, self._rideHintEffect, Text.Tr(TranslationTexts.JoystickHint), false)
+            self._rideHintUntil = os.clock() + 6
+        end)
+    end
     self._instructionOrder = self._instructionGui.DisplayOrder
     self:CreateActionFocus(playerGui)
     self._actionFocusDisplayOrder = self._actionFocusGui.DisplayOrder
     FX.Network:RegServerMsgCallback("S2C_TutorialMilestone", self.QueueMilestone, self)
     self:TrackConnection(_G.FC.Localization.Changed:Connect(function()
+        if self._rideHintUntil then
+            self._rideHint.Text = Text.Tr(TranslationTexts.JoystickHint)
+        end
         if self._notice.Visible then
             self._notice.Text = Text.Tr(self._noticeText, self._noticeParams)
         end
@@ -221,7 +235,7 @@ function Guide:OnReady()
     Guide.Super.OnReady(self)
     self:OnGuideDataChanged(self:GetTable(Fields.Guide))
     local elapsed = 0
-    --- 定期重定位流入客户端的场景对象和移动中的 HUD。
+    --- 驾驶提醒独立避让底部控件，完整展示后回执；教学里程碑按原队列刷新。
     --- @param dt number 距上帧的秒数。
     self:TrackConnection(RunService.Heartbeat:Connect(function(dt)
         local blocked = self:IsBlockedByPopup(self._guideTarget)
@@ -230,6 +244,14 @@ function Guide:OnReady()
         local seat = human and human.SeatPart
         local danger = human and (Mining.IsKnockedDown(human) or human:GetAttribute("GuardZone")
             or seat and (seat:GetAttribute("MineBomb") or seat:GetAttribute("MineBombHit")))
+        if self._rideHintUntil then
+            self._rideHint.Position = UDim2.new(0.5, 0, 1, -commonUI:GetBottomNoticeOffset())
+            if os.clock() >= self._rideHintUntil then
+                self._rideHint.Visible = false
+                self._rideHintUntil = nil
+                FX.Network:SendMsgToServer("C2S_MineRideHintSeen")
+            end
+        end
         self._noticeArea.Visible = not blocked and not danger
         if (blocked or danger) and self._notice.Visible then
             self._noticeUntil += dt
@@ -351,11 +373,12 @@ function Guide:CreateActionFocus(playerGui)
         shownPrompts[prompt] = nil
     end))
     local commonUI = self:RequireComponent("CCommonUICompClass")
-    --- 与通用提示共用顶部位置，横向缩进仍按道具说明的实际范围计算。
+    --- 按缩放后的导航栏下沿定位引导，横向缩进仍按道具说明的实际范围计算。
     self:TrackConnection(RunService.RenderStepped:Connect(function()
         self:UpdateActionFocus()
         if self._instructionGui.Enabled and self._instruction.Visible then
-            commonUI:UpdateTipPosition(self._instruction.AbsoluteSize.Y)
+            local nav = self._toggleNav
+            commonUI:UpdateTipPosition(self._instruction.AbsoluteSize.Y, nav.AbsolutePosition.Y + nav.AbsoluteSize.Y)
         end
         self:UpdateInstructionPadding()
     end))
@@ -800,7 +823,9 @@ function Guide:ShowMining(target, humanoid, root)
     elseif riding and seat:GetAttribute("MineBomb") then
         key, control = "Trap", "Switch"
     elseif humanoid:GetAttribute("GuardZone") then
-        key = "Chase"
+        self._instruction.Visible = false
+        self:HideGuideArrow()
+        return
     elseif target.bagFull then
         key = "BagFull"
     else
@@ -1122,8 +1147,12 @@ function Guide:HideGuideArrow()
     self._arrowOverlay = nil
 end
 
---- 释放步骤说明层、里程碑扫光、消息订阅及自建节点；箭头及引导订阅由基类释放。
+--- 释放步骤说明层、驾驶提醒和里程碑扫光；箭头及引导订阅由基类释放。
 function Guide:Dtor()
+    if self._rideHintArea then
+        self._rideHintEffect:Destroy()
+        self._rideHintArea:Destroy()
+    end
     if self._noticeArea then
         FX.Network:UnRegServerMsgCallback("S2C_TutorialMilestone")
         self._noticeEffect:Destroy()

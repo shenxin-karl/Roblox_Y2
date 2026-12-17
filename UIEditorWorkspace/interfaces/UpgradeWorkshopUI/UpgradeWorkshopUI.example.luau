@@ -6,20 +6,20 @@ local CUpgradeWorkshopPreview = FX.Class("CUpgradeWorkshopPreview", "CUpgradeWor
 function CUpgradeWorkshopPreview:Ctor(owner)
     CUpgradeWorkshopPreview.Super.Ctor(self, owner)
     self._balance = 2000
-    self._maxLevel = 5
+    self._limits = {forge = 22, income = 22, strength = 330, carry = 4}
     self.State = {
         entries = {
             forge = {
-                level = 3,
-                currentValue = "3",
-                nextValue = "4",
+                level = 2,
+                currentValue = "2",
+                nextValue = "3",
                 price = 250,
                 canUpgrade = true,
             },
             income = {
-                level = 3,
-                currentValue = "×1.20",
-                nextValue = "×1.30",
+                level = 1,
+                currentValue = "×1.00",
+                nextValue = "×1.10",
                 price = 500,
                 canUpgrade = true,
             },
@@ -31,9 +31,9 @@ function CUpgradeWorkshopPreview:Ctor(owner)
                 canUpgrade = true,
             },
             strength = {
-                level = 3,
-                currentValue = "×1.20",
-                nextValue = "×1.30",
+                level = 15,
+                currentValue = "×2.40",
+                nextValue = "×2.50",
                 price = 320,
                 canUpgrade = true,
             },
@@ -51,10 +51,19 @@ end
 
 -- 演示价格每级翻倍，统一刷新可购买级数。
 function CUpgradeWorkshopPreview:UpdateOffers()
-    for id, entry in pairs(self.State.entries) do
+    local entries = self.State.entries
+    local tier = math.min(entries.forge.level, entries.income.level, math.floor(entries.strength.level / 15) + 1)
+    for id, entry in pairs(entries) do
         local price = entry.price
         entry.maxCount, entry.maxPrice = 0, 0
-        local limit = id == "carry" and 4 or self._maxLevel
+        local limit = self._limits[id]
+        entry.maxed = entry.level >= limit
+        if id == "strength" then
+            limit = tier * 15
+        elseif id ~= "carry" then
+            limit = math.min(limit, tier + 1)
+        end
+        entry.locked = not entry.maxed and entry.level >= limit
         while entry.level + entry.maxCount < limit and entry.maxPrice + price <= self._balance do
             entry.maxCount += 1
             entry.maxPrice += price
@@ -72,7 +81,9 @@ function CUpgradeWorkshopPreview:OnUIAction(action, payload)
     local entry = self.State.entries[payload.upgradeId]
     assert(entry, "Unknown upgrade ID")
     if entry.maxed or not entry.canUpgrade then
-        if entry.maxed then
+        if entry.locked then
+            print("Locked", payload.upgradeId)
+        elseif entry.maxed then
             print("Max level", payload.upgradeId)
         else
             print("Not enough cash", payload.upgradeId)
@@ -86,7 +97,6 @@ function CUpgradeWorkshopPreview:OnUIAction(action, payload)
     entry.currentValue = numeric and tostring(entry.level) or string.format("×%.2f", 1 + (entry.level - 1) * 0.1)
     entry.nextValue = numeric and tostring(entry.level + 1) or string.format("×%.2f", 1 + entry.level * 0.1)
     entry.price *= 2 ^ count
-    entry.maxed = entry.level >= (payload.upgradeId == "carry" and 4 or self._maxLevel)
     self:UpdateOffers()
     self:RefreshUI()
 end

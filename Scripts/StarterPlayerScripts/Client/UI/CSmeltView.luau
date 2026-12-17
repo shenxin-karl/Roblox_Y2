@@ -104,7 +104,7 @@ local function resultText(parent, name, position, size, maxSize)
     return label
 end
 
---- 用底缘的暗色表现实体按键，尺寸由结算区布局决定。
+--- 在按键正面叠放棋盘格和凸点，保留底缘和上层文字的可读性。
 --- @param dock Frame 结算操作区。
 --- @param name string 动作按钮节点名。
 --- @param face Color3 按键正面颜色。
@@ -129,6 +129,34 @@ local function resultButton(dock, name, face, edge, border)
     })
     gradient.Rotation = 90
     gradient.Parent = button
+
+    local checks = Instance.new("Frame")
+    checks.Name = "Checkerboard"
+    checks.BackgroundTransparency = 1
+    checks.Position = UDim2.fromOffset(2, 2)
+    checks.Size = UDim2.new(1, -4, 0.86, -2)
+    checks.Parent = button
+    -- 每列只需一个亮格，另一格透出按钮原色。
+    local columns = 10
+    for column = 0, columns - 1 do
+        local cell = Instance.new("Frame")
+        cell.Name = "Check" .. column
+        cell.BorderSizePixel = 0
+        cell.BackgroundColor3 = Color3.new(1, 1, 1)
+        cell.BackgroundTransparency = 0.90
+        cell.Position = UDim2.fromScale(column / columns, column % 2 * 0.5)
+        cell.Size = UDim2.fromScale(1 / columns, 0.5)
+        cell.Parent = checks
+    end
+
+    local studs = Instance.new("ImageLabel")
+    studs.Name = "StudTileImg"
+    studs.BackgroundTransparency = 1
+    studs.Size = UDim2.fromScale(1, 1)
+    studs.Image = "rbxassetid://82793028306773"
+    studs.ScaleType = Enum.ScaleType.Tile
+    studs.TileSize = UDim2.fromScale(1 / columns, 0.5)
+    studs.Parent = checks
     button.Parent = dock
     return button
 end

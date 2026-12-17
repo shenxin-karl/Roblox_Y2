@@ -91,7 +91,7 @@ return {
     },
     Settings = {
         Type = "table", Key = "Settings",
-        DefVal = {musicVolume = 100, soundEffectsVolume = 100, mineRideTouchMode = "Buttons"},
+        DefVal = {musicVolume = 100, soundEffectsVolume = 100, mineRideTouchMode = "Buttons", mineRideHintCompleted = false},
         KVTable = PlayerKVEnum.eStaticData, Sync = true,
     },
     DataVersion = {

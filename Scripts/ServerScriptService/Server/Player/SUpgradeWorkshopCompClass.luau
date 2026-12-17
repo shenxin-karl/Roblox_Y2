@@ -44,7 +44,7 @@ function Comp:Upgrade(upgradeId, expectedLevel, count, quotedPrice)
         return false
     end
     local levels = self:GetTableView(Fields.UpgradeWorkshop)
-    if levels[upgradeId] ~= expectedLevel then
+    if levels[upgradeId] ~= expectedLevel or expectedLevel + count > Rules.GetRoundLimit(upgradeId, levels) then
         return false, "Stale"
     end
     local now = os.clock()

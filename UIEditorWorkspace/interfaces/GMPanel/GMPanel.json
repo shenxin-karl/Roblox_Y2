@@ -195,7 +195,7 @@
                       "Text": "资源发放",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 17,
+                      "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -223,11 +223,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 28,
+                      "offset": 24,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 42,
+                      "offset": 26,
                       "scale": 0
                     }
                   },
@@ -235,11 +235,11 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 134,
+                      "offset": 152,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 34,
+                      "offset": 48,
                       "scale": 0
                     }
                   },
@@ -418,7 +418,7 @@
                           "Text": "发放 1 级剑",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -446,11 +446,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 415,
+                          "offset": 400,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 298,
+                          "offset": 240,
                           "scale": 0
                         }
                       },
@@ -458,11 +458,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 136,
+                          "offset": 196,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -639,7 +639,7 @@
                           "Text": "发放矿石",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -667,11 +667,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 415,
+                          "offset": 400,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
@@ -679,11 +679,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 136,
+                          "offset": 196,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -860,7 +860,7 @@
                           "Text": "发放剑胚",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -888,11 +888,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 415,
+                          "offset": 400,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -900,11 +900,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 136,
+                          "offset": 196,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -944,25 +944,25 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 100,
+                          "offset": 90,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
                       "Text": "剑胚品质",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 18,
+                      "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Left",
@@ -989,29 +989,29 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 160,
+                          "offset": 154,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 162,
+                          "offset": 176,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 18,
+                      "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -1179,7 +1179,7 @@
                           "Text": "‹",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -1207,11 +1207,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 120,
+                          "offset": 100,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -1219,11 +1219,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 36,
+                          "offset": 48,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -1400,7 +1400,7 @@
                           "Text": "›",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -1428,11 +1428,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 326,
+                          "offset": 336,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -1440,11 +1440,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 36,
+                          "offset": 48,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -1484,25 +1484,25 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 100,
+                          "offset": 90,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
                       "Text": "矿石种类",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 18,
+                      "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Left",
@@ -1529,29 +1529,29 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 160,
+                          "offset": 154,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 162,
+                          "offset": 176,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 18,
+                      "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -1719,7 +1719,7 @@
                           "Text": "‹",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -1747,11 +1747,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 120,
+                          "offset": 100,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
@@ -1759,11 +1759,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 36,
+                          "offset": 48,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -1940,7 +1940,7 @@
                           "Text": "›",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -1968,11 +1968,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 326,
+                          "offset": 336,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 74,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
@@ -1980,11 +1980,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 36,
+                          "offset": 48,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -2038,25 +2038,25 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 143,
+                          "offset": 120,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 362,
+                          "offset": 384,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
                       "Text": "",
                       "TextColor3": "#182322",
                       "TextScaled": false,
-                      "TextSize": 16,
+                      "TextSize": 18,
                       "TextTransparency": 0,
                       "TextWrapped": false,
                       "TextXAlignment": "Center",
@@ -2101,25 +2101,25 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 222,
+                          "offset": 180,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 362,
+                          "offset": 384,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
                       "Text": "",
                       "TextColor3": "#182322",
                       "TextScaled": false,
-                      "TextSize": 16,
+                      "TextSize": 18,
                       "TextTransparency": 0,
                       "TextWrapped": false,
                       "TextXAlignment": "Center",
@@ -2287,7 +2287,7 @@
                           "Text": "获得钻石",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -2315,11 +2315,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 415,
+                          "offset": 400,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 222,
+                          "offset": 180,
                           "scale": 0
                         }
                       },
@@ -2327,11 +2327,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 136,
+                          "offset": 196,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -2365,22 +2365,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 196,
+                      "offset": 200,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 30,
+                      "offset": 26,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 600,
+                      "offset": 596,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 380,
+                      "offset": 288,
                       "scale": 0
                     }
                   },
@@ -2547,7 +2547,7 @@
                       "Text": "锻造调试",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 17,
+                      "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -2575,11 +2575,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 28,
+                      "offset": 24,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 98,
+                      "offset": 86,
                       "scale": 0
                     }
                   },
@@ -2587,11 +2587,11 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 134,
+                      "offset": 152,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 34,
+                      "offset": 48,
                       "scale": 0
                     }
                   },
@@ -2748,29 +2748,29 @@
                           "LayoutOrder": 0,
                           "Position": {
                             "x": {
-                              "offset": 187,
+                              "offset": 222,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 0,
+                              "offset": -1,
                               "scale": 0
                             }
                           },
                           "Rotation": 0,
                           "Size": {
                             "x": {
-                              "offset": 50,
+                              "offset": 68,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 33,
+                              "offset": 48,
                               "scale": 0
                             }
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Right",
@@ -2810,29 +2810,29 @@
                           "LayoutOrder": 0,
                           "Position": {
                             "x": {
-                              "offset": 10,
+                              "offset": 14,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 0,
+                              "offset": -1,
                               "scale": 0
                             }
                           },
                           "Rotation": 0,
                           "Size": {
                             "x": {
-                              "offset": 174,
+                              "offset": 204,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 33,
+                              "offset": 48,
                               "scale": 0
                             }
                           },
                           "Text": "首锤必定幸运锻造",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Left",
@@ -2864,7 +2864,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 87,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
@@ -2872,11 +2872,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 242,
+                          "offset": 304,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -3031,29 +3031,29 @@
                           "LayoutOrder": 0,
                           "Position": {
                             "x": {
-                              "offset": 187,
+                              "offset": 222,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 0,
+                              "offset": -1,
                               "scale": 0
                             }
                           },
                           "Rotation": 0,
                           "Size": {
                             "x": {
-                              "offset": 50,
+                              "offset": 68,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 33,
+                              "offset": 48,
                               "scale": 0
                             }
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Right",
@@ -3093,29 +3093,29 @@
                           "LayoutOrder": 0,
                           "Position": {
                             "x": {
-                              "offset": 10,
+                              "offset": 14,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 0,
+                              "offset": -1,
                               "scale": 0
                             }
                           },
                           "Rotation": 0,
                           "Size": {
                             "x": {
-                              "offset": 174,
+                              "offset": 204,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 33,
+                              "offset": 48,
                               "scale": 0
                             }
                           },
                           "Text": "锻造必定成功",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Left",
@@ -3147,7 +3147,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -3155,11 +3155,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 242,
+                          "offset": 304,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -3336,7 +3336,7 @@
                           "Text": "测试锻造损毁",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -3364,11 +3364,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 330,
+                          "offset": 320,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -3376,11 +3376,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 200,
+                          "offset": 276,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -3535,29 +3535,29 @@
                           "LayoutOrder": 0,
                           "Position": {
                             "x": {
-                              "offset": 187,
+                              "offset": 222,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 0,
+                              "offset": -1,
                               "scale": 0
                             }
                           },
                           "Rotation": 0,
                           "Size": {
                             "x": {
-                              "offset": 50,
+                              "offset": 68,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 33,
+                              "offset": 48,
                               "scale": 0
                             }
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Right",
@@ -3597,29 +3597,29 @@
                           "LayoutOrder": 0,
                           "Position": {
                             "x": {
-                              "offset": 10,
+                              "offset": 14,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 0,
+                              "offset": -1,
                               "scale": 0
                             }
                           },
                           "Rotation": 0,
                           "Size": {
                             "x": {
-                              "offset": 174,
+                              "offset": 204,
                               "scale": 0
                             },
                             "y": {
-                              "offset": 33,
+                              "offset": 48,
                               "scale": 0
                             }
                           },
                           "Text": "免费升级",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Left",
@@ -3651,7 +3651,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 162,
+                          "offset": 120,
                           "scale": 0
                         }
                       },
@@ -3659,11 +3659,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 242,
+                          "offset": 304,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -3840,7 +3840,7 @@
                           "Text": "补足升级材料",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -3868,11 +3868,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 330,
+                          "offset": 320,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 162,
+                          "offset": 120,
                           "scale": 0
                         }
                       },
@@ -3880,11 +3880,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 200,
+                          "offset": 276,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -4061,7 +4061,7 @@
                           "Text": "发放 1 个剑胚",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -4089,11 +4089,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 330,
+                          "offset": 320,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 87,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
@@ -4101,11 +4101,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 200,
+                          "offset": 276,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -4139,22 +4139,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 196,
+                      "offset": 200,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 30,
+                      "offset": 26,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 600,
+                      "offset": 596,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 380,
+                      "offset": 288,
                       "scale": 0
                     }
                   },
@@ -4321,7 +4321,7 @@
                       "Text": "矿车与存档",
                       "TextColor3": "#ffffff",
                       "TextScaled": false,
-                      "TextSize": 17,
+                      "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
                       "TextXAlignment": "Center",
@@ -4349,11 +4349,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 28,
+                      "offset": 24,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 154,
+                      "offset": 146,
                       "scale": 0
                     }
                   },
@@ -4361,11 +4361,11 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 134,
+                      "offset": 152,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 34,
+                      "offset": 48,
                       "scale": 0
                     }
                   },
@@ -4421,25 +4421,25 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 266,
+                          "offset": 304,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
                       "Text": "",
                       "TextColor3": "#182322",
                       "TextScaled": false,
-                      "TextSize": 16,
+                      "TextSize": 18,
                       "TextTransparency": 0,
                       "TextWrapped": false,
                       "TextXAlignment": "Center",
@@ -4607,7 +4607,7 @@
                           "Text": "设置矿车动力等级",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -4635,11 +4635,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 330,
+                          "offset": 320,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 12,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -4647,11 +4647,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 200,
+                          "offset": 276,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -4828,7 +4828,7 @@
                           "Text": "刷新全品类矿石",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -4860,7 +4860,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 100,
+                          "offset": 60,
                           "scale": 0
                         }
                       },
@@ -4868,11 +4868,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 200,
+                          "offset": 304,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -5049,7 +5049,7 @@
                           "Text": "重置数据",
                           "TextColor3": "#ffffff",
                           "TextScaled": false,
-                          "TextSize": 17,
+                          "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
                           "TextXAlignment": "Center",
@@ -5081,7 +5081,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 298,
+                          "offset": 240,
                           "scale": 0
                         }
                       },
@@ -5089,11 +5089,11 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 160,
+                          "offset": 196,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 34,
+                          "offset": 48,
                           "scale": 0
                         }
                       },
@@ -5127,22 +5127,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 196,
+                      "offset": 200,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 30,
+                      "offset": 26,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 600,
+                      "offset": 596,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 380,
+                      "offset": 288,
                       "scale": 0
                     }
                   },
@@ -5181,7 +5181,7 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 440,
+                  "offset": 340,
                   "scale": 0
                 }
               },
@@ -5209,7 +5209,7 @@
               "scale": 0
             },
             "y": {
-              "offset": 160,
+              "offset": 214,
               "scale": 0
             }
           },
@@ -5220,7 +5220,7 @@
               "scale": 0
             },
             "y": {
-              "offset": 440,
+              "offset": 340,
               "scale": 0
             }
           },
@@ -5382,7 +5382,7 @@
                       "scale": 0
                     },
                     "y": {
-                      "offset": 40,
+                      "offset": 48,
                       "scale": 0
                     }
                   },
@@ -5411,7 +5411,7 @@
                       "scale": 0
                     },
                     "y": {
-                      "offset": 36,
+                      "offset": 44,
                       "scale": 0
                     }
                   },
@@ -5461,7 +5461,7 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 40,
+                  "offset": 48,
                   "scale": 0
                 }
               },
@@ -5515,7 +5515,7 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 40,
+                  "offset": 48,
                   "scale": 0
                 }
               },
@@ -5562,7 +5562,7 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 776,
+                  "offset": 767,
                   "scale": 0
                 },
                 "y": {
@@ -5574,11 +5574,11 @@
               "ScaleType": "Fit",
               "Size": {
                 "x": {
-                  "offset": 32,
+                  "offset": 40,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 32,
+                  "offset": 40,
                   "scale": 0
                 }
               },
@@ -5616,7 +5616,7 @@
               "scale": 0
             },
             "y": {
-              "offset": 120,
+              "offset": 166,
               "scale": 0
             }
           },
@@ -5627,7 +5627,7 @@
               "scale": 0
             },
             "y": {
-              "offset": 40,
+              "offset": 48,
               "scale": 0
             }
           },

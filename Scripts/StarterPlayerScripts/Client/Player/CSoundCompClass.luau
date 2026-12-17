@@ -28,14 +28,36 @@ local ForgeContactIds = {
 ---@class CSoundCompClass: FCSoundCompClass
 local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
 
---- 提供默认背景音乐歌单，由框架按顺序循环播放。
+--- 搬矿途中使用单曲歌单，沿用框架的音量和音效压低逻辑。
 --- @return table 背景音乐资源及音量列表。
 function CSoundCompClass:GetBGMSoundIdList()
+    if self._campBGMIndex then
+        return {
+            {bgmId = "rbxassetid://1847683499", volume = 0.2}, -- Moritz Bintig - Running Faster A
+        }
+    end
     return {
         {bgmId = "rbxassetid://1846088038", volume = 0.2}, -- Helmuth Brandenburg - Morning Mood (f."peer Gynt Suite No.1")
         {bgmId = "rbxassetid://1836009208", volume = 0.2}, -- Sylvain Michel Ott - Classic Easter
         {bgmId = "rbxassetid://94351440437040", volume = 0.2}, -- Chillout Horizon - Going Up Slowly
     }
+end
+
+--- 只在搬运状态切换时换曲，多块矿石连续拾取时不中断音乐。
+function CSoundCompClass:RefreshOreMusic()
+    if self:GetPlayerNode():GetAttribute("CarryingOreOutsideCamp") then
+        if not self._campBGMIndex then
+            self._campBGMIndex = self._currentBGMIndex
+            self._campBGMTime = self._soundBGM.TimePosition
+            self:PlayBGMByIndex(1)
+        end
+    elseif self._campBGMIndex then
+        local index = self._campBGMIndex
+        self._campBGMIndex = nil
+        self:PlayBGMByIndex(index)
+        self._soundBGM.TimePosition = self._campBGMTime
+        self._campBGMTime = nil
+    end
 end
 
 --- 预先绑定锤声、挥砍声、升级和点击音，并为本地音乐和音效设置独立的音量分组。
@@ -109,8 +131,12 @@ function CSoundCompClass:GetCompName()
     return "CSoundComp"
 end
 
---- 预加载交互和锻造音效，并监听界面按钮、余额及升级状态。
+--- 预加载交互和锻造音效，并监听搬矿、界面按钮、余额及升级状态。
 function CSoundCompClass:OnReady()
+    self:TrackConnection(self:GetPlayerNode():GetAttributeChangedSignal("CarryingOreOutsideCamp"):Connect(function()
+        self:RefreshOreMusic()
+    end))
+    self:RefreshOreMusic()
     task.defer(function()
         local sounds = table.clone(self._forgeHitSounds)
         table.insert(sounds, self._upgradeClickSound)
@@ -141,7 +167,7 @@ function CSoundCompClass:BindUIClickSounds()
     local connections = {}
     self._uiClickConnections = connections
 
-    --- 每个按钮只绑定一次；锻造界面和自行处理音效的升级按钮不额外发声。
+    --- 每个按钮只绑定一次，升级按钮只在等级提升时播放成功音。
     --- @param node Instance PlayerGui 下新增或已存在的节点。
     local function BindButton(node)
         if not node:IsA("GuiButton") or connections[node] then
@@ -149,6 +175,10 @@ function CSoundCompClass:BindUIClickSounds()
         end
         connections[node] = node.Activated:Connect(function()
             local screen = node:FindFirstAncestorWhichIsA("ScreenGui")
+            if screen and (screen.Name == "UpgradeWorkshopUI" or screen.Name == "UpgradeReminderUI")
+                and (node.Name == "UpgradeBtn" or node.Name == "UpgradeMaxBtn") then
+                return
+            end
             if (screen and (screen.Name == "Forge" or screen.Name == "ForgeResultUI"))
                 or node.Name == "ForgeInteraction" or node:GetAttribute("UsesOwnClickSound") then
                 return
@@ -170,8 +200,11 @@ function CSoundCompClass:BindUIClickSounds()
     end
 end
 
---- 清理本地音量分组及仍在界面树里的按钮监听。
+--- 取消待播的到账音，清理本地音量分组及按钮监听。
 function CSoundCompClass:Dtor()
+    if self._currencySoundTask then
+        task.cancel(self._currencySoundTask)
+    end
     if self._uiClickConnections then
         for _, connection in pairs(self._uiClickConnections) do
             connection:Disconnect()
@@ -298,19 +331,15 @@ function CSoundCompClass:OnUpgradeChanged(data, previous, key)
     end
 end
 
---- 等同批余额和领取序号都同步后选音，首次同步和消费不播放。
+--- 首领时金币和迎新钻石一起到账，同批只选一次音效，优先播放单槽领取音。
 --- @param balance number 当前余额。
 --- @param previousBalance number? 同步前的余额，首次同步时为空。
---- @param key string 余额字段键。
-function CSoundCompClass:OnCurrencyChanged(balance, previousBalance, key)
-    if previousBalance == nil or balance <= previousBalance then
+function CSoundCompClass:OnCurrencyChanged(balance, previousBalance)
+    if previousBalance == nil or balance <= previousBalance or self._currencySoundTask then
         return
     end
-    if key == Fields.Diamonds.Key then
-        self:PlayEffectSoundWithBGMDuck(MONEY_RECEIVED_SOUND_ID, 2, 0.2)
-        return
-    end
-    task.defer(function()
+    self._currencySoundTask = task.defer(function()
+        self._currencySoundTask = nil
         local sequence = self:GetTable(Fields.SlotCollection).Sequence
         if sequence ~= self._slotSequence then
             self._slotSequence = sequence

@@ -114,7 +114,53 @@ local function UpdateOreOrbits()
     end
 end
 
---- 初始化矿石表现、放下操作、熔炼界面及同服刷新提示。
+--- 四足守卫的骨骼局部朝向不同，缓存模型横轴在各关节空间中的方向。
+--- @param body MeshPart 随矿层整体流入的守卫网格。
+--- @return table 当前步态和各关节的旋转数据。
+local function BindGuard(body)
+    local rig = {Pose = body:GetAttribute("GuardPose")}
+    for index, joint in {11, 12, 24, 25, 2, 3, 19, 20, 9} do
+        local bone = body:FindFirstChild("joint" .. joint, true)
+        rig[index] = {
+            Bone = bone,
+            Axis = bone.WorldCFrame:VectorToObjectSpace(body.CFrame.RightVector),
+        }
+    end
+    return rig
+end
+
+--- 每帧从绑定姿势旋转，避免反复叠加导致关节漂移。
+--- @param joint table 骨骼与局部旋转轴。
+--- @param angle number 摆动弧度。
+local function Bend(joint, angle)
+    joint.Bone.Transform = CFrame.fromAxisAngle(joint.Axis, angle)
+end
+
+--- 对角腿同步迈步，前扑时双前腿前伸、后腿蹬地，头部随击飞时机下压。
+--- @param rigs table 按当前已加载网格缓存的骨骼数据。
+--- @param deltaTime number 本帧间隔秒数。
+local function UpdateGuards(rigs, deltaTime)
+    local blend = 1 - math.exp(-32 * deltaTime)
+    for body, rig in rigs do
+        local pose = rig.Pose:Lerp(body:GetAttribute("GuardPose"), blend)
+        rig.Pose = pose
+        local step = pose.X * 0.52
+        local leftLift = math.max(0, pose.Y) * 0.48
+        local rightLift = math.max(0, -pose.Y) * 0.48
+        local reach = pose.Z * 0.32
+        Bend(rig[1], step + leftLift * 0.5 + reach)
+        Bend(rig[2], -leftLift)
+        Bend(rig[3], -step + rightLift * 0.5 + reach)
+        Bend(rig[4], -rightLift)
+        Bend(rig[5], -step - rightLift * 0.5 - reach)
+        Bend(rig[6], rightLift)
+        Bend(rig[7], step - leftLift * 0.5 - reach)
+        Bend(rig[8], leftLift)
+        Bend(rig[9], -pose.Z * 0.24 - pose.X * pose.X * 0.06)
+    end
+end
+
+--- 初始化矿石表现、守卫骨骼、放下操作、熔炼界面及同服刷新提示。
 function Comp:OnReady()
     self._effects = MiningEffects.New(self)
     self._smeltView = SmeltView.New(self)
@@ -122,6 +168,24 @@ function Comp:OnReady()
     self:CreateRefreshNotice()
     self:CreateDropButton()
     self:TrackConnection(RunService.PreSimulation:Connect(UpdateOreOrbits))
+    local rigs = {}
+    --- 流式加载只为进入场景的守卫绑定一次骨骼。
+    --- @param body MeshPart 新加载的守卫网格。
+    local function AddGuard(body)
+        rigs[body] = BindGuard(body)
+    end
+    self:TrackConnection(CollectionService:GetInstanceAddedSignal("MineGuardBody"):Connect(AddGuard))
+    --- @param body MeshPart 离开场景的守卫网格。
+    self:TrackConnection(CollectionService:GetInstanceRemovedSignal("MineGuardBody"):Connect(function(body)
+        rigs[body] = nil
+    end))
+    for index, body in CollectionService:GetTagged("MineGuardBody") do
+        AddGuard(body)
+    end
+    --- @param deltaTime number 本次模拟前的帧间隔。
+    self:TrackConnection(RunService.PreSimulation:Connect(function(deltaTime)
+        UpdateGuards(rigs, deltaTime)
+    end))
     self:TrackConnection(RunService.RenderStepped:Connect(function()
         self._effects:UpdateBelt()
     end))

@@ -29,7 +29,7 @@ function Component:OnReady()
     Component.Super.OnReady(self)
     self:Hide()
     self._rewardBadge = NotificationBadge.Create(Loader:PlayerGui("Main.HUD.SideNav.Shop"))
-    for index, field in ipairs({Fields.WelfareData, Fields.WelfareTasks, Fields.SevenDaySignIn, Fields.OfflineIncome}) do
+    for index, field in ipairs({Fields.WelfareData, Fields.WelfareTasks, Fields.SevenDaySignIn}) do
         self:WatchDataChanged(field, function()
             self:UpdateWelfare()
         end)
@@ -194,7 +194,6 @@ end
 --- 由同步档案生成 View 需要的分组、资格和剩余领取次数。
 function Component:UpdateWelfare()
     local data = self:GetTable(Fields.WelfareData)
-    local offline = self:GetTable(Fields.OfflineIncome)
     if data.GroupClaimed and self._chest then
         local chest = self._chest
         self:UnbindChest()
@@ -217,7 +216,7 @@ function Component:UpdateWelfare()
     }
     local amount = data.Day >= 0 and Welfare.GetDailyAmount(data) or 0
     local diamondStatus = data.Day < 0 and "Locked" or (amount > 0 and "Claimable" or "Claimed")
-    local hasClaimable = diamondStatus == "Claimable" or offline.Pending > 0 or not data.GroupClaimed
+    local hasClaimable = diamondStatus == "Claimable" or not data.GroupClaimed
     local onlineMinutes = data.OnlineSeconds / 60
     local entries = {}
     for index, group in ipairs(Welfare.Groups) do
@@ -241,8 +240,6 @@ function Component:UpdateWelfare()
     end
     self.State = {diamonds = {amount = amount, status = diamondStatus},
         groupClaimed = data.GroupClaimed == true, groupAmount = Welfare.GroupReward.Count,
-        offlineAmount = offline.Pending, offlineSeconds = offline.PendingEarnedSeconds or 0,
-        doubleCost = _G.GameConfig.CommonConfig.OfflineDoubleClaimDiamondCost,
         onlineMinutes = onlineMinutes, signInDay = signInItem and signInItem.day or signIn.ClaimedCount, entries = entries}
     self._rewardBadge.Visible = hasClaimable
     self:RefreshUI()
@@ -284,14 +281,11 @@ function Component:FormatNumber(amount)
 end
 
 --- 独立提交每条领取，服务端确认重复领取时等待已有档案同步。
---- @param action string Claim 或 ClaimDiamonds。
+--- @param action string Claim、ClaimDiamonds 或 ClaimGroup。
 --- @param payload table View 提供的奖励 ID 与可选分类。
 function Component:OnUIAction(action, payload)
     if action == "ClaimGroup" then
         self:ClaimGroupReward()
-        return
-    elseif action == "ClaimOffline" then
-        self:RequireComponent("COfflineIncomeUICompClass"):OnUIAction("Claim", payload)
         return
     end
     if action ~= "Claim" and action ~= "ClaimDiamonds" then

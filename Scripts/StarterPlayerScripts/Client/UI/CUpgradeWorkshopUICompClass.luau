@@ -16,6 +16,7 @@ local TranslationTexts = Text.Define("UpgradeWorkshopFeedback", {
     AllMinesUnlocked = "All mine zones unlocked!",
     Failed = "Upgrade failed. Please try again.",
     MaxLevel = "This workshop upgrade is already at its maximum level.",
+    Locked = "Reach Strength Lv. {strength:int}, Forge Lv. {tier:int} and Income Lv. {tier:int} to unlock the next round.",
     InsufficientCash = "Not enough cash to upgrade.",
 })
 local Component = FX.Class("CUpgradeWorkshopUICompClass", "CUpgradeWorkshopView")
@@ -121,7 +122,8 @@ function Component:UpdateState()
     for upgradeId in pairs(Rules.BasePrices) do
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
-        local maxCount, maxPrice, price = Rules.GetOffer(upgradeId, level, money, free, subsidized)
+        local limit, targetTier = Rules.GetRoundLimit(upgradeId, levels)
+        local maxCount, maxPrice, price = Rules.GetOffer(upgradeId, level, money, free, subsidized, limit - level)
         if self._pending[upgradeId] ~= level then
             self._pending[upgradeId] = nil
         end
@@ -136,6 +138,8 @@ function Component:UpdateState()
             maxCount = maxCount,
             maxPrice = maxPrice,
             canUpgrade = canUpgrade,
+            locked = not maxed and level >= limit,
+            targetTier = targetTier,
             maxed = maxed,
         }
     end
@@ -187,6 +191,13 @@ function Component:OnUIAction(action, payload)
     end
     if entry.maxed then
         self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.MaxLevel)
+        return
+    end
+    if entry.locked then
+        self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.Locked, {
+            strength = Rules.GetMineRequiredStrength(entry.targetTier),
+            tier = entry.targetTier,
+        })
         return
     end
     if not entry.canUpgrade then

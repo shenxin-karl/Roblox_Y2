@@ -55,7 +55,7 @@ return {
         local count = entry.Count
         if not WorkshopRules.BasePrices[entry.UpgradeId] or level ~= entry.ExpectedLevel
             or level < 0 or level % 1 ~= 0 or type(count) ~= "number" or count < 1 or count % 1 ~= 0
-            or level + count > WorkshopRules.GetMaxLevel(entry.UpgradeId) then
+            or level + count > WorkshopRules.GetRoundLimit(entry.UpgradeId, levels) then
             return false
         end
         levels[entry.UpgradeId] = level + count

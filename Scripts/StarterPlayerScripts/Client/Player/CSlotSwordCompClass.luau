@@ -447,7 +447,6 @@ function Comp:UpdateAnimations(deltaTime)
                         and display:GetAttribute("OwnerUserId") == playerId then
                         upgrade.Repeated = true
                         upgrade.NextRepeatAt = now + UpgradeRepeatInterval
-                        self:RequireComponent("CSoundComp"):PlayUpgradeClick()
                         FX.Network:SendMsgToServer(upgrade.Message, display:GetAttribute("SlotId"),
                             display:GetAttribute("PlacementId"))
                     else
@@ -756,10 +755,6 @@ function Comp:BuildView(display)
             if pressed then
                 upgrade.Repeated = false
                 upgrade.NextRepeatAt = os.clock() + UpgradeRepeatInterval
-                if view.Sign.Enabled and button.Interactable
-                    and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
-                    self:RequireComponent("CSoundComp"):PlayUpgradeClick()
-                end
             else
                 upgrade.NextRepeatAt = nil
             end

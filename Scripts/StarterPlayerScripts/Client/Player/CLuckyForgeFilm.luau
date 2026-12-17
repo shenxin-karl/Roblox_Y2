@@ -44,7 +44,7 @@ local Rainbow = {
 local Thunder = {
     Beats = {0, 0.60, 1.12, 1.60, 2.02, 2.40, 2.74, 3.04, 3.30, 3.52, 3.70, 3.86, 4},
     Numbers = {1, 2, 5, 10, 25, 50, 97, 250, 500, 1000, 2000, 3500, 5000},
-    Wake = 8.21, Hits = {8.58}, Reveal = 8.62, End = 10.12,
+    Wake = 6.00, Hits = {6.37}, Reveal = 6.41, End = 7.91,
 }
 local Solar = {
     Beats = Beats, Numbers = Rainbow.Numbers, Wake = 2.25, Hits = {5.95}, Reveal = 6.16, End = 8.1,

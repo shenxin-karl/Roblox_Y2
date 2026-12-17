@@ -1,4 +1,4 @@
--- 矿区守卫：沿刷矿区巡逻，仅追击本层刚敲中矿石的玩家，近身将其短距离击飞。
+-- 矿区守卫：沿刷矿区巡逻，追击本层采矿或搬矿的玩家，近身将其短距离击飞。
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
@@ -14,14 +14,35 @@ local FlightDistance = 18
 local miners = setmetatable({}, {__mode = "k"})
 local protectedUntil = setmetatable({}, {__mode = "k"})
 
---- 只有服务端确认的落镐才吸引本层守卫，连续敲击时刷新追击时间。
+--- 服务端确认落镐后刷新短期追击时间，保留同层的搬运状态。
 --- @param zone BasePart 被敲矿石所在的刷矿地面。
 --- @param humanoid Humanoid 实际敲中矿石的角色。
 function Guard.OnRockHit(zone, humanoid)
     local now = os.clock()
     if now >= (protectedUntil[humanoid] or 0) then
-        miners[humanoid] = {Zone = zone, ExpiresAt = now + MiningWindow}
+        local target = miners[humanoid]
+        if not target or target.Zone ~= zone then
+            target = {Zone = zone}
+            miners[humanoid] = target
+        end
+        target.ExpiresAt = now + MiningWindow
     end
+end
+
+--- 搬矿跟随玩家当前所在层，换层不继承上一层的落镐时间。
+--- @param zone BasePart 当前刷矿地面。
+--- @param humanoid Humanoid 正在搬矿的角色。
+--- @param playerNode Player 持有服务端搬运标记的玩家。
+function Guard.TrackCarrier(zone, humanoid, playerNode)
+    if os.clock() < (protectedUntil[humanoid] or 0) then
+        return
+    end
+    local target = miners[humanoid]
+    if not target or target.Zone ~= zone then
+        target = {Zone = zone, ExpiresAt = 0}
+        miners[humanoid] = target
+    end
+    target.Carrier = playerNode
 end
 
 --- 角色必须在这层刷矿区的地表范围内；车上的玩家继续由矿车系统控制。
@@ -87,7 +108,7 @@ function Guard.Start(zone, folder, levelId)
     local swingTarget
     local swingStartedAt = -math.huge
 
-    --- 守卫只有单个网格，按移动距离交替移重心，转身只影响外观。
+    --- 身体随步态轻微起伏，客户端用同一相位摆腿和低头，命中仍由服务端判定。
     --- @param elapsed number 本次更新的秒数。
     --- @param distance number 本次实际移动距离，不含攻击前扑。
     --- @param swing number? 蓄力和扑击的动作幅度，巡逻时为 nil。
@@ -97,22 +118,24 @@ function Guard.Start(zone, folder, levelId)
         gait += (targetGait - gait) * (1 - math.exp(-16 * elapsed))
         facing = facing:Lerp(CFrame.lookAlong(Vector3.zero, forward), 1 - math.exp(-18 * elapsed))
 
-        -- 跑动时拉长步幅，落脚后抬起身体，左右摆动与扭身错开四分之一步态周期。
+        -- 跑动时拉长步幅，摆腿和屈膝错开四分之一步态周期。
         local run = math.clamp((speed - PatrolSpeed) / (ChaseSpeed - PatrolSpeed), 0, 1)
         stepPhase += math.pi * distance / (stepLength * (1 + run * 0.25))
         local side = math.sin(stepPhase) * gait
         local twist = math.cos(stepPhase) * gait
         local lift = math.sin(stepPhase) ^ 2 * gait
-        local pitch = (math.sin(stepPhase * 2) * 0.045 - 0.12 * gait) * gait
+        local pitch = math.sin(stepPhase * 2) * 0.025 * gait
         local world = surface:PointToWorldSpace(position)
         local lunge = swing or 0
+        root:SetAttribute("GuardPose", Vector3.new(side, twist, lunge))
         root.CFrame = CFrame.new(world) * facing
-            * CFrame.new(side * 0.36, rootHeight + lift * 0.56 + math.abs(lunge) * 0.3, -lunge)
-            * CFrame.Angles(pitch - lunge * 0.16, twist * 0.15, -side * 0.13)
+            * CFrame.new(side * 0.08, rootHeight + lift * 0.12 + math.abs(lunge) * 0.24, -lunge)
+            * CFrame.Angles(pitch - lunge * 0.09, twist * 0.035, -side * 0.035)
     end
 
     local chasedHumanoid
     Pose(0, 0, nil)
+    root:AddTag("MineGuardBody")
     model.Parent = folder
     task.spawn(function()
         local last = os.clock()
@@ -131,7 +154,8 @@ function Guard.Start(zone, folder, levelId)
                     continue
                 end
                 local targetRoot = GetTargetRoot(zone, humanoid)
-                if now >= hit.ExpiresAt or not targetRoot then
+                local carrying = hit.Carrier and hit.Carrier:GetAttribute("CarryingOreOutsideCamp")
+                if not targetRoot or (not carrying and now >= hit.ExpiresAt) then
                     miners[humanoid] = nil
                 elseif not swingTarget or swingTarget == humanoid then
                     local distance = (targetRoot.Position - origin).Magnitude

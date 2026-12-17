@@ -18,6 +18,7 @@ end
 local LuckyFilm = FXLoader:RequireFromParent(script, "CLuckyForgeFilm")
 local MultiFilm = FXLoader:RequireFromParent(script, "CMultiForgeFilm")
 local ForgeView = FXLoader:Require(script.Parent.Parent, "UI.CForgeView")
+local ForgeCelebration = FXLoader:Require(script.Parent.Parent, "UI.CForgeCelebration")
 local ActionButton = FXLoader:Require(script.Parent.Parent, "UI.CActionButton")
 local DiamondPurchase = FXLoader:Require(script.Parent.Parent, "UI.CDiamondPurchase")
 local RecoveryOfferId = "forge_recovery"
@@ -219,6 +220,12 @@ end
 --- @param previous table? 上一次同步状态；进台时不传。
 function Comp:ApplyForgeData(data, previous)
     self._view:SetForgeData(data)
+    -- 破损成品领取后可能先释放台位，庆祝只依赖同轮发放成功的状态变化。
+    local delivered = previous and previous.Active and previous.RoundId == data.RoundId and not data.Active
+        and (data.Outcome == "Finished" or data.Outcome == "Broken")
+    if delivered then
+        ForgeCelebration.Play()
+    end
     if not self._effects then
         return
     end
@@ -248,8 +255,7 @@ function Comp:ApplyForgeData(data, previous)
     if data.RecoveryId and (not previous or previous.RecoveryId ~= data.RecoveryId) then
         local ready = not self._effects:IsBusy() and os.clock() >= self._nextStrikeAt
         resultView:Open(data, ready)
-    elseif previous and previous.Active and previous.RoundId == data.RoundId and not data.Active
-        and (data.Outcome == "Finished" or data.Outcome == "Broken") then
+    elseif delivered then
         self:RequireComponent("CSoundComp"):PlayForgeContact("Lift")
         if data.Outcome == "Finished" then
             resultView:Open(data, false)

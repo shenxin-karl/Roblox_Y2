@@ -45,22 +45,25 @@ local function RefreshPickaxe(playerNode, zones, template)
     if player then
         character, humanoid = player:RequireComponent("SForgeComp"):GetLivingCharacter()
     end
-    local inZone = false
+    local currentZone
     if character and not humanoid.SeatPart and not humanoid.RootPart.Anchored then
         for zoneIndex, zone in ipairs(zones) do
             if Settings.IsInMineZone(zone, humanoid.RootPart.Position) then
-                inZone = true
+                currentZone = zone
                 break
             end
         end
     end
     local state = pickaxes[playerNode]
-    if state and (not inZone or state.Humanoid ~= humanoid or not state.Tool.Parent) then
+    if state and (not currentZone or state.Humanoid ~= humanoid or not state.Tool.Parent) then
         RemovePickaxe(playerNode)
         state = nil
     end
-    if not inZone or Settings.IsKnockedDown(humanoid) then
+    if not currentZone or Settings.IsKnockedDown(humanoid) then
         return
+    end
+    if playerNode:GetAttribute("CarryingOreOutsideCamp") then
+        Guard.TrackCarrier(currentZone, humanoid, playerNode)
     end
     if not state then
         local backpack = playerNode:FindFirstChildOfClass("Backpack")

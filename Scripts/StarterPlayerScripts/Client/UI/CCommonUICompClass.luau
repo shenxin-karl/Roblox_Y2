@@ -35,15 +35,20 @@ function UI:Ctor(owner)
     end
 end
 
---- 更新黑框和黄色引导共用的位置参照，始终从原位计算，避免偏移累积。
+--- 黄色引导跟随导航栏下沿，黑框沿用原位并优先避让。
 --- @param instructionHeight number? 引导单独显示时的实际高度，黑框刷新时省略。
-function UI:UpdateTipPosition(instructionHeight)
+--- @param navBottom number? 顶部导航栏下沿的屏幕纵坐标。
+function UI:UpdateTipPosition(instructionHeight, navBottom)
     local group = self.Prompts.ActiveTip
     if instructionHeight and group then
         -- 黑框显示和淡出期间由它刷新参照，框架会将引导排在黑框下方。
         return
     end
     local position = self._defaultTipPosition
+    if navBottom then
+        local top = math.round(navBottom - self.Root.AbsolutePosition.Y + 10)
+        position = UDim2.new(position.X.Scale, position.X.Offset, 0, top)
+    end
     local reminder = self.Root.Parent:FindFirstChild("UpgradeReminderUI")
     local panel = reminder and reminder.Enabled and reminder:FindFirstChild("PopupPanelImg")
     if panel and panel.Visible then

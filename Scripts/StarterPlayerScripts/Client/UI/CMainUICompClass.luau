@@ -11,6 +11,7 @@ local ActionButton = FXLoader:RequireFromParent(script, "CActionButton")
 local DiamondPurchase = FXLoader:RequireFromParent(script, "CDiamondPurchase")
 local InventoryDisplay = FXLoader:RequireFromParent(script, "CInventoryDisplay")
 local MineRideControls = FXLoader:Require(script.Parent.Parent, "Player.CMineRideControls")
+local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local ItemConfig = FXLoader:RequireShared("Scripts.Game.Configs.ItemConfig")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
@@ -22,6 +23,8 @@ local TranslationTexts = Text.Define("MainItemDescription", {
     Multiplier = "×{rate} Cash",
     MultiplierMaxed = "Max level",
     AutoReturn = "Auto Return",
+    MaxSpeed = "Max Speed: {speed:int}",
+    CurrentMaxSpeed = "Current Max Speed: {speed:int}",
 })
 local Component = FX.Class("CMainUICompClass", "FCUICompClass")
 
@@ -50,7 +53,15 @@ function Component:OnReady()
     self:WatchDataChanged(PlayerDataConfig.Diamonds, function(diamonds)
         diamondLabel.Text = GameUtility.NumberToText(diamonds)
     end)
-    self:BindHomeNavigation()
+    local refreshHome = self:BindHomeNavigation()
+    local refreshSpeedPanel = self:BindRideSpeed()
+    --- 同一组件对同名事件只保留一个回调，统一刷新两个乘车入口。
+    local function RefreshRide()
+        refreshHome()
+        refreshSpeedPanel()
+    end
+    self:SubscribeEvent("MineRideSeatChanged", RefreshRide)
+    RefreshRide()
     self:BindCommerceNavigation()
     self:BindMoneyMultiplierButton()
     self:BindEarningsHUD()
@@ -112,7 +123,75 @@ function Component:OnReady()
     self:Show()
 end
 
+--- 仅在驾驶矿车时显示限速面板，每次上车默认跟随力量等级的速度上限。
+--- @return function 上下车时重置面板的回调。
+function Component:BindRideSpeed()
+    local panel = FXLoader:Here(self._rootNode, "RideSpeed")
+    local input = FXLoader:Here(panel, "Input")
+    local maximum = FXLoader:Here(panel, "Maximum")
+    local current = FXLoader:Here(panel, "Current")
+    local limit, maxSpeed
+
+    --- 同步等级上限和当前生效的手动限速，保留正在编辑的输入。
+    local function RefreshMaximum()
+        local strength = self:GetTable(PlayerDataConfig.UpgradeWorkshop).strength
+        maxSpeed = math.round(WorkshopRules.BaseCartSpeed * WorkshopRules.GetCartSpeedMultiplier(strength))
+        maximum.Text = Text.Tr(TranslationTexts.MaxSpeed, { speed = maxSpeed })
+        local effectiveSpeed = math.min(limit or maxSpeed, maxSpeed)
+        current.Text = Text.Tr(TranslationTexts.CurrentMaxSpeed, { speed = effectiveSpeed })
+        if not input:IsFocused() then
+            input.Text = tostring(effectiveSpeed)
+        end
+    end
+
+    --- 提交正整数限速，Max 解除固定限速。
+    --- @param value number? 玩家指定速度，留空表示 Max。
+    local function Apply(value)
+        limit = value
+        MineRideControls.SetSpeedLimit(limit)
+        RefreshMaximum()
+    end
+
+    --- 无效输入恢复原值，超出上限时取当前上限。
+    local function Confirm()
+        local value = tonumber(input.Text:match("^%s*(%d+)%s*$") or "")
+        if value and value >= 1 then
+            Apply(math.min(value, maxSpeed))
+        else
+            RefreshMaximum()
+        end
+    end
+
+    --- 下车时退出编辑，避免键盘继续拦截角色输入。
+    local function RefreshSeat()
+        panel.Visible = MineRideControls.IsRiding()
+        if input:IsFocused() then
+            input:ReleaseFocus()
+        end
+        limit = nil
+        if panel.Visible then
+            RefreshMaximum()
+        end
+    end
+
+    self:TrackConnection(FXLoader:Here(panel, "Confirm").Activated:Connect(Confirm))
+    self:TrackConnection(FXLoader:Here(panel, "Max").Activated:Connect(function()
+        Apply(nil)
+    end))
+    --- 允许键盘回车确认，普通失焦时留给按钮处理。
+    --- @param enterPressed boolean 是否通过回车结束输入。
+    self:TrackConnection(input.FocusLost:Connect(function(enterPressed)
+        if enterPressed and panel.Visible then
+            Confirm()
+        end
+    end))
+    self:WatchDataChanged(PlayerDataConfig.UpgradeWorkshop, RefreshMaximum)
+    self:TrackConnection(FC.Localization.Changed:Connect(RefreshMaximum))
+    return RefreshSeat
+end
+
 --- 乘坐矿车时把回家入口切换为自动返程，下车后恢复模板的文案与翻译。
+--- @return function 上下车时刷新入口文字的回调。
 function Component:BindHomeNavigation()
     local button = FXLoader:Here(self._topNav, "Home")
     local homeText = button.Text
@@ -125,13 +204,15 @@ function Component:BindHomeNavigation()
         button.Text = if riding then Text.Tr(TranslationTexts.AutoReturn) else homeText
     end
 
-    self:SubscribeEvent("MineRideSeatChanged", Refresh)
     self:TrackConnection(FC.Localization.Changed:Connect(Refresh))
     self:TrackConnection(button.Activated:Connect(function()
-        local message = if MineRideControls.IsRiding() then "C2S_ReturnMineRide" else "C2S_ReturnHome"
-        FX.Network:SendMsgToServer(message)
+        if MineRideControls.IsRiding() then
+            MineRideControls.StartReturn()
+        else
+            FX.Network:SendMsgToServer("C2S_ReturnHome")
+        end
     end))
-    Refresh()
+    return Refresh
 end
 
 --- 收到服务端邀请时显示发起者，匹配的关闭回执到达后才隐藏。
@@ -366,7 +447,7 @@ function Component:RefreshLayout()
         return
     end
     local scale = math.min(size.X / 1280, size.Y / 720, 1.25)
-    for index, name in ipairs({"TopNav", "SideNav", "Wallet"}) do
+    for index, name in ipairs({"TopNav", "SideNav", "Wallet", "RideSpeed"}) do
         FXLoader:Here(self._rootNode, name .. ".ResponsiveScale").Scale = scale
     end
     FXLoader:Here(self._rootNode, "Wallet").Position = UDim2.new(0, 16 * scale, 1, -16 * scale)
@@ -387,6 +468,9 @@ function Component:RefreshLayout()
         + (defaultSidePosition.Y.Offset - anchorOffset) * deviceScale + anchorOffset * scale
     local sideNavPosition = UDim2.new(defaultSidePosition.X, UDim.new(defaultSidePosition.Y.Scale, math.round(sideNavOffsetY)))
     self._sideNav.Position = sideNavPosition
+    local speedPanel = FXLoader:Here(self._rootNode, "RideSpeed")
+    speedPanel.Position = UDim2.new(1, -18 * scale, 0.5, 0)
+    MineRideControls.SetExitPromptSpace(size.X / 2 - (speedPanel.Size.X.Offset + 18) * scale)
     if self._multiplierScale then
         self._multiplierScale.Scale = scale
         local position = self._multiplierButton.Position

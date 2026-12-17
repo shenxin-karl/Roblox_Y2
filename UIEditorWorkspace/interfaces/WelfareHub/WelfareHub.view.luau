@@ -1,5 +1,5 @@
 --[[
-State 增加 groupClaimed、groupAmount、offlineAmount、offlineSeconds（累计计入收益的秒数）、doubleCost。ClaimGroup 与 ClaimOffline {boosted} 由业务处理。
+State 增加 groupClaimed、groupAmount。ClaimGroup 由业务处理。
 福利中心统一接入契约（每日钻石 / 签到 / 在线 / 任务）
 
 【一、公共约定与完整数据结构】
@@ -168,9 +168,6 @@ local TranslationTexts = Text.Define("WelfareHub", {
     DaysUntil = "In {days:int} days",
     Countdown = "{minutes}:{seconds}",
     Join = "Join Group & Claim",
-    DoubleCash = "Double · {cost} Diamonds",
-    Away = "Total time credited: {time}",
-    Cash = "${amount}",
     DiamondAmount = "×{amount} Diamonds",
     DiamondBonus = "+{amount} Diamonds",
     NoDiamonds = "No diamonds available today",
@@ -401,7 +398,7 @@ function CWelfareView:OnReady()
         end
     end
     self.ActiveTab = "diamonds"
-    local tabs = { { "offline", "OfflineTabBtn" }, { "free", "FreeTabBtn" }, { "diamonds", "DiamondsTabBtn" }, { "signin", "SignInTabBtn" }, { "online", "OnlineTabBtn" }, { "task", "TasksTabBtn" } }
+    local tabs = { { "free", "FreeTabBtn" }, { "diamonds", "DiamondsTabBtn" }, { "signin", "SignInTabBtn" }, { "online", "OnlineTabBtn" }, { "task", "TasksTabBtn" } }
     for _, tab in ipairs(tabs) do
         self:TrackConnection(Loader:Here(self.Root, "TabsBox." .. tab[2]).Activated:Connect(function()
             self.ActiveTab = tab[1]
@@ -411,11 +408,6 @@ function CWelfareView:OnReady()
     self:TrackConnection(Loader:Here(self.Root, "PopupPanelImg.FreeBox.JoinGroupBtn").Activated:Connect(function()
         self:EmitUIAction("ClaimGroup", {})
     end))
-    for _, name in ipairs({"Normal", "Double"}) do
-        self:TrackConnection(Loader:Here(self.Root, "PopupPanelImg.OfflineBox." .. name .. "Btn").Activated:Connect(function()
-            self:EmitUIAction("ClaimOffline", {boosted = name == "Double"})
-        end))
-    end
     self:TrackConnection(Loader:Here(self.Root, "PopupPanelImg.DiamondsBox.ClaimBtn").Activated:Connect(function()
         -- 点击发送稳定奖励 ID，数量与资格由业务层确认。
         self:EmitUIAction("ClaimDiamonds", { rewardId = self:GetUIConfig().diamonds.rewardId })
@@ -512,6 +504,16 @@ function CWelfareView:SyncItems(group, states)
     self.Rows[group.kind] = rows
     local keep = {}
     local width, height = template.Size.X.Offset, template.Size.Y.Offset
+    -- 有跨行大奖时保留右侧专列，其余签到按每行实际卡片数居中。
+    local centerRows = group.kind == "signin"
+    if centerRows then
+        for index, item in ipairs(group.items) do
+            if item.featured then
+                centerRows = false
+                break
+            end
+        end
+    end
     local normalIndex, bottom = 0, 0
     for index, config in ipairs(group.items) do
         assert(not keep[config.id], "Duplicate reward ID: " .. config.id)
@@ -566,7 +568,14 @@ function CWelfareView:SyncItems(group, states)
         else
             normalIndex = normalIndex + 1
         end
-        root.Position = UDim2.fromOffset(x + 2, y + 2)
+        if centerRows then
+            local rowStart = math.floor((index - 1) / group.columns) * group.columns
+            local count = math.min(group.columns, #group.items - rowStart)
+            local rowWidth = count * width + (count - 1) * group.gapX
+            root.Position = UDim2.new(0.5, x - rowWidth / 2, 0, y + 2)
+        else
+            root.Position = UDim2.fromOffset(x + 2, y + 2)
+        end
         root.LayoutOrder = index
         bottom = math.max(bottom, y + root.Size.Y.Offset)
         row:Update(config, assert(states[config.id], "Missing reward state: " .. group.kind .. "/" .. config.id))
@@ -718,30 +727,13 @@ end
 function CWelfareView:Render(state)
     self:RenderDiamonds(state.diamonds)
     local free = Loader:Here(self.Root, "PopupPanelImg.FreeBox")
-    local offline = Loader:Here(self.Root, "PopupPanelImg.OfflineBox")
     free.Visible = self.ActiveTab == "free"
-    offline.Visible = self.ActiveTab == "offline"
-    local ready = state.offlineAmount > 0
-    for _, name in ipairs({"Offline", "Free"}) do
-        local tab = Loader:Here(self.Root, "TabsBox." .. name .. "TabBtn")
-        self:RenderButton(tab, nil, self.ActiveTab == string.lower(name), true)
-        Loader:Here(tab, "RedDotImg").Visible = if name == "Offline" then ready else not state.groupClaimed
-    end
+    local freeTab = Loader:Here(self.Root, "TabsBox.FreeTabBtn")
+    self:RenderButton(freeTab, nil, self.ActiveTab == "free", true)
+    Loader:Here(freeTab, "RedDotImg").Visible = not state.groupClaimed
     Loader:Here(free, "AmountTxt").Text = self:FormatNumber(state.groupAmount)
     self:RenderButton(Loader:Here(free, "JoinGroupBtn"),
         Text.Tr(state.groupClaimed and TranslationTexts.Claimed or TranslationTexts.Join), not state.groupClaimed)
-    for _, name in ipairs({"Normal", "Double"}) do
-        local amount = state.offlineAmount * (name == "Double" and 2 or 1)
-        Loader:Here(offline, name .. "AmountTxt").Text = Text.Tr(TranslationTexts.Cash, {amount = self:FormatNumber(amount)})
-    end
-    self:RenderButton(Loader:Here(offline, "NormalBtn"), Text.Tr(TranslationTexts.Claim), ready)
-    self:RenderButton(Loader:Here(offline, "DoubleBtn"), Text.Tr(TranslationTexts.DoubleCash, {
-        cost = self:FormatNumber(state.doubleCost),
-    }), ready)
-    local seconds = math.floor(state.offlineSeconds)
-    Loader:Here(offline, "TimeTxt").Text = Text.Tr(TranslationTexts.Away, {
-        time = string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60),
-    })
     local tabs = { online = "OnlineTabBtn", signin = "SignInTabBtn", task = "TasksTabBtn" }
     for _, group in ipairs(self:GetUIConfig().groups) do
         Loader:Here(self.Root, "PopupPanelImg." .. group.page).Visible = self.ActiveTab == group.kind

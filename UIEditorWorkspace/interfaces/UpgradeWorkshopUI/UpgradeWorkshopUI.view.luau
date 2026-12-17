@@ -17,7 +17,8 @@ State（完整快照，不合并增量）：
       price: number，非满级必填，无默认值，钞票消耗数量。
       canUpgrade: boolean，必填，无默认值，游戏业务给出的资格。
       maxCount: number，可选，能购买的级数；至少两级时提供 maxPrice 数字总价。
-    maxed: boolean，可选，省略为 false；满级后隐藏箭头、下级数值和价格。
+      locked: boolean，可选，默认 false。大级锁定时只显示当前等级和效果，点击提示解锁条件。
+      maxed: boolean，可选，省略为 false；满级后隐藏箭头、下级数值和价格。
 
 初始化与刷新：
   GetUIState() 继承读取 self.State；RefreshUI() 调用 Render(GetUIState())。
@@ -29,8 +30,7 @@ State（完整快照，不合并增量）：
 展示与交互规则：
   展示按缺失数据、满级、未满级区分。
   无数据时禁止点击；余额不足和满级保留灰绿外观，可点击查看提示。
-  未满级时按钮只显示价格；可升级时亮绿，余额不足时灰绿。
-  canUpgrade=false 在本页面表示钞票不足；其他资格限制须先扩展此契约。
+  满级优先，其次大级锁定，两者隐藏价格和批量按钮。其余显示价格，余额不足时灰绿。
   关闭按钮直接调用 Hide；不取消已发送请求，再次 Show 时刷新最新状态。
 
 动作：
@@ -87,6 +87,7 @@ local CUpgradeWorkshopView = FX.Class("CUpgradeWorkshopView", "CUIView")
 
 local TranslationTexts = Text.Define("UpgradeWorkshop", {
     Maxed = "Max level",
+    Locked = "Locked",
 })
 CUpgradeWorkshopView.BaseViewTranslationTexts = TranslationTexts
 
@@ -156,7 +157,8 @@ end
 function CUpgradeWorkshopView:Render(state)
     for upgradeId, row in pairs(self._rows) do
         local entry = state.entries and state.entries[upgradeId]
-        local enabled = entry ~= nil and entry.canUpgrade and not entry.maxed
+        local showPrice = entry ~= nil and not entry.maxed and not entry.locked
+        local enabled = showPrice and entry.canUpgrade
         local multi = enabled and (entry.maxCount or 0) >= 2
         row.multi.Visible = multi
         row.button.Position = UDim2.new(0, multi and 460 or 620, 0, 36)
@@ -167,21 +169,22 @@ function CUpgradeWorkshopView:Render(state)
         local statusText = ""
         if entry and entry.maxed then
             statusText = Text.Tr(TranslationTexts.Maxed)
+        elseif entry and entry.locked then
+            statusText = Text.Tr(TranslationTexts.Locked)
         end
         row.current.Text = ""
         row.next.Text = ""
         row.level.Text = ""
         row.buttonText.Text = ""
-        row.arrow.Visible = entry ~= nil and not entry.maxed
+        row.arrow.Visible = showPrice
         if entry then
             row.current.Text = entry.currentValue
             row.level.Text = tostring(entry.level)
-            if not entry.maxed then
+            if showPrice then
                 row.level.Text = tostring(entry.level) .. " → " .. tostring(entry.level + 1)
                 row.next.Text = entry.nextValue
             end
         end
-        local showPrice = entry ~= nil and not entry.maxed
         if showPrice then
             row.buttonText.Text = "$" .. self:FormatAmount(entry.price)
         end
