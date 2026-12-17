@@ -1,10 +1,7 @@
 -- 通用提示与确认界面的项目适配。
-local RunService = game:GetService("RunService")
-local TextService = game:GetService("TextService")
 local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FXLoader:RequireShared("Scripts.Framework.Shared.Core.FXText")
-local TextPrompt = FXLoader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local UI = FX.Class("CCommonUICompClass", "FCCommonUICompClass")
 
 --- 接入通用浮窗与道具名称翻译，不预设玩法联动。
@@ -41,7 +38,7 @@ end
 --- 更新黑框和黄色引导共用的位置参照，始终从原位计算，避免偏移累积。
 --- @param instructionHeight number? 引导单独显示时的实际高度，黑框刷新时省略。
 function UI:UpdateTipPosition(instructionHeight)
-    local group = self._tipGroup
+    local group = self.Prompts.ActiveTip
     if instructionHeight and group then
         -- 黑框显示和淡出期间由它刷新参照，框架会将引导排在黑框下方。
         return
@@ -67,39 +64,7 @@ function UI:UpdateTipPosition(instructionHeight)
     end
 end
 
---- 按屏幕缩小提示，显示期间跟随升级提醒的显隐与布局变化。
---- @param message string 已准备好的提示内容。
---- @param duration number? 显示时长，单位为秒。
-function UI:ShowTips(message, duration)
-    self._tipKey, self._tipArguments = nil, nil
-    local viewport = self.Root.AbsoluteSize
-    local scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.65, 1)
-    self.Tips.Size = UDim2.new(0.86, 0, 0, 64 * scale)
-    self.Tips.TextSize = math.round(28 * scale)
-    self.Tips.TextSizeLimit.MaxTextSize = math.round(28 * scale)
-    self.Tips.TextStroke.Thickness = 2 * scale
-    self.Tips.Line1.Size = UDim2.new(1, 0, 0, 2 * scale)
-    self.Tips.Line2.Size = UDim2.new(1, 0, 0, 2 * scale)
-    self.Tips.Line2.Position = UDim2.new(0, 0, 1, -2 * scale)
-    UI.Super.ShowTips(self, message, duration)
-    self:UpdateTipPosition()
-    --- 提醒可能晚于领取提示出现，淡出期间也要让开按钮。
-    self._tipLayoutConnection = RunService.PreRender:Connect(function()
-        self:UpdateTipPosition()
-    end)
-end
-
---- 沿用通用提示的翻译和显隐，附加项目已有的彩色扫光。
---- @param definition table 本地化提示定义。
---- @param arguments table? 传给本地化模板的动态参数。
-function UI:ShowColorfulLocalizedTips(definition, arguments)
-    self:ShowLocalizedTips(definition, arguments)
-    -- 边缘淡化放在整组，给文字标签留出彩色渐变。
-    self._tipLabel.EdgeFade.Parent = self._tipGroup
-    self._tipTextEffect = TextPrompt.AttachGradient(self._tipLabel)
-end
-
---- 像 Y1 一样让底部提示随 HUD 缩放，长译文只在放不下时降低设计字号。
+--- 让底部提示随 HUD 缩放，长译文只在放不下时降低设计字号。
 --- @param owner table 持有布局监听并负责销毁提示的客户端组件。
 --- @param name string 提示容器名。
 --- @param rowOffset number 与底行之间的设计距离。
@@ -109,60 +74,36 @@ end
 --- @return table 调用方释放的渐变效果。
 function UI:CreateBottomNotice(owner, name, rowOffset, height)
     local hudScale = FXLoader:PlayerGui("Main.HUD.Wallet.ResponsiveScale")
-    local band = Instance.new("Frame")
-    band.Name = name
-    band.BackgroundTransparency = 1
-    band.AnchorPoint = Vector2.new(0.5, 1)
-    band.Parent = self.Root
-    local responsiveScale = Instance.new("UIScale")
-    responsiveScale.Parent = band
-    local label, effect = TextPrompt.CreateReminder(band)
-    local designSize = label.TextSize
-
-    --- 在设计坐标中测量换行和行高，实际字号与描边交由 UIScale 一起缩放。
-    local function UpdateLayout()
-        local width = self.Root.AbsoluteSize.X * 0.9
-        local scale = hudScale.Scale
-        if width <= 0 or scale <= 0 then
-            return
-        end
-        local designWidth = width / scale
-        responsiveScale.Scale = scale
-        band.Size = UDim2.fromOffset(designWidth, height)
-        -- 触屏快捷栏有独立缩放，底行需保留至少原有的 78 像素间距。
-        band.Position = UDim2.new(0.5, 0, 1, -(78 * math.max(1, scale) + rowOffset * scale))
-        local content = label.ContentText
-        local lower, upper = 1, designSize
-        while lower < upper do
-            local middle = math.ceil((lower + upper) / 2)
-            local bounds = TextService:GetTextSize(content, middle, label.Font, Vector2.new(designWidth, 100000))
-            if bounds.X <= designWidth and bounds.Y * label.LineHeight <= height then
-                lower = middle
-            else
-                upper = middle - 1
-            end
-        end
-        label.TextSize = lower
-    end
-
-    owner:TrackConnection(self.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLayout))
-    owner:TrackConnection(hudScale:GetPropertyChangedSignal("Scale"):Connect(UpdateLayout))
-    owner:TrackConnection(label:GetPropertyChangedSignal("ContentText"):Connect(UpdateLayout))
-    UpdateLayout()
-    return band, label, effect
+    return self.Prompts:CreateBottomNotice(owner, name, rowOffset, height, hudScale)
 end
 
---- 提示替换、淡出结束或组件销毁时，释放布局监听和彩色文字动画。
-function UI:_ClearTip()
-    if self._tipLayoutConnection then
-        self._tipLayoutConnection:Disconnect()
-        self._tipLayoutConnection = nil
+--- 采矿按钮、刷新文案和引导里程碑可同时占据底部行。
+--- @return number 临时提醒需要上移的设计像素。
+function UI:GetBottomNoticeOffset()
+    local offset = 0
+    local mining = self.Root:FindFirstChild("OreRefreshNotice")
+    if mining and mining.Visible then
+        local drop = mining:FindFirstChild("DropOre")
+        local notice = mining:FindFirstChild("PurchaseReminder")
+        if drop and drop.Visible then
+            offset = 80
+        end
+        if notice and notice.Visible then
+            offset += 80
+        end
     end
-    if self._tipTextEffect then
-        self._tipTextEffect:Destroy()
-        self._tipTextEffect = nil
+    local guide = self.Root:FindFirstChild("TutorialMilestoneNotice")
+    local milestone = guide and guide:FindFirstChild("PurchaseReminder")
+    if milestone and guide.Visible and milestone.Visible then
+        offset = math.max(offset, 144)
     end
-    UI.Super._ClearTip(self)
+    return offset
+end
+
+--- 与采矿和引导使用同一套底部样式及 HUD 缩放。
+--- @param key table 本地化文案定义。
+function UI:ShowBottomNotice(key)
+    self.Prompts:ShowBottomNotice(key, nil, nil, FXLoader:PlayerGui("Main.HUD.Wallet.ResponsiveScale"))
 end
 
 --- 弹窗保存文案定义以便刷新；其余沿用框架文本和回调参数。

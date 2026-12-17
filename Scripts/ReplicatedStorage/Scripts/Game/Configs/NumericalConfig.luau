@@ -1,5 +1,5 @@
 return {
-  initialUnlockedSlotCount = 5,
+  initialUnlockedSlotCount = 4,
   initialStrengthLevel = 1,
   initialCoins = 0,
   slotUnlockCurve = {
@@ -13,12 +13,50 @@ return {
       kind = "BaseExp",
       base = 0,
       multiplier = {
-        kind = "constant",
-        value = 100,
+        kind = "linear",
+        ranges = {
+          {
+            fromInput = 1,
+            toInput = 4,
+            fromValue = 100,
+            toValue = 100,
+          },
+          {
+            fromInput = 5,
+            toInput = 5,
+            fromValue = 50,
+            toValue = 50,
+          },
+          {
+            fromInput = 6,
+            toInput = 30,
+            fromValue = 100,
+            toValue = 100,
+          },
+        },
       },
       power = {
-        kind = "constant",
-        value = 2.7,
+        kind = "linear",
+        ranges = {
+          {
+            fromInput = 1,
+            toInput = 4,
+            fromValue = 2.7,
+            toValue = 2.7,
+          },
+          {
+            fromInput = 5,
+            toInput = 5,
+            fromValue = 1,
+            toValue = 1,
+          },
+          {
+            fromInput = 6,
+            toInput = 30,
+            fromValue = 2.7,
+            toValue = 2.7,
+          },
+        },
       },
       rounding = "floor",
     },

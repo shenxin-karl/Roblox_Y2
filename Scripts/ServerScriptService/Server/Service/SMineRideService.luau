@@ -8,6 +8,7 @@ local FX = _G.FX
 local FXLoader = FX.Loader
 local MiningSettings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Fields = _G.PlayerDataConfig
+local Tutorial = FXLoader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local GameConfig = _G.GameConfig
@@ -351,6 +352,8 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
             ride.upgrades = nil
             ride.returning = nil
             ride.homeAfterReturn = nil
+            ride.tutorialReturn = nil
+            ride.seat:SetAttribute("TutorialReturn", nil)
             UpdateRideFacing(ride)
             ride.seat:SetAttribute("AutoReturning", nil)
             ride.waitingForBrakeRelease = nil
@@ -521,7 +524,10 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
                     ride.resumeAt = now + ride.retreatDuration
                     ride.owner:SetAttribute("TutorialGateName", gate.model.Name)
                     ride.owner:SetAttribute("TutorialGateLevel", gate.requiredStrength)
-                    ride.riderPlayer:ShowLocalizedTips(TranslationTexts.RequiresStrength, {level = gate.requiredStrength})
+                    local progress = ride.riderPlayer:GetTableView(Fields.TutorialProgress)
+                    if progress.Reached["11"] or progress.Hidden then
+                        ride.riderPlayer:ShowLocalizedTips(TranslationTexts.RequiresStrength, {level = gate.requiredStrength})
+                    end
                     return
                 end
                 -- 门面内的撞击坐标和表现强度供车主播放本地碎裂效果。
@@ -555,7 +561,14 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     MoveCart(ride, nextDistance)
     local returningToStation = ride.returning or ride.arrivingAtStation
     local reachedStation = if returningToStation then nextDistance == firstDistance else ride.arrivingAtMine
-    if reachedStation and (ride.drive.Position - ride.seat.Position).Magnitude < 0.75 then
+    if not reachedStation then
+        return
+    end
+    -- 返站时车身可能受站台碰撞限制。仅在停车线附近已停稳且乘客能交矿时允许带偏差离座。
+    local offset = (ride.drive.Position - ride.seat.Position).Magnitude
+    local root = ride.rider.RootPart
+    if offset < 0.75 or (returningToStation and offset <= CART_GAP and not ride.switchTo
+        and ride.seat.AssemblyLinearVelocity.Magnitude < 1 and root and _G.SMiningManager:IsInSafeZone(root.Position)) then
         ride.returned = returningToStation
         ride.rider.Sit = false
     end
@@ -1047,6 +1060,8 @@ function SMineRideService.Init()
             if backwardHeld then
                 ride.returning = nil
                 ride.homeAfterReturn = nil
+                ride.tutorialReturn = nil
+                ride.seat:SetAttribute("TutorialReturn", nil)
                 UpdateRideFacing(ride)
                 ride.seat:SetAttribute("AutoReturning", nil)
                 ride.waitingForBrakeRelease = true
@@ -1078,8 +1093,13 @@ function SMineRideService.Init()
         ride.homeAfterReturn = homeAfterReturn
         UpdateRideFacing(ride)
         ride.seat:SetAttribute("AutoReturning", true)
-        if ride.riderPlayer and ride.riderPlayer:GetNumber(Fields.CarriedOreGrade) > 0 then
-            ride.riderPlayer:RequireComponent("SAnalyticsComp"):MiningAction("Return")
+        -- 点击可能早于下一帧的乘客缓存，座位归属已由请求入口确认。
+        local riderPlayer = ride.riderPlayer or _G.SPlayerObjectManager:GetPlayerObject(ride.owner.UserId)
+        if riderPlayer and riderPlayer:GetNumber(Fields.CarriedOreGrade) > 0 then
+            local progress = riderPlayer:GetTableView(Fields.TutorialProgress)
+            ride.tutorialReturn = not homeAfterReturn and Tutorial.CanReturnHome(progress)
+            ride.seat:SetAttribute("TutorialReturn", ride.tutorialReturn)
+            riderPlayer:RequireComponent("SAnalyticsComp"):MiningAction("Return")
         end
         ride.throttle = 0
         ride.speed = math.min(ride.speed, 0)
@@ -1106,7 +1126,7 @@ function SMineRideService.Init()
         end
     end
 
-    --- 乘车时的返程按钮仅请求返回发车站。
+    --- 普通自动返程到站结束，首轮带矿额外接送一次。
     --- @param userId number 网络层已认证的请求者 ID。
     FX.Network:RegClientMsgCallback("C2S_ReturnMineRide", function(userId)
         StartReturn(GetRiddenCart(rides, userId), false)
@@ -1132,6 +1152,12 @@ function SMineRideService.Init()
                 end
                 table.remove(rides, index)
                 DestroyRide(ride)
+                if arrived and ride.tutorialReturn and ride.returning and not ride.rider.SeatPart
+                    and _G.SPlayerObjectManager:GetPlayerObject(ride.owner.UserId) == ride.riderPlayer
+                    and not ride.riderPlayer:GetTableView(Fields.TutorialProgress).ReturnedHome
+                    and ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character) then
+                    ride.riderPlayer:SetTableFields(Fields.TutorialProgress, {ReturnedHome = true})
+                end
                 EquipOreOnExit(ride)
                 if arrived and not ride.rider.SeatPart and ride.homeAfterReturn then
                     ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)

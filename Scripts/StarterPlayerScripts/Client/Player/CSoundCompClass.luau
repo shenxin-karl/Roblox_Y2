@@ -32,8 +32,9 @@ local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
 --- @return table 背景音乐资源及音量列表。
 function CSoundCompClass:GetBGMSoundIdList()
     return {
-        {bgmId = "rbxassetid://131819988986268", volume = 0.2}, -- Moikey - Marble Zone
-        {bgmId = "rbxassetid://9045766074", volume = 0.2}, -- Juice Music - The Four Seasons - Spring (a)
+        {bgmId = "rbxassetid://1846088038", volume = 0.2}, -- Helmuth Brandenburg - Morning Mood (f."peer Gynt Suite No.1")
+        {bgmId = "rbxassetid://1836009208", volume = 0.2}, -- Sylvain Michel Ott - Classic Easter
+        {bgmId = "rbxassetid://94351440437040", volume = 0.2}, -- Chillout Horizon - Going Up Slowly
     }
 end
 

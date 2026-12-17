@@ -132,7 +132,7 @@ function Comp:RemoveSign(sign)
     end
 end
 
---- 按本地语言展示牌主进度，仅主人能够使用升级交互。
+--- 主人未满级时可点击灰色按钮，由服务端校验余额并提示所需金额。
 --- @param sign Model 服务端克隆的升级牌。
 function Comp:RefreshSign(sign)
     local rules = _G.GameConfig.CommonConfig
@@ -145,14 +145,14 @@ function Comp:RefreshSign(sign)
         limit = rules.BaseSlotsPerFloor * rules.BaseMaxFloors,
     })
     local price = slotId and WorkshopRules.GetSlotUnlockPrice(slotId)
-    local canUpgrade = price ~= nil and sign:GetAttribute("OwnerUserId") == self:GetPlayerId()
-        and self:GetNumber(Fields.Money) >= price
+    local canClick = price ~= nil and sign:GetAttribute("OwnerUserId") == self:GetPlayerId()
+    local canUpgrade = canClick and self:GetNumber(Fields.Money) >= price
     local button = face.PriceBar
     button.Price.Text = price and "$" .. GameUtility.NumberToText(price) or Text.Tr(TranslationTexts.Max)
-    view.SlotId = canUpgrade and slotId or nil
+    view.SlotId = canClick and slotId or nil
     sign.Alert.Face.Enabled = canUpgrade
-    button.Interactable = canUpgrade
-    face.Active = canUpgrade
+    button.Interactable = canClick
+    face.Active = canClick
     button.Shine.Enabled = canUpgrade
     button.BackgroundColor3 = canUpgrade and Color3.new(1, 1, 1) or Color3.fromRGB(132, 132, 132)
     for index, child in ipairs(button:GetChildren()) do
@@ -226,7 +226,7 @@ function Comp:RefreshSafeSlotPrompt(slot)
     prompt.AutoLocalize = false
     local targetId = string.format("SwordSlot:%d:%d", baseId, slotId)
     self._interactions:Register(prompt, targetId, "SafeSlotInfo", 40, Enum.KeyCode.F, function()
-        self:RequireComponent("CCommonUICompClass"):ShowColorfulLocalizedTips(TranslationTexts.SafeSlotInfo)
+        self:RequireComponent("CCommonUICompClass"):ShowBottomNotice(TranslationTexts.SafeSlotInfo)
     end, Enum.KeyCode.ButtonY)
     self._interactions:SetState(prompt, Text.Tr(TranslationTexts.Info), true, true)
     self._safeSlotPrompts[slot] = prompt

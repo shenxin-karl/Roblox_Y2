@@ -42,18 +42,29 @@ function Comp:GetCompName()
     return "CForgeComp"
 end
 
---- 玩家自主锻造和收下成品，仅在背包满或结果页关闭后提示后续操作。
+--- 根据实际锻造状态提示首锤和出炉，演出和已入包的结果页不重复催领。
 --- @return GuiButton? 当前步骤的操作按钮。
 --- @return string? 当前步骤说明的文案键。
 function Comp:GetTutorialFocus()
-    if not self._effects or self._luckyFilm or self:RequireComponent("CForgeResultComp"):IsOpen() then
+    if not self._effects or self._luckyFilm or self._pendingStrike or self._effects:IsBusy() then
         return nil
     end
     local data = self:GetTable(Fields.ForgeData)
+    local result = self:RequireComponent("CForgeResultComp")
+    if result:IsOpen() then
+        if data.Active and result.State.resume and result.State.resume.canFinish and result.CollectBtn.Interactable then
+            return result.CollectBtn, "Finish"
+        end
+        return nil
+    end
     if not data.Active then
-        return self._view.LeaveButton, "ForgeLeave"
-    elseif data.DeliveryAttempted then
-        return self._view.GreatStrikeButton, "ForgePending"
+        return self._view.LeaveButton, data.Outcome == "Destroyed" and "LeaveEmpty" or "ForgeLeave"
+    elseif data.DeliveryAttempted and self:GetTable(Fields.Guide).target.bagFull then
+        return nil, "ForgePending"
+    elseif data.HammerCount == 0 and not data.Finished and self._view.StrikeButton.Active then
+        return self._view.StrikeButton, "Strike"
+    elseif self._view.GreatStrikeButton.Active then
+        return self._view.GreatStrikeButton, "Finish"
     end
     return nil
 end

@@ -3,6 +3,7 @@ local Tutorial = {
     Version = "Y2_V2",
     RequiredOre = 1,
     InitialSlots = _G.GameConfig.CommonConfig.BaseInitialSlots,
+    FollowUpWeaponGoal = 6, -- 第 18 步的六槽统计口径独立于初始开放槽位数。
     Funnel = {
         {"1", "首次进入游戏"},
         {"FirstPickup", "首次搬起矿石"},
@@ -45,13 +46,35 @@ function Tutorial.IsSelfMade(sword, userId)
     return sword ~= nil and sword.MakerUserId == userId and type(sword.ForgeRoundId) == "string"
 end
 
---- 首轮解锁反馈后，只有指定的动力购买可以使用差额补助。
---- @param progress table 当前玩家的引导进度。
---- @return boolean 是否等待第31步购买。
+--- 首次交矿前的自动返程只接送一次，隐藏教学不改变接送资格。
+--- @param progress table 当前玩家的进度。
+--- @return boolean 当前是否仍在首次搬运教学。
+function Tutorial.CanReturnHome(progress)
+    local reached = progress.Reached
+    return not progress.ReturnedHome and not reached["3"] and not reached["6"] and not reached["11"]
+        and not reached["7"] and not progress.PlacedSelfMade and not progress.OwnedSelfMade and progress.Crafted == 0
+end
+
+--- 教学资格独立于旧漏斗的单领、自制升级和点击顺序。
+--- @param progress table 已提交的玩家进度。
+--- @return boolean 已实际收过槽位收益。
+function Tutorial.HasCollected(progress)
+    return progress.Collected == true or progress.Reached["8"] ~= nil
+end
+
+--- @param progress table 已提交的玩家进度。
+--- @return boolean 任意武器已升级。
+function Tutorial.HasUpgraded(progress)
+    return (progress.WeaponUpgrades or 0) > 0 or progress.Reached["9"] ~= nil
+end
+
+--- @param progress table 已提交的玩家进度。
+--- @return boolean 已具备首轮动力教学资格。
 function Tutorial.NeedsStrengthUpgrade(progress)
     local reached = progress.Reached
-    return progress.FirstSlot ~= nil and reached["7"] ~= nil and reached["8"] ~= nil
-        and reached["9"] ~= nil and reached["10"] == nil
+    return reached["11"] == nil and reached["10"] == nil and progress.FirstSlot ~= nil
+        and (progress.PlacedSelfMade or reached["7"] ~= nil)
+        and Tutorial.HasCollected(progress) and Tutorial.HasUpgraded(progress)
 end
 
 return Tutorial

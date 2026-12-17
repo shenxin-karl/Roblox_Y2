@@ -1,6 +1,6 @@
--- 矿区守卫：沿刷矿区巡逻，在区域内追击并击倒玩家。
-local Players = game:GetService("Players")
-local FXLoader = _G.FX.Loader
+-- 矿区守卫：沿刷矿区巡逻，仅追击本层刚敲中矿石的玩家，近身将其短距离击飞。
+local FX = _G.FX
+local FXLoader = FX.Loader
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Guard = {}
 local PatrolSpeed = 8
@@ -8,10 +8,21 @@ local ChaseSpeed = 15
 local AttackDistance = 6
 local WindupSeconds = 0.2
 local RecoverySeconds = 0.4
-local KnockdownSeconds = 1.1
-local GetUpGraceSeconds = 0.85
+local MiningWindow = Settings.RequestCooldown * 2.5
+local FlightSeconds = 0.6
+local FlightDistance = 18
+local miners = setmetatable({}, {__mode = "k"})
 local protectedUntil = setmetatable({}, {__mode = "k"})
-local ZoneHeight = 10
+
+--- 只有服务端确认的落镐才吸引本层守卫，连续敲击时刷新追击时间。
+--- @param zone BasePart 被敲矿石所在的刷矿地面。
+--- @param humanoid Humanoid 实际敲中矿石的角色。
+function Guard.OnRockHit(zone, humanoid)
+    local now = os.clock()
+    if now >= (protectedUntil[humanoid] or 0) then
+        miners[humanoid] = {Zone = zone, ExpiresAt = now + MiningWindow}
+    end
+end
 
 --- 角色必须在这层刷矿区的地表范围内；车上的玩家继续由矿车系统控制。
 --- @param zone BasePart 当前矿层刷矿地面。
@@ -22,71 +33,46 @@ local function GetTargetRoot(zone, humanoid)
     if not root or root.Anchored or humanoid.Health <= 0 or Settings.IsKnockedDown(humanoid) or humanoid.SeatPart then
         return nil
     end
-    local localPosition = zone.CFrame:PointToObjectSpace(root.Position)
-    local half = zone.Size / 2
-    if math.abs(localPosition.X) <= half.X and math.abs(localPosition.Z) <= half.Z
-        and localPosition.Y >= half.Y and localPosition.Y <= half.Y + ZoneHeight then
+    if Settings.IsInMineZone(zone, root.Position) then
         return root
     end
     return nil
 end
 
---- 服务端接管倒地过程，覆盖迎面跑动的速度，起身后给当前角色留出脱离时间。
+--- 用固定初速度覆盖跑动惯性，平地按短抛物线落地，保留角色直立和移动能力。
 --- @param humanoid Humanoid 命中的当前角色控制器。
 --- @param root BasePart 命中的角色根部。
---- @param forward Vector3 守卫面向的水平单位向量。
-local function KnockDown(humanoid, root, forward)
-    local walkSpeed, autoRotate = humanoid.WalkSpeed, humanoid.AutoRotate
+--- @param forward Vector3 守卫面向目标的水平单位向量。
+local function Launch(humanoid, root, forward)
+    miners[humanoid] = nil
+    protectedUntil[humanoid] = os.clock() + FlightSeconds + RecoverySeconds
+    humanoid:SetAttribute("GuardLaunches", (humanoid:GetAttribute("GuardLaunches") or 0) + 1)
     local canSetOwner = root:CanSetNetworkOwnership()
     if canSetOwner then
         root:SetNetworkOwner(nil)
     end
-    protectedUntil[humanoid] = math.huge
-    humanoid:SetAttribute("GuardKnockdowns", (humanoid:GetAttribute("GuardKnockdowns") or 0) + 1)
-    humanoid.WalkSpeed = 0
-    humanoid.AutoRotate = false
-    humanoid.Jump = false
-    humanoid.PlatformStand = true
-    humanoid:ChangeState(Enum.HumanoidStateType.PlatformStanding)
-    local axis = Vector3.yAxis:Cross(forward)
-    root.CFrame = CFrame.new(root.Position) * CFrame.fromAxisAngle(axis, math.rad(55)) * root.CFrame.Rotation
-    root.AssemblyLinearVelocity = forward * 18 + Vector3.yAxis * 9
-    root.AssemblyAngularVelocity = axis * 4
-    task.delay(KnockdownSeconds, function()
-        protectedUntil[humanoid] = os.clock() + GetUpGraceSeconds
-        if humanoid.Health > 0 and humanoid.Parent then
-            if humanoid.WalkSpeed == 0 then
-                humanoid.WalkSpeed = walkSpeed
+    humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+    root.AssemblyLinearVelocity = forward * (FlightDistance / FlightSeconds)
+        + Vector3.yAxis * (workspace.Gravity * FlightSeconds / 2)
+    if canSetOwner then
+        task.delay(FlightSeconds, function()
+            if humanoid.RootPart == root and root:IsDescendantOf(workspace)
+                and not humanoid.SeatPart and root:CanSetNetworkOwnership() then
+                root:SetNetworkOwnershipAuto()
             end
-            humanoid.AutoRotate = autoRotate
-            humanoid.PlatformStand = false
-            if humanoid.RootPart == root and root:IsDescendantOf(workspace) and not humanoid.SeatPart and not root.Anchored then
-                root.AssemblyAngularVelocity = Vector3.zero
-                humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-            end
-        end
-        if canSetOwner and root:IsDescendantOf(workspace) and not humanoid.SeatPart and root:CanSetNetworkOwnership() then
-            root:SetNetworkOwnershipAuto()
-        end
-    end)
+        end)
+    end
 end
 
---- 每层独立巡逻，出拳锁定原目标，拳头伸到最远时才判定命中。
+--- 每层独立巡逻，前扑时只命中仍在本层采矿的原目标。
 --- @param zone BasePart 当前矿层使用的刷矿地面。
 --- @param folder Folder 守卫运行时容器。
 --- @param levelId number 矿层配置 ID。
 function Guard.Start(zone, folder, levelId)
-    local model = FXLoader:Shared("Assets.Decorations.MineGuard"):Clone()
+    local model = FXLoader:Shared("Assets.Decorations.MineGuards.Level" .. levelId):Clone()
     model.Name = "MineGuard_Level" .. levelId
     local root = model.PrimaryPart
-    local bounds, size = model:GetBoundingBox()
-    local rootHeight = root.Position.Y - (bounds.Position.Y - size.Y / 2)
-    local leftShoulder = model.LeftUpperArm.LeftShoulder
-    local rightShoulder = model.RightUpperArm.RightShoulder
-    local leftHip = model.LeftUpperLeg.LeftHip
-    local rightHip = model.RightUpperLeg.RightHip
-    local leftShoulderRest, rightShoulderRest = leftShoulder.C0, rightShoulder.C0
-    local leftHipRest, rightHipRest = leftHip.C0, rightHip.C0
+    local rootHeight = root.Size.Y / 2
 
     local half = zone.Size / 2
     local surface = zone.CFrame * CFrame.new(0, half.Y, 0)
@@ -94,25 +80,39 @@ function Guard.Start(zone, folder, levelId)
     local route = {Vector3.new(-x, 0, -z), Vector3.new(x, 0, -z), Vector3.new(x, 0, z), Vector3.new(-x, 0, z)}
     local waypoint, position = 2, route[1]
     local forward = surface.RightVector
+    local facing = CFrame.lookAlong(Vector3.zero, forward)
+    local stepLength = math.clamp(rootHeight * 0.85, 3, 4)
     local stepPhase = 0
+    local gait = 0
     local swingTarget
     local swingStartedAt = -math.huge
 
-    --- 仅驱动石像关节，巡逻和挥击不使用模型内的行为脚本。
-    --- @param step number 当前步态摆动角。
-    --- @param swing number? 当前挥击角度；巡逻时为 nil。
-    local function Pose(step, swing)
-        local world = surface:PointToWorldSpace(position) + Vector3.yAxis * rootHeight
-        root.CFrame = CFrame.lookAlong(world, forward)
-        leftShoulder.C0 = CFrame.new(leftShoulderRest.Position) * CFrame.Angles(-step, 0, 0) * leftShoulderRest.Rotation
-        rightShoulder.C0 = CFrame.new(rightShoulderRest.Position)
-            * CFrame.Angles(swing or step, 0, 0) * rightShoulderRest.Rotation
-        leftHip.C0 = CFrame.new(leftHipRest.Position) * CFrame.Angles(step, 0, 0) * leftHipRest.Rotation
-        rightHip.C0 = CFrame.new(rightHipRest.Position) * CFrame.Angles(-step, 0, 0) * rightHipRest.Rotation
+    --- 守卫只有单个网格，按移动距离交替移重心，转身只影响外观。
+    --- @param elapsed number 本次更新的秒数。
+    --- @param distance number 本次实际移动距离，不含攻击前扑。
+    --- @param swing number? 蓄力和扑击的动作幅度，巡逻时为 nil。
+    local function Pose(elapsed, distance, swing)
+        local speed = elapsed > 0 and distance / elapsed or 0
+        local targetGait = swing and 0 or speed / ChaseSpeed
+        gait += (targetGait - gait) * (1 - math.exp(-16 * elapsed))
+        facing = facing:Lerp(CFrame.lookAlong(Vector3.zero, forward), 1 - math.exp(-18 * elapsed))
+
+        -- 跑动时拉长步幅，落脚后抬起身体，左右摆动与扭身错开四分之一步态周期。
+        local run = math.clamp((speed - PatrolSpeed) / (ChaseSpeed - PatrolSpeed), 0, 1)
+        stepPhase += math.pi * distance / (stepLength * (1 + run * 0.25))
+        local side = math.sin(stepPhase) * gait
+        local twist = math.cos(stepPhase) * gait
+        local lift = math.sin(stepPhase) ^ 2 * gait
+        local pitch = (math.sin(stepPhase * 2) * 0.045 - 0.12 * gait) * gait
+        local world = surface:PointToWorldSpace(position)
+        local lunge = swing or 0
+        root.CFrame = CFrame.new(world) * facing
+            * CFrame.new(side * 0.36, rootHeight + lift * 0.56 + math.abs(lunge) * 0.3, -lunge)
+            * CFrame.Angles(pitch - lunge * 0.16, twist * 0.15, -side * 0.13)
     end
 
     local chasedHumanoid
-    Pose(0, nil)
+    Pose(0, 0, nil)
     model.Parent = folder
     task.spawn(function()
         local last = os.clock()
@@ -125,13 +125,15 @@ function Guard.Start(zone, folder, levelId)
             local destination, speed = route[waypoint], PatrolSpeed
             local nearestTarget, nearestDistance
             local swing
-            local step = 0
-            for index, player in ipairs(Players:GetPlayers()) do
-                local character = player.Character
-                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            local move = 0
+            for humanoid, hit in pairs(miners) do
+                if hit.Zone ~= zone then
+                    continue
+                end
                 local targetRoot = GetTargetRoot(zone, humanoid)
-                if targetRoot and (not swingTarget or swingTarget == humanoid)
-                    and now >= (protectedUntil[humanoid] or 0) then
+                if now >= hit.ExpiresAt or not targetRoot then
+                    miners[humanoid] = nil
+                elseif not swingTarget or swingTarget == humanoid then
                     local distance = (targetRoot.Position - origin).Magnitude
                     if not nearestDistance or distance < nearestDistance then
                         nearestTarget, nearestDistance = targetRoot, distance
@@ -150,11 +152,9 @@ function Guard.Start(zone, folder, levelId)
             local recovering = not swingTarget and now - swingStartedAt < WindupSeconds + RecoverySeconds
             if not recovering and (nearestTarget or not swingTarget) and offset.Magnitude > 0.01 then
                 forward = surface:VectorToWorldSpace(offset.Unit)
-                local move = math.min(speed * elapsed, math.max(0, offset.Magnitude - (nearestTarget and 3.3 or 0)))
+                move = math.min(speed * elapsed, math.max(0, offset.Magnitude - (nearestTarget and 3.3 or 0)))
                 if move > 0 then
                     position += offset.Unit * move
-                    stepPhase += move * 2.7
-                    step = math.sin(stepPhase) * 0.42
                 end
             end
             local chasing = nearestTarget and nearestTarget.Parent:FindFirstChildOfClass("Humanoid")
@@ -166,7 +166,7 @@ function Guard.Start(zone, folder, levelId)
             if swingTarget and age >= WindupSeconds then
                 local hitOrigin = surface:PointToWorldSpace(position) + Vector3.yAxis * 2.35
                 if chasing == swingTarget and (nearestTarget.Position - hitOrigin).Magnitude <= AttackDistance then
-                    KnockDown(chasing, nearestTarget, forward)
+                    Launch(chasing, nearestTarget, forward)
                     chasing = nil
                 end
                 swingTarget = nil
@@ -186,7 +186,7 @@ function Guard.Start(zone, folder, levelId)
                     chasing:SetAttribute("GuardZone", levelId)
                 end
             end
-            Pose(step, swing)
+            Pose(elapsed, move, swing)
             task.wait(1 / 20)
         end
         if chasedHumanoid and chasedHumanoid:GetAttribute("GuardZone") == levelId then

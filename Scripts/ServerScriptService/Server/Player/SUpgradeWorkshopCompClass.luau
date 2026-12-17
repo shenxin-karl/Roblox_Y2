@@ -30,9 +30,10 @@ end
 --- @param upgradeId any 客户端提交的升级 ID。
 --- @param expectedLevel any 客户端看到的旧等级。
 --- @param count number? 按钮报价对应的购买次数。
+--- @param quotedPrice number 客户端报价，仅用于拒绝过期订单。
 --- @return boolean 是否完成本次扣费升级。
 --- @return string? Stale 表示等级已变更，RateLimited 表示请求过于频繁。
-function Comp:Upgrade(upgradeId, expectedLevel, count)
+function Comp:Upgrade(upgradeId, expectedLevel, count, quotedPrice)
     if count == nil then
         count = 1
     end
@@ -60,8 +61,9 @@ function Comp:Upgrade(upgradeId, expectedLevel, count)
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
     local available, charge = Rules.GetOffer(upgradeId, expectedLevel, self:GetNumber(Fields.Money),
         free, tutorialStrength, count)
-    if available ~= count then
-        return false
+    if available ~= count or charge ~= quotedPrice then
+        self:RequireComponent("SAnalyticsComp"):OnUpdate(os.time())
+        return false, "Stale"
     end
     local costs = {}
     if charge > 0 then

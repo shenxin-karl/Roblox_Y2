@@ -6,7 +6,7 @@ Config.items 为连续数组，按武器品质升序排列，每 8 把一组，�
   forgeLevel: number?，首次开放等级，超过现有上限的条目排在末尾并留空。rarity: {Name: string, Top: Color3, Bottom: Color3}，品质名称与渐变。
   name: string，必填，名称原文。
   icon: string?，Roblox 图片地址，省略或空字符串时使用问号。
-  lockedIcon: string?，可选的专用剪影地址。省略或为空时将 icon 染成深灰色以区别于纯黑背景。
+  lockedIcon: string?，可选的专用剪影地址。省略或为空时使用 icon，锁定时统一显示纯黑剪影。
   cashReward: number，必填，单把武器的一次性现金奖励，非负整数。
 State.entries 为按武器 ID 索引的字典，必填，每个配置项均须有记录。
   entry.status: "Locked" | "Claimable" | "Claimed"，必填。
@@ -314,7 +314,7 @@ function CCollectionView:Render(state)
         end
 
         row.badge.Visible = status == "Claimable"
-        row.node.BackgroundColor3 = locked and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
+        row.node.BackgroundColor3 = locked and Color3.fromRGB(56, 77, 101) or Color3.new(1, 1, 1)
         row.gradient.Enabled = not locked
         if row.rarity ~= item.rarity then
             row.rarity = item.rarity
@@ -332,9 +332,8 @@ function CCollectionView:Render(state)
         if locked then
             if item.lockedIcon and item.lockedIcon ~= "" then
                 icon = item.lockedIcon
-            else
-                iconColor = Color3.fromRGB(90, 90, 90)
             end
+            iconColor = Color3.new(0, 0, 0)
         else
             collectedCount += 1
         end

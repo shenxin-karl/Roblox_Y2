@@ -1,6 +1,6 @@
 return {
     CommonConfig = {
-        BaseInitialSlots = 5,
+        BaseInitialSlots = 4,
         BaseSlotsPerFloor = 10,
         BaseMaxFloors = 3,
         SwordInitialIncome = 10,

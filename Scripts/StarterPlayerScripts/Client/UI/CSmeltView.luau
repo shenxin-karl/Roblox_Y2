@@ -16,7 +16,7 @@ View.__index = View
 
 local TranslationTexts = Text.Define("SmeltTiming", {
     Judge = "Tap anywhere to judge",
-    FirstJudge = "Tap anywhere when the pointer reaches the far-right zone for a bigger mold!",
+    FirstJudge = "Tap when the pointer enters the far-right zone!",
     Claim = "Tap to claim",
     Failed = "Try smelting again.",
     MaxSizeHeading = "Max multiplier",
@@ -529,6 +529,7 @@ end
 --- 仅在结果页显示领取和未达上限的付费入口；等待回执时不允许重复操作。
 function View:RefreshAction()
     local result = self._state == "Result"
+    self._screen:SetAttribute("HugeMold", result and self._finalTier == #TierNames)
     local showActions = result or self._state == "Claiming" or self._state == "Boosting"
     local cost = {value = Utility.NumberToText(Rules.MaxSizeDiamondCost)}
     self._hint.Visible = self._state == "Timing" or self._state == "Failed" or (result and self._boostError ~= nil)

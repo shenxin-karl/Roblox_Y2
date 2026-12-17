@@ -38,7 +38,7 @@ function Comp:OnUpdate(serverTime)
     self:RefreshMarkers()
 end
 
---- 创建固定屏幕尺寸的头像和白字黑边用户名，远距离显隐由 BillboardGui 处理。
+--- 新流入的基地沿用当前矿区头像显隐状态，远距离显隐由 BillboardGui 处理。
 --- @param baseId string 公开快照中的基地编号。
 --- @return table 本组件拥有的界面节点。
 function Comp:CreateMarker(baseId)
@@ -54,6 +54,7 @@ function Comp:CreateMarker(baseId)
 
     local avatar = Instance.new("ImageLabel")
     avatar.Name = "Avatar"
+    avatar.Visible = not self._inMine
     avatar.BackgroundTransparency = 1
     avatar.AnchorPoint = Vector2.new(0.5, 0)
     avatar.Position = UDim2.fromScale(0.5, 0)
@@ -80,7 +81,7 @@ function Comp:CreateMarker(baseId)
     return marker
 end
 
---- 复用自家基地头像和用户名，作为不挡输入的屏幕方向提示。
+--- 矿区方向提示只保留用户名和箭头，不遮挡输入。
 --- @param marker table 本人的世界头像标记。
 function Comp:CreateMineGuide(marker)
     local gui = Instance.new("ScreenGui")
@@ -92,15 +93,16 @@ function Comp:CreateMineGuide(marker)
     pointer.Name = "Pointer"
     pointer.BackgroundTransparency = 1
     pointer.AnchorPoint = Vector2.new(0.5, 0.5)
-    pointer.Size = UDim2.fromOffset(140, 94)
+    pointer.Size = UDim2.fromOffset(140, 44)
     pointer.Parent = gui
-    marker.Avatar:Clone().Parent = pointer
-    marker.NameLabel:Clone().Parent = pointer
+    local nameLabel = marker.NameLabel:Clone()
+    nameLabel.Position = UDim2.fromOffset(0, 0)
+    nameLabel.Parent = pointer
 
     local arrow = marker.NameLabel:Clone()
     arrow.Name = "Direction"
     arrow.AnchorPoint = Vector2.new(0.5, 0)
-    arrow.Position = UDim2.new(0.5, 0, 0, 72)
+    arrow.Position = UDim2.new(0.5, 0, 0, 22)
     arrow.Size = UDim2.fromOffset(22, 22)
     arrow.Text = "▲"
     arrow.Parent = pointer
@@ -109,13 +111,8 @@ function Comp:CreateMineGuide(marker)
     self._mineGuide = gui
 end
 
---- 自家基地在镜头外时，把头像沿目标方向贴到安全画面内；回到画面后使用原标记。
+--- 进出矿区时切换所有基地头像，矿区内自家基地不可见时显示方向提示。
 function Comp:RefreshMineGuide()
-    local marker = self._ownMarker
-    local guide = self._mineGuide
-    if not marker or not guide then
-        return
-    end
     local character = self:GetPlayerNode().Character
     local root = character and character.PrimaryPart
     local camera = workspace.CurrentCamera
@@ -127,6 +124,17 @@ function Comp:RefreshMineGuide()
                 break
             end
         end
+    end
+    if self._inMine ~= inMine then
+        self._inMine = inMine
+        for baseId, baseMarker in pairs(self._markers) do
+            baseMarker.Avatar.Visible = not inMine
+        end
+    end
+    local marker = self._ownMarker
+    local guide = self._mineGuide
+    if not marker or not guide then
+        return
     end
     if not inMine or not camera or not marker.Position then
         guide.Enabled = false

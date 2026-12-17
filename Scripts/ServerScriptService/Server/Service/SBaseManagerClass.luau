@@ -6,6 +6,8 @@ local Rules = _G.GameConfig.CommonConfig
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Manager = FX.Class("SBaseManagerClass")
+-- 面向关卡入口，从中间两块向两侧交替分配，保留地图与工坊共用的基地编号。
+local BaseAllocationOrder = {3, 4, 2, 5, 1, 6}
 
 --- 运行时关闭整层投影，避免方块编辑器重新导出后恢复模板中的阴影设置。
 --- @param model Model 场景底层或服务端刚克隆的上层，包含槽位和圆环。
@@ -105,7 +107,7 @@ function Manager:Ctor()
     self:Publish()
 end
 
---- 按最小空闲编号分配；重复申请返回原基地，满员时由玩家组件等待后重试。
+--- 按优先顺序选取首个空位，重复申请返回原基地，满员时由玩家组件等待后重试。
 --- @param userId number 已完成玩家握手的 UserId。
 --- @return table? 当前分配到的基地，无空位时返回 nil。
 function Manager:Allocate(userId)
@@ -113,9 +115,11 @@ function Manager:Allocate(userId)
         return self._owners[userId]
     end
     local available
-    for id, base in pairs(self._bases) do
-        if base.OwnerUserId == 0 and (not available or id < available.Id) then
+    for priority, id in ipairs(BaseAllocationOrder) do
+        local base = self._bases[id]
+        if base and base.OwnerUserId == 0 then
             available = base
+            break
         end
     end
     if not available then

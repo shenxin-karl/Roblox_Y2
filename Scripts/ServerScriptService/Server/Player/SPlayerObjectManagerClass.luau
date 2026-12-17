@@ -122,7 +122,8 @@ function Manager:RegUpgradeWorkshopMsg()
     --- @param upgradeId any 固定升级 ID，由服务端组件检查。
     --- @param expectedLevel any 客户端当前等级，由服务端与存档比较。
     --- @param count number? 本次申请购买的等级数。
-    FX.Network:RegClientMsgCallback("C2S_UpgradeWorkshop", function(userId, upgradeId, expectedLevel, count)
+    --- @param quotedPrice number 客户端实际展示的本次总价。
+    FX.Network:RegClientMsgCallback("C2S_UpgradeWorkshop", function(userId, upgradeId, expectedLevel, count, quotedPrice)
         local player = self:GetPlayerObject(userId)
         local workshop = player and player:GetComponent("SUpgradeWorkshopComp")
         if type(upgradeId) ~= "string" or not WorkshopRules.BasePrices[upgradeId]
@@ -131,7 +132,7 @@ function Manager:RegUpgradeWorkshopMsg()
         end
         local success, reason = false, nil
         if workshop then
-            success, reason = workshop:Upgrade(upgradeId, expectedLevel, count)
+            success, reason = workshop:Upgrade(upgradeId, expectedLevel, count, quotedPrice)
         end
         FX.Network:SendMsgToClient(userId, "S2C_UpgradeWorkshopResult", upgradeId, success, expectedLevel, reason)
     end)
@@ -190,21 +191,23 @@ function Manager:RegSlotSwordMsg()
     --- 未登录玩家由组件的会话检查拒绝，不接收目标玩家参数。
     --- @param userId number 引擎认证的请求者 ID。
     --- @param slotId any 客户端提交的目标槽位，由玩家组件复核。
-    FX.Network:RegClientMsgCallback("C2S_UpgradeSlotSword", function(userId, slotId)
+    --- @param placementId any 客户端展示的入槽标识，由玩家组件复核。
+    FX.Network:RegClientMsgCallback("C2S_UpgradeSlotSword", function(userId, slotId, placementId)
         local player = self:GetPlayerObject(userId)
         local sword = player and player:GetComponent("SSlotSwordComp")
         if sword then
-            sword:Upgrade(slotId, 1)
+            sword:Upgrade(slotId, 1, placementId)
         end
     end)
-    --- 只转发认证请求者的免费十级升级，由组件核验等级上限并原子提交。
+    --- 只转发认证请求者的十级升级，由组件核验目标与费用。
     --- @param userId number 引擎认证的请求者 ID。
     --- @param slotId any 客户端提交的目标槽位，由玩家组件复核。
-    FX.Network:RegClientMsgCallback("C2S_UpgradeSlotSwordTen", function(userId, slotId)
+    --- @param placementId any 客户端展示的入槽标识，由玩家组件复核。
+    FX.Network:RegClientMsgCallback("C2S_UpgradeSlotSwordTen", function(userId, slotId, placementId)
         local player = self:GetPlayerObject(userId)
         local sword = player and player:GetComponent("SSlotSwordComp")
         if sword then
-            sword:Upgrade(slotId, 10)
+            sword:Upgrade(slotId, 10, placementId)
         end
     end)
 end

@@ -320,6 +320,22 @@ function Comp:ClearFurnaceAppearance()
     self._furnaceAppearance, self._furnaceOriginal = nil, nil
 end
 
+--- 到站和出生复用本人一层落点，只有实际移动后才允许记录接送。
+--- @param character Model 本次会话的角色。
+--- @return boolean 是否已完成定位。
+function Comp:PlaceAtBase(character)
+    local player = self:GetPlayerNode()
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = humanoid and humanoid.RootPart
+    if not self._active or not self._base or not player or player.Character ~= character
+        or not root or humanoid.Health <= 0 then
+        return false
+    end
+    character:PivotTo(self._base.Floors[1].Part.CFrame * CFrame.new(0, 3.5, 0))
+    root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+    return true
+end
+
 --- 等待角色根节点后重新检查本次会话，防止旧角色或离服任务被传送。
 --- @param character Model 平台创建的玩家角色。
 function Comp:PositionCharacter(character)
@@ -337,8 +353,7 @@ function Comp:PositionCharacter(character)
             or not root or not humanoid or humanoid.Health <= 0 then
             return
         end
-        character:PivotTo(base.Floors[1].Part.CFrame * CFrame.new(0, 3.5, 0))
-        root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+        self:PlaceAtBase(character)
     end)
 end
 
@@ -488,7 +503,7 @@ function Comp:UnlockSlot(slotId, fromSign)
         costs = {{Type = "Money", Currency = "Money", Count = price}}
     end
     local guideTarget = self:GetTableView(Fields.Guide).target
-    local guidedUnlock = guideTarget.type == "Unlock" and guideTarget.firstUnlock and guideTarget.slot == slotId
+    local guidedUnlock = guideTarget.type == "Unlock" and guideTarget.firstUnlock
     local nextConfig = GameConfig.BaseSlotData[data.UnlockedSlotCount + 1]
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
         {{Type = "BaseSlotUnlock", SlotId = slotId}})

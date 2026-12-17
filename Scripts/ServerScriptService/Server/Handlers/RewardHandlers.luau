@@ -3,6 +3,7 @@ local HttpService = game:GetService("HttpService")
 local Fields = _G.PlayerDataConfig
 local GameConfig = _G.GameConfig
 local FX = _G.FX
+local GameEnum = FX.Loader:RequireShared("Scripts.Game.Shared.GameEnum")
 local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local WorkshopRules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Tutorial = FX.Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
@@ -60,7 +61,7 @@ return {
         levels[entry.UpgradeId] = level + count
         if entry.TutorialStrength then
             local progress = TutorialProgress(rewardComponent, tables)
-            if entry.UpgradeId ~= "strength" or not Tutorial.NeedsStrengthUpgrade(progress) then
+            if entry.UpgradeId ~= "strength" or level ~= 0 or not Tutorial.NeedsStrengthUpgrade(progress) then
                 return false
             end
             progress.Reached["10"] = os.time()
@@ -68,7 +69,7 @@ return {
         tables.UpgradeWorkshop = levels
         return true
     end,
-    --- 收益与当前累计额一致才清零，只有单槽领取推进提示音和首次领取进度。
+    --- 真实槽位收益均推进教学，仍仅为单领自制武器记录原统计事件。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 服务端读取的 Amount 快照。
     --- @param tables table 本次交易待提交的字段快照。
@@ -80,12 +81,26 @@ return {
             or sword.StoredMoney ~= entry.Amount then
             return false
         end
-        if entry.Individual and Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId()) then
-            local progress = TutorialProgress(rewardComponent, tables)
-            if not progress.Reached["8"] then
-                progress.Reached["8"] = os.time()
-                progress.FirstCollection = {Round = sword.ForgeRoundId, Slot = entry.SlotId, Amount = entry.Amount}
+        local progress = tables.TutorialProgress or rewardComponent:GetTableView(Fields.TutorialProgress)
+        if not Tutorial.HasCollected(progress) then
+            progress = TutorialProgress(rewardComponent, tables)
+            progress.Collected = true
+            progress.CollectedFirstWeapon = entry.Individual == true and progress.FirstRound ~= nil
+                and progress.FirstRound == sword.ForgeRoundId and Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId())
+        end
+        local target = rewardComponent:GetTableView(Fields.Guide).target
+        if target and target.type == "Collect" then
+            local goal = if target.step == 5 then (Tutorial.HasUpgraded(progress) and 8 or 6) else target.step
+            if goal ~= progress.PartialStep then
+                progress = TutorialProgress(rewardComponent, tables)
+                progress.PartialStep = goal
             end
+        end
+        if entry.Individual and Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId()) and not progress.Reached["8"] then
+            progress = TutorialProgress(rewardComponent, tables)
+            progress.WelcomeDiamonds = entry.WelcomeDiamonds
+            progress.Reached["8"] = os.time()
+            progress.FirstCollection = {Round = sword.ForgeRoundId, Slot = entry.SlotId, Amount = entry.Amount}
         end
         sword.StoredMoney = 0
         tables.BaseData = data
@@ -116,6 +131,9 @@ return {
         sword.Level = targetLevel
         if rewardComponent:GetPlayerNode():GetAttribute("GMFreeUpgrades") ~= true then
             local progress = TutorialProgress(rewardComponent, tables)
+            if not Tutorial.HasUpgraded(progress) then
+                progress.IncomeBefore, progress.IncomeAfter = entry.IncomeBefore, entry.IncomeAfter
+            end
             progress.WeaponUpgrades = (progress.WeaponUpgrades or 0) + levelsGained
             progress.LastUpgrade = {Round = sword.ForgeRoundId, From = entry.ExpectedLevel,
                 To = sword.Level, Slot = entry.SlotId, At = os.time(),
@@ -123,7 +141,7 @@ return {
             if progress.LastUpgrade.SelfMade then
                 if not progress.Reached["9"] then
                     progress.Reached["9"] = progress.LastUpgrade.At
-                elseif progress.Reached.SecondPlaced then
+                elseif GameEnum.FollowUpTutorialEnabled and progress.Reached.SecondPlaced then
                     progress.Reached["13"] = progress.Reached["13"] or progress.LastUpgrade.At
                 end
             end
@@ -176,7 +194,8 @@ return {
             progress.LastPlacement = {Round = traits.ForgeRoundId, Slot = entry.SlotId,
                 AfterTutorial = traits.AfterTutorial, At = os.time(), Count = (progress.Placements or 0) + 1}
             progress.Placements = progress.LastPlacement.Count
-            if selfMade and progress.Crafted >= 2 and traits.ForgeRoundId ~= progress.FirstRound then
+            if GameEnum.FollowUpTutorialEnabled and selfMade and progress.Crafted >= 2
+                and traits.ForgeRoundId ~= progress.FirstRound then
                 progress.SecondPlaced = true
             end
         end

@@ -448,7 +448,8 @@ function Comp:UpdateAnimations(deltaTime)
                         upgrade.Repeated = true
                         upgrade.NextRepeatAt = now + UpgradeRepeatInterval
                         self:RequireComponent("CSoundComp"):PlayUpgradeClick()
-                        FX.Network:SendMsgToServer(upgrade.Message, display:GetAttribute("SlotId"))
+                        FX.Network:SendMsgToServer(upgrade.Message, display:GetAttribute("SlotId"),
+                            display:GetAttribute("PlacementId"))
                     else
                         upgrade.NextRepeatAt = nil
                     end
@@ -766,7 +767,8 @@ function Comp:BuildView(display)
         table.insert(view.Connections, button.Activated:Connect(function()
             -- 长按已发过升级请求时，松手不再额外发一次。
             if not upgrade.Repeated and display:GetAttribute("OwnerUserId") == self:GetPlayerId() then
-                FX.Network:SendMsgToServer(upgrade.Message, display:GetAttribute("SlotId"))
+                FX.Network:SendMsgToServer(upgrade.Message, display:GetAttribute("SlotId"),
+                    display:GetAttribute("PlacementId"))
             end
         end))
     end

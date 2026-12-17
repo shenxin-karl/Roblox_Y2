@@ -265,6 +265,11 @@ function Comp:FinishSword(showResult)
     elseif firstAttempt then
         analytics:Record("WeaponPending", nil, data.RoundId)
     end
+    if showResult and not success then
+        analytics:OnUpdate(os.time())
+        local target = self:GetTableView(Fields.Guide).target
+        guideFeedback = target.type == "Pending" and target.bagFull
+    end
     if showResult and not guideFeedback then
         player:ShowLocalizedTips(success and TranslationTexts.Success or TranslationTexts.Failed)
     end

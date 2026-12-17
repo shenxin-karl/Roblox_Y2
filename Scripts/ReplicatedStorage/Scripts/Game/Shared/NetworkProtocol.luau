@@ -10,9 +10,9 @@ return {
         -- 仅请求进入或离开，不接受客户端指定的台位或传送坐标。
         "C2S_EnterForge",
         "C2S_LeaveForge",
-        -- 提交本人槽位编号，等级、费用与所属玩家均由服务端确定。
+        -- 单向(slotId: number, placementId: string)，仅升级当前展示的这次入槽武器。
         "C2S_UpgradeSlotSword",
-        -- 单向(slotId: number)：提升本人对应槽位武器最多10级，金币费用由服务端计算。
+        -- 单向(slotId: number, placementId: string)，最多升级10级，费用由服务端计算。
         "C2S_UpgradeSlotSwordTen",
         -- 在本人已占用的锻造台消耗一个剑胚，配方由服务端确定。
         "C2S_ForgeSword",
@@ -30,7 +30,7 @@ return {
         "C2S_SmeltSword",
         -- 单向(roundId: number, token: string, displayedAt: number)：回传轮次凭证与定格帧的同步时间。
         "C2S_FinishSmelt",
-        -- (upgradeId, expectedLevel, count?) 工坊项目、当前存档等级、购买次数（默认 1），服务端逐级核价。
+        -- (upgradeId, expectedLevel, count, quotedPrice) 服务端核对等级、购买次数与总价后扣费。
         "C2S_UpgradeWorkshop",
         -- failureId: 当前损毁进度的服务端标识；费用及恢复内容均由服务端决定。
         "C2S_RecoverForgeSword",
@@ -86,7 +86,7 @@ return {
     -- S2C_UpgradeWorkshopResult(upgradeId: string, success: boolean, expectedLevel: number, reason: string?)。
     -- reason 可能为 Stale 或 RateLimited，真实等级沿用玩家字段同步。
     -- S2C_OfflineIncomeResult(requestId: number, success: boolean, insufficientDiamonds: boolean)。
-    -- S2C_TutorialMilestone(step: string, count: number?)：服务端确认的里程碑和可选摆放数量。
+    -- S2C_TutorialMilestone(step: string, before: number?, after: number?)：已提交的首次成果和同一把武器的秒收益变化。
     -- S2C_SmeltStarted(roundId: number, token: string, origin: number)。
     -- S2C_SmeltResult(roundId: number, sizePercent: number?, mutationId: string?, blankLuckLevel: number?)。
     -- 成功时附带已保存的剑胚词条；无体型表示判定失败。

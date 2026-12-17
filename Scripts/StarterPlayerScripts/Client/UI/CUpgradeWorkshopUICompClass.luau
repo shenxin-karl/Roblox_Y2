@@ -62,6 +62,11 @@ function Component:BindUIData()
         end
         if not success and self._pending[upgradeId] == expectedLevel then
             self._pending[upgradeId] = nil
+            if upgradeId == "strength" and self:GetTable(Fields.Guide).target.type == "Strength" then
+                self._rejectedPrice = if reason == "RateLimited" then nil else self._submittedStrengthPrice
+                self:UpdateState()
+                return
+            end
         end
         if not success and (reason == "Stale" or reason == "RateLimited"
             or (expectedLevel ~= nil and self:GetTable(Fields.UpgradeWorkshop)[upgradeId] > expectedLevel)) then
@@ -92,7 +97,7 @@ function Component:_ShowMineProgress(strength)
     local zone = Rules.GetMaxReachableMineLevel(strength) + 1
     if zone > #_G.GameConfig.MineLevelData then
         mining:ClearMineProgress()
-        self:GetOwner():RequireComponent("CCommonUICompClass"):ShowColorfulLocalizedTips(TranslationTexts.AllMinesUnlocked)
+        self:GetOwner():RequireComponent("CCommonUICompClass"):ShowBottomNotice(TranslationTexts.AllMinesUnlocked)
         return
     end
     local levels = Rules.GetMineRequiredStrength(zone) - Rules.GetLevel(strength)
@@ -108,7 +113,9 @@ function Component:UpdateState()
     local levels = self:GetTable(Fields.UpgradeWorkshop)
     local money = self:GetNumber(Fields.Money)
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
-    local subsidized = self:GetTable(Fields.Guide).target.strengthSubsidized
+    local target = self:GetTable(Fields.Guide).target
+    local subsidized = target.strengthSubsidized
+    local teaching = target.type ~= "Complete" and target.type ~= "Hidden"
     local entries = {}
     local hasUpgrade = false
     for upgradeId in pairs(Rules.BasePrices) do
@@ -134,14 +141,33 @@ function Component:UpdateState()
     end
     local previous = self.State.entries
     self.State = {entries = entries}
-    if previous.strength and levels.strength > previous.strength.expectedLevel then
+    if self._rejectedPrice ~= entries.strength.price or not subsidized then
+        self._rejectedPrice = nil
+    end
+    if previous.strength and levels.strength > previous.strength.expectedLevel and not teaching
+        and not self._wasGuidingStrength then
         self:_ShowMineProgress(levels.strength)
     end
-    self._reminder:UpdateOffers(previous, entries)
+    self._wasGuidingStrength = target.type == "Strength"
+    if teaching then
+        self._reminder:Hide()
+    else
+        self._reminder:UpdateOffers(previous, entries)
+    end
     self._upgradeBadge.Visible = hasUpgrade
     self._stall:SetAlert(hasUpgrade)
     self:RefreshUI()
 end
+
+--- 仅允许指向已确认的首级报价，失败后等待真实报价变化或玩家自主重试。
+--- @param price number? 服务端引导目标的实付价。
+--- @return boolean 是否可以显示动力教学。
+function Component:CanGuideStrength(price)
+    local entry = self.State.entries.strength
+    return entry ~= nil and entry.expectedLevel == 0 and entry.canUpgrade and entry.price == price
+        and not self._pending.strength and self._rejectedPrice ~= price
+end
+
 
 --- 金币价格沿用项目统一数量格式化，不覆盖 View 的展示逻辑。
 --- @param amount number 未格式化的金币数量。
@@ -172,7 +198,11 @@ function Component:OnUIAction(action, payload)
     end
     local count = action == "UpgradeMax" and entry.maxCount or 1
     self._pending[upgradeId] = entry.expectedLevel
-    FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.expectedLevel, count)
+    if upgradeId == "strength" then
+        self._submittedStrengthPrice = entry.price
+    end
+    local price = count > 1 and entry.maxPrice or entry.price
+    FX.Network:SendMsgToServer("C2S_UpgradeWorkshop", upgradeId, entry.expectedLevel, count, price)
 end
 
 --- 移除主界面徽标和升级结果回调，其余订阅由父类释放。

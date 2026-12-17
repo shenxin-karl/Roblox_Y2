@@ -314,6 +314,7 @@ local function AttachMiningPrompt(model, rock, zone)
         if remaining <= 0 then
             return
         end
+        Guard.OnRockHit(zone, state.Humanoid)
         if remaining > 1 then
             model:SetAttribute("RemainingHits", remaining - 1)
             return

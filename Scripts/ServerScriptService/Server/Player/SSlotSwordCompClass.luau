@@ -328,7 +328,10 @@ function Comp:Transfer(slotId, hadSword, placementId, heldId)
     else
         local grid = self:RequireComponent("FSInventoryComp"):GetEquippedGrid()
         local success = grid and reward:AddRewards({{Type = "SlotSwordPlace", SlotId = slotId, Grid = grid}})
-        self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Placed or TranslationTexts.FinishedRequired)
+        local target = self:GetTableView(Fields.Guide).target
+        if not success or target.type ~= "Place" then
+            self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Placed or TranslationTexts.FinishedRequired)
+        end
     end
 end
 
@@ -395,6 +398,7 @@ function Comp:Collect(slotId)
     local success
     -- SlotSwordCollect 在同一奖励计划中写入 Reached["8"]，重登后仍以该记录去重。
     if Tutorial.IsSelfMade(sword, self:GetPlayerId()) and not self:GetTableView(Fields.TutorialProgress).Reached["8"] then
+        rewards[1].WelcomeDiamonds = Numerical.initialDiamonds
         table.insert(rewards, {Type = "Money", Currency = "Diamonds", Count = Numerical.initialDiamonds})
         success = self:GetPlayerObject():RunDataTransaction(function()
             return reward:AddRewards(rewards)
@@ -467,14 +471,16 @@ end
 --- 校验单级或十级升级费用并原子提交，达成引导里程碑时使用成功反馈。
 --- @param slotId any 客户端请求的槽位编号。
 --- @param upgradeCount number 服务端协议限定的升级级数，允许1级或最多10级。
-function Comp:Upgrade(slotId, upgradeCount)
-    if type(slotId) ~= "number" or slotId % 1 ~= 0 then
+--- @param placementId any 发起升级时的入槽标识，避免替换后旧请求扣费。
+function Comp:Upgrade(slotId, upgradeCount, placementId)
+    if type(slotId) ~= "number" or slotId % 1 ~= 0 or type(placementId) ~= "string" then
         return
     end
     if upgradeCount ~= 1 and upgradeCount ~= 10 then
         return
     end
-    if not self._active or not self._displays[slotId] or os.clock() - self._lastUpgrade < 0.4 then
+    local view = self._active and self._displays[slotId]
+    if not view or view.Model:GetAttribute("PlacementId") ~= placementId or os.clock() - self._lastUpgrade < 0.4 then
         return
     end
     local playerNode = self:GetPlayerNode()
@@ -486,6 +492,9 @@ function Comp:Upgrade(slotId, upgradeCount)
     self._lastUpgrade = os.clock()
     self:Accrue()
     local sword = self:GetSword(slotId)
+    if not sword or sword.PlacementId ~= placementId then
+        return
+    end
     local player = self:GetPlayerObject()
     if not Rules.IsValid(sword) then
         player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
@@ -506,15 +515,20 @@ function Comp:Upgrade(slotId, upgradeCount)
         return
     end
     local costs = if total > 0 then {{Type = "Money", Currency = "Money", Count = total}} else {}
-    local reached = self:GetTableView(Fields.TutorialProgress).Reached
-    local firstUpgrade, secondUpgrade = reached["9"], reached["13"]
+    local before = self:GetTableView(Fields.TutorialProgress)
+    local firstUpgrade = not Tutorial.HasUpgraded(before)
+    local multiplier = self:GetOnlineIncomeMultiplier()
+    local incomeBefore = Rules.GetIncome(sword) * multiplier
+    local upgraded = table.clone(sword)
+    upgraded.Level = targetLevel
     local success = self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
-        {{Type = "SlotSwordUpgrade", SlotId = slotId, ExpectedLevel = sword.Level, TargetLevel = targetLevel}})
+        {{Type = "SlotSwordUpgrade", SlotId = slotId, ExpectedLevel = sword.Level, TargetLevel = targetLevel,
+            IncomeBefore = incomeBefore, IncomeAfter = Rules.GetIncome(upgraded) * multiplier}})
     if success then
         self:Publish()
         local progress = self:GetTableView(Fields.TutorialProgress)
-        local guideFeedback = not progress.Hidden
-            and (progress.Reached["9"] ~= firstUpgrade or progress.Reached["13"] ~= secondUpgrade)
+        local guideFeedback = not progress.Hidden and firstUpgrade and Tutorial.HasUpgraded(progress)
+            and not progress.Reached["11"]
         if not guideFeedback then
             player:ShowLocalizedTips(TranslationTexts.UpgradeSuccess, {level = targetLevel})
         end

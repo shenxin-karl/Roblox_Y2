@@ -334,6 +334,11 @@ function Comp:UpdateCarriedOre()
         end)
     end
     local player = self:GetPlayerObject()
+    -- 首次接送进入站台仍在车上，离座后由到站流程统一尝试交付。
+    local seat = humanoid.SeatPart
+    if seat and seat:GetAttribute("TutorialReturn") then
+        return
+    end
     if _G.SMiningManager:IsInSafeZone(humanoid.RootPart.Position) then
         local reward = player:RequireComponent("FSRewardComp")
         -- 即使某种矿石需要新格子，其他矿种仍可能堆叠进背包。
@@ -350,7 +355,10 @@ function Comp:UpdateCarriedOre()
             return
         elseif not self._bagFullTip then
             self._bagFullTip = true
-            player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+            local progress = self:GetTableView(Fields.TutorialProgress)
+            if progress.Hidden or progress.Reached["11"] then
+                player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+            end
         end
     else
         self._bagFullTip = nil

@@ -362,7 +362,7 @@ function Manager:DeliverSmelt(player, manual)
     local item = FS.ItemClass.New(Config.SwordBlankItemId, 1, blank)
     if not inventory:CanAddItem(item) then
         if manual then
-            player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+            self:ShowPendingSmeltTip(player)
         end
         return nil
     end
@@ -408,7 +408,10 @@ end
 --- 有上一把待入包时，不发起新的耗料判定。
 --- @param player table 当前服务端玩家对象。
 function Manager:ShowPendingSmeltTip(player)
-    player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+    local progress = player:GetTableView(Fields.TutorialProgress)
+    if progress.Hidden or progress.Reached["11"] then
+        player:ShowLocalizedTips(TranslationTexts.BackpackFull)
+    end
 end
 
 return Manager

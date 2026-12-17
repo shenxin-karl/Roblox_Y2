@@ -1,5 +1,6 @@
 local FX, FC = _G.FX, _G.FC
 local FCUIRoot = FX.Loader:Require(script.Parent.Parent, "FCUIRoot")
+local TextPrompt = FX.Loader:Require(script.Parent.Parent, "FCTextPrompt")
 local UI = FX.Class("FCCommonUICompClass", "FCPlayerCompClass")
 FC.CommonUICompClass = UI
 
@@ -27,46 +28,8 @@ end
 function UI:Ctor(owner)
     UI.Super.Ctor(self, owner)
     self.Root = FCUIRoot.Get()
-    self.Tips = Text("TextLabel", "Tips", self.Root, {
-        AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.fromScale(0.5, 0.08),
-        Size = UDim2.new(0.86, 0, 0, 64),
-        BackgroundColor3 = Color3.fromRGB(8, 10, 14),
-        BackgroundTransparency = 0.35,
-        Visible = false,
-        Text = "",
-        ZIndex = 10,
-    })
-    self.Tips.Font = Enum.Font.GothamBlack
-    self.Tips.TextSize = 28
-    self.Tips.TextScaled = true
-    self.Tips.TextWrapped = false
-    self.Tips.TextColor3 = Color3.new(1, 1, 1)
-    Node("UITextSizeConstraint", "TextSizeLimit", self.Tips, { MaxTextSize = 28 })
-    Node("UISizeConstraint", "MaxWidth", self.Tips, { MaxSize = Vector2.new(900, 120) })
-    Node("UIStroke", "TextStroke", self.Tips, {
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
-        Color = Color3.new(0, 0, 0),
-        Thickness = 2,
-    })
-    local fade = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(0.15, 0),
-        NumberSequenceKeypoint.new(0.85, 0),
-        NumberSequenceKeypoint.new(1, 1),
-    })
-    Node("UIGradient", "EdgeFade", self.Tips, { Transparency = fade })
-    for index, position in ipairs({UDim2.new(), UDim2.new(0, 0, 1, -2)}) do
-        local line = Node("Frame", "Line" .. index, self.Tips, {
-            Position = position,
-            Size = UDim2.new(1, 0, 0, 2),
-            BackgroundColor3 = Color3.fromRGB(20, 24, 30),
-            BackgroundTransparency = 0.3,
-            BorderSizePixel = 0,
-            ZIndex = 10,
-        })
-        Node("UIGradient", "EdgeFade", line, { Transparency = fade })
-    end
+    self.Prompts = TextPrompt.new(self, self.Root)
+    self.Tips = self.Prompts.Tips
     -- 全屏按钮消费遮罩区域的鼠标/触摸输入，避免弹窗后方的场景被点击。
     self.Modal = Text("TextButton", "Modal", self.Root, {
         Size = UDim2.fromScale(1, 1),
@@ -134,12 +97,6 @@ function UI:Ctor(owner)
     end)
     FX.Network:RegServerMsgCallback("S2C_ShowDeveloperBuyUI", self.ShowDeveloperBuyUI, self)
     FX.Network:RegServerMsgCallback("S2C_ShowLocalizedTips", self.ShowLocalizedTips, self)
-    --- 仅刷新正在显示的文案，不重建提示或重置关闭计时。
-    self:TrackConnection(FC.Localization.Changed:Connect(function()
-        if self._tipKey and self._tipLabel then
-            self._tipLabel.Text = FX.Text.Tr(self._tipKey, self._tipArguments)
-        end
-    end))
 end
 
 function UI:GetCompName()
@@ -157,52 +114,19 @@ function UI:ShowDeveloperBuyUI(productId)
     return true
 end
 
---- 清理本次提示的动画和显示节点，保留隐藏模板供下次克隆。
-function UI:_ClearTip()
-    self._tipKey, self._tipArguments = nil, nil
-    if self._tipGroup then
-        FC.UIAnim:StopProgress(self._tipGroup)
-        self._tipGroup:Destroy()
-        self._tipGroup = nil
-        self._tipLabel = nil
-    end
-end
-
---- 提示固定在原位，默认显示 2 秒后用 1 秒整组淡出并销毁。
+--- 沿用玩家事件及网络协议的短提示入口。
 --- @param message string 已准备好的提示文案。
---- @param duration number? 淡出前的显示时长，默认 2 秒。
+--- @param duration number? 淡出前的显示时长。
 function UI:ShowTips(message, duration)
-    self:_ClearTip()
-    local group = Node("CanvasGroup", "ActiveTip", self.Tips.Parent, {
-        AnchorPoint = self.Tips.AnchorPoint,
-        Position = self.Tips.Position,
-        Size = self.Tips.Size,
-        BackgroundTransparency = 1,
-        ZIndex = self.Tips.ZIndex,
-    })
-    self.Tips.MaxWidth:Clone().Parent = group
-    local label = self.Tips:Clone()
-    label.AnchorPoint = Vector2.zero
-    label.Position = UDim2.new()
-    label.Size = UDim2.fromScale(1, 1)
-    label.AutoLocalize = false
-    label.Text = tostring(message)
-    label.Visible = true
-    label.Parent = group
-    self._tipGroup, self._tipLabel = group, label
-    FC.UIAnim:FadeOut(group, function()
-        self:_ClearTip()
-    end, 1, duration or 2)
+    self.Prompts:ShowTips(message, duration)
 end
 
---- 显示本地化提示并保存来源，以便语言变化时刷新。
---- @param key table Key/Source 文案定义。
+--- 转交文案定义以支持语言刷新。
+--- @param key table 本地化定义。
 --- @param arguments table? 文案模板参数。
---- @param duration number? 淡出前显示秒数。
+--- @param duration number? 淡出前的显示时长。
 function UI:ShowLocalizedTips(key, arguments, duration)
-    FX.Text.ValidateDefinition(key)
-    self:ShowTips(FX.Text.Tr(key, arguments), duration)
-    self._tipKey, self._tipArguments = key, arguments
+    self.Prompts:ShowLocalizedTips(key, arguments, duration)
 end
 
 -- 保留 Y3 参数：Desc、ConfirmBtnTxt、ConfirmCB；新增可选取消按钮与回调。
@@ -261,10 +185,9 @@ function UI:Dtor()
     FX.Network:UnRegServerMsgCallback("S2C_ShowTips")
     FX.Network:UnRegServerMsgCallback("S2C_ShowDeveloperBuyUI")
     FX.Network:UnRegServerMsgCallback("S2C_ShowLocalizedTips")
-    self:_ClearTip()
+    self.Prompts:Destroy()
     self:HideTooltips()
     UI.Super.Dtor(self)
-    self.Tips:Destroy()
     self.Modal:Destroy()
 end
 

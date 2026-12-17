@@ -12,6 +12,7 @@ local TranslationTexts = Text.Define("Y2MoneyMultiplier", {
     Title = "Money Multiplier ×{rate}",
     Category = "MONEY MULTIPLIER",
     Description = "Permanently increase cash from displayed swords, including offline income.",
+    Gift = "The creator gave you {amount} diamonds! Use them to upgrade your money multiplier.",
     Maxed = "Your money multiplier has reached ×256.",
     PurchaseSuccess = "Purchase successful!",
     Unavailable = "This purchase is currently unavailable.",
@@ -38,13 +39,16 @@ function Component:OpenPurchase(entry)
         commonUI:ShowLocalizedTips(TranslationTexts.Maxed)
         return
     end
+    local gift = self:GetTable(Fields.Guide).target.welcomeDiamonds
+    local showGift = tier == 0 and gift and gift > 0 and self:GetNumber(Fields.Diamonds) >= price
     local opened = self:OpenDiamondPurchase({
         itemId = tostring(tier),
         name = "",
         nameText = Text.Tr(TranslationTexts.Title, {rate = Utility.NumberToText(Rules.GetMultiplier(tier + 1))}),
         category = TranslationTexts.Category.Source,
         description = "",
-        descriptionText = Text.Tr(TranslationTexts.Description),
+        descriptionText = if showGift then Text.Tr(TranslationTexts.Gift, {amount = Utility.NumberToText(gift)})
+            else Text.Tr(TranslationTexts.Description),
         price = price,
         icon = "rbxassetid://88523199655864",
     }, function()
