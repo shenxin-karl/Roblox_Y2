@@ -694,7 +694,12 @@ func refresh_panel() -> void:
 				var level: int=d[kind+"Level"]
 				var cost: float=state.upgrade_charge(state.player_upgrade_cost(kind))
 				var full:=level>=int(state.player_upgrade_limit(kind))
-				var label:=title+"已满级" if full else "%s升至 %d 级 · %s 金币"%[title,level+1,SimulatorSystem.number_to_text(cost)]
+				var label:=title+"已满级"
+				if not full:
+					if is_finite(cost):
+						label="%s升至 %d 级 · %s 金币"%[title,level+1,SimulatorSystem.number_to_text(cost)]
+					else:
+						label="%s · 三项均达第%d大级解锁"%[title,state.player_upgrade_lock(kind)]
 				choice(label,func():
 					state.upgrade_player(kind)
 					if d[kind+"Level"]>level:

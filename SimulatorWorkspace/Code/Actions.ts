@@ -489,6 +489,10 @@ export class UpgradePlayerAction extends BaseAction<UpgradePlayerPayload, State,
     if (level >= maxPlayerUpgradeLevel(this.config, kind)) {
       return { kind: "playerUpgradeMaxLevel", reason: "已满级" };
     }
+    const tier = kind === "strength" ? this.state.highestMine() : level;
+    if (tier > this.state.progressTier() + 1) {
+      return { kind: "playerUpgradeLocked", reason: `三项均达第${tier}大级解锁` };
+    }
     if (this.state.money < calculatePlayerUpgradePrice(this.config, level, kind)) {
       return { kind: "moneyNotEnough", reason: "金钱不足" };
     }

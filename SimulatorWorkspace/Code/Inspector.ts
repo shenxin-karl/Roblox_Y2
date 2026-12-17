@@ -78,7 +78,7 @@ export class SlotInspector extends BaseInspector<ProjectConfig, State> {
       balance.Text = `余额  ${numberToText(state.money)} 金`;
       for (const { item, label, buttons } of rows) {
         const blocker = this.getActionBlocker(new UpgradePlayerAction(item.kind));
-        const status = blocker?.kind === "moneyNotEnough" ? "余额不足" : blocker?.kind === "playerUpgradeMaxLevel" ? "已满级" : "不可升级";
+        const status = blocker?.kind === "moneyNotEnough" ? "余额不足" : blocker?.reason;
         label.Text = `L${state.playerUpgradeLevels[item.kind]}  ${blocker ? status : "可升级"}`;
         label.TextColor = blocker?.kind === "moneyNotEnough" ? "#946123" : "#61748d";
         for (const { button, primary } of buttons) {

@@ -381,7 +381,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 21
+      "max": 22
     },
     "formula": {
       "kind": "Power",
@@ -418,7 +418,7 @@
         "yLabel": "金币",
         "sampleRange": {
           "min": 1,
-          "max": 21,
+          "max": 22,
           "step": 1
         }
       }
@@ -431,14 +431,14 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 11
+      "max": 22
     },
     "formula": {
       "kind": "Reference",
       "source": {
         "configKey": "baseUpgradePriceCurve"
       },
-      "multiply": 2,
+      "multiply": 1,
       "rounding": "round"
     },
     "editor": {
@@ -450,7 +450,7 @@
         "yLabel": "金币",
         "sampleRange": {
           "min": 1,
-          "max": 11,
+          "max": 22,
           "step": 1
         }
       }
@@ -502,7 +502,7 @@
       "source": {
         "configKey": "baseUpgradePriceCurve"
       },
-      "multiply": 5,
+      "multiply": 1,
       "rounding": "round"
     },
     "editor": {

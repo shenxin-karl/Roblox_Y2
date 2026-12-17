@@ -171,9 +171,18 @@ func player_upgrade_limit(kind: String) -> int:
 		limit = mini(limit, int(config.get_entry(price_key).input.max) + 1)
 	return limit
 
+func player_upgrade_lock(kind: String) -> int:
+	var strength_tier := 1
+	while strength_tier < config.get_entry("mineGateCurves").input.max:
+		if data.strengthLevel < config.sample_curve_group_column("mineGateCurves","requiredStrength",strength_tier+1):
+			break
+		strength_tier += 1
+	var tier: int = strength_tier if kind=="strength" else data[kind+"Level"]
+	return tier if tier > min(strength_tier, data.forgingLevel, data.incomeLevel) else 0
+
 func player_upgrade_cost(kind: String) -> float:
 	var level: int = data[kind+"Level"]
-	if level >= player_upgrade_limit(kind): return INF
+	if level >= player_upgrade_limit(kind) or player_upgrade_lock(kind) > 0: return INF
 	if kind=="strength": return Rules.strength_upgrade_cost(config,level)
 	return config.sample_curve("incomeUpgradePriceCurve" if kind=="income" else "forgeUpgradePriceCurve",level)
 
