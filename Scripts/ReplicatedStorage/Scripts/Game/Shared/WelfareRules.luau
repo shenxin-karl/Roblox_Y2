@@ -77,6 +77,18 @@ function Rules.GetTaskProgress(data, day, id)
     return data.Day == day and (data.Progress[id] or 0) or 0
 end
 
+--- 矿石道具编号唯一确定矿区等级和变异，赠送不检查收件人的解锁进度。
+--- @param itemId number? 背包道具编号。
+--- @return table? 当前矿区配置内可赠送的矿石属性。
+function Rules.GetGiftOre(itemId)
+    local item = itemId and _G.ItemConfig.Data[itemId]
+    local ore = item and item.Type == "Ore" and item.KVTable
+    if ore and _G.GameConfig.MineLevelOreData[ore.LevelId] and _G.GameConfig.MiningRockData[ore.MutationGrade] then
+        return ore
+    end
+    return nil
+end
+
 --- 赠送次数按 UTC 日独立累计。
 --- @param data table 玩家每日任务存档。
 --- @param day number 当前 UTC 日。

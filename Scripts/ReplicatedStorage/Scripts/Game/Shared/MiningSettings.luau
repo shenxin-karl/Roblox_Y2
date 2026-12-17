@@ -11,6 +11,7 @@ local Settings = {
     MineableAttribute = "MineableOre",
     OrePromptName = "MineOre",
     OreHitDistance = 9,
+    OreVisualScale = 1.3,
     RequestCooldown = 0.4,
     RefreshAttribute = "PublicOreRefreshAt",
     MineLevelRefreshAttribute = "MineLevelOreRefreshAt",
@@ -67,7 +68,7 @@ function Settings.ApplyOreOverlay(model, mutation)
     Overlay.Apply(model.PrimaryPart, template, "OreMutationOverlay")
 end
 
---- 复制矿区完整晶簇并焊接，保留钻石和多色矿石的各个切面。
+--- 按统一外观倍率放大搬运晶簇，焊接后保留各个切面。
 --- @param grade number 原矿区编号。
 --- @param rockId number 矿石变异档位。
 --- @return Model 可焊到角色上的矿石副本。
@@ -76,7 +77,7 @@ function Settings.CreateCarriedOre(grade, rockId)
     local level = _G.GameConfig.MineLevelOreData[grade]
     local model = FXLoader:Shared(level.OreModelPath):Clone()
     local root = model.PrimaryPart
-    model:ScaleTo(model:GetScale() * 1.8 / math.max(root.Size.X, root.Size.Y, root.Size.Z))
+    model:ScaleTo(model:GetScale() * 1.8 * Settings.OreVisualScale / math.max(root.Size.X, root.Size.Y, root.Size.Z))
     for index, part in ipairs(model:GetDescendants()) do
         if part:IsA("BasePart") then
             part.Anchored = false

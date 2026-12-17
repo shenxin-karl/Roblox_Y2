@@ -50,14 +50,14 @@ function Comp:Request(action)
     end
 end
 
---- 每次失败只安排一次重试，含首次共三次。
---- @param attempt table 原传送记录。
---- @param reason string 平台错误或超时原因。
+--- 保存和传送失败共用重试次数，含首次共三次。
+--- @param attempt table 本次重连记录。
+--- @param reason string 保存失败、传送错误或超时原因。
 function Comp:Retry(attempt, reason)
     if self._attempt ~= attempt then
         return
     end
-    warn("[IdleRejoin] Teleport failed", self:GetPlayerId(), reason)
+    warn("[IdleRejoin] Rejoin failed", self:GetPlayerId(), reason)
     self._attempt = nil
     if attempt.count < 3 and self:IsActive() then
         self._attempt = {count = attempt.count + 1, nextAt = os.clock() + 20}
@@ -72,8 +72,7 @@ function Comp:SaveAndRejoin(attempt)
         return
     end
     if not ok or not saved then
-        self._attempt = nil
-        warn("[IdleRejoin] Save failed", self:GetPlayerId(), saved)
+        self:Retry(attempt, "Save failed: " .. tostring(saved))
         return
     end
     attempt.id = HttpService:GenerateGUID(false)

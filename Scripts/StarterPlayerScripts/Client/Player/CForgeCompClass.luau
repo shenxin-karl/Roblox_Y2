@@ -18,13 +18,10 @@ end
 local LuckyFilm = FXLoader:RequireFromParent(script, "CLuckyForgeFilm")
 local MultiFilm = FXLoader:RequireFromParent(script, "CMultiForgeFilm")
 local ForgeView = FXLoader:Require(script.Parent.Parent, "UI.CForgeView")
-local ForgeCelebration = FXLoader:Require(script.Parent.Parent, "UI.CForgeCelebration")
-local ActionButton = FXLoader:Require(script.Parent.Parent, "UI.CActionButton")
 local DiamondPurchase = FXLoader:Require(script.Parent.Parent, "UI.CDiamondPurchase")
 local RecoveryOfferId = "forge_recovery"
 local StrikeReplyTimeout = 5
 local TranslationTexts = Text.Define("ForgeInteraction", {
-    Leave = "Leave Forge",
     PersonalForge = "Forge Sword",
     PersonalSmelt = "Smelt Mold",
     RecoveryTitle = "Restore Weapon",
@@ -111,30 +108,20 @@ function Comp:OnReady()
     end
     preloadForgeRange()
     self:WatchDataChanged(Fields.UpgradeWorkshop, preloadForgeRange)
-    self._view = ForgeView.New(FXLoader:PlayerGui("Forge"))
+    self._rootNode = FXLoader:PlayerGui("Forge")
+    self._view = ForgeView.New(self._rootNode)
     self._mainHUD = FXLoader:PlayerGui("Main.HUD")
     self._renderName = "ForgeCamera_" .. self:GetPlayerId()
     self._actionName = "ForgeInput_" .. self:GetPlayerId()
     self._hiddenCharacter = {}
     self._personalPrompts = {}
-    local button, title = ActionButton.New("ForgeInteraction")
-    title.Text = Text.Tr(TranslationTexts.Leave)
-    self._rootNode = button
     self._lastRequest = -math.huge
     self._lastRecoveryRequest = -math.huge
     self._nextStrikeAt = 0
-    self:TrackConnection(button.Activated:Connect(function()
-        if not button.Visible or os.clock() - self._lastRequest < Settings.RequestCooldown then
-            return
-        end
-        self._lastRequest = os.clock()
-        FX.Network:SendMsgToServer("C2S_LeaveForge")
-    end))
     self:WatchDataChanged(Fields.ForgeStation, function()
         self:Refresh()
     end)
     self:TrackConnection(FC.Localization.Changed:Connect(function()
-        title.Text = Text.Tr(TranslationTexts.Leave)
         for action, prompt in pairs(self._personalPrompts) do
             prompt.ActionText = Text.Tr(action.Text)
         end
@@ -223,10 +210,10 @@ function Comp:ApplyForgeData(data, previous)
     -- 破损成品领取后可能先释放台位，庆祝只依赖同轮发放成功的状态变化。
     local delivered = previous and previous.Active and previous.RoundId == data.RoundId and not data.Active
         and (data.Outcome == "Finished" or data.Outcome == "Broken")
-    if delivered then
-        ForgeCelebration.Play()
-    end
     if not self._effects then
+        if delivered then
+            self:RequireComponent("CForgeResultComp"):CelebrateDelivery()
+        end
         return
     end
     local upgraded = false
@@ -260,6 +247,7 @@ function Comp:ApplyForgeData(data, previous)
         if data.Outcome == "Finished" then
             resultView:Open(data, false)
         end
+        resultView:CelebrateDelivery()
     end
 end
 
@@ -343,14 +331,25 @@ function Comp:Refresh()
     local workshop = Settings.FindPersonalWorkshop(self:GetNumber(Fields.BaseId))
     self:RefreshPersonalPrompts(workshop, root ~= nil and humanoid.Health > 0 and not assigned)
     local visible = assigned and root ~= nil and humanoid.Health > 0
-    if self._stationId and (stationId ~= self._stationId or not visible) then
+    if (self._inputBound and not visible) or (self._stationId and stationId ~= self._stationId) then
         self:CloseView()
+    end
+    if visible and not self._inputBound then
+        ContextActionService:BindActionAtPriority(self._actionName, function(actionName, inputState, inputObject)
+            return self:HandlePreviewInput(actionName, inputState, inputObject)
+        end, false, 3000, Enum.KeyCode.F, Enum.KeyCode.G, Enum.KeyCode.E,
+            Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB,
+            Enum.PlayerActions.CharacterForward, Enum.PlayerActions.CharacterBackward,
+            Enum.PlayerActions.CharacterLeft, Enum.PlayerActions.CharacterRight, Enum.PlayerActions.CharacterJump)
+        self._inputBound = true
     end
     if visible and not self._effects and not self._opening then
         self:TryOpenView(stationId)
     end
-    self._rootNode.Visible = visible and not self._effects
-
+    -- 加载期间可能已退出，按当前绑定状态决定是否仍显示等待界面。
+    if not self._destroyed then
+        self._view:SetWaitingForStation(self._inputBound == true and not self._effects)
+    end
 end
 
 --- 等台位复制齐全后打开近景，直接呈现进入时的权威武器状态。
@@ -374,7 +373,7 @@ function Comp:TryOpenView(stationId)
     self._opening = true
     local effects = Effects.New(station)
     -- 资源加载可能让出执行，恢复后仍需属于同一权威台位。
-    if self._destroyed or self:GetNumber(Fields.ForgeStation) ~= stationId then
+    if self._destroyed or not self._inputBound or self:GetNumber(Fields.ForgeStation) ~= stationId then
         effects:Destroy()
         self._opening = false
         return
@@ -396,12 +395,6 @@ function Comp:TryOpenView(stationId)
     camera.CameraType = Enum.CameraType.Scriptable
     self._view:Open(effects:GetBoardPanel(), stationId)
     self:ApplyForgeData(self:GetTable(Fields.ForgeData))
-    ContextActionService:BindActionAtPriority(self._actionName, function(actionName, inputState, inputObject)
-        return self:HandlePreviewInput(actionName, inputState, inputObject)
-    end, false, 3000, Enum.KeyCode.F, Enum.KeyCode.G, Enum.KeyCode.E,
-        Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB,
-        Enum.PlayerActions.CharacterForward, Enum.PlayerActions.CharacterBackward,
-        Enum.PlayerActions.CharacterLeft, Enum.PlayerActions.CharacterRight, Enum.PlayerActions.CharacterJump)
     self._opening = false
 end
 
@@ -414,14 +407,22 @@ function Comp:HandlePreviewInput(actionName, inputState, inputObject)
     if actionName ~= self._actionName or UserInputService:GetFocusedTextBox() then
         return Enum.ContextActionResult.Pass
     end
+    local key = inputObject.KeyCode
+    if key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonB then
+        if inputState == Enum.UserInputState.Begin then
+            self:RequestLeave()
+        end
+        return Enum.ContextActionResult.Sink
+    end
+    -- 台位尚未加载时只接管退出，移动和其他交互保持原状。
+    if not self._effects then
+        return Enum.ContextActionResult.Pass
+    end
     if inputState == Enum.UserInputState.Begin then
-        local key = inputObject.KeyCode
         local resultView = self:RequireComponent("CForgeResultComp")
         if resultView:IsOpen() then
             if key == Enum.KeyCode.G or key == Enum.KeyCode.ButtonR2 then
                 resultView:Dismiss()
-            elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonB then
-                self:RequestLeave()
             end
             return Enum.ContextActionResult.Sink
         end
@@ -429,8 +430,6 @@ function Comp:HandlePreviewInput(actionName, inputState, inputObject)
             self:Strike(false)
         elseif key == Enum.KeyCode.G then
             self:FinishSword()
-        elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonB then
-            self:RequestLeave()
         end
     end
     return Enum.ContextActionResult.Sink
@@ -533,9 +532,9 @@ function Comp:Strike(powerful)
     end
 end
 
---- 挥锤期间也允许退出，提交离开时丢弃缓冲输入。
+--- 等待台位和挥锤期间都允许退出，提交离开时丢弃缓冲输入。
 function Comp:RequestLeave()
-    if not self._effects or self._luckyFilm or os.clock() - self._lastRequest < Settings.RequestCooldown then
+    if self:GetNumber(Fields.ForgeStation) <= 0 or self._luckyFilm or os.clock() - self._lastRequest < Settings.RequestCooldown then
         return
     end
     self._lastRequest = os.clock()
@@ -625,10 +624,13 @@ end
 
 --- 离开台位时清除缓冲输入和恢复报价，并还原镜头、角色显示及 HUD。
 function Comp:CloseView()
+    if self._inputBound then
+        ContextActionService:UnbindAction(self._actionName)
+        self._inputBound = nil
+    end
     if not self._effects then
         return
     end
-    ContextActionService:UnbindAction(self._actionName)
     if self._luckyFilm then
         self:EndLuckyFilm()
     end
@@ -675,9 +677,6 @@ function Comp:Dtor()
         self._view:Destroy()
     end
     Comp.Super.Dtor(self)
-    if self._rootNode then
-        self._rootNode:Destroy()
-    end
 end
 
 return Comp

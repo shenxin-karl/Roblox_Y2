@@ -298,6 +298,26 @@ function Comp:AdvancePostTutorial(step, label, round)
     self:NamedFunnel("Y2_AfterTutorial", progress.FirstSession, step, label, progress.PostVariant)
 end
 
+--- 主漏斗按教学实际达标时间推进，不改写单领钻石资格、自制武器或采矿行为记录。
+--- @param progress table 当前引导进度。
+--- @param key string 漏斗步骤标识。
+--- @return number? 已有记录能够证明达标的时间，未达标返回 nil。
+local function GetFunnelTime(progress, key)
+    local hit = progress.Reached
+    if (key == "FirstPickup" or key == "3") and progress.FirstGiftOreAt then
+        return math.min(hit[key] or math.huge, progress.FirstGiftOreAt)
+    elseif key == "7" and progress.PlacedSelfMade then
+        return hit[key] or progress.PlacedSelfMadeAt or hit["11"]
+    elseif key == "8" then
+        return progress.CollectedAt or hit[key] or (progress.Collected and hit["11"] or nil)
+    elseif key == "9" then
+        return progress.UpgradedAt or hit[key] or (progress.LastUpgrade and progress.LastUpgrade.At)
+    elseif key == "Unlock" and progress.FirstSlot then
+        return hit[key] or progress.FirstUnlockAt or hit["11"]
+    end
+    return hit[key]
+end
+
 --- 首日、首次会话和后续引导各自按连续步骤上报，避免平台自动补齐未完成的步骤。
 --- @param progress table 当前可编辑的引导进度。
 --- @param now number 当前服务器 Unix 秒。
@@ -315,7 +335,7 @@ function Comp:SendTutorialFunnels(progress, now)
     local function Send(steps, reportedKey, funnelName)
         local latest = progress.FirstAt
         for step, milestone in ipairs(steps) do
-            local reachedAt = progress.Reached[milestone[1]]
+            local reachedAt = GetFunnelTime(progress, milestone[1])
             if not reachedAt then
                 break
             end
@@ -670,6 +690,19 @@ function Comp:OnUpdate(now)
         end
         if not Tutorial.HasCollected(progress) and self:GetTableView(Fields.SlotCollection).Sequence > 0 then
             progress.Collected, changed = true, true
+        end
+        -- 旧档只有达标标记时，以首次核实时间为准，避免每次重试改变步骤时间。
+        if progress.FirstSlot and not hit.Unlock and not progress.FirstUnlockAt then
+            progress.FirstUnlockAt, changed = now, true
+        end
+        if progress.PlacedSelfMade and not hit["7"] and not progress.PlacedSelfMadeAt then
+            progress.PlacedSelfMadeAt, changed = now, true
+        end
+        if progress.Collected and not hit["8"] and not progress.CollectedAt then
+            progress.CollectedAt, changed = now, true
+        end
+        if Tutorial.HasUpgraded(progress) and not hit["9"] and not progress.UpgradedAt then
+            progress.UpgradedAt, changed = progress.LastUpgrade and progress.LastUpgrade.At or now, true
         end
     end
     local purchased = self:GetTableView(Fields.UpgradeWorkshop).strength > 0

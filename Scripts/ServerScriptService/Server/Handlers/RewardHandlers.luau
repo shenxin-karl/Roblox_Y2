@@ -85,6 +85,7 @@ return {
         if not Tutorial.HasCollected(progress) then
             progress = TutorialProgress(rewardComponent, tables)
             progress.Collected = true
+            progress.CollectedAt = os.time()
             progress.CollectedFirstWeapon = entry.Individual == true and progress.FirstRound ~= nil
                 and progress.FirstRound == sword.ForgeRoundId and Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId())
         end
@@ -132,6 +133,7 @@ return {
         if rewardComponent:GetPlayerNode():GetAttribute("GMFreeUpgrades") ~= true then
             local progress = TutorialProgress(rewardComponent, tables)
             if not Tutorial.HasUpgraded(progress) then
+                progress.UpgradedAt = os.time()
                 progress.IncomeBefore, progress.IncomeAfter = entry.IncomeBefore, entry.IncomeAfter
             end
             progress.WeaponUpgrades = (progress.WeaponUpgrades or 0) + levelsGained

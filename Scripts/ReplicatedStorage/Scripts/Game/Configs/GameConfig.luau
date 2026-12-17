@@ -23,7 +23,8 @@ return {
         GiftDiamondCost = 5,
         FriendIncomeBonusPerPlayer = 0.25,
         FriendIncomeBonusMaxPlayers = 4,
-        MiningDropSeconds = 30
+        MiningDropSeconds = 30,
+        PaidMultiplierMaxTier = 8
     },
     BaseSlotData = {
         [1] = {

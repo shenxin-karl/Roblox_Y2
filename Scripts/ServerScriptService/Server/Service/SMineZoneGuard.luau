@@ -89,7 +89,8 @@ end
 --- @param zone BasePart 当前矿层使用的刷矿地面。
 --- @param folder Folder 守卫运行时容器。
 --- @param levelId number 矿层配置 ID。
-function Guard.Start(zone, folder, levelId)
+--- @param onHit function 确认命中后，在击飞前处理目标携带的矿石。
+function Guard.Start(zone, folder, levelId, onHit)
     local model = FXLoader:Shared("Assets.Decorations.MineGuards.Level" .. levelId):Clone()
     model.Name = "MineGuard_Level" .. levelId
     local root = model.PrimaryPart
@@ -190,6 +191,7 @@ function Guard.Start(zone, folder, levelId)
             if swingTarget and age >= WindupSeconds then
                 local hitOrigin = surface:PointToWorldSpace(position) + Vector3.yAxis * 2.35
                 if chasing == swingTarget and (nearestTarget.Position - hitOrigin).Magnitude <= AttackDistance then
+                    onHit(chasing, nearestTarget.Position)
                     Launch(chasing, nearestTarget, forward)
                     chasing = nil
                 end

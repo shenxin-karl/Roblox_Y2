@@ -7,6 +7,7 @@ local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SwordRules = Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local WeaponRarity = Loader:RequireShared("Scripts.Game.Shared.WeaponRarity")
 local NotificationBadge = Loader:RequireFromParent(script, "CNotificationBadge")
+local MoneyRain = Loader:RequireFromParent(script, "CMoneyRain")
 Loader:RequireFromParent(script, "Generated.CCollectionView")
 local Component = FX.Class("CWeaponCollectionUICompClass", "CCollectionView")
 local Text = FX.Text
@@ -94,7 +95,16 @@ function Component:FormatNumber(amount)
     return Utility.NumberToText(amount)
 end
 
---- 直接请求领取，回执和档案同步都可确认该品质已领取。
+--- 关窗完成后统一播放本次打开期间的领奖特效。
+function Component:OnHide()
+    local batch = self._claimBatch
+    self._claimBatch = nil
+    if batch and batch.claimed then
+        MoneyRain.Play()
+    end
+end
+
+--- 同一次打开的请求共享领奖记录，迟到的成功回执只为原窗口补播一次。
 --- @param action string 关闭或领取动作。
 --- @param payload table 领取动作附带武器品质 ID。
 function Component:OnUIAction(action, payload)
@@ -112,15 +122,22 @@ function Component:OnUIAction(action, payload)
         return
     end
 
+    local batch = self._claimBatch or {claimed = false}
+    self._claimBatch = batch
     local ok, claimed = pcall(FX.Network.InvokeServer, FX.Network, "C2S_ClaimWeaponCollection", weaponId)
     if not self:GetOwner() then
         return
     end
     local entry = self.State.entries[weaponId]
     if ok and claimed then
+        local playAfterClose = not batch.claimed and self._claimBatch ~= batch
+        batch.claimed = true
         entry.status = "Claimed"
         self:RefreshRewardBadge()
         self:RefreshUI()
+        if playAfterClose then
+            MoneyRain.Play()
+        end
     elseif entry.status == "Claimable" then
         commonUI:ShowLocalizedTips(TranslationTexts.ClaimFailed)
     end

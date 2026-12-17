@@ -133,7 +133,7 @@ return {
         [1] = {
             Index = 1,
             Id = [[gift]],
-            Title = [[Gift Molds]],
+            Title = [[Gift Ore]],
             Target = 2,
             Reward = {
                 Type = [[Item]],

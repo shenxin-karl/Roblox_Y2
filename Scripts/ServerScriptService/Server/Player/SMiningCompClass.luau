@@ -270,6 +270,18 @@ function Comp:ClearCarriedOre()
     self._bagFullTip = nil
 end
 
+--- 守卫命中时一次性移交当前角色的全部搬运矿石，不受手动放下冷却影响。
+--- @param humanoid Humanoid 守卫实际命中的角色控制器。
+--- @return table? 本次掉落的矿石列表，包含原矿层、变异和剩余时间。
+function Comp:TakeGuardDrops(humanoid)
+    if not self._active or self._oreCarrier ~= humanoid or #self._ores == 0 then
+        return nil
+    end
+    local ores = table.clone(self._ores)
+    self:ClearCarriedOre()
+    return ores
+end
+
 --- 按原矿种移除已交付或放下的单块矿石，旧引导和放下按钮始终对应队首。
 --- @param index number 携带列表中的位置。
 function Comp:RemoveOre(index)

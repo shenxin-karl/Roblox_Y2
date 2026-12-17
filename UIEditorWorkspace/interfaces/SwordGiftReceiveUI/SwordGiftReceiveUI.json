@@ -754,7 +754,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Luck Level",
+                  "Text": "Ore Level",
                   "TextColor3": "#D6DDDA",
                   "TextScaled": false,
                   "TextSize": 16,
@@ -891,7 +891,7 @@
                   "scale": 0
                 }
               },
-              "Text": "Accept to add this sword blank to your backpack.",
+              "Text": "Accept to add this ore to your backpack.",
               "TextColor3": "#D6DDDA",
               "TextScaled": false,
               "TextSize": 16,
@@ -1675,7 +1675,7 @@
                   "scale": 0
                 }
               },
-              "Text": "Sword Blank Gift",
+              "Text": "Ore Gift",
               "TextColor3": "#ffffff",
               "TextScaled": false,
               "TextSize": 30,

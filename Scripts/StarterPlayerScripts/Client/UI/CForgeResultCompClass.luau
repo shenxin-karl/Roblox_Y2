@@ -5,6 +5,7 @@ local Rules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local WeaponVisual = FXLoader:RequireShared("Scripts.Game.Shared.WeaponVisual")
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
+local ForgeCelebration = FXLoader:RequireFromParent(script, "CForgeCelebration")
 FXLoader:RequireFromParent(script, "Generated.CForgeResultView")
 
 local Comp = FX.Class("CForgeResultCompClass", "CForgeResultView")
@@ -82,6 +83,24 @@ function Comp:Open(data, recoveryAvailable)
     self:Show()
 end
 
+--- 成品到账后等玩家退出结果页；破损武器到账时页面可能已经收起。
+function Comp:CelebrateDelivery()
+    if self:IsOpen() then
+        self._celebrateOnHide = true
+    else
+        ForgeCelebration.Play()
+    end
+end
+
+--- 结果页隐藏并释放武器模型后，只播放一次本次领取的礼炮。
+function Comp:OnHide()
+    Comp.Super.OnHide(self)
+    if self._celebrateOnHide then
+        self._celebrateOnHide = nil
+        ForgeCelebration.Play()
+    end
+end
+
 --- 立即关闭当前结果，并通知服务端放弃彻底损毁武器的恢复资格。
 function Comp:Dismiss()
     if self._recoveryId and not self.State.resume.canFinish then
@@ -154,6 +173,7 @@ end
 
 --- 先收起结果，再交给父类释放镜头和连接。
 function Comp:Dtor()
+    self._celebrateOnHide = nil
     if self._rootNode then
         self:Hide()
     end

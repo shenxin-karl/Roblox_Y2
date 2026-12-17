@@ -350,10 +350,10 @@ function Comp:Enter()
     self:SetNumber(Fields.ForgeStation, station.Id)
 end
 
---- 退出私人台位并留在原地。
+--- 允许刚进台就退出，退出后仍限制再次进台的频率。
 function Comp:Leave()
     local character = self:GetLivingCharacter()
-    if not character or not self._station or os.clock() - self._lastRequest < Settings.RequestCooldown then
+    if not character or not self._station then
         return
     end
     self._lastRequest = os.clock()

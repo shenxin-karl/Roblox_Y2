@@ -133,6 +133,19 @@ function Guide:OnReady()
     self._instructionGui, self._instruction = TextPrompt.CreateInstruction(self, playerGui, commonUI.Tips)
     self._instruction.TextYAlignment = Enum.TextYAlignment.Top
     self._instruction.Visible = false
+    local textLimit = self._instruction:FindFirstChildOfClass("UITextSizeConstraint")
+    --- 框架重排时会重设大小屏字号上限，键鼠模式下分别放大约 19%，长句仍能自动缩小。
+    local function UpdateInstructionSize()
+        local desktop = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+        local small = textLimit.MaxTextSize <= 19
+        local maximum = if small then (desktop and 19 or 16) else (desktop and 38 or 32)
+        if textLimit.MaxTextSize ~= maximum then
+            textLimit.MaxTextSize = maximum
+        end
+    end
+    self:TrackConnection(textLimit:GetPropertyChangedSignal("MaxTextSize"):Connect(UpdateInstructionSize))
+    self:TrackConnection(UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(UpdateInstructionSize))
+    UpdateInstructionSize()
     self._instructionPadding = Instance.new("UIPadding")
     self._instructionPadding.Parent = self._instruction
     local gui = Instance.new("ScreenGui")
@@ -521,10 +534,10 @@ function Guide:IsBlockedByPopup(target)
     return ActionButton.IsBlockedByPopup(playerGui, allowedPopup)
 end
 
---- 每帧校验可见性，避免遮罩拦截无关界面。
+--- 无关弹窗打开时收起引导和遮罩，底部里程碑提示不打断操作。
 function Guide:UpdateActionFocus()
     local target = self._guideTarget
-    if self:IsBlockedByPopup(target) or (self._notice.Visible and self._noticeArea.Visible) then
+    if self:IsBlockedByPopup(target) then
         self._instructionGui.Enabled = false
         self._highlight.Adornee = nil
         self:HideGuideArrow()
@@ -916,7 +929,7 @@ function Guide:ShowStrength(target)
     self._focusButton = button
 end
 
---- 每次刷新只保留一个当前可执行的操作。
+--- 顶部引导和完成文案独立刷新，无需等待底部里程碑队列。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
@@ -961,19 +974,13 @@ function Guide:Refresh()
     local seat = humanoid.SeatPart
     local danger = humanoid:GetAttribute("GuardZone") or Mining.IsKnockedDown(humanoid)
         or seat and (seat:GetAttribute("MineBomb") or seat:GetAttribute("MineBombHit"))
-    if self._notice.Visible and not danger then
-        self._instruction.Visible = false
-        self:HideGuideArrow()
-        return
-    end
     if target.type ~= "Complete" and self._shownStep ~= target.step then
         self._shownStep = target.step
         FX.Network:SendMsgToServer("C2S_TutorialHint", "Shown", target.step)
     end
     if target.type == "Complete" then
         self:HideGuideArrow()
-        self._instruction.Visible = not danger and not self._notice.Visible and #self._pendingMilestones == 0
-            and (self._congratulationsLeft or 0) > 0
+        self._instruction.Visible = not danger and (self._congratulationsLeft or 0) > 0
         if self._instruction.Visible then
             self._instruction.Text = Text.Tr(TranslationTexts.FirstRoundComplete)
         end

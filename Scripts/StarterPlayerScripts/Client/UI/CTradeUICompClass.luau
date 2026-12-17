@@ -49,11 +49,22 @@ function Component:RefreshPlayers(leaving)
     self:RefreshUI()
 end
 
---- 发送所选玩家的交易邀请，冷却期间暂停列表的交易按钮。
+--- 手持矿石时先确认赠送，其他情况沿用同服交易邀请。
 --- @param action string View 发出的请求交易动作。
 --- @param payload table 点击时 View 提供的 UserId。
 function Component:OnUIAction(action, payload)
-    if action ~= "RequestTrade" or self._sendCooldown or not Players:GetPlayerByUserId(payload.userId) then
+    if action ~= "RequestTrade" or self._sendCooldown then
+        return
+    end
+    local target = Players:GetPlayerByUserId(payload.userId)
+    if not target then
+        return
+    end
+    local handled, opened = self:GetOwner():RequireComponent("CWeaponActionsComp"):OpenSend(target)
+    if handled then
+        if opened then
+            self:SetListVisible(false)
+        end
         return
     end
     self._sendCooldown = FX.Task:Delay(SEND_COOLDOWN, function()

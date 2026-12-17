@@ -62,11 +62,6 @@ return {
         DefVal = {Day = -1, Progress = {}, Claims = {}},
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
-    -- 赠送扣费与发件记录一起持久化；收件游标与发放一起持久化。
-    SwordGiftTransfer = {
-        Type = "table", Key = "SwordGiftTransfer", DefVal = {Sequence = 0, InboxCursor = 0},
-        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
-    },
     -- 买家的待定购买与原主的暂存武器各自随档案保存，不向客户端同步。
     WeaponSteal = {
         Type = "table", Key = "WeaponSteal", DefVal = {},

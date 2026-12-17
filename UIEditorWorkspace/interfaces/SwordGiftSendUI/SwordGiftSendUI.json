@@ -754,7 +754,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Luck Level",
+                  "Text": "Ore Level",
                   "TextColor3": "#D6DDDA",
                   "TextScaled": false,
                   "TextSize": 16,
@@ -1675,7 +1675,7 @@
                   "scale": 0
                 }
               },
-              "Text": "Send Sword Blank",
+              "Text": "Send Ore",
               "TextColor3": "#ffffff",
               "TextScaled": false,
               "TextSize": 30,

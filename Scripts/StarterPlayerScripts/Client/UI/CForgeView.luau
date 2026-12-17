@@ -234,6 +234,25 @@ function View.New(root)
     return self
 end
 
+--- 工位还在复制时只开放现有退出键，避免提前显示锻造操作。
+--- @param waiting boolean 是否正在等待工位。
+function View:SetWaitingForStation(waiting)
+    if self._waitingForStation == waiting then
+        return
+    end
+    self._waitingForStation = waiting
+    self.StrikeButton.Visible = not waiting
+    self.GreatStrikeButton.Visible = not waiting
+    self._hint.Visible = not waiting
+    self._root.Enabled = waiting
+    if waiting then
+        self.LeaveButton.Text = Text.Tr(TranslationTexts.LeaveButton)
+        if workspace.CurrentCamera then
+            self:Resize(workspace.CurrentCamera.ViewportSize)
+        end
+    end
+end
+
 --- 为本次分配的木板开启展示，新的进入会话重新计数。
 --- @param panel BasePart 已核对正面的木板。
 --- @param stationId number 服务端同步的台位编号。
@@ -264,6 +283,7 @@ end
 --- 退出时清理残留闪屏与木板引用，不销毁 Studio 模板副本。
 function View:Close()
     self:CancelTweens()
+    self:SetWaitingForStation(false)
     self:StopIncomeRoll()
     self._strikeGain, self._multiGain = nil, nil
     self._root.Enabled, self._surface.Enabled = false, false
@@ -404,7 +424,7 @@ end
 --- 刷新木牌、概率和操作文案；放大简短的成功提示，长提示保留模板字号。
 function View:RefreshText()
     local data = self._forgeData
-    local canRecover = self._root.Enabled and data ~= nil and data.RecoveryId ~= nil
+    local canRecover = self._root.Enabled and not self._waitingForStation and data ~= nil and data.RecoveryId ~= nil
     self.RecoveryButton.Visible = canRecover
     self.RecoveryButton.Interactable = canRecover and not self._busy
     if canRecover then

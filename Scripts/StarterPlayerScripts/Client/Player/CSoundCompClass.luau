@@ -28,7 +28,7 @@ local ForgeContactIds = {
 ---@class CSoundCompClass: FCSoundCompClass
 local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
 
---- 搬矿途中使用单曲歌单，沿用框架的音量和音效压低逻辑。
+--- 搬矿途中使用单曲歌单，其他时间轮播营地音乐。
 --- @return table 背景音乐资源及音量列表。
 function CSoundCompClass:GetBGMSoundIdList()
     if self._campBGMIndex then
@@ -180,7 +180,7 @@ function CSoundCompClass:BindUIClickSounds()
                 return
             end
             if (screen and (screen.Name == "Forge" or screen.Name == "ForgeResultUI"))
-                or node.Name == "ForgeInteraction" or node:GetAttribute("UsesOwnClickSound") then
+                or node:GetAttribute("UsesOwnClickSound") then
                 return
             end
             self:PlayUpgradeClick()
@@ -331,7 +331,7 @@ function CSoundCompClass:OnUpgradeChanged(data, previous, key)
     end
 end
 
---- 首领时金币和迎新钻石一起到账，同批只选一次音效，优先播放单槽领取音。
+--- 同批到账只响一次，优先播放单槽领取音，两种音效均不改变背景音乐音量。
 --- @param balance number 当前余额。
 --- @param previousBalance number? 同步前的余额，首次同步时为空。
 function CSoundCompClass:OnCurrencyChanged(balance, previousBalance)
@@ -345,7 +345,7 @@ function CSoundCompClass:OnCurrencyChanged(balance, previousBalance)
             self._slotSequence = sequence
             self:PlaySlotMoney()
         else
-            self:PlayEffectSoundWithBGMDuck(MONEY_RECEIVED_SOUND_ID, 2, 0.2)
+            self:PlayEffectSound(MONEY_RECEIVED_SOUND_ID, 2)
         end
     end)
 end

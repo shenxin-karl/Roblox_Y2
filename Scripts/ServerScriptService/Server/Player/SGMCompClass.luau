@@ -180,7 +180,7 @@ function Component:ResetData()
     local player = self:GetPlayerObject()
     self:RequireComponent("SForgeComp"):Release()
     for fieldName, field in pairs(Fields) do
-        if field == Fields.BaseId or field == Fields.ForgeStation or field == Fields.SwordGiftTransfer
+        if field == Fields.BaseId or field == Fields.ForgeStation
             or field == Fields.Guide or field == Fields.TutorialProgress then
             continue
         end

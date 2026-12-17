@@ -14,7 +14,7 @@ local Effects = {}
 Effects.__index = Effects
 local BeltTreadCount = 48
 local BeltTreadAngle = math.pi * 2 / BeltTreadCount
-local MineableVisualScale = 1.25
+local MineableVisualScale = 1.25 * Settings.OreVisualScale
 
 --- 倒地、乘车或失去角色时，客户端同步收起挖掘提示和动作。
 --- @param player Player 本地玩家。

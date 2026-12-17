@@ -1,39 +1,35 @@
--- 剑胚赠送入口：人物旁动作按钮与发送、接收确认框共用现有赠送协议。
+-- 矿石赠送：处理发送、接收确认框与赠送协议。
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local FX, FC = _G.FX, _G.FC
 local Text = FX.Text
 local Fields = _G.PlayerDataConfig
-local Rules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Welfare = FX.Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
-local ActionButton = FX.Loader:RequireFromParent(script, "CActionButton")
 local TranslationTexts = Text.Define("WeaponActions", {
-    Gift = "Gift Mold",
-    GiftTarget = "Give to {name}",
-    GiftItemChanged = "Your equipped mold changed. Open the gift again.",
+    GiftItemChanged = "Your equipped ore changed. Open the gift again.",
 })
 local Comp = FX.Class("CWeaponActionsCompClass", "FCUICompClass")
 
---- 将复制或服务端提供的剑胚属性转换成两个 View 共用的展示字段。
+--- 双方按同一道具编号展示矿石，沿用确认框的等级字段。
 --- @param id number|string 接收方 UserId 或接收令牌。
 --- @param playerName string 对方的显示名。
---- @param mutationId string 剑胚变异 ID。
---- @param luckLevel number 剑胚幸运等级。
+--- @param oreItemId number 矿石道具编号。
 --- @return table? 完整的展示状态，属性无效时返回 nil。
-local function GetGiftState(id, playerName, mutationId, luckLevel)
-    local mutation = Rules.GetMutation(mutationId)
-    if not mutation or type(luckLevel) ~= "number" or luckLevel < 1 or luckLevel >= math.huge or luckLevel % 1 ~= 0 then
+local function GetGiftState(id, playerName, oreItemId)
+    local ore = Welfare.GetGiftOre(oreItemId)
+    if not ore then
         return nil
     end
-    local icon = _G.GameConfig.WeaponData[math.clamp(luckLevel, 1, 40)].BlankIconId
+    local display = _G.ItemConfig.Display[oreItemId]
+    local mutation = _G.GameConfig.MiningRockData[ore.MutationGrade]
     return {
         id = id,
         playerName = playerName,
-        itemName = _G.ItemConfig.Display[Rules.BlankItemId].Name,
-        mutationName = mutation.MutationName,
-        luckLevel = luckLevel,
-        icon = if icon and icon ~= "rbxassetid://0" then icon else "",
+        itemName = _G.GameConfig.MineLevelOreData[ore.LevelId].OreName,
+        mutationName = mutation.OreMutationName,
+        luckLevel = ore.LevelId,
+        icon = display.IconId,
     }
 end
 
@@ -43,7 +39,7 @@ function Comp:GetCompName()
     return "CWeaponActionsComp"
 end
 
---- 构造赠送入口并监听语言变化与服务器赠送请求。
+--- 初始化确认框并监听语言变化与服务器赠送请求。
 function Comp:OnReady()
     local owner = self:GetOwner()
     self._common = owner:RequireComponent("CCommonUICompClass")
@@ -51,15 +47,20 @@ function Comp:OnReady()
     self._receive = owner:RequireComponent("SwordGiftReceiveUIComp")
     self._send:Hide()
     self._receive:Hide()
-    self._gift, self._giftTitle, self._giftDetail = ActionButton.New("GiftRawWeapon")
-    self:TrackConnection(self._gift.Activated:Connect(function()
-        self:OpenSend()
-    end))
-    FX.Network:RegServerMsgCallback("S2C_RawSwordOffer", function(token, name, mutation, blankLuckLevel)
-        self:OpenReceive(token, name, mutation, blankLuckLevel)
+    FX.Network:RegServerMsgCallback("S2C_RawSwordOffer", function(token, name, oreItemId)
+        -- 服务端仅发令牌时撤销对应请求，不能关闭后来收到的新请求。
+        if name == nil then
+            self:HandleReceiveAction("Expired", token)
+            return
+        end
+        self:OpenReceive(token, name, oreItemId)
     end)
+    self:TrackConnection(Players.PlayerRemoving:Connect(function(player)
+        if self._send.State and self._send.State.id == player.UserId then
+            self:HandleSendAction("Cancel", player.UserId)
+        end
+    end))
     self:TrackConnection(FC.Localization.Changed:Connect(function()
-        self:Refresh()
         if self._send.State then
             self._send:RefreshUI()
         end
@@ -67,40 +68,37 @@ function Comp:OnReady()
             self._receive:RefreshUI()
         end
     end))
-    local elapsed = 0
-    self:TrackConnection(RunService.Heartbeat:Connect(function(deltaTime)
-        elapsed += deltaTime
-        if elapsed >= 0.25 then
-            elapsed = 0
-            self:Refresh()
+    self:TrackConnection(RunService.Heartbeat:Connect(function()
+        if self._receive.State and os.clock() >= self._receiveExpiresAt then
+            self:HandleReceiveAction("Expired", self._receive.State.id)
         end
     end))
 end
 
---- 锁定本次确认所见的目标、剑胚与费用。
-function Comp:OpenSend()
-    if self._send.State or self._receive.State or self:GetNumber(Fields.ForgeStation) ~= 0 then
-        return
-    end
+--- 手持矿石时接管列表动作，避免弹窗忙碌时误发普通邀请。
+--- @param target Player 已选定的接收玩家。
+--- @return boolean 是否为矿石赠送。
+--- @return boolean 是否已打开确认框。
+function Comp:OpenSend(target)
     local tool = self:GetEquippedTool()
-    local target = self:GetNearestPlayer()
-    if not target or not tool or tool:GetAttribute("FrameworkItemId") ~= Rules.BlankItemId then
-        return
-    end
-    local mutation = tool:GetAttribute("MutationId")
-    local state = GetGiftState(target.UserId, target.DisplayName, mutation, tool:GetAttribute("blankLuckLevel"))
+    local oreItemId = tool and tool:GetAttribute("FrameworkItemId")
+    local state = GetGiftState(target.UserId, target.DisplayName, oreItemId)
     if not state then
-        return
+        return false, false
+    end
+    if self._send.State or self._receive.State or self:GetNumber(Fields.ForgeStation) ~= 0 then
+        return true, false
     end
     local day = Welfare.GetDay(workspace:GetServerTimeNow())
     local cost = Welfare.GetGiftCost(self:GetTable(Fields.WelfareTasks), day)
     if cost > 0 then
         state.formattedCost = Utility.NumberToText(cost)
     end
-    self._sendOffer = {tool = tool, blankId = tool:GetAttribute("BlankId"), mutation = mutation, cost = cost}
+    self._sendOffer = {tool = tool, oreItemId = oreItemId, cost = cost}
     self._send.State = state
     self._send:RefreshUI()
     self._send:Show()
+    return true, true
 end
 
 --- 消费本次确认，即使关闭动画尚未结束也不会再次提交。
@@ -120,22 +118,19 @@ function Comp:HandleSendAction(action, targetId)
         return
     end
     local tool = self:GetEquippedTool()
-    if tool ~= offer.tool or not offer.blankId or tool:GetAttribute("BlankId") ~= offer.blankId
-        or tool:GetAttribute("MutationId") ~= offer.mutation
-        or tool:GetAttribute("blankLuckLevel") ~= state.luckLevel then
+    if tool ~= offer.tool or tool:GetAttribute("FrameworkItemId") ~= offer.oreItemId then
         self._common:ShowLocalizedTips(TranslationTexts.GiftItemChanged)
         return
     end
-    FX.Network:SendMsgToServer("C2S_OfferRawSword", targetId, {blankId = offer.blankId, cost = offer.cost})
+    FX.Network:SendMsgToServer("C2S_OfferRawSword", targetId, {oreItemId = offer.oreItemId, cost = offer.cost})
 end
 
 --- 接收方始终确认服务端给出的赠送快照，来件优先于尚未发送的草稿。
 --- @param token string 服务端赠送令牌。
 --- @param name string 赠送方显示名。
---- @param mutation string 剑胚变异 ID。
---- @param luckLevel number 剑胚幸运等级。
-function Comp:OpenReceive(token, name, mutation, luckLevel)
-    local state = GetGiftState(token, name, mutation, luckLevel)
+--- @param oreItemId number 服务端确认的矿石道具编号。
+function Comp:OpenReceive(token, name, oreItemId)
+    local state = GetGiftState(token, name, oreItemId)
     if not state then
         return
     end
@@ -160,7 +155,7 @@ function Comp:HandleReceiveAction(action, token)
     self._receive.State = nil
     self._receive:RefreshUI()
     self._receive:Hide()
-    if not expired then
+    if action ~= "Expired" and not expired then
         FX.Network:SendMsgToServer("C2S_ReplyRawSword", token, action == "Accept")
     end
 end
@@ -173,47 +168,10 @@ function Comp:GetEquippedTool()
     return tool and tool:GetAttribute("FrameworkItemId") and tool or nil
 end
 
---- 使用身旁最近的玩家作为候选，发送前在确认框明确显示接收者姓名。
---- @return Player? 赠送距离内最近的其他玩家。
-function Comp:GetNearestPlayer()
-    local character = self:GetPlayerNode().Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then
-        return nil
-    end
-    local nearest, distance = nil, _G.GameConfig.CommonConfig.GiftDistance
-    for index, player in ipairs(Players:GetPlayers()) do
-        local targetRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        if player ~= self:GetPlayerNode() and targetRoot then
-            local offset = (root.Position - targetRoot.Position).Magnitude
-            if offset <= distance then
-                nearest, distance = player, offset
-            end
-        end
-    end
-    return nearest
-end
-
---- 赠送入口随手持物品变化，锻造近景隐藏人物操作。
-function Comp:Refresh()
-    if self._receive.State and os.clock() >= self._receiveExpiresAt then
-        self:HandleReceiveAction("Expired", self._receive.State.id)
-    end
-    local tool = self:GetEquippedTool()
-    local target = self:GetNearestPlayer()
-    local visible = self:GetNumber(Fields.ForgeStation) == 0
-    self._gift.Visible = visible and tool ~= nil and tool:GetAttribute("FrameworkItemId") == Rules.BlankItemId and target ~= nil
-    self._giftTitle.Text = Text.Tr(TranslationTexts.Gift)
-    self._giftDetail.Text = target and Text.Tr(TranslationTexts.GiftTarget, {name = target.DisplayName}) or ""
-end
-
---- 清理自有入口与网络回调；共用确认框和画布由通用组件负责。
+--- 注销服务端赠送通知，确认框由各自的组件管理。
 function Comp:Dtor()
     FX.Network:UnRegServerMsgCallback("S2C_RawSwordOffer")
     Comp.Super.Dtor(self)
-    if self._gift then
-        self._gift:Destroy()
-    end
 end
 
 return Comp

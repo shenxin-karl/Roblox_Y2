@@ -1,4 +1,4 @@
--- 剑胚发送确认框接入：动作交由赠送入口组件处理。
+-- 矿石发送确认框接入：动作交由赠送入口组件处理。
 local FX = _G.FX
 local FXLoader = FX.Loader
 FXLoader:RequireFromParent(script, "Generated.CSwordGiftSendView")

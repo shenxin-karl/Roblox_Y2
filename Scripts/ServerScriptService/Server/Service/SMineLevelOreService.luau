@@ -158,7 +158,7 @@ local function FindDropSpots(zone, folder, origin, diameter)
     return spots
 end
 
---- 掉落物沿用原矿石的场景尺寸并整体浮动，拾取仍按原矿种结算。
+--- 按统一外观倍率放大后计算悬浮高度，拾取仍按原矿种结算。
 --- @param position Vector3 地面位置。
 --- @param parent Folder 本批矿石容器。
 --- @param grade number 矿区编号。
@@ -171,7 +171,7 @@ local function DropOre(position, parent, grade, rock, remaining)
     drop:SetAttribute("RockGrade", grade)
     drop:SetAttribute("MutationId", rock.Config.MutationId)
     local anchor = drop.PrimaryPart
-    drop:ScaleTo(drop:GetScale() * rock.Config.ModelScale)
+    drop:ScaleTo(drop:GetScale() * rock.Config.ModelScale * Settings.OreVisualScale)
     local bounds, size = drop:GetBoundingBox()
     local center = position + Vector3.new(0, size.Y / 2 + DropHoverHeight, 0)
     drop:PivotTo(drop:GetPivot() + (center - bounds.Position))
@@ -323,7 +323,7 @@ local function AttachMiningPrompt(model, rock, zone)
             return
         end
         local bounds = model:GetBoundingBox()
-        local spots = FindDropSpots(zone, model.Parent, bounds.Position, rock.Diameter)
+        local spots = FindDropSpots(zone, model.Parent, bounds.Position, rock.DropDiameter)
         if #spots < rock.Count then
             return
         end
@@ -442,7 +442,7 @@ function Service.Init()
                 Config = rockConfig,
                 Template = template,
                 Height = size.Y * scale,
-                Diameter = rockDiameter,
+                DropDiameter = rockDiameter * Settings.OreVisualScale,
                 BoundsToPivot = CFrame.new(boundsToPivot.Position * scale) * boundsToPivot.Rotation,
                 Hits = hits,
                 Count = count,
@@ -460,7 +460,24 @@ function Service.Init()
         folder.Parent = root
         zone:AddTag("MineOreFloor")
         table.insert(zones, zone)
-        Guard.Start(zone, guards, levelId)
+        --- 在命中层就近散落原矿种，地面没有空位时仍保留脚下的掉落物。
+        --- @param humanoid Humanoid 被守卫命中的角色控制器。
+        --- @param origin Vector3 击飞前的角色位置。
+        Guard.Start(zone, guards, levelId, function(humanoid, origin)
+            local node = Players:GetPlayerFromCharacter(humanoid.Parent)
+            local player = node and _G.SPlayerObjectManager:GetPlayerObject(node.UserId)
+            local ores = player and player:RequireComponent("SMiningComp"):TakeGuardDrops(humanoid)
+            if not ores then
+                return
+            end
+            local point = zone.CFrame:PointToObjectSpace(origin)
+            local floor = zone.CFrame:PointToWorldSpace(Vector3.new(point.X, zone.Size.Y / 2, point.Z))
+            for index, ore in ipairs(ores) do
+                local rock = rocksByLevel[ore.Grade][ore.RockId]
+                local spots = FindDropSpots(zone, folder, origin, rock.DropDiameter)
+                DropOre(if spots[1] then spots[1].Position else floor, folder, ore.Grade, rock, ore.Remaining)
+            end
+        end)
         refreshByZone[zone] = function()
             if zone:IsDescendantOf(workspace) then
                 RefreshZone(zone, folder, config, rocks, lottery, diameter)

@@ -15,6 +15,7 @@ local Style = {
     MinTouchHeight = 36,
     MinTouchScale = 0.72,
     TouchScaleHeight = 560,
+    DesktopScale = 1.25,
     Corner = 10,
     Margin = 16,
     TouchBottom = 112,
@@ -84,6 +85,8 @@ function UI:OnReady()
     group.Visible = false
     group.Parent = bounds
     self._group = group
+    self._groupScale = Instance.new("UIScale")
+    self._groupScale.Parent = group
 
     local list = Instance.new("Frame")
     list.Name = "Actions"
@@ -100,6 +103,10 @@ function UI:OnReady()
     self._layout = layout
     local playerGui = self:GetPlayerNode():WaitForChild("PlayerGui")
     self._playerGui = playerGui
+    self._sideScale = FX.Loader:Here(playerGui, "Main.HUD.SideNav.ResponsiveScale")
+    self:TrackConnection(self._sideScale:GetPropertyChangedSignal("Scale"):Connect(function()
+        self:_Resize()
+    end))
     local multiplier = FX.Loader:Find(playerGui, "Main.HUD.MoneyMultiplier")
     self._multiplier = multiplier
     if multiplier then
@@ -449,7 +456,7 @@ local function FitText(row, width, height)
     label.TextSize = size
 end
 
---- 将列表限制在屏幕右侧中下区域，触屏给底部跳跃键保留空间。
+--- 电脑端跟随左侧导航整体缩放，触屏保留原有行高和跳跃键避让规则。
 function UI:_Resize()
     local count = self._rowCount or 0
     if count == 0 then
@@ -458,7 +465,8 @@ function UI:_Resize()
     local size = self._bounds.AbsoluteSize
     local origin = self._bounds.AbsolutePosition
     local touch = UserInputService.TouchEnabled
-    local scale = if touch then math.clamp(size.Y / Style.TouchScaleHeight, Style.MinTouchScale, 1) else 1
+    local desktopScale = if touch then 1 else math.max(1, self._sideScale.Scale * Style.DesktopScale)
+    local scale = if touch then math.clamp(size.Y / Style.TouchScaleHeight, Style.MinTouchScale, 1) else desktopScale
     local rowHeight = math.max(Style.MinTouchHeight, math.round(Style.Height * scale))
     local gap = math.round(Style.Gap * scale)
     local width = math.clamp(size.X - 2 * Style.Margin, 1, math.round(Style.Width * scale))
@@ -494,8 +502,13 @@ function UI:_Resize()
         gap = math.floor(gap * fit)
         rowHeight = math.max(0, math.floor((available - gap * (count - 1)) / count))
     end
-    local height = count * rowHeight + (count - 1) * gap
     self._group.Position = UDim2.new(1, -right, 0, bottom)
+    -- 避让按屏幕像素计算，布局和文字测量换回缩放前的尺寸。
+    self._groupScale.Scale = desktopScale
+    width = math.round(width / desktopScale)
+    gap = math.round(gap / desktopScale)
+    rowHeight = math.round(rowHeight / desktopScale)
+    local height = count * rowHeight + (count - 1) * gap
     self._group.Size = UDim2.fromOffset(width, height)
     self._layout.Padding = UDim.new(0, gap)
     for index = 1, count do
