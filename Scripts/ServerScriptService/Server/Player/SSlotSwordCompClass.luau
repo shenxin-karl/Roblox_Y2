@@ -54,8 +54,8 @@ function Comp:OnPlayerLogin()
     local now = os.time()
     if offline.Timestamp > 0 then
         local actualSeconds = math.max(now - offline.Timestamp, 0)
-        local earnedSeconds = math.min(actualSeconds, _G.GameConfig.CommonConfig.OfflineMaxSeconds)
-        local amount = offline.Rate * earnedSeconds
+        local earnedSeconds = math.min(actualSeconds, Numerical.offlineMaxSeconds)
+        local amount = offline.Rate * earnedSeconds * Numerical.offlineIncomeRate
         if amount > 0 then
             if offline.Pending <= 0 then
                 offline.PendingActualSeconds = actualSeconds

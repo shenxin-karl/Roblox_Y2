@@ -1053,6 +1053,8 @@ return {
   },
   initialDiamonds = 35,
   initialPaidMultiplierTier = 0,
+  offlineIncomeRate = 0.1,
+  offlineMaxSeconds = 10800,
   dailyDiamondReward = 18,
   paidMultiplierCurves = {
     input = {

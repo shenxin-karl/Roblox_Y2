@@ -7,11 +7,12 @@ function COfflineIncomePreview:Ctor(owner)
     COfflineIncomePreview.Super.Ctor(self, owner)
     self.Config = {
         diamondCost = 10,
-        maxHours = 2,
+        maxHours = 3,
+        incomePercent = 10,
     }
     self.State = {
-        amount = 12500,
-        earnedSeconds = 7200,
+        amount = 10800,
+        earnedSeconds = 10800,
         diamonds = 28,
         failed = false,
     }
