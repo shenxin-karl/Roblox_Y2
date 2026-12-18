@@ -1,6 +1,7 @@
 local FX, FS = _G.FX, _G.FS
 local Players = game:GetService("Players")
-local TranslationTexts = FX.Text.Define("GM", {
+local Text = FX.Text
+local TranslationTexts = Text.Define("GM", {
     Forbidden = "Only developers can use these controls.",
     Unknown = "Something went wrong. Please try again.",
 })
