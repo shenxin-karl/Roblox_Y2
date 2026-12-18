@@ -209,7 +209,7 @@ function Effects:CreateOreHud(rock, entry)
     hud.Size = UDim2.fromScale(if isDrop then 6.2 else 6.2 * MineableVisualScale, height)
     hud.StudsOffsetWorldSpace = bounds.Position - rock.PrimaryPart.Position + Vector3.new(0, size.Y / 2 + height / 2 + 0.275, 0)
     hud.MaxDistance = if isDrop then 65 else 120
-    hud.AlwaysOnTop = true
+    hud.AlwaysOnTop = false
     hud.LightInfluence = 0
 
     entry.Hud = hud

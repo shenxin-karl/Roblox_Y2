@@ -7,6 +7,7 @@ local GameEnum = FX.Loader:RequireShared("Scripts.Game.Shared.GameEnum")
 local Tutorial = FX.Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local Sword = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
+local MoneyMultiplier = FX.Loader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
 local Smelt = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local Comp = FX.Class("SAnalyticsCompClass", "FSPlayerCompClass")
 local Version = tostring(game.PlaceVersion)
@@ -92,7 +93,7 @@ function Comp:StartSession()
         end)
     end
     for index, field in {Fields.Inventory, Fields.CarriedOreGrade, Fields.PendingSmelt, Fields.ForgeData,
-        Fields.Money, Fields.UpgradeWorkshop, Fields.ForgeStation} do
+        Fields.Money, Fields.Diamonds, Fields.PaidMultiplierTier, Fields.UpgradeWorkshop, Fields.ForgeStation} do
         self:WatchDataChanged(field, RefreshAfterCommit)
     end
 end
@@ -464,7 +465,7 @@ function Comp:HandleHint(action, step)
     if action == "Shown" and self._shownStep ~= step and current.type ~= "Hidden" then
         self._shownStep = step
         self:Event("HintShown", nil, tostring(step))
-    elseif (action == "Hide" or action == "Show") and step and step >= 1 and step <= 8 then
+    elseif (action == "Hide" or action == "Show") and step and ((step >= 1 and step <= 8) or step == 14) then
         local hidden = action == "Hide"
         local progress = self:GetTable(Fields.TutorialProgress)
         if hidden ~= (progress.Hidden == true) then
@@ -578,6 +579,8 @@ function Comp:SelectTarget(progress, base)
         target.type, target.carrying = "Mine", true
         target.bagFull = self:RequireComponent("SMiningComp"):IsOreDeliveryBlocked()
         target.firstReturn = Tutorial.CanReturnHome(progress)
+    elseif progress.MultiplierPending then
+        target.type, target.step, target.price = "BuyMultiplier", 14, MoneyMultiplier.GetNextPrice(0)
     elseif step == 7 then
         local available, cost, price = Workshop.GetOffer("strength", 0, balance, free, Tutorial.NeedsStrengthUpgrade(progress), 1)
         if available == 1 or producer then
@@ -703,6 +706,16 @@ function Comp:OnUpdate(now)
         end
         if Tutorial.HasUpgraded(progress) and not hit["9"] and not progress.UpgradedAt then
             progress.UpgradedAt, changed = progress.LastUpgrade and progress.LastUpgrade.At or now, true
+        end
+    end
+    -- 首次单领自制武器收益后引导购买首档。已购买或余额不足时结束，不因后续充值重新打断教学。
+    local receivedGift = progress.WelcomeDiamonds and progress.WelcomeDiamonds > 0
+    if not hit["11"] and (progress.MultiplierPending or (receivedGift and progress.MultiplierPending == nil)) then
+        local price = MoneyMultiplier.GetNextPrice(0)
+        local pending = price ~= nil and self:GetNumber(Fields.PaidMultiplierTier) == 0
+            and self:GetNumber(Fields.Diamonds) >= price
+        if progress.MultiplierPending ~= pending then
+            progress.MultiplierPending, changed = pending, true
         end
     end
     local purchased = self:GetTableView(Fields.UpgradeWorkshop).strength > 0

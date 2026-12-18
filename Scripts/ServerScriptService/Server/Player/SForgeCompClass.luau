@@ -96,7 +96,8 @@ local function ResolveStrikeOutcome(data, probabilities, luckyPercent, roll)
         data.Finished = data.Quality >= Rules.GetForgeQualityCap(data.forgeLevel)
     elseif roll < probabilities.success + probabilities.unchanged then
         data.Outcome = "Unchanged"
-    elseif roll < probabilities.success + probabilities.unchanged + probabilities.destroy then
+    -- 低级锻炉将彻底损坏转为保留品质的普通破损，不改变界面概率或其他抽样区间。
+    elseif data.forgeLevel >= 3 and roll < probabilities.success + probabilities.unchanged + probabilities.destroy then
         data.Outcome, data.Active, data.Finished = "Destroyed", false, true
         data.RecoveryId = HttpService:GenerateGUID(false)
     else

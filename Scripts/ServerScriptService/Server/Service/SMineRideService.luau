@@ -950,7 +950,7 @@ local function GetTrackPartBounds(part, origin, direction)
     return center - halfLength, center + halfLength
 end
 
---- 根据矿区布置普通门和终点封门，绑定三轨矿车的乘坐、撞击、返程与回收。
+--- 布置矿门、记录第三轨引导点并绑定三轨矿车的乘坐、撞击、返程与回收。
 function SMineRideService.Init()
     local route = FXLoader:FindFromWorkspace("Decorations.MineRailRide")
     if not route then
@@ -1034,7 +1034,8 @@ function SMineRideService.Init()
     local rides = {}
     local templates = FXLoader:Shared("Assets.Decorations.MinecartSkins")
     local tracks = {}
-    local lanes = FXLoader:Here(route, "Lanes"):GetChildren()
+    local laneFolder = FXLoader:Here(route, "Lanes")
+    local lanes = laneFolder:GetChildren()
     table.sort(lanes, function(left, right)
         return left.Name < right.Name
     end)
@@ -1071,11 +1072,24 @@ function SMineRideService.Init()
             crossings = crossings,
         }
         tracks[laneIndex] = track
+        if lane.Name == "Lane3" then
+            -- 远处的刷矿地面可能尚未流送到客户端，提前将各矿区中心投影到靠近矿石的第三轨。
+            for levelId, config in GameConfig.MineLevelOreData do
+                local zone = FXLoader:Workspace(config.ZonePath)
+                local distance = (zone.Position - seat.Position):Dot(direction)
+                local point = seat.Position + direction * distance
+                laneFolder:SetAttribute("GuideZone" .. levelId, Vector3.new(point.X, track.railTop, point.Z))
+            end
+        end
         -- 两侧车仅用于记录轨道坐标，运行时不保留车身、碰撞和上车交互。
         if lane.Name ~= "Lane2" then
             seat.Parent:Destroy()
             continue
         end
+        -- 步行越过停车线才算进矿，返站下车后结束本趟指引。
+        local spacing = (track.dock.Position - tracks[1].dock.Position).Magnitude
+        laneFolder:SetAttribute("GuideHalfWidth", spacing * 1.5)
+        laneFolder:SetAttribute("GuideStart", track.dock + direction * (track.cartLength + CART_GAP))
         track.wakeTemplate = seat.Parent.Chassis
         seat.Disabled = true
         local prompt = FXLoader:Here(seat, "Board")

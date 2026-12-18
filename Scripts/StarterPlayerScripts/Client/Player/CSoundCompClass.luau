@@ -28,14 +28,9 @@ local ForgeContactIds = {
 ---@class CSoundCompClass: FCSoundCompClass
 local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
 
---- 搬矿途中使用单曲歌单，其他时间轮播营地音乐。
+--- 营地歌单由框架轮播，搬矿期间保留当前曲目和进度。
 --- @return table 背景音乐资源及音量列表。
 function CSoundCompClass:GetBGMSoundIdList()
-    if self._campBGMIndex then
-        return {
-            {bgmId = "rbxassetid://1847683499", volume = 0.2}, -- Moritz Bintig - Running Faster A
-        }
-    end
     return {
         {bgmId = "rbxassetid://1846088038", volume = 0.2}, -- Helmuth Brandenburg - Morning Mood (f."peer Gynt Suite No.1")
         {bgmId = "rbxassetid://1836009208", volume = 0.2}, -- Sylvain Michel Ott - Classic Easter
@@ -43,20 +38,24 @@ function CSoundCompClass:GetBGMSoundIdList()
     }
 end
 
---- 只在搬运状态切换时换曲，多块矿石连续拾取时不中断音乐。
+--- 复用声道换曲时清除上次手动定位，避免进度超过下一首时长而连续跳曲。
+--- @param bgmIndex number 营地歌单中的目标曲目序号。
+function CSoundCompClass:PlayBGMByIndex(bgmIndex)
+    self._soundBGM.TimePosition = 0
+    CSoundCompClass.Super.PlayBGMByIndex(self, bgmIndex)
+end
+
+--- 搬矿曲加载完才暂停营地音乐，回营时直接从暂停处续播。
 function CSoundCompClass:RefreshOreMusic()
+    local oreMusic = self._oreMusic
     if self:GetPlayerNode():GetAttribute("CarryingOreOutsideCamp") then
-        if not self._campBGMIndex then
-            self._campBGMIndex = self._currentBGMIndex
-            self._campBGMTime = self._soundBGM.TimePosition
-            self:PlayBGMByIndex(1)
+        if oreMusic.IsLoaded and not oreMusic.Playing then
+            self._soundBGM:Pause()
+            oreMusic:Play()
         end
-    elseif self._campBGMIndex then
-        local index = self._campBGMIndex
-        self._campBGMIndex = nil
-        self:PlayBGMByIndex(index)
-        self._soundBGM.TimePosition = self._campBGMTime
-        self._campBGMTime = nil
+    elseif oreMusic.Playing then
+        oreMusic:Stop()
+        self._soundBGM:Resume()
     end
 end
 
@@ -94,6 +93,11 @@ function CSoundCompClass:Ctor(owner)
     self._musicVolumeGroup.Name = "GameMusicVolume"
     self._musicVolumeGroup.Parent = SoundService
     self._soundBGM.SoundGroup = self._musicVolumeGroup
+    self._oreMusic = self:EnsureSoundNode(self._characterNode, "OreMusic")
+    self._oreMusic.SoundGroup = self._musicVolumeGroup
+    self._oreMusic.SoundId = "rbxassetid://1847683499" -- Moritz Bintig - Running Faster A
+    self._oreMusic.Volume = 0.2
+    self._oreMusic.Looped = true
 
     self._effectsVolumeGroup = Instance.new("SoundGroup")
     self._effectsVolumeGroup.Name = "GameEffectsVolume"
@@ -133,12 +137,16 @@ end
 
 --- 预加载交互和锻造音效，并监听搬矿、界面按钮、余额及升级状态。
 function CSoundCompClass:OnReady()
+    self:TrackConnection(self._oreMusic.Loaded:Connect(function()
+        self:RefreshOreMusic()
+    end))
     self:TrackConnection(self:GetPlayerNode():GetAttributeChangedSignal("CarryingOreOutsideCamp"):Connect(function()
         self:RefreshOreMusic()
     end))
     self:RefreshOreMusic()
     task.defer(function()
         local sounds = table.clone(self._forgeHitSounds)
+        table.insert(sounds, self._oreMusic)
         table.insert(sounds, self._upgradeClickSound)
         table.insert(sounds, self._upgradeSound)
         table.insert(sounds, self._slotSwingSound)
@@ -289,13 +297,13 @@ function CSoundCompClass:PlayForgeResult(outcome, firstHammer)
     end
 end
 
---- 每次领取从头播放一个固定音高，前一声的尾音留在独立声道。
+--- 连续领取时逐次升调，前一声的尾音留在独立声道。
 function CSoundCompClass:PlaySlotMoney()
     local now = os.clock()
     if not self._lastSlotTime or now - self._lastSlotTime >= SLOT_STREAK_TIMEOUT then
         self._slotStep = 0
     else
-        self._slotStep = math.min(self._slotStep + 1, 8)
+        self._slotStep = math.min(self._slotStep + 1, 16)
     end
     self._lastSlotTime = now
     local sound = self:GetNextEffectSoundNode()

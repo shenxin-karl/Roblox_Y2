@@ -13,27 +13,8 @@ return {
       kind = "BaseExp",
       base = 0,
       multiplier = {
-        kind = "linear",
-        ranges = {
-          {
-            fromInput = 1,
-            toInput = 4,
-            fromValue = 100,
-            toValue = 100,
-          },
-          {
-            fromInput = 5,
-            toInput = 5,
-            fromValue = 50,
-            toValue = 50,
-          },
-          {
-            fromInput = 6,
-            toInput = 30,
-            fromValue = 100,
-            toValue = 100,
-          },
-        },
+        kind = "constant",
+        value = 100,
       },
       power = {
         kind = "linear",
@@ -52,9 +33,15 @@ return {
           },
           {
             fromInput = 6,
-            toInput = 30,
+            toInput = 18,
             fromValue = 2.7,
-            toValue = 2.7,
+            toValue = 2.8,
+          },
+          {
+            fromInput = 19,
+            toInput = 30,
+            fromValue = 2.75,
+            toValue = 2.28,
           },
         },
       },
@@ -250,7 +237,7 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 21,
+      max = 22,
     },
     formula = {
       kind = "Power",
@@ -266,13 +253,19 @@ return {
             fromInput = 1,
             toInput = 2,
             fromValue = 2,
-            toValue = 2,
+            toValue = 4,
           },
           {
             fromInput = 3,
+            toInput = 4,
+            fromValue = 4,
+            toValue = 4.3,
+          },
+          {
+            fromInput = 5,
             toInput = 5,
-            fromValue = 2.5,
-            toValue = 3,
+            fromValue = 5.8,
+            toValue = 5.8,
           },
         },
       },
@@ -284,18 +277,18 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 11,
+      max = 22,
     },
     formula = {
       kind = "Reference",
-      multiply = 2,
+      multiply = 1,
       rounding = "round",
       sourceCurve = {
         kind = "curve",
         input = {
           rounding = "none",
           min = 1,
-          max = 21,
+          max = 22,
         },
         formula = {
           kind = "Power",
@@ -311,13 +304,19 @@ return {
                 fromInput = 1,
                 toInput = 2,
                 fromValue = 2,
-                toValue = 2,
+                toValue = 4,
               },
               {
                 fromInput = 3,
+                toInput = 4,
+                fromValue = 4,
+                toValue = 4.3,
+              },
+              {
+                fromInput = 5,
                 toInput = 5,
-                fromValue = 2.5,
-                toValue = 3,
+                fromValue = 5.8,
+                toValue = 5.8,
               },
             },
           },
@@ -342,7 +341,7 @@ return {
         input = {
           rounding = "none",
           min = 1,
-          max = 21,
+          max = 22,
         },
         formula = {
           kind = "Power",
@@ -358,13 +357,19 @@ return {
                 fromInput = 1,
                 toInput = 2,
                 fromValue = 2,
-                toValue = 2,
+                toValue = 4,
               },
               {
                 fromInput = 3,
+                toInput = 4,
+                fromValue = 4,
+                toValue = 4.3,
+              },
+              {
+                fromInput = 5,
                 toInput = 5,
-                fromValue = 2.5,
-                toValue = 3,
+                fromValue = 5.8,
+                toValue = 5.8,
               },
             },
           },
@@ -382,14 +387,14 @@ return {
     },
     formula = {
       kind = "Reference",
-      multiply = 5,
+      multiply = 1,
       rounding = "round",
       sourceCurve = {
         kind = "curve",
         input = {
           rounding = "none",
           min = 1,
-          max = 21,
+          max = 22,
         },
         formula = {
           kind = "Power",
@@ -405,13 +410,19 @@ return {
                 fromInput = 1,
                 toInput = 2,
                 fromValue = 2,
-                toValue = 2,
+                toValue = 4,
               },
               {
                 fromInput = 3,
+                toInput = 4,
+                fromValue = 4,
+                toValue = 4.3,
+              },
+              {
+                fromInput = 5,
                 toInput = 5,
-                fromValue = 2.5,
-                toValue = 3,
+                fromValue = 5.8,
+                toValue = 5.8,
               },
             },
           },
@@ -441,7 +452,7 @@ return {
         input = {
           rounding = "none",
           min = 1,
-          max = 21,
+          max = 22,
         },
         formula = {
           kind = "Power",
@@ -457,13 +468,19 @@ return {
                 fromInput = 1,
                 toInput = 2,
                 fromValue = 2,
-                toValue = 2,
+                toValue = 4,
               },
               {
                 fromInput = 3,
+                toInput = 4,
+                fromValue = 4,
+                toValue = 4.3,
+              },
+              {
+                fromInput = 5,
                 toInput = 5,
-                fromValue = 2.5,
-                toValue = 3,
+                fromValue = 5.8,
+                toValue = 5.8,
               },
             },
           },

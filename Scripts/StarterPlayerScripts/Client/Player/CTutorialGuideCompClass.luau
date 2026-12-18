@@ -13,10 +13,12 @@ local Sword = Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local Mining = Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Workshop = Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
+local MoneyMultiplier = Loader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
 local RideControls = Loader:RequireFromParent(script, "CMineRideControls")
 local TextPrompt = Loader:RequireShared("Scripts.Framework.Client.FCTextPrompt")
 local ActionButton = Loader:Require(script.Parent.Parent, "UI.CActionButton")
 local TranslationTexts = Text.Define("Y2Tutorial", {
+    BuyMultiplier = "Use {price} diamonds to buy the ×{rate} Money Multiplier!",
     Mine = "Ride a minecart to collect ore and forge your first weapon!",
     Board = "Hop in! The mine is just ahead.",
     Drive = "Drive forward to the first mine!",
@@ -517,7 +519,7 @@ function Guide:FindPromptFocus(root, target)
     return position
 end
 
---- 熔炼时仅开放可操作的领取结果。正式动力教学允许打开工坊。
+--- 熔炼时仅开放可操作的领取结果。工坊和首档倍率教学只放行对应弹窗。
 --- @param target table? 服务端同步的当前引导目标。
 --- @return boolean 当前引导是否被无关弹窗挡住。
 function Guide:IsBlockedByPopup(target)
@@ -529,6 +531,16 @@ function Guide:IsBlockedByPopup(target)
     end
     local allowedPopup = if target and (target.type == "Strength" or target.type == "Complete")
         then "UpgradeWorkshopUI" else nil
+    if target and target.type == "BuyMultiplier" then
+        local popup = playerGui:FindFirstChild("ShopPurchaseUI")
+        if popup and popup.Enabled then
+            local purchase = self:RequireComponent("CMoneyMultiplierUICompClass")
+            if purchase.Config.itemId ~= "0" or purchase.State.status ~= "Ready" then
+                return true
+            end
+            allowedPopup = "ShopPurchaseUI"
+        end
+    end
     if smelt and smelt.Enabled then
         local claim = Loader:Find(smelt, "ResultDock.Claim")
         return not (claim and claim.Visible and claim.Interactable and claim.Parent.Visible)
@@ -776,7 +788,54 @@ function Guide:Format(target)
     })
 end
 
---- 根据实际车位、所在矿层和掉落物选择当下可执行的操作。
+--- 每趟出发按矿车力量选择最远矿区，抵达后直到回站或重生都不再指路。
+--- @param root BasePart? 存活角色的根部。
+--- @param seat BasePart? 角色当前座位。
+--- @return Vector3? 尚未到达的第三轨目标点。
+function Guide:GetMineRoute(root, seat)
+    local lanes = Loader:FindFromWorkspace("Decorations.MineRailRide.Lanes")
+    local start = lanes and lanes:GetAttribute("GuideStart")
+    local width = lanes and lanes:GetAttribute("GuideHalfWidth")
+    local riding = seat and seat:GetAttribute("MineRideSeat")
+    local offset = root and start and start:PointToObjectSpace(root.Position)
+    if not offset or not width or (not riding and offset.Z >= -Mining.MineCartGap) then
+        self._mineTripRoot = nil
+        self._mineArrived = false
+        self._mineLastPosition = nil
+        return nil
+    end
+    if self._mineTripRoot ~= root then
+        if not riding and (math.abs(offset.X) > width or math.abs(offset.Y) > Mining.ZoneHeight) then
+            return nil
+        end
+        self._mineTripRoot = root
+        self._mineArrived = false
+        self._mineLastPosition = nil
+    end
+    if self._mineArrived or (riding and seat:GetAttribute("AutoReturning")) or root.Parent:FindFirstChild("CarriedOre") then
+        self._mineLastPosition = nil
+        return nil
+    end
+    local level = riding and seat:GetAttribute("RideMaxZone")
+        or Workshop.GetMaxReachableMineLevel(self:GetTable(Fields.UpgradeWorkshop).strength)
+    local point = lanes:GetAttribute("GuideZone" .. level)
+    if not point then
+        return nil
+    end
+    -- 高速行驶可能在两次刷新间越过目标，按这段行程的最近点判定到达。
+    local previous = self._mineLastPosition or root.Position
+    self._mineLastPosition = root.Position
+    local delta = root.Position - previous
+    local lengthSquared = delta:Dot(delta)
+    local t = if lengthSquared > 0 then math.clamp((point - previous):Dot(delta) / lengthSquared, 0, 1) else 0
+    if (previous + delta * t - point).Magnitude <= Mining.OreHitDistance then
+        self._mineArrived = true
+        return nil
+    end
+    return point
+end
+
+--- 根据实际车位、所在矿层和掉落物选择操作，行车时优先显示本趟第三轨路线。
 --- @param target table 服务端同步的采矿目标。
 --- @param humanoid Humanoid 当前角色。
 --- @param root BasePart 当前角色根部。
@@ -859,7 +918,7 @@ function Guide:ShowMining(target, humanoid, root)
         elseif riding then
             key = if besideZone then (if blockedGate then "ExitAfterGate" else "ExitCart")
                 elseif blockedGate then "BackToMine" else "Drive"
-            anchor = (besideZone or blockedGate) and zone
+            anchor = not self._mineArrived and (besideZone or blockedGate) and zone
             control = key == "Drive" and "Forward" or nil
         elseif onFoot then
             local folder = Loader:FindFromWorkspace("Decorations.MineLevelOres.Level" .. zoneId)
@@ -895,6 +954,10 @@ function Guide:ShowMining(target, humanoid, root)
             elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "Joystick" else "Keys"
         self._instruction.Text ..= "  " .. Text.Tr(TranslationTexts[control .. mode])
     end
+    if self._mineRoute then
+        self:ShowGuideArrowToPosition(self._mineRoute)
+        return
+    end
     if anchor then
         local position = anchor:GetPivot().Position
         if anchor == cart and cartDistance <= cart.Board.MaxActivationDistance then
@@ -928,7 +991,7 @@ function Guide:ShowStrength(target)
     self._focusButton = button
 end
 
---- 手持剑胚时优先显示锻造路线，不改变服务端教学进度。
+--- 矿区路线独立于教学进度，离开后恢复原有剑胚和教学指引。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
@@ -937,7 +1000,7 @@ function Guide:Refresh()
     local visible = target and target.type ~= "None" and root ~= nil and root ~= false
     local hidden = visible and target.type == "Hidden"
     self._instruction.Visible = visible and not hidden or false
-    self._toggle.Visible = visible and target.step ~= nil and target.step <= 8 or false
+    self._toggle.Visible = visible and target.step ~= nil and (target.step <= 8 or target.step == 14) or false
     local forge = self:GetNumber(Fields.ForgeStation) > 0 and self:RequireComponent("CForgeComp")
     local forgeButton, forgeKey
     if forge and self._instruction.Visible then
@@ -965,14 +1028,20 @@ function Guide:Refresh()
     if self._toggle.Visible then
         self._toggleCaption.Text = Text.Tr(hidden and TranslationTexts.Show or TranslationTexts.Hide)
     end
+    local seat = humanoid and humanoid.SeatPart
+    self._mineRoute = self:GetMineRoute(root, seat)
     if not root or self:IsBlockedByPopup(target) then
         self._instruction.Visible = false
         self:HideGuideArrow()
         return
     end
-    local seat = humanoid.SeatPart
     local danger = humanoid:GetAttribute("GuardZone") or Mining.IsKnockedDown(humanoid)
         or seat and (seat:GetAttribute("MineBomb") or seat:GetAttribute("MineBombHit"))
+    if self._mineRoute and not (target and target.type == "Mine") and not danger then
+        self._instruction.Visible = false
+        self:ShowGuideArrowToPosition(self._mineRoute)
+        return
+    end
     local smelt = self._gui.Parent:FindFirstChild("SmeltTiming")
     local tool = character:FindFirstChildOfClass("Tool")
     local guidingForge = target and (target.type == "Pending" or target.type == "Forge" and not target.equip)
@@ -1029,6 +1098,24 @@ function Guide:Refresh()
     end
     if target.type == "Mine" then
         self:ShowMining(target, humanoid, root)
+        return
+    end
+    if target.type == "BuyMultiplier" then
+        self:HideGuideArrow()
+        self._instruction.Visible = self:GetNumber(Fields.PaidMultiplierTier) == 0
+            and self:GetNumber(Fields.Diamonds) >= target.price
+        if self._instruction.Visible then
+            local popup = self._gui.Parent:FindFirstChild("ShopPurchaseUI")
+            if popup and popup.Enabled then
+                self._instructionGui.DisplayOrder = popup.DisplayOrder + 1
+                self._focusButton = self:RequireComponent("CMoneyMultiplierUICompClass").BuyBtn
+            else
+                self._focusButton = Loader:Find(self._gui.Parent, "Main.HUD.MoneyMultiplier")
+            end
+            self._instruction.Text = Text.Tr(TranslationTexts.BuyMultiplier, {
+                price = Utility.NumberToText(target.price), rate = Utility.NumberToText(MoneyMultiplier.GetMultiplier(1)),
+            })
+        end
         return
     end
     if target.type == "Strength" then
