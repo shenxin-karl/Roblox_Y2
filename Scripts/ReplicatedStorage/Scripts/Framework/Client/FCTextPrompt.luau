@@ -1,8 +1,154 @@
 -- 客户端通用提示文字与渐变效果；文案和显示条件由调用方提供。
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
+local FX, FC = _G.FX, _G.FC
 local TextPrompt = {}
+TextPrompt.__index = TextPrompt
 local AnimatedText = {}
 AnimatedText.__index = AnimatedText
+
+--- 创建普通提示的模板及装饰节点。
+--- @param className string 实例类型。
+--- @param name string 节点名称。
+--- @param parent Instance 父节点。
+--- @param properties table 初始属性。
+--- @return Instance 已挂载的节点。
+local function Node(className, name, parent, properties)
+    local node = Instance.new(className)
+    node.Name = name
+    for key, value in pairs(properties or {}) do
+        node[key] = value
+    end
+    node.Parent = parent
+    return node
+end
+
+--- 创建玩家独享的提示模板，顶部引导以此为位置参照。
+--- @param owner table 持有监听并提供项目布局的通用 UI 组件。
+--- @param root ScreenGui 共享画布。
+--- @return table 本玩家的提示控制器。
+function TextPrompt.new(owner, root)
+    local self = setmetatable({Root = root, _owner = owner}, TextPrompt)
+    self.Tips = Node("TextLabel", "Tips", self.Root, {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.fromScale(0.5, 0.08),
+        Size = UDim2.new(0.86, 0, 0, 64),
+        BackgroundColor3 = Color3.fromRGB(8, 10, 14),
+        BackgroundTransparency = 0.35,
+        Visible = false,
+        AutoLocalize = false,
+        BorderSizePixel = 0,
+        Text = "",
+        ZIndex = 10,
+    })
+    self.Tips.Font = Enum.Font.GothamBlack
+    self.Tips.TextSize = 28
+    self.Tips.TextScaled = true
+    self.Tips.TextWrapped = false
+    self.Tips.TextColor3 = Color3.new(1, 1, 1)
+    Node("UITextSizeConstraint", "TextSizeLimit", self.Tips, { MaxTextSize = 28 })
+    Node("UISizeConstraint", "MaxWidth", self.Tips, { MaxSize = Vector2.new(900, 120) })
+    Node("UIStroke", "TextStroke", self.Tips, {
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+        Color = Color3.new(0, 0, 0),
+        Thickness = 2,
+    })
+    local fade = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.15, 0),
+        NumberSequenceKeypoint.new(0.85, 0),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    Node("UIGradient", "EdgeFade", self.Tips, { Transparency = fade })
+    for index, position in ipairs({UDim2.new(), UDim2.new(0, 0, 1, -2)}) do
+        local line = Node("Frame", "Line" .. index, self.Tips, {
+            Position = position,
+            Size = UDim2.new(1, 0, 0, 2),
+            BackgroundColor3 = Color3.fromRGB(20, 24, 30),
+            BackgroundTransparency = 0.3,
+            BorderSizePixel = 0,
+            ZIndex = 10,
+        })
+        Node("UIGradient", "EdgeFade", line, { Transparency = fade })
+    end
+    --- 仅刷新正在显示的文案，不重建提示或重置关闭计时。
+    owner:TrackConnection(FC.Localization.Changed:Connect(function()
+        if self._tipKey and self._tipLabel then
+            self._tipLabel.Text = FX.Text.Tr(self._tipKey, self._tipArguments)
+        end
+        if self._bottomKey then
+            self._bottomLabel.Text = FX.Text.Tr(self._bottomKey, self._bottomArguments)
+        end
+    end))
+    return self
+end
+
+--- 清理本次提示的动画和显示节点，保留隐藏模板供下次克隆。
+function TextPrompt:_ClearTip()
+    self._tipKey, self._tipArguments = nil, nil
+    if self._tipLayoutConnection then
+        self._tipLayoutConnection:Disconnect()
+        self._tipLayoutConnection = nil
+    end
+    if self.ActiveTip then
+        FC.UIAnim:StopProgress(self.ActiveTip)
+        self.ActiveTip:Destroy()
+        self.ActiveTip = nil
+        self._tipLabel = nil
+    end
+end
+
+--- 提示固定在原位，默认显示 2 秒后用 1 秒整组淡出并销毁。
+--- @param message string 已准备好的提示文案。
+--- @param duration number? 淡出前的显示时长，默认 2 秒。
+function TextPrompt:ShowTips(message, duration)
+    self:_ClearTip()
+    local viewport = self.Root.AbsoluteSize
+    local scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.65, 1)
+    self.Tips.Size = UDim2.new(0.86, 0, 0, 64 * scale)
+    self.Tips.TextSize = math.round(28 * scale)
+    self.Tips.TextSizeLimit.MaxTextSize = math.round(28 * scale)
+    self.Tips.TextStroke.Thickness = 2 * scale
+    self.Tips.Line1.Size = UDim2.new(1, 0, 0, 2 * scale)
+    self.Tips.Line2.Size = UDim2.new(1, 0, 0, 2 * scale)
+    self.Tips.Line2.Position = UDim2.new(0, 0, 1, -2 * scale)
+    local group = Node("CanvasGroup", "ActiveTip", self.Tips.Parent, {
+        AnchorPoint = self.Tips.AnchorPoint,
+        Position = self.Tips.Position,
+        Size = self.Tips.Size,
+        BackgroundTransparency = 1,
+        ZIndex = self.Tips.ZIndex,
+    })
+    self.Tips.MaxWidth:Clone().Parent = group
+    local label = self.Tips:Clone()
+    label.AnchorPoint = Vector2.zero
+    label.Position = UDim2.new()
+    label.Size = UDim2.fromScale(1, 1)
+    label.AutoLocalize = false
+    label.Text = tostring(message)
+    label.Visible = true
+    label.Parent = group
+    self.ActiveTip, self._tipLabel = group, label
+    if self._owner.UpdateTipPosition then
+        self._owner:UpdateTipPosition()
+        self._tipLayoutConnection = RunService.PreRender:Connect(function()
+            self._owner:UpdateTipPosition()
+        end)
+    end
+    FC.UIAnim:FadeOut(group, function()
+        self:_ClearTip()
+    end, 1, duration or 2)
+end
+
+--- 显示本地化提示并保存来源，以便语言变化时刷新。
+--- @param key table Key/Source 文案定义。
+--- @param arguments table? 文案模板参数。
+--- @param duration number? 淡出前显示秒数。
+function TextPrompt:ShowLocalizedTips(key, arguments, duration)
+    FX.Text.ValidateDefinition(key)
+    self:ShowTips(FX.Text.Tr(key, arguments), duration)
+    self._tipKey, self._tipArguments = key, arguments
+end
 
 --- 以独立渐变控制文字颜色，调用方负责在移除文字前释放效果。
 --- @param label TextLabel 由调用方管理内容、布局和显隐的文字节点。
@@ -120,6 +266,107 @@ function TextPrompt.SetReminderText(label, effect, text, richText)
     label.Visible = text ~= nil
 end
 
+--- 让底部提示随 HUD 缩放，长译文只在放不下时降低设计字号。
+--- @param owner table 持有布局监听并负责销毁提示的客户端组件。
+--- @param name string 提示容器名。
+--- @param rowOffset number 与底行之间的设计距离。
+--- @param height number 提示容器的设计高度。
+--- @param hudScale UIScale? 项目 HUD 缩放，省略时使用原始尺寸。
+--- @return Frame 显隐和清理使用的容器。
+--- @return TextLabel 调用方写入译文的文字节点。
+--- @return table 调用方释放的渐变效果。
+function TextPrompt:CreateBottomNotice(owner, name, rowOffset, height, hudScale)
+    local band = Instance.new("Frame")
+    band.Name = name
+    band.BackgroundTransparency = 1
+    band.AnchorPoint = Vector2.new(0.5, 1)
+    band.Parent = self.Root
+    local responsiveScale = Instance.new("UIScale")
+    responsiveScale.Parent = band
+    local label, effect = TextPrompt.CreateReminder(band)
+    local designSize = label.TextSize
+
+    --- 在设计坐标中测量换行和行高，实际字号与描边交由 UIScale 一起缩放。
+    local function UpdateLayout()
+        local width = self.Root.AbsoluteSize.X * 0.9
+        local scale = hudScale and hudScale.Scale or 1
+        if width <= 0 or scale <= 0 then
+            return
+        end
+        local designWidth = width / scale
+        responsiveScale.Scale = scale
+        band.Size = UDim2.fromOffset(designWidth, height)
+        -- 触屏快捷栏有独立缩放，底行需保留至少原有的 78 像素间距。
+        band.Position = UDim2.new(0.5, 0, 1, -(78 * math.max(1, scale) + rowOffset * scale))
+        local content = label.ContentText
+        local lower, upper = 1, designSize
+        while lower < upper do
+            local middle = math.ceil((lower + upper) / 2)
+            local bounds = TextService:GetTextSize(content, middle, label.Font, Vector2.new(designWidth, 100000))
+            if bounds.X <= designWidth and bounds.Y * label.LineHeight <= height then
+                lower = middle
+            else
+                upper = middle - 1
+            end
+        end
+        label.TextSize = lower
+    end
+
+    owner:TrackConnection(self.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLayout))
+    if hudScale then
+        owner:TrackConnection(hudScale:GetPropertyChangedSignal("Scale"):Connect(UpdateLayout))
+    end
+    owner:TrackConnection(label:GetPropertyChangedSignal("ContentText"):Connect(UpdateLayout))
+    UpdateLayout()
+    return band, label, effect
+end
+
+--- 临时提醒共用一行，新文案替换旧文案并重新计时。
+--- @param key table 本地化定义。
+--- @param arguments table? 文案模板参数。
+--- @param duration number? 显示秒数，默认 3 秒。
+--- @param hudScale UIScale? 项目 HUD 缩放。
+function TextPrompt:ShowBottomNotice(key, arguments, duration, hudScale)
+    FX.Text.ValidateDefinition(key)
+    if not self._bottomLabel then
+        self._bottomBand, self._bottomLabel, self._bottomEffect =
+            self:CreateBottomNotice(self._owner, "BottomNotice", 0, 64, hudScale)
+    end
+    self._bottomKey, self._bottomArguments = key, arguments
+    self._bottomUntil = os.clock() + (duration or 3)
+    local label = self._bottomLabel
+    TextPrompt.SetReminderText(label, self._bottomEffect, FX.Text.Tr(key, arguments), false)
+    if self._bottomConnection then
+        return
+    end
+    --- 只在显示期间跟随其他底部控件让位。
+    local function UpdateNotice()
+        if os.clock() >= self._bottomUntil then
+            label.Visible = false
+            self._bottomKey, self._bottomArguments = nil, nil
+            self._bottomConnection:Disconnect()
+            self._bottomConnection = nil
+        elseif self._owner.GetBottomNoticeOffset then
+            label.Position = UDim2.new(0.5, 0, 1, -self._owner:GetBottomNoticeOffset())
+        end
+    end
+    self._bottomConnection = RunService.PreRender:Connect(UpdateNotice)
+    UpdateNotice()
+end
+
+--- 仅回收控制器创建的短提示，独立引导和常驻提醒由各自调用方释放。
+function TextPrompt:Destroy()
+    self:_ClearTip()
+    self.Tips:Destroy()
+    if self._bottomConnection then
+        self._bottomConnection:Disconnect()
+    end
+    if self._bottomBand then
+        self._bottomEffect:Destroy()
+        self._bottomBand:Destroy()
+    end
+end
+
 --- 把底部提示放到遮罩上方，同时继续跟随原容器的布局、缩放和显隐。
 --- @param owner table 持有布局监听的客户端组件。
 --- @param source ScreenGui 原界面。
@@ -184,7 +431,7 @@ function TextPrompt.CreateInstruction(owner, playerGui, tips)
     local scale = Instance.new("UIScale")
     scale.Parent = label
     local tipsScreen = tips.Parent
-    --- 沿用通用提示的安全区；只有可用视口较小时才降低字号上限，给长译文留出换行空间。
+    --- 沿用通用提示的安全区和比例坐标；小视口降低字号上限，给长译文留出换行空间。
     local function UpdateLayout()
         screen.ScreenInsets = tipsScreen.ScreenInsets
         local size = screen.AbsoluteSize
@@ -195,11 +442,14 @@ function TextPrompt.CreateInstruction(owner, playerGui, tips)
         textSizeConstraint.MaxTextSize = layoutScale < 0.6 and 16 or 32
         scale.Scale = layoutScale
         label.Size = UDim2.fromOffset(1024, math.max(48, 48 / layoutScale))
-        local y = tips.Position.Y.Offset
+        local positionY = tips.Position.Y
+        local yScale, yOffset = positionY.Scale, positionY.Offset
         if tipsScreen.Enabled and tipsScreen:FindFirstChild("ActiveTip") then
-            y += tips.Size.Y.Offset + 12 * layoutScale
+            local height = tips.Size.Y
+            yScale += height.Scale
+            yOffset += height.Offset + 12 * layoutScale
         end
-        label.Position = UDim2.new(0.5, 0, 0, y)
+        label.Position = UDim2.new(0.5, 0, yScale, yOffset)
     end
     --- 通用提示显示或淡出完毕时调整说明的位置。
     --- @param child Instance 新增或移除的直属节点。
