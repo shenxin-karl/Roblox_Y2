@@ -43,19 +43,16 @@
       "kind": "BaseExp",
       "base": 0,
       "multiplier": {
-        "kind": "linear",
-        "ranges": [
-          { "fromInput": 1, "toInput": 4, "fromValue": 100, "toValue": 100 },
-          { "fromInput": 5, "toInput": 5, "fromValue": 50, "toValue": 50 },
-          { "fromInput": 6, "toInput": 30, "fromValue": 100, "toValue": 100 }
-        ]
+        "kind": "constant",
+        "value": 100
       },
       "power": {
         "kind": "linear",
         "ranges": [
           { "fromInput": 1, "toInput": 4, "fromValue": 2.7, "toValue": 2.7 },
           { "fromInput": 5, "toInput": 5, "fromValue": 1, "toValue": 1 },
-          { "fromInput": 6, "toInput": 30, "fromValue": 2.7, "toValue": 2.7 }
+          { "fromInput": 6, "toInput": 18, "fromValue": 2.7, "toValue": 2.8 },
+          { "fromInput": 19, "toInput": 30, "fromValue": 2.75, "toValue": 2.28 }
         ]
       },
       "rounding": "floor"
@@ -397,13 +394,19 @@
             "fromInput": 1,
             "toInput": 2,
             "fromValue": 2,
-            "toValue": 2
+            "toValue": 4
           },
           {
             "fromInput": 3,
+            "toInput": 4,
+            "fromValue": 4,
+            "toValue": 4.3
+          },
+          {
+            "fromInput": 5,
             "toInput": 5,
-            "fromValue": 2.5,
-            "toValue": 3
+            "fromValue": 5.8,
+            "toValue": 5.8
           }
         ]
       },
@@ -1347,6 +1350,24 @@
         "max": 11,
         "step": 1
       }
+    }
+  },
+  "offlineIncomeRate": {
+    "kind": "number",
+    "value": 0.1,
+    "editor": {
+      "displayName": "离线收益比例（1 为全额）",
+      "folder": "离线收益",
+      "display": { "kind": "number", "control": "number", "min": 0, "max": 1, "step": 0.01 }
+    }
+  },
+  "offlineMaxSeconds": {
+    "kind": "number",
+    "value": 10800,
+    "editor": {
+      "displayName": "单次离线计收益上限（秒）",
+      "folder": "离线收益",
+      "display": { "kind": "number", "control": "number", "min": 0, "step": 1 }
     }
   },
   "dailyDiamondReward": {

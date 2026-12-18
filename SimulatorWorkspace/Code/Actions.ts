@@ -568,7 +568,7 @@ export class ClaimOfflineIncomeAction extends BaseAction<OfflineIncomePayload, S
     }
     this.state.money += calculateBaseIncome(
       this.config, this.state.slots, this.state.swords, this.state.playerUpgradeLevels.income, this.state.paidMultiplierTier,
-    ) * this.payload!.offlineSeconds;
+    ) * Math.min(this.payload!.offlineSeconds, this.config.offlineMaxSeconds) * this.config.offlineIncomeRate;
     return true;
   }
 }

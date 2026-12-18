@@ -41,6 +41,8 @@ type TypedConfigValues = {
   swordSizeIncomeStepPercent: NumberConfigValue;
   initialStrengthLevel: NumberConfigValue;
   initialCoins: NumberConfigValue;
+  offlineIncomeRate: NumberConfigValue;
+  offlineMaxSeconds: NumberConfigValue;
   incomeUpgradeCurves: CurveGroupValue;
   swordQualityIncomeCurve: CurveValue;
 
