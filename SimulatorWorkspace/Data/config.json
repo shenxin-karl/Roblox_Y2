@@ -117,7 +117,7 @@
           "distribution": {
             "kind": "GeometricDecay",
             "prizeCount": 8,
-            "r": 0.4
+            "r": 0.3
           }
         }
       },

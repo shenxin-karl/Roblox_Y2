@@ -751,35 +751,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[石英]],
@@ -793,35 +793,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[铜矿]],
@@ -835,35 +835,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[铁矿]],
@@ -877,35 +877,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[翡翠]],
@@ -919,35 +919,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[蓝晶]],
@@ -961,35 +961,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[紫晶]],
@@ -1003,35 +1003,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[黄玉]],
@@ -1045,35 +1045,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[粉晶]],
@@ -1087,35 +1087,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[黑曜]],
@@ -1129,35 +1129,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[白银]],
@@ -1171,35 +1171,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[黄金]],
@@ -1213,35 +1213,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[钻石]],
@@ -1255,35 +1255,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[冰霜]],
@@ -1297,35 +1297,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[烈焰]],
@@ -1339,35 +1339,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[雷鸣]],
@@ -1381,35 +1381,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[星辉]],
@@ -1423,35 +1423,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[霓虹]],
@@ -1465,35 +1465,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[月蚀]],
@@ -1507,35 +1507,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[深渊]],
@@ -1549,35 +1549,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[彩虹]],
@@ -1591,35 +1591,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[星界]],
@@ -1633,35 +1633,35 @@ return {
             RockPool = {
                 [1] = {
                     RockId = 1,
-                    Weight = 5509
+                    Weight = 1e+7
                 },
                 [2] = {
                     RockId = 2,
-                    Weight = 2479
+                    Weight = 3e+6
                 },
                 [3] = {
                     RockId = 3,
-                    Weight = 1116
+                    Weight = 900000
                 },
                 [4] = {
                     RockId = 4,
-                    Weight = 502
+                    Weight = 270000
                 },
                 [5] = {
                     RockId = 5,
-                    Weight = 226
+                    Weight = 81000
                 },
                 [6] = {
                     RockId = 6,
-                    Weight = 102
+                    Weight = 24300
                 },
                 [7] = {
                     RockId = 7,
-                    Weight = 46
+                    Weight = 7290
                 },
                 [8] = {
                     RockId = 8,
-                    Weight = 20
+                    Weight = 2187
                 },
             },
             OreName = [[神耀]],
