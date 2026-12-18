@@ -18,6 +18,12 @@ local Settings = {
     ZoneHeight = 10,
     MineBombRadius = 5,
     MineRideHoldSeconds = 0.3,
+    MineRideSwitchSeconds = 0.18,
+    MineRideAccelSeconds = 0.08,
+    MineImpactReferenceSpeed = 44,
+    MineImpactSpeedCap = 64,
+    MineGateRetreatSpeed = 88,
+    MineGateRetreatMinSeconds = 0.34,
     MineCartGap = 2,
 }
 

@@ -1,4 +1,4 @@
--- 矿车由服务器沿场景轨道驱动，矿石门按乘客的矿车力量等级放行。
+-- 手动驾驶和撞门回弹由驾驶端模拟，服务器裁定路径、车距和到站，并接管返程与纠偏。
 local Debris = game:GetService("Debris")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -20,16 +20,12 @@ local TranslationTexts = Text.Define("MineRide", {
 local FORWARD_SPEED = WorkshopRules.BaseCartSpeed
 local RETURN_ACCELERATION = 56
 local RETURN_BRAKING = 155
-local MANUAL_ACCEL_SECONDS = 0.14
-local MANUAL_BRAKE_SECONDS = 0.08
 local THROTTLE_TIMEOUT = 0.7
 -- 撞门特效和受阻回退保留原有节奏，独立于巡航曲线。
-local IMPACT_REFERENCE_SPEED = 44
-local RETREAT_SPEED = IMPACT_REFERENCE_SPEED * 2
-local IMPACT_SPEED_CAP = 64
+local IMPACT_REFERENCE_SPEED = MiningSettings.MineImpactReferenceSpeed
+local IMPACT_SPEED_CAP = MiningSettings.MineImpactSpeedCap
 local CART_GAP = MiningSettings.MineCartGap
 local SWITCH_SECONDS = 0.45
-local MANUAL_SWITCH_SECONDS = 0.18
 local MAX_RIDE_STEP = 0.1
 local BOMB_SPAWN_INTERVAL = 4
 local BOMB_WARNING_SECONDS = 1.5
@@ -204,7 +200,8 @@ local function MoveCart(ride, distance)
         railOffset = railOffset:Lerp(ride.switchTo.dock.Position - ride.dock.Position, ride.switchProgress)
     end
     local target = ride.dock.Position + ride.direction * distance + railOffset
-    if target ~= ride.drive.Position then
+    ride.target = target
+    if not ride.manual and target ~= ride.drive.Position then
         ride.drive.Position = target
     end
 end
@@ -263,7 +260,7 @@ local function RequestSwitch(lanes, rides, ride, direction)
     end
     ride.switchTo = lane
     ride.switchStartedAt = now
-    ride.switchDuration = if ride.returning then SWITCH_SECONDS else MANUAL_SWITCH_SECONDS
+    ride.switchDuration = if ride.returning then SWITCH_SECONDS else MiningSettings.MineRideSwitchSeconds
     ride.switchProgress = 0
 end
 
@@ -329,7 +326,71 @@ local function EquipOreOnExit(ride)
     end
 end
 
---- 手动驾驶按当前极速等时加减速，卸客时在清空乘客记录前选矿。
+--- 手动驾驶只由已核实的乘客模拟，交接时把服务端约束放回最后一次确认的位置。
+--- @param ride table 当前车辆。
+--- @param manual boolean 是否交给驾驶者模拟。
+local function SetManualDrive(ride, manual)
+    if ride.manual == manual then
+        return
+    end
+    local seat = ride.seat
+    if not seat:CanSetNetworkOwnership() then
+        return
+    end
+    if not manual then
+        ride.drive.Position = ride.target or seat.Position
+    end
+    seat:SetNetworkOwner(if manual then ride.owner else nil)
+    ride.manual = manual
+    seat:SetAttribute("RideManual", manual)
+end
+
+--- 以实际车座位置检查本帧扫过的轨道，提前把车距、未达标矿门和终点限制交给驾驶端。
+--- @param ride table 处于手动驾驶状态的矿车。
+--- @param rides table 全部矿车。
+--- @param strength number 当前力量等级。
+--- @param maxSpeed number 本车极速。
+--- @return number 服务端用于过门和到站判断的轨道距离。
+local function ReadManualDistance(ride, rides, strength, maxSpeed)
+    local start = ride.cartLength + CART_GAP
+    local lower = LimitTravel(ride, rides, start)
+    local upper = LimitTravel(ride, rides, ride.length)
+    local bounce
+    for index, crossing in ride.crossings do
+        if crossing.distance >= ride.distance and strength < crossing.gate.requiredStrength then
+            if crossing.distance <= upper then
+                upper = crossing.distance
+                local target = math.clamp(crossing.retreatTarget, lower, upper)
+                local duration = math.max(MiningSettings.MineGateRetreatMinSeconds,
+                    (upper - target) / MiningSettings.MineGateRetreatSpeed)
+                bounce = Vector3.new(upper - start, target - start, duration)
+            end
+            break
+        end
+    end
+    -- 仅在实际限位是未达标矿门时预发回弹路径，跟车和终点停车不触发。
+    if ride.bounce ~= bounce then
+        ride.bounce = bounce
+        ride.seat:SetAttribute("RideGateBounce", bounce)
+    end
+    local bounds = Vector3.new(lower - start, upper - start, maxSpeed)
+    if bounds ~= ride.bounds then
+        ride.bounds = bounds
+        ride.seat:SetAttribute("RideRange", bounds)
+    end
+    local position = (ride.seat.Position - ride.dock.Position):Dot(ride.direction)
+    local speed = ride.seat.AssemblyLinearVelocity:Dot(ride.direction)
+    ride.speed = math.clamp(speed, -maxSpeed, maxSpeed)
+    -- 物理约束趋近端点时存在小数误差，按行驶方向吸附到精确的门面或停车线。
+    if position >= upper - (if bounce then 0.8 else 0.1) and (ride.throttle > 0 or speed > 0) then
+        return upper
+    elseif position <= lower + 0.1 and (ride.throttle < 0 or speed < 0) then
+        return lower
+    end
+    return math.clamp(position, lower, upper)
+end
+
+--- 手动驾驶检查同步车身，受阻时按下发的回弹曲线校验，自动返程由服务器驱动。
 --- @param ride table 单条轨道的运行状态。
 --- @param rides table 场景中的全部矿车。
 --- @param tracks table 按序排列的轨道，用于返程避障。
@@ -342,6 +403,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     local occupant = ride.seat.Occupant
     if occupant ~= ride.rider then
         if ride.rider then
+            SetManualDrive(ride, false)
             SetCharacterCollisionGroup(ride.riderCharacter, PLAYER_COLLISION_GROUP)
             EquipOreOnExit(ride)
             ride.bombPose = nil
@@ -384,9 +446,6 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
             ride.resumeAt = now
             ride.nextBombAt = now + BOMB_SPAWN_INTERVAL
             ride.previousTrapPosition = ride.seat.Position
-            if ride.seat:CanSetNetworkOwnership() then
-                ride.seat:SetNetworkOwner(nil)
-            end
         end
     end
 
@@ -396,7 +455,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
 
     if ride.switchTo then
         local alpha = math.min(1, (now - ride.switchStartedAt) / ride.switchDuration)
-        ride.switchProgress = alpha * alpha * (3 - 2 * alpha)
+        ride.switchProgress = if ride.returning then alpha * alpha * (3 - 2 * alpha) else alpha
         if alpha == 1 then
             ride.lane = ride.switchTo
             if ride.bombPose then
@@ -413,6 +472,11 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
         local target = ride.retreatTarget + (ride.retreatStart - ride.retreatTarget) * remaining ^ 2
         local distance = LimitTravel(ride, rides, math.min(ride.distance, target))
         MoveCart(ride, distance)
+        if ride.manual and (distance > target or (remaining == 0
+            and math.abs((ride.seat.Position - ride.target):Dot(ride.direction)) > CART_GAP)) then
+            ride.correcting = true
+            SetManualDrive(ride, false)
+        end
         if remaining > 0 and distance <= target then
             return
         end
@@ -430,6 +494,8 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     end
     if ride.strengthLevel ~= strengthLevel then
         ride.strengthLevel = strengthLevel
+        -- 驾驶端仅用此上限预播破门，实际通行仍逐门校验。
+        ride.seat:SetAttribute("RideMaxZone", WorkshopRules.GetMaxReachableMineLevel(strengthLevel))
         ride.speedMultiplier = WorkshopRules.GetCartSpeedMultiplier(strengthLevel)
         local templateName = GetCartTemplateName(strengthLevel)
         if templateName ~= ride.templateName then
@@ -442,20 +508,36 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
         ride.blockedImpactGate = nil
     end
     local maxSpeed = FORWARD_SPEED * ride.speedMultiplier
+    -- 换轨途中服务端不会接受下一次换轨，通知驾驶端同步暂停新轨道预测。
+    local steer = Vector3.new((ride.switchTo or ride.lane).laneIndex, ride.steerRequest or 0, if ride.switchTo then 1 else 0)
+    if steer ~= ride.steer then
+        ride.steer = steer
+        ride.seat:SetAttribute("RideSteer", steer)
+    end
+    if ride.correcting then
+        -- 载人车在约束下会有稳定的高度偏差，轨道对齐后不能因此一直扣住驾驶权。
+        local offset = ride.seat.Position - ride.target
+        if Vector2.new(offset.X, offset.Z).Magnitude < 0.75 and math.abs(offset.Y) <= CART_GAP then
+            ride.correcting = nil
+        end
+    end
+    SetManualDrive(ride, not ride.returning and not ride.blockedImpactGate
+        and not ride.waitingForBrakeRelease and not ride.correcting)
     local targetSpeed = if ride.returning then -maxSpeed * Numerical.cartReturnSpeedMultiplier
-        elseif ride.blockedImpactGate then 0
+        elseif ride.blockedImpactGate or ride.correcting then 0
         else ride.throttle * math.min(ride.speedLimit or maxSpeed, maxSpeed)
     if ride.speed * targetSpeed < 0 then
         targetSpeed = 0
     end
-    local rate = if targetSpeed == 0 then RETURN_BRAKING else RETURN_ACCELERATION
-    if not ride.returning then
-        local seconds = if targetSpeed == 0 then MANUAL_BRAKE_SECONDS else MANUAL_ACCEL_SECONDS
-        rate = maxSpeed / seconds
+    local wantedDistance
+    if ride.manual then
+        wantedDistance = ReadManualDistance(ride, rides, strength, maxSpeed)
+    else
+        local rate = if targetSpeed == 0 then RETURN_BRAKING else RETURN_ACCELERATION
+        local speedStep = rate * deltaTime
+        ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
+        wantedDistance = ride.distance + ride.speed * deltaTime
     end
-    local speedStep = rate * deltaTime
-    ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
-    local wantedDistance = ride.distance + ride.speed * deltaTime
     if ride.returning then
         local radius = MiningSettings.MineBombRadius
         local margin = ride.cartLength + radius
@@ -494,13 +576,14 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     local nextDistance = LimitTravel(ride, rides, math.clamp(wantedDistance, firstDistance, ride.length))
     for gateIndex, crossing in ride.crossings do
         local gate = crossing.gate
-        if ride.speed > 0 and ride.distance <= crossing.distance and nextDistance >= crossing.distance then
-            -- 每次过门都复核动力，首次达标时仅记录车主本次会话的破门状态。
+        if (nextDistance > ride.distance or ride.speed > 0) and ride.distance <= crossing.distance
+            and nextDistance >= crossing.distance then
+            -- 每次过门都复核动力，首次达标时仅记录车主本趟的破门状态。
             local blocked = strength < gate.requiredStrength
             if blocked or not ride.owner:GetAttribute(gate.breakKey) then
                 local position = ride.bumper.WorldPosition
                 -- 达标时按本帧扫过的门面直接放行，只有受阻才等物理车头追上停车点。
-                if blocked and (crossing.front - position):Dot(ride.direction) > 0.8 then
+                if blocked and not ride.manual and (crossing.front - position):Dot(ride.direction) > 0.8 then
                     MoveCart(ride, crossing.distance)
                     return
                 end
@@ -513,6 +596,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
                 ride.seat:SetAttribute("MineGateImpact", Vector3.new(if blocked then -ride.impactCount else ride.impactCount,
                     impactStrength, if blocked then 1 else 0))
                 if blocked then
+                    -- 手动驾驶端同步模拟回弹，服务端仍裁定回退路径，车距受限时接管。
                     gate.impact.Position = contact
                     gate.hitSound:Play()
                     gate.impact.Dust:Emit(math.round(13 * impactStrength))
@@ -520,8 +604,9 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
                     ride.speed = 0
                     ride.blockedImpactGate = gate
                     ride.retreatStart = ride.distance
-                    ride.retreatTarget = math.clamp(crossing.retreatTarget, firstDistance, ride.distance)
-                    ride.retreatDuration = math.max(0.34, (ride.distance - ride.retreatTarget) / RETREAT_SPEED)
+                    ride.retreatTarget = LimitTravel(ride, rides, math.clamp(crossing.retreatTarget, firstDistance, ride.distance))
+                    ride.retreatDuration = math.max(MiningSettings.MineGateRetreatMinSeconds,
+                        (ride.distance - ride.retreatTarget) / MiningSettings.MineGateRetreatSpeed)
                     ride.resumeAt = now + ride.retreatDuration
                     ride.owner:SetAttribute("TutorialGateName", gate.model.Name)
                     ride.owner:SetAttribute("TutorialGateLevel", gate.requiredStrength)
@@ -556,17 +641,24 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     end
     if nextDistance > firstDistance then
         ride.arrivingAtStation = false
-    elseif ride.distance > firstDistance then
+    elseif ride.distance > firstDistance and (not ride.manual or ride.throttle < 0 or ride.speed < -0.1) then
         ride.arrivingAtStation = true
     end
     MoveCart(ride, nextDistance)
+    -- 复制延迟或异常位移导致越过允许区间时，先收回控制，回到核准轨道再交还。
+    if ride.manual and (ride.seat.Position - ride.target).Magnitude > (tracks[3].dock.Position - tracks[2].dock.Position).Magnitude + CART_GAP then
+        ride.correcting = true
+        ride.speed = 0
+        SetManualDrive(ride, false)
+        return
+    end
     local returningToStation = ride.returning or ride.arrivingAtStation
     local reachedStation = if returningToStation then nextDistance == firstDistance else ride.arrivingAtMine
     if not reachedStation then
         return
     end
     -- 返站时车身可能受站台碰撞限制。仅在停车线附近已停稳且乘客能交矿时允许带偏差离座。
-    local offset = (ride.drive.Position - ride.seat.Position).Magnitude
+    local offset = (ride.target - ride.seat.Position).Magnitude
     local root = ride.rider.RootPart
     if offset < 0.75 or (returningToStation and offset <= CART_GAP and not ride.switchTo
         and ride.seat.AssemblyLinearVelocity.Magnitude < 1 and root and _G.SMiningManager:IsInSafeZone(root.Position)) then
@@ -636,6 +728,7 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
             Debris:AddItem(source, 5)
 
             ride.bombReturnAt = now + BOMB_EFFECT_SECONDS
+            SetManualDrive(ride, false)
             -- 等待回收期间，按停住的车座位置保留车距和换轨占位。
             ride.distance = (position - ride.lane.dock.Position):Dot(ride.direction)
             ride.speed = 0
@@ -729,9 +822,15 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
     seat:SetAttribute("MineBomb", ride.bombPose)
 end
 
---- 回收矿车前恢复乘客角色碰撞，覆盖下车和回收发生在同一帧的情况。
+--- 回收矿车时结束本趟行程，重置车主撞碎的矿门。矿区临时下车不回收。
 --- @param ride table 即将回收的车辆。
 local function DestroyRide(ride)
+    for index, crossing in ride.crossings do
+        local key = crossing.gate.breakKey
+        if ride.owner:GetAttribute(key) then
+            ride.owner:SetAttribute(key, nil)
+        end
+    end
     if ride.riderCharacter then
         SetCharacterCollisionGroup(ride.riderCharacter, PLAYER_COLLISION_GROUP)
     end
@@ -799,6 +898,7 @@ local function CreateCartDrive(seat)
     orientation.Parent = seat
 
     local drive = Instance.new("AlignPosition")
+    drive.Name = "RailDrive"
     drive.Mode = Enum.PositionAlignmentMode.OneAttachment
     drive.Attachment0 = attachment
     drive.Position = seat.Position
@@ -1018,6 +1118,9 @@ function SMineRideService.Init()
             ride.owner, ride.lane = player, track
             ride.seat = cart.Seat
             ride.seat:SetAttribute("OwnerUserId", player.UserId)
+            ride.seat:SetAttribute("RideStart", track.dock.Position + direction * start)
+            ride.seat:SetAttribute("RideDirection", track.direction)
+            ride.seat:SetAttribute("RideLaneStep", tracks[3].dock.Position - track.dock.Position)
             ride.seat.Disabled = false
             ride.seat.CanTouch = false
             ride.seat:SetAttribute("MineRideSeat", true)
@@ -1063,14 +1166,17 @@ function SMineRideService.Init()
     --- 自动返程中的首次转向只用于接管车辆。
     --- @param userId number 已认证的乘客 ID。
     --- @param direction number 左右换轨方向。
-    FX.Network:RegClientMsgCallback("C2S_SwitchMineRail", function(userId, direction)
-        if direction ~= -1 and direction ~= 1 then
+    --- @param request number 驾驶端用于匹配换轨结果的请求序号。
+    FX.Network:RegClientMsgCallback("C2S_SwitchMineRail", function(userId, direction, request)
+        if (direction ~= -1 and direction ~= 1) or type(request) ~= "number"
+            or request % 1 ~= 0 or request < 1 or request > 16777215 then
             return
         end
         local ride = GetRiddenCart(rides, userId)
         if ride and ride.returning then
             CancelReturn(ride)
         elseif ride then
+            ride.steerRequest = request
             RequestSwitch(tracks, rides, ride, direction)
         end
     end)
@@ -1120,6 +1226,7 @@ function SMineRideService.Init()
             return
         end
         ride.returning = true
+        SetManualDrive(ride, false)
         UpdateRideFacing(ride)
         ride.seat:SetAttribute("AutoReturning", true)
         -- 点击可能早于下一帧的乘客缓存，座位归属已由请求入口确认。

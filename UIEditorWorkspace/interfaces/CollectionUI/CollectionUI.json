@@ -259,7 +259,7 @@
                     }
                   },
                   "Visible": false,
-                  "ZIndex": 5
+                  "ZIndex": 6
                 }
               },
               {
@@ -3315,7 +3315,7 @@
     "name": "CollectionUI",
     "properties": {
       "AutoLocalize": true,
-      "DisplayOrder": 0,
+      "DisplayOrder": 18,
       "Enabled": true
     }
   },

@@ -55,15 +55,16 @@ local function RefreshPickaxe(playerNode, zones, template)
         end
     end
     local state = pickaxes[playerNode]
+    -- 装卸工具会重建角色的物理装配；飞行中只延后工具切换，离区与敲矿判定仍照常执行。
+    if character and not humanoid.SeatPart and Guard.IsFlying(humanoid) then
+        return
+    end
     if state and (not currentZone or state.Humanoid ~= humanoid or not state.Tool.Parent) then
         RemovePickaxe(playerNode)
         state = nil
     end
     if not currentZone or Settings.IsKnockedDown(humanoid) then
         return
-    end
-    if playerNode:GetAttribute("CarryingOreOutsideCamp") then
-        Guard.TrackCarrier(currentZone, humanoid, playerNode)
     end
     if not state then
         local backpack = playerNode:FindFirstChildOfClass("Backpack")

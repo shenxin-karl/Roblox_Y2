@@ -104,7 +104,22 @@ local function resultText(parent, name, position, size, maxSize)
     return label
 end
 
---- 在按键正面叠放棋盘格和凸点，保留底缘和上层文字的可读性。
+--- 判定槽和结算铭牌共用上亮下暗的黄铜包边，保持各自内容区尺寸。
+--- @param panel Frame 判定槽或铭牌。
+local function brassRim(panel)
+    local rim = stroke(panel, 3, Color3.new(1, 1, 1))
+    local gradient = Instance.new("UIGradient")
+    gradient.Rotation = 90
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 218, 147)),
+        ColorSequenceKeypoint.new(0.12, Brass),
+        ColorSequenceKeypoint.new(0.82, Color3.fromRGB(148, 99, 49)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(75, 45, 26)),
+    })
+    gradient.Parent = rim
+end
+
+--- 用连续的高光、斜面和暗底缘表现按键厚度，纹理只覆盖按键正面。
 --- @param dock Frame 结算操作区。
 --- @param name string 动作按钮节点名。
 --- @param face Color3 按键正面颜色。
@@ -122,41 +137,28 @@ local function resultButton(dock, name, face, edge, border)
     stroke(button, 2, border).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     local gradient = Instance.new("UIGradient")
     gradient.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, face),
-        ColorSequenceKeypoint.new(0.86, face),
-        ColorSequenceKeypoint.new(0.87, edge),
-        ColorSequenceKeypoint.new(1, edge),
+        ColorSequenceKeypoint.new(0, face:Lerp(Color3.new(1, 1, 1), 0.65)),
+        ColorSequenceKeypoint.new(0.07, face:Lerp(Color3.new(1, 1, 1), 0.34)),
+        ColorSequenceKeypoint.new(0.08, face:Lerp(Color3.new(1, 1, 1), 0.12)),
+        ColorSequenceKeypoint.new(0.48, face),
+        ColorSequenceKeypoint.new(0.79, face:Lerp(edge, 0.23)),
+        ColorSequenceKeypoint.new(0.83, face),
+        ColorSequenceKeypoint.new(0.84, edge),
+        ColorSequenceKeypoint.new(1, edge:Lerp(Ink, 0.42)),
     })
     gradient.Rotation = 90
     gradient.Parent = button
 
-    local checks = Instance.new("Frame")
-    checks.Name = "Checkerboard"
-    checks.BackgroundTransparency = 1
-    checks.Position = UDim2.fromOffset(2, 2)
-    checks.Size = UDim2.new(1, -4, 0.86, -2)
-    checks.Parent = button
-    -- 每列只需一个亮格，另一格透出按钮原色。
-    local columns = 10
-    for column = 0, columns - 1 do
-        local cell = Instance.new("Frame")
-        cell.Name = "Check" .. column
-        cell.BorderSizePixel = 0
-        cell.BackgroundColor3 = Color3.new(1, 1, 1)
-        cell.BackgroundTransparency = 0.90
-        cell.Position = UDim2.fromScale(column / columns, column % 2 * 0.5)
-        cell.Size = UDim2.fromScale(1 / columns, 0.5)
-        cell.Parent = checks
-    end
-
     local studs = Instance.new("ImageLabel")
     studs.Name = "StudTileImg"
     studs.BackgroundTransparency = 1
-    studs.Size = UDim2.fromScale(1, 1)
+    studs.Position = UDim2.new(0, 3, 0.08, 0)
+    studs.Size = UDim2.new(1, -6, 0.71, 0)
+    studs.ImageTransparency = 0.55
     studs.Image = "rbxassetid://82793028306773"
     studs.ScaleType = Enum.ScaleType.Tile
-    studs.TileSize = UDim2.fromScale(1 / columns, 0.5)
-    studs.Parent = checks
+    studs.TileSize = UDim2.fromOffset(24, 24)
+    studs.Parent = button
     button.Parent = dock
     return button
 end
@@ -223,10 +225,10 @@ function View.New(owner)
     meter.Name = "Meter"
     meter.AnchorPoint = Vector2.new(0.5, 0)
     meter.Position = UDim2.fromScale(0.5, 0.48)
-    meter.Size = UDim2.fromScale(0.94, 0.45)
+    meter.Size = UDim2.fromScale(0.94, 0.40)
     meter.BackgroundColor3 = Ink
     round(meter, UDim.new(0, 14))
-    stroke(meter, 3, Ink)
+    brassRim(meter)
     local limit = Instance.new("UISizeConstraint")
     limit.MinSize = Vector2.new(34, 0)
     limit.MaxSize = Vector2.new(1000, 42)
@@ -248,7 +250,13 @@ function View.New(owner)
         segment.Size = UDim2.fromScale(zone.Upper - zone.Lower, 1)
         local gradient = Instance.new("UIGradient")
         gradient.Rotation = 90
-        gradient.Color = ColorSequence.new(Colors[index][2], Colors[index][1])
+        local top, base = Colors[index][2], Colors[index][1]
+        gradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, top:Lerp(Ink, 0.5)),
+            ColorSequenceKeypoint.new(0.17, top),
+            ColorSequenceKeypoint.new(0.76, base),
+            ColorSequenceKeypoint.new(1, base:Lerp(Ink, 0.38)),
+        })
         gradient.Parent = segment
         segment.Parent = fill
         self._zones[index] = segment
@@ -268,11 +276,19 @@ function View.New(owner)
     local marker = Instance.new("Frame")
     marker.Name = "Pointer"
     marker.AnchorPoint = Vector2.new(0.5, 0.5)
-    marker.Size = UDim2.new(0, 8, 1, 10)
+    marker.Size = UDim2.new(0, 8, 1.24, 0)
     marker.BackgroundColor3 = Color3.new(1, 1, 1)
     marker.ZIndex = 3
     round(marker, UDim.new(1, 0))
     stroke(marker, 3, Ink)
+    local glint = Instance.new("UIGradient")
+    glint.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Brass),
+        ColorSequenceKeypoint.new(0.35, Color3.new(1, 1, 1)),
+        ColorSequenceKeypoint.new(0.72, Color3.new(1, 1, 1)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 230, 166)),
+    })
+    glint.Parent = marker
     marker.Parent = meter
     self._marker = marker
 
@@ -298,12 +314,11 @@ function View.New(owner)
     dock.Parent = screen
     self._dock = dock
 
-    local action = resultButton(dock, "Claim", Color3.fromRGB(248, 193, 94),
-        Color3.fromRGB(177, 110, 38), Color3.fromRGB(87, 54, 29))
+    local action = resultButton(dock, "Claim", Color3.fromRGB(255, 196, 75),
+        Color3.fromRGB(182, 94, 21), Color3.fromRGB(62, 34, 19))
     self._action = action
     self._actionCaption = resultText(action, "Caption", UDim2.fromScale(0.08, 0.09), UDim2.fromScale(0.84, 0.68), 23)
     self._actionCaption.Font = Enum.Font.GothamBlack
-    self._actionCaption.TextColor3 = Color3.fromRGB(57, 35, 20)
 
     local boost = resultButton(dock, "MaxMultiplier", Color3.fromRGB(37, 65, 86),
         Color3.fromRGB(21, 40, 57), Color3.fromRGB(91, 131, 150))
@@ -320,8 +335,11 @@ function View.New(owner)
     diamond.Parent = boost
     self._boostPrice = resultText(boost, "Price", UDim2.fromScale(0.50, 0.46), UDim2.fromScale(0.43, 0.35), 19)
     self._boostPrice.Font = Enum.Font.GothamBold
-    self._boostPrice.TextColor3 = Color3.fromRGB(170, 231, 255)
     self._boostPrice.TextXAlignment = Enum.TextXAlignment.Left
+    for _, label in ipairs({self._actionCaption, self._boostCaption, self._boostPrice}) do
+        label.TextColor3 = Color3.new(1, 1, 1)
+        stroke(label, 2, Color3.new(0, 0, 0))
+    end
 
     local close = makeText("TextButton", "Close", screen)
     close.AnchorPoint = Vector2.new(1, 0)
@@ -409,7 +427,7 @@ function View.New(owner)
         end
         if sizePercent then
             self._mutationId, self._blankLuckLevel = mutationId, blankLuckLevel
-            self:PlayResult(sizePercent, 100, self._previewScale)
+            self:PlayResult(sizePercent, Rules.Zones[1].MinSize, 0.5)
         else
             self._state = "Failed"
             self:RefreshAction()
@@ -451,12 +469,21 @@ end
 function View:CreateSummary(dock)
     local summary = Instance.new("Frame")
     summary.Name = "BlankSummary"
-    summary.BackgroundColor3 = Color3.fromRGB(31, 33, 35)
+    summary.BackgroundColor3 = Color3.new(1, 1, 1)
     summary.BorderSizePixel = 0
     summary.Visible = false
     summary.Parent = dock
     round(summary, UDim.new(0, 7))
-    stroke(summary, 2, Color3.fromRGB(126, 100, 63)).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    brassRim(summary)
+    local surface = Instance.new("UIGradient")
+    surface.Rotation = 90
+    surface.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(66, 56, 49)),
+        ColorSequenceKeypoint.new(0.25, Color3.fromRGB(39, 36, 37)),
+        ColorSequenceKeypoint.new(0.26, Color3.fromRGB(31, 30, 34)),
+        ColorSequenceKeypoint.new(1, Ink),
+    })
+    surface.Parent = summary
     self._summary = summary
 
     local topRule = Instance.new("Frame")
@@ -623,12 +650,13 @@ function View:Open(roundId, token, origin, firstMold)
     end
     self._promptsWereEnabled = ProximityPromptService.Enabled
     self._hud.Enabled, self._hotbar.Enabled, ProximityPromptService.Enabled = false, false, false
-    self._openedAt, self._previewScale, self._state = os.clock(), 0.82, "Timing"
+    self._openedAt, self._state = os.clock(), "Timing"
     self._timing.Visible, self._timing.GroupTransparency = true, 0
     self._result.Visible, self._boostError = false, nil
     self._result.Position = UDim2.fromScale(0.5, SizeResultBaseY)
     self._zone, self._shownTier, self._impact = nil, nil, nil
     self:ShowPointerAt(workspace:GetServerTimeNow(), false)
+    self._scene:Update(0, nil, self._previewPercent / 100, 0, nil)
     self:RefreshAction()
     self._screen.Enabled = true
     self._pointerSound:Play()
@@ -640,7 +668,7 @@ function View:IsOpen()
     return self._screen.Enabled
 end
 
---- 用同步时间更新指针，记录当前帧时间供点击时定格和提交。
+--- 指针和剑胚按同一帧定格；档内插值只做预览，实际体型由服务端在该档随机。
 --- @param displayedAt number 此帧的服务器同步时间。
 --- @param locked boolean 是否定格并突出当前档位。
 function View:ShowPointerAt(displayedAt, locked)
@@ -648,9 +676,11 @@ function View:ShowPointerAt(displayedAt, locked)
     local progress = Rules.GetProgress(self._origin, displayedAt)
     self._marker.Position = UDim2.fromScale(progress, 0.5)
     local index = Rules.GetZoneIndex(progress)
+    local zone = Rules.Zones[index]
+    local fraction = (progress - zone.Lower) / (zone.Upper - zone.Lower)
+    self._previewPercent = zone.MinSize + (zone.MaxSize - zone.MinSize) * fraction
     if locked or index ~= self._zone then
         self._zone = index
-        local zone = Rules.Zones[index]
         self._value.Text = string.format("%d–%d%%", zone.MinSize, zone.MaxSize)
         for segmentIndex, segment in ipairs(self._zones) do
             local highlight = if locked then index elseif self._firstTiming then #self._zones else nil
@@ -684,13 +714,14 @@ function View:ShowSize(sizePercent, now)
     self._tierScale.Scale = 1 + 0.16 * (1 - pop)
 end
 
---- 首次出炉和付费升满共用同一套演出；重播从购买前的倍率继续长大。
+--- 首次出炉从小剑胚开始放大，付费升满从购买前的倍率继续长大。
 --- @param sizePercent number 服务端确认的最终体型。
 --- @param fromPercent number 演出起始体型。
---- @param fromScale number 入场时额外施加的预览缩放。
+--- @param fromScale number 仅作用于入场模型的起始缩放，不影响显示倍率。
 function View:PlayResult(sizePercent, fromPercent, fromScale)
     self._state = "Cinema"
-    self._movieAt, self._movieFromScale, self._movieFromPercent = os.clock(), fromScale, fromPercent
+    self._movieAt, self._movieFromPercent = os.clock(), fromPercent
+    self._movieFromScale = fromScale
     self._sizePercent, self._finalTier = sizePercent, Rules.GetSizeZoneIndex(sizePercent)
     self._impact = nil
     self._successSound:Stop()
@@ -746,7 +777,6 @@ function View:UpdateCinema(now, opened)
     local start = math.clamp(elapsed / movie.Enter, 0, 1)
     local grow = math.clamp((elapsed - movie.Enter) / (movie.Impact - movie.Enter), 0, 1)
     local cinema = start * math.clamp((movie.Duration - elapsed) / (movie.Duration - movie.Fade), 0, 1)
-    local preview = self._movieFromScale + (1 - self._movieFromScale) * start
     local percent = self._movieFromPercent + (self._sizePercent - self._movieFromPercent) * (grow * grow * (3 - 2 * grow))
     local displayed = if grow == 1 then self._sizePercent else math.floor(percent)
     self:ShowSize(displayed, now)
@@ -768,7 +798,8 @@ function View:UpdateCinema(now, opened)
         self:RefreshAction()
         self:UpdateResultScene(opened)
     else
-        self._scene:Update(opened, elapsed, preview * percent / 100, cinema, self._finalTier)
+        local entryScale = self._movieFromScale + (1 - self._movieFromScale) * start
+        self._scene:Update(opened, elapsed, entryScale * percent / 100, cinema, self._finalTier)
     end
 end
 
@@ -792,8 +823,7 @@ function View:Update()
     elseif self._state == "Result" or self._state == "Claiming" or self._state == "Boosting" then
         self:UpdateResultScene(opened)
     else
-        self._previewScale = 0.82 + 0.18 * math.clamp(opened / 0.8, 0, 1)
-        self._scene:Update(opened, nil, self._previewScale, 0, nil)
+        self._scene:Update(opened, nil, self._previewPercent / 100, 0, nil)
     end
 end
 

@@ -199,12 +199,16 @@ end
 --- @param visible boolean 是否为玩家展示并参与范围检测。
 --- @param interactable boolean 当前是否允许触发。
 --- @param state any 可选业务状态标识，变化时作废之前的按下。
-function UI:SetState(prompt, text, visible, interactable, state)
+--- @param key Enum.KeyCode? 同组原生提示占用快捷键时同步更新键帽和输入。
+function UI:SetState(prompt, text, visible, interactable, state, key)
     local action = self._actions[prompt]
     if not action then
         return
     end
-    if action.Text ~= text or action.Visible ~= visible or action.Interactable ~= interactable or action.State ~= state then
+    key = key or action.Key
+    if action.Text ~= text or action.Visible ~= visible or action.Interactable ~= interactable or action.State ~= state
+        or action.Key ~= key then
+        action.Key = key
         action.Text, action.Visible, action.Interactable, action.State = text, visible, interactable, state
         action.Revision += 1
         self._dirty = true

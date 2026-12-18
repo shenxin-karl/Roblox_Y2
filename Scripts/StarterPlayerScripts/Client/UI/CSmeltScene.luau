@@ -2,6 +2,7 @@
 local Lighting = game:GetService("Lighting")
 local FX = _G.FX
 local WeaponVisual = FX.Loader:RequireShared("Scripts.Game.Shared.WeaponVisual")
+local SmeltRules = FX.Loader:RequireShared("Scripts.Game.Shared.SmeltRules")
 local Scene = {}
 Scene.__index = Scene
 -- 对齐《锻剑成功音效》的入场、定型重拍和片尾，保留最后 0.4 秒淡出。
@@ -16,6 +17,7 @@ local Black = Color3.new(0, 0, 0)
 local HighlightWhite = Color3.new(1, 1, 1)
 local BurstColors = {White, Blue, Purple, Gold}
 local BlankHeight = 3.3
+local PreviewMaxScale = SmeltRules.MaxSizePercent / 100
 local ResultIdleYaw = math.rad(16)
 
 --- 生成不参与物理或拾取的本地特效部件。
@@ -132,7 +134,6 @@ function Scene.New(hearth, humanoid)
     camera.CameraType = Enum.CameraType.Scriptable
     camera.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
     camera.FieldOfView = 43
-    self:Update(0, nil, 0.82, 0, nil)
     folder.Parent = workspace
     return self
 end
@@ -274,16 +275,19 @@ function Scene:Update(opened, movie, scale, cinema, tier, safeArea)
     end
     local viewport = camera.ViewportSize
     local aspect = viewport.X / math.max(viewport.Y, 1)
-    local distance = (10.6 + math.max(0, scale - 1) * 6.5 + 0.6 * (1 - rise))
+    -- 判定时按最大剑胚固定镜头，剑底留在指针上方；出炉后再推近到实际体型。
+    local framingScale = PreviewMaxScale + (scale - PreviewMaxScale) * rise
+    local focus = center + Vector3.yAxis * (BlankHeight * (0.29 * PreviewMaxScale - scale / 2) * (1 - rise))
+    local distance = (10.6 + math.max(0, framingScale - 1) * 6.5 + 0.6 * (1 - rise))
         * (1 + math.max(0, 0.72 - aspect) * 0.55)
     local right = Vector3.yAxis:Cross(self._direction)
-    local eye = center + self._direction * distance + Vector3.yAxis * (1.55 + scale * 0.3)
+    local eye = focus + self._direction * distance + Vector3.yAxis * (1.55 + framingScale * 0.3)
     local impactTime = (movie or 0) - Scene.Movie.Impact
     if tier and tier >= 3 and impactTime >= 0 and impactTime < 0.21 then
         local shake = (tier - 2) * 0.085 * (1 - impactTime / 0.21)
         eye += right * math.sin(impactTime * 92) * shake
     end
-    local frame = CFrame.lookAt(eye, center)
+    local frame = CFrame.lookAt(eye, focus)
     if safeArea then
         local half = self._blank.PrimaryPart.Size / 2
         local horizontalReach = Vector2.new(half.X, half.Z).Magnitude
@@ -294,8 +298,9 @@ function Scene:Update(opened, movie, scale, cinema, tier, safeArea)
         frame = FitResultCamera(camera, frame, restPose, half, safeArea)
     end
     camera.CFrame = frame
-    camera.Focus = CFrame.new(center)
-    self._grade.Brightness, self._grade.Saturation = -0.09 * cinema, -0.12 * cinema
+    camera.Focus = CFrame.new(focus)
+    local shade = cinema + 0.65 * (1 - rise)
+    self._grade.Brightness, self._grade.Saturation = -0.09 * shade, -0.12 * shade
 
     local attracting = not movie or movie < Scene.Movie.Impact
     for index, mote in ipairs(self._motes) do
@@ -320,7 +325,7 @@ function Scene:Update(opened, movie, scale, cinema, tier, safeArea)
         self._glint.Position = center + Vector3.yAxis * ((sweep - 0.5) * BlankHeight * scale)
         self._glintLight.Brightness = 2 * math.sin(sweep * math.pi)
     else
-        self._edge.FillTransparency, self._edge.OutlineTransparency, self._glintLight.Brightness = 1, 0.72, 0
+        self._edge.FillTransparency, self._edge.OutlineTransparency, self._glintLight.Brightness = 1, 0.36 + 0.36 * rise, 0
         self._light.Brightness = if attracting then 0.8 + 1.6 * lift else 0.8
     end
 end

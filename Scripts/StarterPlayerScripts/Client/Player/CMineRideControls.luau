@@ -4,6 +4,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 
 local FX, FC = _G.FX, _G.FC
@@ -26,6 +27,9 @@ local STEER_PRESS = 0.5
 local STEER_RELEASE = 0.28
 local CAMERA_STEP = "MineRideCamera"
 local IMPACT_SECONDS = 0.24
+local BREAK_SECONDS = 0.34
+local GATE_SPEED_RETAINED = 0.88
+local GATE_CONTACT_TOLERANCE = 0.15
 local MAX_GATE_FRAGMENTS = 18
 local WIND_STREAK_COUNT = 18
 local WIND_COLOR = ColorSequence.new(Color3.fromRGB(212, 242, 255), Color3.fromRGB(130, 199, 239))
@@ -56,6 +60,118 @@ local hiddenStick
 local buttonFrame
 local buttonResizeConnection
 local hud
+local steeringRequest = 0
+local requestedLane
+local pendingInput
+local predictedGates = {}
+local breakSequence = 0
+local breakStrength = 0
+
+--- 驾驶者在本机更新物理约束，服务器下发行驶区间并在特殊移动时接管。
+--- @param seat Seat 本人乘坐的车座。
+--- @return function 离座时停止驱动。
+local function BindManualDrive(seat)
+    local drive
+    local bumper = FXLoader:Here(seat, "Bumper")
+    local previousNose
+    local retreat
+    local retreatAt
+    local waitForRelease = false
+    local distance
+    local speed = 0
+    local laneOffset
+    local connection = RunService.PreSimulation:Connect(function(deltaTime)
+        if not seat.Parent or not rideHumanoid or rideHumanoid.SeatPart ~= seat
+            or not seat:GetAttribute("RideManual") then
+            distance, requestedLane, pendingInput = nil, nil, nil
+            previousNose = nil
+            retreat, waitForRelease = nil, false
+            return
+        end
+        drive = drive or seat:FindFirstChild("RailDrive")
+        local bounds = seat:GetAttribute("RideRange")
+        local steer = seat:GetAttribute("RideSteer")
+        local start = seat:GetAttribute("RideStart")
+        local step = seat:GetAttribute("RideLaneStep")
+        local forward = seat:GetAttribute("RideDirection")
+        if not drive or not bounds or not steer or not start or not step or not forward then
+            return
+        end
+        if not distance then
+            local offset = seat.Position - start
+            distance = offset:Dot(forward)
+            laneOffset = offset:Dot(step) / step:Dot(step)
+            speed = 0
+        end
+        if steer.Y == steeringRequest then
+            requestedLane = nil
+        end
+        local dt = math.min(deltaTime, 0.1)
+        local bounce = seat:GetAttribute("RideGateBounce")
+        if not bounce or throttle == 0 or backwardHeld then
+            waitForRelease = false
+        end
+        -- 用实际车位触发，不能用领先车身的约束目标提前起弹。
+        if not retreat and not waitForRelease and bounce and bounce.X == bounds.Y
+            and distance >= bounce.X and (seat.Position - start):Dot(forward) >= bounce.X - 0.5 then
+            retreat = bounce
+            retreatAt = os.clock() - dt
+            waitForRelease = true
+            speed = 0
+            pendingInput = nil
+        end
+        if retreat or waitForRelease then
+            if retreat then
+                local remaining = math.max(0, 1 - (os.clock() - retreatAt) / retreat.Z)
+                distance = retreat.Y + (retreat.X - retreat.Y) * remaining ^ 2
+                if remaining == 0 then
+                    retreat = nil
+                end
+            end
+            distance = math.clamp(distance, bounds.X, bounds.Y)
+            drive.Position = start + forward * distance + step * laneOffset
+            previousNose = nil
+            return
+        end
+        local targetLane = (requestedLane or steer.X) - 2
+        local laneDelta = dt / MiningSettings.MineRideSwitchSeconds
+        laneOffset += math.clamp(targetLane - laneOffset, -laneDelta, laneDelta)
+
+        -- 点按可能在同一个物理帧内结束，至少消费一次按下事件。
+        local input = if backwardHeld then -1 else pendingInput or throttle
+        pendingInput = nil
+        local target = input * math.min(speedLimit or bounds.Z, bounds.Z)
+        if speed * target < 0 then
+            target = 0
+        end
+        local change = bounds.Z * dt / MiningSettings.MineRideAccelSeconds
+        speed += math.clamp(target - speed, -change, change)
+        local wanted = distance + speed * dt
+        local nextDistance = math.clamp(wanted, bounds.X, bounds.Y)
+        -- 高速时约束目标会领先车身数帧，只从实际车头向前预测一个物理帧。
+        local nose = bumper.WorldPosition
+        local velocity = seat.AssemblyLinearVelocity:Dot(forward)
+        local travel = math.min(velocity * dt, nextDistance - (seat.Position - start):Dot(forward))
+        local gate, gap = CMineRideControls._FindGateCrossing(seat, previousNose or nose, nose, forward, travel)
+        previousNose = nose
+        if gate then
+            CMineRideControls._BreakGate(gate, nose + forward * gap, velocity)
+            if speed > 0 then
+                speed *= GATE_SPEED_RETAINED
+                nextDistance = math.clamp(distance + speed * dt, bounds.X, bounds.Y)
+            end
+        end
+        if wanted < bounds.X or wanted > bounds.Y then
+            speed = 0
+        end
+        distance = nextDistance
+        drive.Position = start + forward * distance + step * laneOffset
+    end)
+    return function()
+        connection:Disconnect()
+        requestedLane = nil
+    end
+end
 
 --- 在车身右侧给下车提示预留半个提示框和间距，窄屏时向车身收拢。
 --- @param width number 视口中心到限速面板左缘的可用宽度。
@@ -89,12 +205,16 @@ local function UpdateThrottle()
     local nextThrottle = if forwardPressed and not nextBackwardHeld then 1 else 0
     if throttle ~= nextThrottle or backwardHeld ~= nextBackwardHeld then
         throttle, backwardHeld = nextThrottle, nextBackwardHeld
+        if backwardHeld or throttle == 1 then
+            pendingInput = if backwardHeld then -1 else 1
+        end
         SendThrottle()
     end
 end
 
 --- 清除已按方向，失焦或下车时通知服务端停车。
 local function ClearThrottle()
+    pendingInput = nil
     table.clear(forwardInputs)
     table.clear(backwardInputs)
     stickThrottle = 0
@@ -133,7 +253,13 @@ end
 --- @return Enum.ContextActionResult 已消费当前方向输入。
 local function SwitchRail(actionName, inputState)
     if inputState == Enum.UserInputState.Begin and not UserInputService:GetFocusedTextBox() then
-        FX.Network:SendMsgToServer("C2S_SwitchMineRail", if actionName == ACTION_LEFT then -1 else 1)
+        local direction = if actionName == ACTION_LEFT then -1 else 1
+        local steer = rideSeat and rideSeat:GetAttribute("RideSteer")
+        steeringRequest += 1
+        if steer and steer.Z == 0 and rideSeat:GetAttribute("RideManual") and not requestedLane then
+            requestedLane = math.clamp(steer.X + direction, 1, 3)
+        end
+        FX.Network:SendMsgToServer("C2S_SwitchMineRail", direction, steeringRequest)
     end
     return Enum.ContextActionResult.Sink
 end
@@ -362,7 +488,11 @@ local function BindRideCamera(seat, cart, lanes)
     local appliedFov
     local speedFov = 0
     local lastImpact = seat:GetAttribute("MineGateImpact")
+    local lastBreak = breakSequence
+    local impact
     local impactAt = -math.huge
+
+    local stopManualDrive = BindManualDrive(seat)
 
     --- 只回收矿车最后一次写入的视野，保留其他镜头系统刚设置的值。
     local function RestoreFov()
@@ -376,12 +506,18 @@ local function BindRideCamera(seat, cart, lanes)
         local cartPose = seat.CFrame
         local velocity = seat.AssemblyLinearVelocity
         local forwardSpeed = velocity:Dot(cartPose.LookVector)
-        local impact = seat:GetAttribute("MineGateImpact")
+        local serverImpact = seat:GetAttribute("MineGateImpact")
         local now = os.clock()
-        if impact ~= lastImpact then
-            lastImpact = impact
+        -- 破门镜头与本地碎石同帧启动，受阻震动仍等服务器判定。
+        if breakSequence ~= lastBreak then
+            lastBreak = breakSequence
+            impact = Vector3.new(1, breakStrength, 0)
+            impactAt = now
+        elseif serverImpact ~= lastImpact and serverImpact and serverImpact.X < 0 then
+            impact = serverImpact
             impactAt = now
         end
+        lastImpact = serverImpact
         local elapsed = now - impactAt
         stepEffects(deltaTime, cartPose, forwardSpeed, velocity:Dot(cartPose.RightVector))
 
@@ -400,18 +536,25 @@ local function BindRideCamera(seat, cart, lanes)
         speedFov += (math.min(math.abs(forwardSpeed) * 0.22, 14) - speedFov) * (1 - math.exp(-16 * deltaTime))
 
         local impactFov = 0
-        if impact and elapsed < IMPACT_SECONDS then
+        local duration = if impact and impact.X > 0 then BREAK_SECONDS else IMPACT_SECONDS
+        if impact and elapsed < duration then
             local broken = impact.X > 0
-            local envelope = (1 - elapsed / IMPACT_SECONDS) ^ 2 * impact.Y
+            local envelope = (1 - elapsed / duration) ^ 2 * impact.Y
             local kick = math.cos(elapsed * 42) * envelope
             impactFov = (if broken then 5 else -2.5) * envelope
             camera.CFrame *= CFrame.new(0, math.sin(elapsed * 42) * envelope * 0.25, (if broken then -0.65 else 0.42) * kick)
+            if broken then
+                -- 车头撞入后镜头先上扬再回落，余震随碎块散开衰减。
+                camera.CFrame *= CFrame.Angles(math.rad(1.8) * kick, 0, math.rad(0.9) * math.sin(elapsed * 56) * envelope)
+            end
         end
         camera.FieldOfView = math.clamp(baseFov + speedFov + impactFov, 1, 120)
         appliedFov = camera.FieldOfView
     end)
 
     return function()
+        stopManualDrive()
+        CMineRideControls._ClearPredictedGates()
         RunService:UnbindFromRenderStep(CAMERA_STEP)
         restoreStationCarts()
         stopEffects()
@@ -465,7 +608,7 @@ local function StepThumbstick()
                 stickSteer = 0
             elseif math.abs(horizontal) >= STEER_PRESS and stickSteer ~= math.sign(horizontal) then
                 stickSteer = math.sign(horizontal)
-                FX.Network:SendMsgToServer("C2S_SwitchMineRail", stickSteer)
+                SwitchRail(if stickSteer < 0 then ACTION_LEFT else ACTION_RIGHT, Enum.UserInputState.Begin)
             end
         end
     end
@@ -674,39 +817,73 @@ local function RefreshGateLevels()
     end
 end
 
---- 只隐藏本人已打破的门，首次破门抽样生成物理碎石，流式加载时不重播。
+--- 预播只改变外观，服务端确认后关闭本人门体碰撞，行程结束时恢复门体。
 --- @param model Model 整体加载的轨道矿门。
 --- @param playEffect boolean? 本次是否刚刚撞破。
-local function RefreshMineGate(model, playEffect)
-    local hit = Players.LocalPlayer:GetAttribute("MineGateBroken" .. model.Name)
-    if not hit then
-        return
+--- @param prediction Vector3? 本地车头与门面的交点和撞击强度。
+local function RefreshMineGate(model, playEffect, prediction)
+    local confirmed = Players.LocalPlayer:GetAttribute("MineGateBroken" .. model.Name)
+    local hit = confirmed or prediction
+    if confirmed and predictedGates[model.Name] then
+        predictedGates[model.Name] = nil
+        playEffect = false
     end
     local barrier = FXLoader:Here(model, "Barrier")
     local wall = FXLoader:Here(model, "StoneBlocks")
-    barrier.CanCollide = false
-    barrier.CanQuery = false
-    FXLoader:Here(barrier, "GateHUD").Enabled = false
+    if confirmed then
+        barrier.CanCollide = false
+        barrier.CanQuery = false
+    elseif not prediction then
+        barrier.CanQuery = true
+        barrier.CanCollide = true
+    end
+    FXLoader:Here(barrier, "GateHUD").Enabled = not hit
     local stones = wall:GetChildren()
     for index, stone in stones do
-        stone.LocalTransparencyModifier = 1
+        stone.LocalTransparencyModifier = if hit then 1 else 0
     end
-    if not playEffect then
+    if not hit or not playEffect then
         return
     end
 
     local impact = FXLoader:Here(barrier, "Impact")
     impact.Position = Vector3.new(hit.X, hit.Y, barrier.Size.Z / 2)
-    impact.BreakSound:Play()
+    -- 仅驾驶者播放原破门声，避免高速驶离门面时距离衰减截掉尾音。
+    local sound = impact.BreakSound:Clone()
+    sound.Parent = SoundService
+    sound.Ended:Once(function()
+        sound:Destroy()
+    end)
+    sound:Play()
+    Debris:AddItem(sound, 10)
     local strength = hit.Z
+    breakSequence += 1
+    breakStrength = strength
     impact.Dust:Emit(math.round(42 * strength))
     local direction = barrier.CFrame.LookVector
     local random = Random.new()
     local side = direction:Cross(Vector3.yAxis)
-    -- 随机无放回抽样，避免高速连续过门时整面墙同时进入物理模拟。
+    local origin = impact.WorldPosition
+    local speed = if rideSeat then math.max(0, rideSeat.AssemblyLinearVelocity:Dot(direction)) else 0
+    -- 门面保留原有烟尘，另让车头扬起一股带有前冲速度的短烟，避免高速时只留下声音。
+    if rideSeat then
+        local dust = impact.Dust:Clone()
+        dust.Enabled = false
+        dust.VelocityInheritance = 0.96
+        dust.Drag = 0
+        dust.EmissionDirection = Enum.NormalId.Top
+        dust.SpreadAngle = Vector2.new(70, 70)
+        dust.Lifetime = NumberRange.new(0.22, 0.38)
+        dust.Parent = rideSeat.Bumper
+        dust:Emit(math.round(14 * strength))
+        Debris:AddItem(dust, dust.Lifetime.Max)
+    end
+
+    -- 优先打飞车头周围的石块，外圈碎石留在门口，保持物理碎块数量上限。
+    table.sort(stones, function(left, right)
+        return (left.Position - origin).Magnitude < (right.Position - origin).Magnitude
+    end)
     for index = 1, math.min(#stones, MAX_GATE_FRAGMENTS) do
-        local chosen = random:NextInteger(index, #stones)
-        stones[index], stones[chosen] = stones[chosen], stones[index]
         local fragment = stones[index]:Clone()
         fragment.Name = "StoneFragment"
         fragment.LocalTransparencyModifier = 0
@@ -716,11 +893,75 @@ local function RefreshMineGate(model, playEffect)
         fragment.CanQuery = false
         fragment.Anchored = false
         fragment.Parent = workspace
-        fragment.AssemblyLinearVelocity = direction * (random:NextNumber(26, 44) * strength)
-            + side * random:NextNumber(-17, 17) + Vector3.yAxis * random:NextNumber(7, 24)
+        -- 碎块从撞点向外扇形飞散，随车头一起冲向门后。
+        local lateral = (fragment.Position - origin):Dot(side)
+        local outward = if lateral < 0 then -1 else 1
+        local launch = random:NextNumber(38, 60) * strength
+        if index <= 12 then
+            launch = math.max(launch, speed * random:NextNumber(0.96, 1.04) + random:NextNumber(8, 22))
+        end
+        fragment.AssemblyLinearVelocity = direction * launch
+            + side * (outward * random:NextNumber(12, 30)) + Vector3.yAxis * random:NextNumber(15, 36)
         fragment.AssemblyAngularVelocity = Vector3.new(random:NextNumber(-9, 9), random:NextNumber(-8, 8), random:NextNumber(-9, 9))
         Debris:AddItem(fragment, 2.4)
     end
+end
+
+--- 在提交轨道目标前扫过车头本帧的路径，未达标门仍由服务器约束。
+--- @param seat BasePart 本人驾驶的矿车座位。
+--- @param previous Vector3 上一帧车头位置，用于补判实际越过的门。
+--- @param nose Vector3 当前物理车头位置。
+--- @param direction Vector3 轨道前进方向。
+--- @param travel number 本帧预计前进距离。
+--- @return Model? 需要撞碎的矿门。
+--- @return number 车头距门面的有向距离，未命中时返回预计前进距离。
+function CMineRideControls._FindGateCrossing(seat, previous, nose, direction, travel)
+    local maxZone = seat:GetAttribute("RideMaxZone")
+    local moved = (nose - previous):Dot(direction)
+    if not maxZone or (travel <= 0 and moved <= 0 and not next(predictedGates)) then
+        return nil, travel
+    end
+    local nearest
+    local limit = math.max(0, travel)
+    for index, model in CollectionService:GetTagged("MineRideGate") do
+        if model:GetAttribute("Zone") > maxZone or Players.LocalPlayer:GetAttribute("MineGateBroken" .. model.Name) then
+            continue
+        end
+        local barrier = model.Barrier
+        local front = barrier.Position + barrier.CFrame.ZVector * (barrier.Size.Z / 2)
+        local crossing = (front - nose):Dot(direction)
+        if predictedGates[model.Name] then
+            if moved < 0 and crossing > GATE_CONTACT_TOLERANCE then
+                predictedGates[model.Name] = nil
+                RefreshMineGate(model)
+            end
+        elseif (travel > 0 or moved > 0) and crossing >= -math.max(0, moved) and crossing <= limit then
+            nearest, limit = model, crossing
+        end
+    end
+    return nearest, if nearest then limit else travel
+end
+
+--- 按入射速度计算碎石和镜头共用的撞击强度。
+--- @param model Model 本帧扫过的矿门。
+--- @param position Vector3 车头与门面的交点。
+--- @param speed number 撞入门面前的轨道速度。
+function CMineRideControls._BreakGate(model, position, speed)
+    local contact = model.Barrier.CFrame:PointToObjectSpace(position)
+    local reference = MiningSettings.MineImpactReferenceSpeed
+    local strength = math.clamp(speed / reference, 0.65, MiningSettings.MineImpactSpeedCap / reference)
+    predictedGates[model.Name] = true
+    RefreshMineGate(model, true, Vector3.new(contact.X, contact.Y, strength))
+end
+
+--- 离座时恢复尚未确认的门，避免中途下车后留下可见缺口。
+function CMineRideControls._ClearPredictedGates()
+    for index, model in CollectionService:GetTagged("MineRideGate") do
+        if predictedGates[model.Name] then
+            RefreshMineGate(model)
+        end
+    end
+    table.clear(predictedGates)
 end
 
 --- 初始化矿石门等级显示，跟踪本地玩家座位并在重生后重新监听角色。

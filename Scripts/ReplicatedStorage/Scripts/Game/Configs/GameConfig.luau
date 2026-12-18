@@ -330,7 +330,7 @@ return {
             Name = [[Wooden Practice Sword]],
             ModelPath = [[Assets.WeaponList.01_WoodenPracticeSword]],
             IconId = [[rbxassetid://130937278026319]],
-            BlankIconId = [[rbxassetid://96678521412485]],
+            BlankIconId = [[rbxassetid://90650060089804]],
             CollectionCashReward = 1
         },
         [2] = {
@@ -338,7 +338,7 @@ return {
             Name = [[Stone Shortsword]],
             ModelPath = [[Assets.WeaponList.02_StoneShortsword]],
             IconId = [[rbxassetid://108597490544442]],
-            BlankIconId = [[rbxassetid://140395733177087]],
+            BlankIconId = [[rbxassetid://90650060089804]],
             CollectionCashReward = 2
         },
         [3] = {
@@ -346,7 +346,7 @@ return {
             Name = [[Novice Iron Sword]],
             ModelPath = [[Assets.WeaponList.03_NoviceIronSword]],
             IconId = [[rbxassetid://72237625079956]],
-            BlankIconId = [[rbxassetid://113257907492919]],
+            BlankIconId = [[rbxassetid://90650060089804]],
             CollectionCashReward = 3
         },
         [4] = {
@@ -354,7 +354,7 @@ return {
             Name = [[Patched Blunt Sword]],
             ModelPath = [[Assets.WeaponList.04_PatchedBluntSword]],
             IconId = [[rbxassetid://125830210960773]],
-            BlankIconId = [[rbxassetid://78665399328160]],
+            BlankIconId = [[rbxassetid://90650060089804]],
             CollectionCashReward = 4
         },
         [5] = {
@@ -362,7 +362,7 @@ return {
             Name = [[Giltguard Sword]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P01]],
             IconId = [[rbxassetid://114775621255293]],
-            BlankIconId = [[rbxassetid://111037772909305]],
+            BlankIconId = [[rbxassetid://91290498384303]],
             CollectionCashReward = 5
         },
         [6] = {
@@ -370,7 +370,7 @@ return {
             Name = [[Militia Longsword]],
             ModelPath = [[Assets.WeaponList.05_MilitiaLongsword]],
             IconId = [[rbxassetid://114045323972770]],
-            BlankIconId = [[rbxassetid://135031860041077]],
+            BlankIconId = [[rbxassetid://91290498384303]],
             CollectionCashReward = 6
         },
         [7] = {
@@ -378,7 +378,7 @@ return {
             Name = [[Bronze Shortblade]],
             ModelPath = [[Assets.WeaponList.06_BronzeShortblade]],
             IconId = [[rbxassetid://99330775612862]],
-            BlankIconId = [[rbxassetid://74377469145128]],
+            BlankIconId = [[rbxassetid://91290498384303]],
             CollectionCashReward = 7
         },
         [8] = {
@@ -386,7 +386,7 @@ return {
             Name = [[Riveted Iron Sword]],
             ModelPath = [[Assets.WeaponList.07_RivetedIronSword]],
             IconId = [[rbxassetid://131868171969550]],
-            BlankIconId = [[rbxassetid://111810489529461]],
+            BlankIconId = [[rbxassetid://91290498384303]],
             CollectionCashReward = 8
         },
         [9] = {
@@ -394,7 +394,7 @@ return {
             Name = [[Refined Steel Sword]],
             ModelPath = [[Assets.WeaponList.08_RefinedSteelSword]],
             IconId = [[rbxassetid://116034100288426]],
-            BlankIconId = [[rbxassetid://85227427177134]],
+            BlankIconId = [[rbxassetid://86099941301828]],
             CollectionCashReward = 9
         },
         [10] = {
@@ -402,7 +402,7 @@ return {
             Name = [[Silverleaf Sword]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P02]],
             IconId = [[rbxassetid://85268750236209]],
-            BlankIconId = [[rbxassetid://83397073320874]],
+            BlankIconId = [[rbxassetid://86099941301828]],
             CollectionCashReward = 10
         },
         [11] = {
@@ -410,7 +410,7 @@ return {
             Name = [[Hunters Curved Blade]],
             ModelPath = [[Assets.WeaponList.09_HuntersCurvedBlade]],
             IconId = [[rbxassetid://135969773394825]],
-            BlankIconId = [[rbxassetid://99584243756137]],
+            BlankIconId = [[rbxassetid://86099941301828]],
             CollectionCashReward = 11
         },
         [12] = {
@@ -418,7 +418,7 @@ return {
             Name = [[Rangers Sword]],
             ModelPath = [[Assets.WeaponList.10_RangersSword]],
             IconId = [[rbxassetid://125283606330778]],
-            BlankIconId = [[rbxassetid://120729783397373]],
+            BlankIconId = [[rbxassetid://86099941301828]],
             CollectionCashReward = 12
         },
         [13] = {
@@ -426,7 +426,7 @@ return {
             Name = [[Kingdom Standard Sword]],
             ModelPath = [[Assets.WeaponList.11_KingdomStandardSword]],
             IconId = [[rbxassetid://108326404150386]],
-            BlankIconId = [[rbxassetid://130727081373059]],
+            BlankIconId = [[rbxassetid://112658339245183]],
             CollectionCashReward = 13
         },
         [14] = {
@@ -434,7 +434,7 @@ return {
             Name = [[Clockwork Sword]],
             ModelPath = [[Assets.WeaponList.12_ClockworkSword]],
             IconId = [[rbxassetid://103953466062807]],
-            BlankIconId = [[rbxassetid://76750158874969]],
+            BlankIconId = [[rbxassetid://112658339245183]],
             CollectionCashReward = 14
         },
         [15] = {
@@ -442,7 +442,7 @@ return {
             Name = [[Crescent Saber]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P03]],
             IconId = [[rbxassetid://91524584890428]],
-            BlankIconId = [[rbxassetid://87845917691520]],
+            BlankIconId = [[rbxassetid://112658339245183]],
             CollectionCashReward = 15
         },
         [16] = {
@@ -450,7 +450,7 @@ return {
             Name = [[Knights Oath Sword]],
             ModelPath = [[Assets.WeaponList.13_KnightsOathSword]],
             IconId = [[rbxassetid://96537449126562]],
-            BlankIconId = [[rbxassetid://85151265096684]],
+            BlankIconId = [[rbxassetid://112658339245183]],
             CollectionCashReward = 16
         },
         [17] = {
@@ -458,7 +458,7 @@ return {
             Name = [[Silvermoon Rapier]],
             ModelPath = [[Assets.WeaponList.14_SilvermoonRapier]],
             IconId = [[rbxassetid://122953578656643]],
-            BlankIconId = [[rbxassetid://111099202295909]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 17
         },
         [18] = {
@@ -466,7 +466,7 @@ return {
             Name = [[Coral Tide Sword]],
             ModelPath = [[Assets.WeaponList.15_CoralTideSword]],
             IconId = [[rbxassetid://102131029134524]],
-            BlankIconId = [[rbxassetid://122372759076247]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 18
         },
         [19] = {
@@ -474,7 +474,7 @@ return {
             Name = [[Forest Guardian Sword]],
             ModelPath = [[Assets.WeaponList.16_ForestGuardianSword]],
             IconId = [[rbxassetid://117235351346762]],
-            BlankIconId = [[rbxassetid://129035355121745]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 19
         },
         [20] = {
@@ -482,7 +482,7 @@ return {
             Name = [[Crimson Sigil Sword]],
             ModelPath = [[Assets.WeaponList.17_CrimsonSigilSword]],
             IconId = [[rbxassetid://98478818025954]],
-            BlankIconId = [[rbxassetid://135148616048462]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 20
         },
         [21] = {
@@ -490,7 +490,7 @@ return {
             Name = [[Crimson Thorn]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P04]],
             IconId = [[rbxassetid://107575930669539]],
-            BlankIconId = [[rbxassetid://72237470100220]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 21
         },
         [22] = {
@@ -498,7 +498,7 @@ return {
             Name = [[Amber Honeycomb Sword]],
             ModelPath = [[Assets.WeaponList.18_AmberHoneycombSword]],
             IconId = [[rbxassetid://77482879723436]],
-            BlankIconId = [[rbxassetid://112662123421959]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 22
         },
         [23] = {
@@ -506,7 +506,7 @@ return {
             Name = [[Dune Scimitar]],
             ModelPath = [[Assets.WeaponList.19_DuneScimitar]],
             IconId = [[rbxassetid://112295423717119]],
-            BlankIconId = [[rbxassetid://76416175717276]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 23
         },
         [24] = {
@@ -514,7 +514,7 @@ return {
             Name = [[Peacock Brocade Sword]],
             ModelPath = [[Assets.WeaponList.20_PeacockBrocadeSword]],
             IconId = [[rbxassetid://134249709704975]],
-            BlankIconId = [[rbxassetid://89749434797042]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 24
         },
         [25] = {
@@ -522,7 +522,7 @@ return {
             Name = [[Frostblade]],
             ModelPath = [[Assets.WeaponList.21_Frostblade]],
             IconId = [[rbxassetid://101055048406495]],
-            BlankIconId = [[rbxassetid://103814825043818]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 25
         },
         [26] = {
@@ -530,7 +530,7 @@ return {
             Name = [[Emberleaf Blade]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P07]],
             IconId = [[rbxassetid://98704297336707]],
-            BlankIconId = [[rbxassetid://134077063643027]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 26
         },
         [27] = {
@@ -538,7 +538,7 @@ return {
             Name = [[Thunder Knight Sword]],
             ModelPath = [[Assets.WeaponList.22_ThunderKnightSword]],
             IconId = [[rbxassetid://121825748470994]],
-            BlankIconId = [[rbxassetid://108112621943105]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 27
         },
         [28] = {
@@ -546,7 +546,7 @@ return {
             Name = [[Red Lion Greatsword]],
             ModelPath = [[Assets.WeaponList.23_RedLionGreatsword]],
             IconId = [[rbxassetid://106748583820642]],
-            BlankIconId = [[rbxassetid://102653827969654]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 28
         },
         [29] = {
@@ -554,7 +554,7 @@ return {
             Name = [[Molten Warblade]],
             ModelPath = [[Assets.WeaponList.24_MoltenWarblade]],
             IconId = [[rbxassetid://98047870388881]],
-            BlankIconId = [[rbxassetid://87077142789956]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 29
         },
         [30] = {
@@ -562,7 +562,7 @@ return {
             Name = [[Starfall Crystal Blade]],
             ModelPath = [[Assets.WeaponList.25_StarfallCrystalBlade]],
             IconId = [[rbxassetid://86151138671766]],
-            BlankIconId = [[rbxassetid://138915073633193]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 30
         },
         [31] = {
@@ -570,7 +570,7 @@ return {
             Name = [[Gilded Spiral]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P06]],
             IconId = [[rbxassetid://70740598357945]],
-            BlankIconId = [[rbxassetid://126930822468925]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 31
         },
         [32] = {
@@ -578,7 +578,7 @@ return {
             Name = [[Rift Sword]],
             ModelPath = [[Assets.WeaponList.26_RiftSword]],
             IconId = [[rbxassetid://111554858232315]],
-            BlankIconId = [[rbxassetid://79438475650324]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 32
         },
         [33] = {
@@ -586,7 +586,7 @@ return {
             Name = [[Iron Fortress Siegebreaker]],
             ModelPath = [[Assets.WeaponList.27_IronFortressSiegebreaker]],
             IconId = [[rbxassetid://76092898026896]],
-            BlankIconId = [[rbxassetid://115911305569036]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 33
         },
         [34] = {
@@ -594,7 +594,7 @@ return {
             Name = [[White Fang Earthsplitter]],
             ModelPath = [[Assets.WeaponList.28_WhiteFangEarthsplitter]],
             IconId = [[rbxassetid://103414728704722]],
-            BlankIconId = [[rbxassetid://97443905377469]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 34
         },
         [35] = {
@@ -602,7 +602,7 @@ return {
             Name = [[Venomfang Blade]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P08]],
             IconId = [[rbxassetid://115268486533745]],
-            BlankIconId = [[rbxassetid://127584237683102]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 35
         },
         [36] = {
@@ -610,7 +610,7 @@ return {
             Name = [[Obsidian Dragonslayer]],
             ModelPath = [[Assets.WeaponList.29_ObsidianDragonslayer]],
             IconId = [[rbxassetid://87879843381923]],
-            BlankIconId = [[rbxassetid://133573002382059]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 36
         },
         [37] = {
@@ -618,7 +618,7 @@ return {
             Name = [[Radiant Judgment Sword]],
             ModelPath = [[Assets.WeaponList.30_RadiantJudgmentSword]],
             IconId = [[rbxassetid://103588504050882]],
-            BlankIconId = [[rbxassetid://93979255139003]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 37
         },
         [38] = {
@@ -626,7 +626,7 @@ return {
             Name = [[Crucible Reforged Sword]],
             ModelPath = [[Assets.WeaponList.31_CrucibleReforgedSword]],
             IconId = [[rbxassetid://109926671801450]],
-            BlankIconId = [[rbxassetid://113379469940769]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 38
         },
         [39] = {
@@ -634,7 +634,7 @@ return {
             Name = [[Glacier Shard]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P09]],
             IconId = [[rbxassetid://72303289492490]],
-            BlankIconId = [[rbxassetid://101491370335443]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 39
         },
         [40] = {
@@ -642,7 +642,7 @@ return {
             Name = [[Emerald Beetle King Sword]],
             ModelPath = [[Assets.WeaponList.32_EmeraldBeetleKingSword]],
             IconId = [[rbxassetid://88511767540141]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 40
         },
         [41] = {
@@ -650,7 +650,7 @@ return {
             Name = [[Abyssal King Sword]],
             ModelPath = [[Assets.WeaponList.33_AbyssalKingSword]],
             IconId = [[rbxassetid://136604115713990]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 41
         },
         [42] = {
@@ -658,7 +658,7 @@ return {
             Name = [[Dragon Emperors Inferno]],
             ModelPath = [[Assets.WeaponList.34_DragonEmperorsInferno]],
             IconId = [[rbxassetid://120990344165085]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 42
         },
         [43] = {
@@ -666,7 +666,7 @@ return {
             Name = [[Deepsea Anchor Greatsword]],
             ModelPath = [[Assets.WeaponList.35_DeepseaAnchorGreatsword]],
             IconId = [[rbxassetid://95601433702588]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 43
         },
         [44] = {
@@ -674,7 +674,7 @@ return {
             Name = [[Dawnflare Sword]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P05]],
             IconId = [[rbxassetid://81899743693172]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 44
         },
         [45] = {
@@ -682,7 +682,7 @@ return {
             Name = [[Sun And Moon Sword]],
             ModelPath = [[Assets.WeaponList.36_SunAndMoonSword]],
             IconId = [[rbxassetid://92493992558823]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 45
         },
         [46] = {
@@ -690,7 +690,7 @@ return {
             Name = [[Crimson Jade Mountain Sword]],
             ModelPath = [[Assets.WeaponList.37_CrimsonJadeMountainSword]],
             IconId = [[rbxassetid://70846185851636]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 46
         },
         [47] = {
@@ -698,7 +698,7 @@ return {
             Name = [[Genesis Throne Sword]],
             ModelPath = [[Assets.WeaponList.38_GenesisThroneSword]],
             IconId = [[rbxassetid://95727474697037]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 47
         },
         [48] = {
@@ -706,7 +706,7 @@ return {
             Name = [[Eclipse Greatsword]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P10]],
             IconId = [[rbxassetid://130895044273854]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 48
         },
         [49] = {
@@ -714,7 +714,7 @@ return {
             Name = [[Titan Crusher]],
             ModelPath = [[Assets.WeaponList.39_TitanCrusher]],
             IconId = [[rbxassetid://72675675283734]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 49
         },
         [50] = {
@@ -722,7 +722,7 @@ return {
             Name = [[Worldsend Greatsword]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P35]],
             IconId = [[rbxassetid://126093643550265]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 50
         },
         [51] = {
@@ -730,7 +730,7 @@ return {
             Name = [[Rift Crystal Blade]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P32]],
             IconId = [[rbxassetid://80881898048856]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 51
         },
         [52] = {
@@ -738,7 +738,7 @@ return {
             Name = [[Suncrest Greatsword]],
             ModelPath = [[Assets.Decorations.PurchasedSwordPack.P31]],
             IconId = [[rbxassetid://111661461356073]],
-            BlankIconId = [[rbxassetid://139685104058778]],
+            BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 52
         }
     },

@@ -38,7 +38,7 @@ function Comp:OnUpdate(serverTime)
     self:RefreshMarkers()
 end
 
---- 新流入的基地沿用当前矿区头像显隐状态，远距离显隐由 BillboardGui 处理。
+--- 新流入的基地先隐藏，等归属和矿区状态确认后再显示。
 --- @param baseId string 公开快照中的基地编号。
 --- @return table 本组件拥有的界面节点。
 function Comp:CreateMarker(baseId)
@@ -54,7 +54,6 @@ function Comp:CreateMarker(baseId)
 
     local avatar = Instance.new("ImageLabel")
     avatar.Name = "Avatar"
-    avatar.Visible = not self._inMine
     avatar.BackgroundTransparency = 1
     avatar.AnchorPoint = Vector2.new(0.5, 0)
     avatar.Position = UDim2.fromScale(0.5, 0)
@@ -81,7 +80,7 @@ function Comp:CreateMarker(baseId)
     return marker
 end
 
---- 矿区方向提示只保留用户名和箭头，不遮挡输入。
+--- 矿区只在屏幕边缘显示回家箭头，避免用户名遮挡矿石。
 --- @param marker table 本人的世界头像标记。
 function Comp:CreateMineGuide(marker)
     local gui = Instance.new("ScreenGui")
@@ -89,46 +88,50 @@ function Comp:CreateMineGuide(marker)
     gui.ResetOnSpawn = false
     gui.Enabled = false
 
-    local pointer = Instance.new("Frame")
-    pointer.Name = "Pointer"
-    pointer.BackgroundTransparency = 1
-    pointer.AnchorPoint = Vector2.new(0.5, 0.5)
-    pointer.Size = UDim2.fromOffset(140, 44)
-    pointer.Parent = gui
-    local nameLabel = marker.NameLabel:Clone()
-    nameLabel.Position = UDim2.fromOffset(0, 0)
-    nameLabel.Parent = pointer
-
     local arrow = marker.NameLabel:Clone()
     arrow.Name = "Direction"
-    arrow.AnchorPoint = Vector2.new(0.5, 0)
-    arrow.Position = UDim2.new(0.5, 0, 0, 22)
+    arrow.AnchorPoint = Vector2.new(0.5, 0.5)
     arrow.Size = UDim2.fromOffset(22, 22)
     arrow.Text = "▲"
-    arrow.Parent = pointer
+    arrow.Parent = gui
 
     gui.Parent = self._playerGui
     self._mineGuide = gui
 end
 
---- 进出矿区时切换所有基地头像，矿区内自家基地不可见时显示方向提示。
+--- 矿区内隐藏所有基地标记，仅在自家基地位于画面外时显示方向箭头。
 function Comp:RefreshMineGuide()
     local character = self:GetPlayerNode().Character
     local root = character and character.PrimaryPart
     local camera = workspace.CurrentCamera
-    local inMine = false
+    local currentFloor = nil
     if root then
         for index, floor in ipairs(self._mineFloors) do
             if MiningSettings.IsInMineZone(floor, root.Position) then
-                inMine = true
+                currentFloor = floor
                 break
             end
         end
+        -- 守卫击飞时会越过矿区高度上限，在原地面上方腾空时继续隐藏标记。
+        local previous = self._mineFloor
+        if not currentFloor and previous and previous:IsDescendantOf(workspace) then
+            local point = previous.CFrame:PointToObjectSpace(root.Position)
+            local half = previous.Size / 2
+            if point.Y > half.Y + MiningSettings.ZoneHeight and math.abs(point.X) <= half.X
+                and math.abs(point.Z) <= half.Z then
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                if humanoid and humanoid.FloorMaterial == Enum.Material.Air then
+                    currentFloor = previous
+                end
+            end
+        end
     end
+    self._mineFloor = currentFloor
+    local inMine = currentFloor ~= nil
     if self._inMine ~= inMine then
         self._inMine = inMine
         for baseId, baseMarker in pairs(self._markers) do
-            baseMarker.Avatar.Visible = not inMine
+            baseMarker.Gui.Enabled = not inMine and baseMarker.Available
         end
     end
     local marker = self._ownMarker
@@ -142,8 +145,7 @@ function Comp:RefreshMineGuide()
     end
 
     local point, onScreen = camera:WorldToScreenPoint(marker.Position)
-    local distance = (marker.Position - camera.CFrame.Position).Magnitude
-    guide.Enabled = not (marker.Gui.Enabled and onScreen and distance <= MAX_DISTANCE)
+    guide.Enabled = not onScreen
     if not guide.Enabled then
         return
     end
@@ -157,11 +159,9 @@ function Comp:RefreshMineGuide()
     end
     local bounds = Vector2.new(math.max(1, center.X - 86), math.max(1, center.Y - 106))
     local scale = math.max(math.abs(offset.X) / bounds.X, math.abs(offset.Y) / bounds.Y)
-    local position = center + offset / (if onScreen then math.max(1, scale) else math.max(0.001, scale))
-    local pointer = guide.Pointer
-    pointer.Position = UDim2.fromOffset(position.X, position.Y)
-    pointer.Direction.Visible = not onScreen
-    pointer.Direction.Rotation = math.deg(math.atan2(offset.X, -offset.Y))
+    local position = center + offset / math.max(0.001, scale)
+    guide.Direction.Position = UDim2.fromOffset(position.X, position.Y)
+    guide.Direction.Rotation = math.deg(math.atan2(offset.X, -offset.Y))
 end
 
 --- 按公开归属刷新标记；矿区提示使用同步的基地坐标，不等待流式场景节点。
@@ -182,7 +182,8 @@ function Comp:RefreshMarkers()
             local player = Players:GetPlayerByUserId(state.OwnerUserId)
             local floor = FXLoader:Find(self._bases, "base" .. baseId .. ".BaseLower.Architecture.LowerFloor")
             marker.Gui.Adornee = floor
-            marker.Gui.Enabled = player ~= nil and floor ~= nil
+            marker.Available = player ~= nil and floor ~= nil
+            marker.Gui.Enabled = not self._inMine and marker.Available
             if player and marker.OwnerUserId ~= player.UserId then
                 marker.OwnerUserId = player.UserId
                 marker.NameLabel.Text = player.Name

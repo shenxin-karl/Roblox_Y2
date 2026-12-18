@@ -9,6 +9,7 @@ local Text = FX.Text
 local Fields = _G.PlayerDataConfig
 local Tutorial = Loader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local Forge = Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
+local Sword = Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local Mining = Loader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Workshop = Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
@@ -63,12 +64,14 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     StrengthShort = "Save ${short} more to upgrade your minecart.",
     EquipOre = "Equip your ore, then put it in the furnace.",
     EquipMold = "Equip your mold, then take it to the workbench.",
-    EquipWeapon = "Equip your forged weapon, then place it here.",
+    EquipWeapon = "Equip your forged weapon first.",
     ForgeLeave = "Take your new weapon and leave the workbench.",
     Pending = "Return to the workbench to finish your weapon.",
-    Place = "Display your new weapon here. How much will it earn?",
-    RestartIncome = "Display a weapon to start earning cash.",
-    Replace = "Put one weapon away to make room for your new one.",
+    Place = "Hold E for 0.5 seconds to display your new weapon here.",
+    RestartIncome = "Hold E for 0.5 seconds to display a weapon and start earning cash.",
+    Replace = "Equip your new weapon, then hold E for 0.5 seconds to replace this one.",
+    PlacePrompt = "Hold the prompt for 0.5 seconds to display your weapon here.",
+    ReplacePrompt = "Equip your new weapon, then hold the prompt for 0.5 seconds to replace this one.",
     MakeRoom = "Make room in your backpack before putting a weapon away.",
     NoSlot = "Unlock a weapon before putting it away.",
     Upgrade = "Use your earnings to upgrade a weapon and earn more every second!",
@@ -569,14 +572,8 @@ function Guide:UpdateActionFocus()
     if not button and self._focusGuideTarget == target then
         local anchor = self._focusWorldTarget
         if anchor and anchor:IsDescendantOf(workspace) then
-            local slotPrompt = (kind == "Place" or kind == "Replace") and anchor:FindFirstChild("SlotWeapon")
-            local screenSlot = slotPrompt and slotPrompt:GetAttribute("ScreenInteraction")
-            if screenSlot and (root.Position - anchor:GetPivot().Position).Magnitude <= self._focusWorldDistance then
-                local interactions = self:RequireComponent("CInteractionUI")
-                button = interactions:GetButton(slotPrompt)
-            end
-            -- 目标操作尚未出现在按钮栏时，首轮保留槽位高亮，后续用手指指向槽位。
-            if not button and not useMask then
+            -- 首轮遮罩跟随原生提示，后续用手指指向槽位。
+            if not useMask then
                 local camera = workspace.CurrentCamera
                 local position = anchor:GetPivot().Position
                 local inRange = if collecting then self:IsInsideBase(root)
@@ -587,7 +584,7 @@ function Guide:UpdateActionFocus()
                         center = Vector2.new(point.X, point.Y)
                     end
                 end
-            elseif not button and not screenSlot then
+            else
                 center = self:FindPromptFocus(root, anchor)
             end
         end
@@ -769,6 +766,8 @@ function Guide:Format(target)
         key = "NormalForge"
     elseif key == "Pending" and target.bagFull then
         key = "ForgePending"
+    elseif (key == "Place" or key == "Replace") and UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then
+        key = if key == "Place" then "PlacePrompt" else "ReplacePrompt"
     elseif key == "Place" and target.step ~= 4 then
         key = "RestartIncome"
     end
@@ -929,7 +928,7 @@ function Guide:ShowStrength(target)
     self._focusButton = button
 end
 
---- 顶部引导和完成文案独立刷新，无需等待底部里程碑队列。
+--- 手持剑胚时优先显示锻造路线，不改变服务端教学进度。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
@@ -966,7 +965,7 @@ function Guide:Refresh()
     if self._toggle.Visible then
         self._toggleCaption.Text = Text.Tr(hidden and TranslationTexts.Show or TranslationTexts.Hide)
     end
-    if not self._instruction.Visible or self:IsBlockedByPopup(target) then
+    if not root or self:IsBlockedByPopup(target) then
         self._instruction.Visible = false
         self:HideGuideArrow()
         return
@@ -974,6 +973,25 @@ function Guide:Refresh()
     local seat = humanoid.SeatPart
     local danger = humanoid:GetAttribute("GuardZone") or Mining.IsKnockedDown(humanoid)
         or seat and (seat:GetAttribute("MineBomb") or seat:GetAttribute("MineBombHit"))
+    local smelt = self._gui.Parent:FindFirstChild("SmeltTiming")
+    local tool = character:FindFirstChildOfClass("Tool")
+    local guidingForge = target and (target.type == "Pending" or target.type == "Forge" and not target.equip)
+    if not guidingForge and not forge and not danger and not seat and not (smelt and smelt.Enabled)
+        and tool and tool:GetAttribute("FrameworkItemId") == Sword.BlankItemId then
+        -- 新手目标可能已结束、隐藏或指向其他操作，复用同一条路线避免同时指向两个目标。
+        self._instruction.Visible = false
+        local station, distance = self:FindWorldTarget({type = "Forge"})
+        if station and (station.Position - root.Position).Magnitude > distance then
+            self:ShowGuideArrowToPosition(station.Position)
+        else
+            self:HideGuideArrow()
+        end
+        return
+    end
+    if not self._instruction.Visible then
+        self:HideGuideArrow()
+        return
+    end
     if target.type ~= "Complete" and self._shownStep ~= target.step then
         self._shownStep = target.step
         FX.Network:SendMsgToServer("C2S_TutorialHint", "Shown", target.step)
@@ -990,7 +1008,6 @@ function Guide:Refresh()
         self:ShowMining(target, humanoid, root)
         return
     end
-    local smelt = self._gui.Parent:FindFirstChild("SmeltTiming")
     if smelt and smelt.Enabled then
         self:HideGuideArrow()
         self._instructionGui.DisplayOrder = smelt.DisplayOrder + 1

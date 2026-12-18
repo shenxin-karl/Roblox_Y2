@@ -15,6 +15,7 @@ local TranslationTexts = Text.Define("Y2Inventory", {
     All = "All",
     MoreCategory = "{category} >>",
     IncomeValue = "${value}/s",
+    MineLevel = "Q{level:int}",
 })
 
 local AllTab = {id = "All", label = TranslationTexts.All}
@@ -131,7 +132,7 @@ local function styleInventory(bar, panel, list)
     list.ClipsDescendants = true
 end
 
---- 为快捷格和背包格绑定图标、变异角标和绿色堆叠数量。
+--- 为快捷格和背包格绑定图标、矿区等级、变异角标和堆叠数量。
 --- @param button GuiButton 快捷格或可回收的背包格。
 --- @return table 按钮及其显示节点。
 local function bindSlot(button)
@@ -164,6 +165,15 @@ local function bindSlot(button)
     count.Parent = button
     outlineText(key, 2)
     outlineText(count, 2)
+    local mineLevel = count:Clone()
+    mineLevel.Name = "MineLevel"
+    mineLevel.AnchorPoint = Vector2.new(1, 0)
+    mineLevel.Position = UDim2.new(1, -4, 0, 3)
+    mineLevel.Size = UDim2.new(1, -8, 0, 18)
+    mineLevel.TextColor3 = TextColor
+    mineLevel.Interactable = false
+    mineLevel.Visible = false
+    mineLevel.Parent = button
 
     local indicator = FXLoader:Here(button, "Indicator")
     indicator.Size = UDim2.new(.6, 0, indicator.Size.Y.Scale, indicator.Size.Y.Offset)
@@ -214,15 +224,21 @@ local function bindSlot(button)
         refreshBadgeImage = refreshBadgeImage,
         name = name,
         count = count,
+        mineLevel = mineLevel,
         indicator = indicator,
     }
 end
 
---- 刷新格子的名称、角标和堆叠数量，单件不显示数量。
+--- 有矿区等级时让变异角标靠左；格子复用时一并还原位置和文字。
 --- @param cell table 格子的显示节点。
 --- @param slot table? 该格当前展示的道具快照。
 local function renderSlot(cell, slot)
     cell.icon.Image = slot and slot.icon or ""
+    local level = slot and slot.mineLevel
+    cell.mineLevel.Visible = level ~= nil
+    cell.mineLevel.Text = if level then Text.Tr(TranslationTexts.MineLevel, {level = level}) else ""
+    cell.badge.AnchorPoint = if level then Vector2.zero else Vector2.new(1, 0)
+    cell.badge.Position = if level then UDim2.fromOffset(3, 3) else UDim2.new(1, -3, 0, 3)
     cell.badgeImage.Image = slot and slot.badgeIcon or ""
     cell.badge.Visible = cell.badgeImage.Image ~= ""
     cell.refreshBadgeImage()
@@ -911,7 +927,7 @@ function Display:Render(slots, usedBackpackSlots)
     end
 end
 
---- 清理展示对象拥有的节点与监听。
+--- 清理展示对象拥有的节点与监听，保留快捷栏原有按钮。
 function Display:Destroy()
     for _, connection in ipairs(self._connections) do
         connection:Disconnect()
@@ -936,6 +952,7 @@ function Display:Destroy()
     self._restoreLayout()
     for _, cell in ipairs(self._shortcutCells) do
         cell.count:Destroy()
+        cell.mineLevel:Destroy()
         cell.badge:Destroy()
     end
     for _, button in ipairs(self._createdShortcuts) do

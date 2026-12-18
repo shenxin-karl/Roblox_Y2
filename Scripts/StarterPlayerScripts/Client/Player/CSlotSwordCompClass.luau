@@ -10,6 +10,7 @@ local WeaponRarity = FXLoader:RequireShared("Scripts.Game.Shared.WeaponRarity")
 local ModelAnimation = FXLoader:Require(script.Parent.Parent, "CModelAnimation")
 local RainbowAura = FXLoader:RequireFromParent(script, "CRainbowAura")
 local MoneyRain = FXLoader:Require(script.Parent.Parent, "UI.CMoneyRain")
+local ActionButton = FXLoader:Require(script.Parent.Parent, "UI.CActionButton")
 local WeaponCommerce = FXLoader:RequireFromParent(script, "CWeaponCommerce")
 local CollectAllGoods = _G.GoodsConfig.GemGoodsData[201]
 local UpgradeRepeatInterval = 0.5
@@ -136,12 +137,12 @@ end
 
 --- @param baseId number 槽位所在的地图基地编号。
 --- @param slotId number 基地内的槽位编号。
---- @return string 同一槽位的摆放、收回、锁定和说明操作分组。
+--- @return string 同一槽位的锁定和说明操作分组。
 local function GetSlotTarget(baseId, slotId)
     return string.format("SwordSlot:%d:%d", baseId, slotId)
 end
 
---- 同一槽位保留摆放和收回入口，另行登记手持成品时的替换操作。
+--- 本人槽位共用一个原生提示，按下和完成时必须是同一次摆放、收回或更换。
 --- @param prompt ProximityPrompt 服务端创建的摆放或收回提示。
 function Comp:TrackSlotPrompt(prompt)
     local ownerId = prompt:GetAttribute("OwnerUserId")
@@ -153,21 +154,32 @@ function Comp:TrackSlotPrompt(prompt)
         return
     end
     local slotId = prompt:GetAttribute("SlotId")
-    local targetId = GetSlotTarget(prompt:GetAttribute("BaseId"), slotId)
-    self._interactions:Register(prompt, targetId, "Transfer", 30, Enum.KeyCode.E, function(state)
-        FX.Network:SendMsgToServer("C2S_TransferSlotSword", slotId, state ~= false,
-            if type(state) == "string" then state else nil)
-    end, Enum.KeyCode.ButtonX, prompt.Parent)
-    local replace = Instance.new("ProximityPrompt")
-    replace.Name = "ReplaceWeapon"
-    replace.ActionText, replace.ObjectText, replace.AutoLocalize = "", "", false
-    replace.MaxActivationDistance = prompt.MaxActivationDistance
-    replace.RequiresLineOfSight = prompt.RequiresLineOfSight
-    self._interactions:Register(replace, targetId, "Replace", 25, Enum.KeyCode.R, function(state)
-        FX.Network:SendMsgToServer("C2S_TransferSlotSword", slotId, true, state.PlacementId, state.HeldId)
-    end, Enum.KeyCode.ButtonR1)
-    replace.Parent = prompt.Parent
-    self._prompts[prompt] = {Replace = replace}
+    prompt.Enabled = false
+    prompt:SetAttribute("ScreenInteraction", nil)
+    prompt.Style = Enum.ProximityPromptStyle.Default
+    prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+    prompt.ClickablePrompt = true
+    prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+    prompt.HoldDuration = 0.5
+    local entry = {}
+    self._prompts[prompt] = entry
+    entry.Began = prompt.PromptButtonHoldBegan:Connect(function(player)
+        if player == self:GetPlayerNode() then
+            entry.Holding = entry.State
+        end
+    end)
+    entry.Triggered = prompt.Triggered:Connect(function(player)
+        if player ~= self:GetPlayerNode() then
+            return
+        end
+        local state = entry.Holding
+        entry.Holding = nil
+        if not state or state ~= entry.State or ActionButton.IsBlockedByPopup(self._uiRoot.Parent) then
+            return
+        end
+        FX.Network:SendMsgToServer("C2S_TransferSlotSword", slotId, state.HadSword, state.PlacementId,
+            if state.HadSword then state.HeldId else nil)
+    end)
     self:RefreshPrompts()
 end
 
@@ -176,31 +188,33 @@ end
 function Comp:RemoveSlotPrompt(prompt)
     local entry = self._prompts[prompt]
     if entry then
-        self._interactions:Unregister(entry.Replace)
-        entry.Replace:Destroy()
-        self._interactions:Unregister(prompt)
+        entry.Began:Disconnect()
+        entry.Triggered:Disconnect()
+        prompt.Enabled = false
         self._prompts[prompt] = nil
     end
 end
 
---- 仅两端武器变化时更新替换标识，避免收益同步打断正在按下的按钮。
+--- 仅手持武器或槽位变化时作废长按，收益同步不打断操作。
 function Comp:RefreshPrompts()
     local data = self:GetTable(_G.PlayerDataConfig.BaseData)
-    local replaceText = Text.Tr(TranslationTexts.Replace)
     for prompt, entry in pairs(self._prompts) do
         local key = tostring(prompt:GetAttribute("SlotId"))
         local unlocked = data.UnlockedSlots[key] == true
         local sword = data.SlotData[key]
-        local state = if sword then sword.PlacementId or true else false
-        self._interactions:SetState(prompt, Text.Tr(sword and TranslationTexts.Remove or TranslationTexts.Place),
-            unlocked, unlocked, state)
-        local canReplace = unlocked and type(state) == "string" and self._heldId ~= nil
-        if not canReplace then
+        local hadSword = sword ~= nil
+        local placementId = sword and sword.PlacementId
+        local canTransfer = unlocked and (if self._heldId then not hadSword or type(placementId) == "string" else hadSword)
+        if not canTransfer then
             entry.State = nil
-        elseif not entry.State or entry.State.PlacementId ~= state or entry.State.HeldId ~= self._heldId then
-            entry.State = {PlacementId = state, HeldId = self._heldId}
+        elseif not entry.State or entry.State.HadSword ~= hadSword or entry.State.PlacementId ~= placementId
+            or entry.State.HeldId ~= self._heldId then
+            entry.State = {HadSword = hadSword, PlacementId = placementId, HeldId = self._heldId}
         end
-        self._interactions:SetState(entry.Replace, replaceText, canReplace, canReplace, entry.State)
+        local action = if not hadSword then TranslationTexts.Place
+            elseif self._heldId then TranslationTexts.Replace else TranslationTexts.Remove
+        prompt.ActionText = Text.Tr(action)
+        prompt.Enabled = canTransfer
     end
 end
 

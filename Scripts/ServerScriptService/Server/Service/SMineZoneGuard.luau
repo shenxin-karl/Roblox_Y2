@@ -1,4 +1,4 @@
--- 矿区守卫：沿刷矿区巡逻，追击本层采矿或搬矿的玩家，近身将其短距离击飞。
+-- 矿区守卫：沿刷矿区巡逻，追击在本层敲过矿且尚未离区的玩家。
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
@@ -8,81 +8,87 @@ local ChaseSpeed = 15
 local AttackDistance = 6
 local WindupSeconds = 0.2
 local RecoverySeconds = 0.4
-local MiningWindow = Settings.RequestCooldown * 2.5
-local FlightSeconds = 0.6
-local FlightDistance = 18
+local FlightDistance = 30
+local FlightHeight = 14
 local miners = setmetatable({}, {__mode = "k"})
 local protectedUntil = setmetatable({}, {__mode = "k"})
 
---- 服务端确认落镐后刷新短期追击时间，保留同层的搬运状态。
+--- 仅由服务端确认的落镐登记追击，离开该矿区后需要重新敲矿。
 --- @param zone BasePart 被敲矿石所在的刷矿地面。
 --- @param humanoid Humanoid 实际敲中矿石的角色。
 function Guard.OnRockHit(zone, humanoid)
-    local now = os.clock()
-    if now >= (protectedUntil[humanoid] or 0) then
-        local target = miners[humanoid]
-        if not target or target.Zone ~= zone then
-            target = {Zone = zone}
-            miners[humanoid] = target
-        end
-        target.ExpiresAt = now + MiningWindow
-    end
+    miners[humanoid] = zone
 end
 
---- 搬矿跟随玩家当前所在层，换层不继承上一层的落镐时间。
---- @param zone BasePart 当前刷矿地面。
---- @param humanoid Humanoid 正在搬矿的角色。
---- @param playerNode Player 持有服务端搬运标记的玩家。
-function Guard.TrackCarrier(zone, humanoid, playerNode)
-    if os.clock() < (protectedUntil[humanoid] or 0) then
-        return
-    end
-    local target = miners[humanoid]
-    if not target or target.Zone ~= zone then
-        target = {Zone = zone, ExpiresAt = 0}
-        miners[humanoid] = target
-    end
-    target.Carrier = playerNode
+--- 飞出边界也要等本次冲量结束再卸镐，避免中途改变角色物理控制权。
+--- @param humanoid Humanoid 被检查的角色控制器。
+--- @return boolean 是否仍处于击飞飞行阶段。
+function Guard.IsFlying(humanoid)
+    return os.clock() < (protectedUntil[humanoid] or 0) - RecoverySeconds
 end
 
---- 角色必须在这层刷矿区的地表范围内；车上的玩家继续由矿车系统控制。
+--- 击飞时允许暂时超过地面高度上限，越过水平边界仍立即清除目标。
 --- @param zone BasePart 当前矿层刷矿地面。
---- @param humanoid Humanoid? 待检查的玩家角色控制器。
+--- @param humanoid Humanoid 待检查的玩家角色控制器。
 --- @return BasePart? 可追击的角色根部。
 local function GetTargetRoot(zone, humanoid)
-    local root = humanoid and humanoid.RootPart
-    if not root or root.Anchored or humanoid.Health <= 0 or Settings.IsKnockedDown(humanoid) or humanoid.SeatPart then
+    local root = humanoid.RootPart
+    if not root or not root:IsDescendantOf(workspace) or humanoid.Health <= 0 or humanoid.SeatPart then
         return nil
     end
     if Settings.IsInMineZone(zone, root.Position) then
         return root
     end
+    -- 击飞抛物线可能短暂超过矿区上沿；飞行期间仍严格检查水平边界和最大升高量。
+    if os.clock() < (protectedUntil[humanoid] or 0) then
+        local point = zone.CFrame:PointToObjectSpace(root.Position)
+        local half = zone.Size / 2
+        local ceiling = half.Y + Settings.ZoneHeight
+        if math.abs(point.X) <= half.X and math.abs(point.Z) <= half.Z
+            and point.Y > ceiling and point.Y <= ceiling + FlightHeight then
+            return root
+        end
+    end
     return nil
 end
 
---- 用固定初速度覆盖跑动惯性，平地按短抛物线落地，保留角色直立和移动能力。
+--- 根据重力和目标高度计算初速度，用一次冲量让角色在水平行程中点达到最高点。
 --- @param humanoid Humanoid 命中的当前角色控制器。
 --- @param root BasePart 命中的角色根部。
---- @param forward Vector3 守卫面向目标的水平单位向量。
-local function Launch(humanoid, root, forward)
-    miners[humanoid] = nil
-    protectedUntil[humanoid] = os.clock() + FlightSeconds + RecoverySeconds
+--- @param direction Vector3 从命中点指向玩家的水平单位向量。
+local function Launch(humanoid, root, direction)
+    local gravity = workspace.Gravity
+    local verticalSpeed = math.sqrt(2 * gravity * FlightHeight)
+    local flightSeconds = 2 * verticalSpeed / gravity
+    protectedUntil[humanoid] = os.clock() + flightSeconds + RecoverySeconds
     humanoid:SetAttribute("GuardLaunches", (humanoid:GetAttribute("GuardLaunches") or 0) + 1)
     local canSetOwner = root:CanSetNetworkOwnership()
     if canSetOwner then
         root:SetNetworkOwner(nil)
     end
     humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-    root.AssemblyLinearVelocity = forward * (FlightDistance / FlightSeconds)
-        + Vector3.yAxis * (workspace.Gravity * FlightSeconds / 2)
-    if canSetOwner then
-        task.delay(FlightSeconds, function()
-            if humanoid.RootPart == root and root:IsDescendantOf(workspace)
-                and not humanoid.SeatPart and root:CanSetNetworkOwnership() then
-                root:SetNetworkOwnershipAuto()
-            end
-        end)
-    end
+    local launchVelocity = direction * (FlightDistance / flightSeconds) + Vector3.yAxis * verticalSpeed
+    root:ApplyImpulse((launchVelocity - root.AssemblyLinearVelocity) * root.AssemblyMass)
+    -- 抵消角色控制器在空中的水平制动，竖直方向仍完全由重力控制。
+    local attachment = Instance.new("Attachment")
+    attachment.Parent = root
+    local glide = Instance.new("LinearVelocity")
+    glide.Attachment0 = attachment
+    glide.RelativeTo = Enum.ActuatorRelativeTo.World
+    glide.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+    glide.PrimaryTangentAxis = Vector3.xAxis
+    glide.SecondaryTangentAxis = Vector3.zAxis
+    glide.PlaneVelocity = Vector2.new(launchVelocity.X, launchVelocity.Z)
+    glide.MaxForce = root.AssemblyMass * gravity
+    glide.Parent = root
+    task.delay(flightSeconds, function()
+        glide:Destroy()
+        attachment:Destroy()
+        if canSetOwner and humanoid.RootPart == root and root:IsDescendantOf(workspace)
+            and not humanoid.SeatPart and root:CanSetNetworkOwnership() then
+            root:SetNetworkOwnershipAuto()
+        end
+    end)
 end
 
 --- 每层独立巡逻，前扑时只命中仍在本层采矿的原目标。
@@ -150,14 +156,15 @@ function Guard.Start(zone, folder, levelId, onHit)
             local nearestTarget, nearestDistance
             local swing
             local move = 0
-            for humanoid, hit in pairs(miners) do
-                if hit.Zone ~= zone then
+            for humanoid, targetZone in pairs(miners) do
+                if targetZone ~= zone then
                     continue
                 end
                 local targetRoot = GetTargetRoot(zone, humanoid)
-                local carrying = hit.Carrier and hit.Carrier:GetAttribute("CarryingOreOutsideCamp")
-                if not targetRoot or (not carrying and now >= hit.ExpiresAt) then
+                if not targetRoot then
                     miners[humanoid] = nil
+                elseif targetRoot.Anchored or Settings.IsKnockedDown(humanoid) then
+                    continue
                 elseif not swingTarget or swingTarget == humanoid then
                     local distance = (targetRoot.Position - origin).Magnitude
                     if not nearestDistance or distance < nearestDistance then
@@ -183,7 +190,8 @@ function Guard.Start(zone, folder, levelId, onHit)
                 end
             end
             local chasing = nearestTarget and nearestTarget.Parent:FindFirstChildOfClass("Humanoid")
-            if chasing and not swingTarget and not recovering and nearestDistance <= AttackDistance then
+            if chasing and not swingTarget and not recovering and nearestDistance <= AttackDistance
+                and now >= (protectedUntil[chasing] or 0) then
                 swingTarget = chasing
                 swingStartedAt = now
             end
@@ -191,9 +199,11 @@ function Guard.Start(zone, folder, levelId, onHit)
             if swingTarget and age >= WindupSeconds then
                 local hitOrigin = surface:PointToWorldSpace(position) + Vector3.yAxis * 2.35
                 if chasing == swingTarget and (nearestTarget.Position - hitOrigin).Magnitude <= AttackDistance then
+                    local delta = nearestTarget.Position - hitOrigin
+                    local outward = Vector3.new(delta.X, 0, delta.Z)
+                    local direction = if outward.Magnitude > 0.001 then outward.Unit else forward
                     onHit(chasing, nearestTarget.Position)
-                    Launch(chasing, nearestTarget, forward)
-                    chasing = nil
+                    Launch(chasing, nearestTarget, direction)
                 end
                 swingTarget = nil
                 swing = 1.6

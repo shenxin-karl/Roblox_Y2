@@ -97,7 +97,7 @@ function Comp:GetCompName()
     return "CBaseComp"
 end
 
---- 牌子整组流入时读取服务端公布的进度，旁观者也能看到正确价格。
+--- 升级牌按服务端进度展示价格，升级音效由槽位解锁同步触发。
 --- @param sign Model 原子流送的升级牌。
 function Comp:TrackSign(sign)
     if self._signs[sign] then
@@ -112,6 +112,7 @@ function Comp:TrackSign(sign)
     view.Changed = sign.AttributeChanged:Connect(function()
         self:RefreshSign(sign)
     end)
+    face.PriceBar:SetAttribute("UsesOwnClickSound", true)
     face.PriceBar.Activated:Connect(function()
         if view.SlotId and self._signs[sign] == view then
             FX.Network:SendMsgToServer("C2S_UpgradeBase", view.SlotId)

@@ -431,7 +431,20 @@
             }
           },
           {
-            "children": [],
+            "children": [
+              {
+                "children": [],
+                "className": "UIStroke",
+                "id": "cccb5b52-188b-4d04-9e22-3e05e3a4157a",
+                "name": "TextStroke",
+                "properties": {
+                  "Color": "#181423",
+                  "Enabled": true,
+                  "Thickness": 2,
+                  "Transparency": 0
+                }
+              }
+            ],
             "className": "TextLabel",
             "id": "c8488a70-d668-4167-b85c-d9e620110e20",
             "name": "CategoryTxt",
@@ -448,29 +461,29 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 216,
+                  "offset": 208,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 24,
+                  "offset": 12,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 410,
+                  "offset": 422,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 24,
+                  "offset": 40,
                   "scale": 0
                 }
               },
               "Text": "",
-              "TextColor3": "#d6ddda",
+              "TextColor3": "#ffda39",
               "TextScaled": false,
-              "TextSize": 16,
+              "TextSize": 32,
               "TextTransparency": 0,
               "TextWrapped": true,
               "TextXAlignment": "Left",
@@ -510,27 +523,27 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 216,
+                  "offset": 208,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 54,
+                  "offset": 53,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 410,
+                  "offset": 422,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 38,
+                  "offset": 36,
                   "scale": 0
                 }
               },
               "Text": "",
-              "TextColor3": "#ffffff",
+              "TextColor3": "#5eeaff",
               "TextScaled": false,
               "TextSize": 28,
               "TextTransparency": 0,
@@ -542,7 +555,20 @@
             }
           },
           {
-            "children": [],
+            "children": [
+              {
+                "children": [],
+                "className": "UIStroke",
+                "id": "a4b08f56-17a9-4297-b510-e0b147d60577",
+                "name": "TextStroke",
+                "properties": {
+                  "Color": "#101725",
+                  "Enabled": true,
+                  "Thickness": 1,
+                  "Transparency": 0
+                }
+              }
+            ],
             "className": "TextLabel",
             "id": "51bef074-045f-49bb-9ba4-2a8e78416c88",
             "name": "DescriptionTxt",
@@ -559,29 +585,29 @@
               "LayoutOrder": 0,
               "Position": {
                 "x": {
-                  "offset": 216,
+                  "offset": 208,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 104,
+                  "offset": 92,
                   "scale": 0
                 }
               },
               "Rotation": 0,
               "Size": {
                 "x": {
-                  "offset": 410,
+                  "offset": 422,
                   "scale": 0
                 },
                 "y": {
-                  "offset": 56,
+                  "offset": 108,
                   "scale": 0
                 }
               },
               "Text": "",
               "TextColor3": "#ffffff",
               "TextScaled": false,
-              "TextSize": 18,
+              "TextSize": 24,
               "TextTransparency": 0,
               "TextWrapped": true,
               "TextXAlignment": "Left",

@@ -100,7 +100,7 @@ function Inventory:GetCompName()
     return "CInventoryComp"
 end
 
---- 渲染库存道具和独立的矿场木棍；木棍不占用库存格。
+--- 矿石显示来源矿区，剑胚沿用熔炼时记录的等级；木棍不占用库存格。
 --- @param slots table 以真实格号为键的库存快照。
 function Inventory:OnSlotsChanged(slots)
     local displaySlots = {}
@@ -128,12 +128,15 @@ function Inventory:OnSlotsChanged(slots)
         end
         local mutationId = tool:GetAttribute("MutationId")
         local ore = item and item.Type == "Ore"
+        local mineLevel = if ore then item.KVTable.LevelId
+            elseif item and item.Type == "SwordBlank" then tool:GetAttribute("blankLuckLevel") else nil
         local mutation = if ore then _G.GameConfig.MiningRockData[item.KVTable.MutationGrade]
             else mutationId and SwordRules.GetMutation(mutationId)
         displaySlots[grid] = {
             token = slot.tool,
             name = slot.name,
             icon = slot.icon,
+            mineLevel = mineLevel,
             income = if item and item.Type == "ForgedSword" and mutation then getSwordIncome(tool, mutationId) else nil,
             badgeIcon = if ore then mutation.OreIconId else mutation and mutation.IconId,
             count = slot.count,

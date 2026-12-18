@@ -305,7 +305,7 @@ function CSoundCompClass:PlaySlotMoney()
     sound:Play()
 end
 
---- 同一把剑或工坊项目升多级也只响一次，首次同步和换剑不播放。
+--- 基地解锁、同一把剑或工坊升级每次同步只响一次，首次同步和换剑不播放。
 --- @param data table 当前基地或工坊数据。
 --- @param previous table? 同步前的数据。
 --- @param key string 区分基地与工坊的同步字段键。
@@ -314,6 +314,10 @@ function CSoundCompClass:OnUpgradeChanged(data, previous, key)
         return
     end
     if key == Fields.BaseData.Key then
+        if data.UnlockedSlotCount > previous.UnlockedSlotCount then
+            self._upgradeSound:Play()
+            return
+        end
         for slotId, sword in pairs(data.SlotData) do
             local old = previous.SlotData[slotId]
             if old and sword.PlacementId and sword.PlacementId == old.PlacementId and sword.Level > old.Level then
