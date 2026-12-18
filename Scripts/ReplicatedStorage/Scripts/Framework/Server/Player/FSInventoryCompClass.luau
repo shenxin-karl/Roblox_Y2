@@ -114,7 +114,16 @@ end
 --- @param removedItems table? 兑换时先按默认快捷栏优先顺序消耗的道具，不修改实际背包。
 --- @return boolean 全批道具是否均可容纳。
 function FSInventoryCompClass:CanAddItems(items, removedItems)
-    for _, itemObject in pairs(items) do
+    return self:_PlanAddItems(items, removedItems, 0) ~= false
+end
+
+--- 预检与提交共用库存副本上的分配规则，每个合法输入最多占用一个新格。
+--- @param items table 待添加的道具对象。
+--- @param removedItems table? 兑换预检中先扣除的道具。
+--- @param priority number 0 优先快捷栏，1 优先背包。
+--- @return table | false 分配完成的库存副本，无法容纳时返回 false。
+function FSInventoryCompClass:_PlanAddItems(items, removedItems, priority)
+    for index, itemObject in pairs(items) do
         if not self:CheckItemObjectValid(itemObject) then
             FXLog:ErrorFmt("CanAddItemObjectList failed, itemObject: %s", FXTable:ToString(itemObject))
             return false
@@ -147,44 +156,31 @@ function FSInventoryCompClass:CanAddItems(items, removedItems)
             end
         end
     end
-    local dataCopy = {}
-    local function canAddItemObject(itemObject)
-        local serializedData = itemObject:GetSerializeData()
-        local itemConfig = self:GetItemDataConfig(serializedData.itemId)
-        local maxStack = serializedData.extraData and 1 or (itemConfig and (itemConfig.MaxStack or 1) or 1)
-        local addCount = itemObject:GetStackCount()
-        for i = 1, self:GetTotalCapacity() do
-            local gridData = dataCopy[i] or data[i]
-            if not gridData then
-                local canPlace = math.min(addCount, maxStack)
-                addCount = addCount - canPlace
-                dataCopy[i] = {
-                    itemId = serializedData.itemId,
-                    stackCount = canPlace,
-                    extraData = serializedData.extraData,
-                }
-                if addCount <= 0 then
-                    return true
-                end
-            else
-                gridData = FXTable:Copy(gridData)
-                local maxStackableCount = math.min(addCount, self:_GetMaxStackableCount(gridData, serializedData))
-                addCount = addCount - maxStackableCount
-                gridData.stackCount += maxStackableCount
-                dataCopy[i] = gridData
-                if addCount <= 0 then
-                    return true
+    local ranges = self:_GetGridIteratorInfoList(priority)
+    for index, item in pairs(items) do
+        local remaining = item:GetSerializeData()
+        local emptyGrid
+        for rangeIndex, range in ipairs(ranges) do
+            for grid = range.first, range.last do
+                local entry = data[grid]
+                if not entry then
+                    emptyGrid = emptyGrid or grid
+                elseif self:_StackItem(entry, remaining) then
+                    break
                 end
             end
+            if remaining.stackCount == 0 then
+                break
+            end
         end
-        return false
-    end
-    for _, itemObject in pairs(items) do
-        if not canAddItemObject(itemObject) then
-            return false
+        if remaining.stackCount > 0 then
+            if not emptyGrid then
+                return false
+            end
+            data[emptyGrid] = remaining
         end
     end
-    return true
+    return data
 end
 
 -- 判断是否可以添加物品
@@ -321,76 +317,8 @@ end
 --- @param priority number 0 优先快捷栏，1 优先背包。
 --- @return boolean 是否完成整批添加。
 function FSInventoryCompClass:AddItems(items, priority)
-    if not self:CanAddItems(items) then
-        return false
-    end
-    priority = priority or 0
-    local data = self:_GetData()
-    local iterInfoList = self:_GetGridIteratorInfoList(priority)
-
-    local function addItem(item)
-        -- 第一步先找相同的位置叠加
-        local serializedData = item:GetSerializeData()
-        local function tryStackItem()
-            for _, iterInfo in ipairs(iterInfoList) do
-                for i = iterInfo.first, iterInfo.last do
-                    local gridData = data[i]
-                    if gridData then
-                        local complete = self:_StackItem(gridData, serializedData)
-                        if complete then
-                            return true
-                        end
-                    end
-                end
-            end
-            return false
-        end
-
-        if serializedData.extraData == nil and tryStackItem() then
-            return true
-        end
-
-        -- 第二步找空位
-        local function tryAddItem()
-            local itemConfig = self:GetItemDataConfig(serializedData.itemId)
-            -- 如果物品有 extraData，最大堆叠数为 1，否则使用配置中的 MaxStack
-            local maxStack = serializedData.extraData and 1 or (itemConfig and (itemConfig.MaxStack or 1) or 1)
-            local function addToGrid(grid)
-                local gridData = data[grid]
-                if gridData then
-                    return false
-                end
-                local addCount = math.min(serializedData.stackCount, maxStack)
-                data[grid] = {
-                    itemId = serializedData.itemId,
-                    stackCount = addCount,
-                    extraData = serializedData.extraData,
-                }
-                serializedData.stackCount = serializedData.stackCount - addCount
-                return serializedData.stackCount <= 0
-            end
-
-            for _, iterInfo in ipairs(iterInfoList) do
-                for i = iterInfo.first, iterInfo.last do
-                    if addToGrid(i) then
-                        return true
-                    end
-                end
-            end
-            return false
-        end
-
-        if tryAddItem() then
-            return true
-        end
-        assert(false, "AddItem failed, itemObject: %s", tostring(serializedData))
-    end
-
-    for _, item in pairs(items) do
-        addItem(item)
-    end
-    local ret = self:_SetData(data)
-    return ret
+    local data = self:_PlanAddItems(items, nil, priority or 0)
+    return data and self:_SetData(data)
 end
 
 -- 添加物品
@@ -660,8 +588,9 @@ function FSInventoryCompClass:SwapGridData(grid1, grid2)
     return ret
 end
 
--- 整理物品: 按物品ID从小到大整理, 相同物品ID会堆叠在一起
--- 整理规则: 0 仅整理快捷栏, 1 仅整理背包. 注意快捷栏的道具不会和背包混在一起整理
+--- 分区按物品编号整理，仅合并无独立属性的堆叠。
+--- @param sortRule number 0 仅快捷栏，1 仅背包，3 两区分别整理。
+--- @return boolean 是否写回成功。
 function FSInventoryCompClass:SortByItemId(sortRule)
     local data = self:_GetData()
     local function sortRange(startIdx, endIdx)
@@ -674,7 +603,7 @@ function FSInventoryCompClass:SortByItemId(sortRule)
                 local extraData = gridData.extraData
                 itemIdMap[gridData.itemId] = true
                 if extraData then
-                    unstackItemMap[gridData.itemId] = {}
+                    unstackItemMap[gridData.itemId] = unstackItemMap[gridData.itemId] or {}
                     table.insert(unstackItemMap[gridData.itemId], gridData)
                 else
                     stackItemMap[gridData.itemId] = stackItemMap[gridData.itemId] or 0
@@ -709,8 +638,9 @@ function FSInventoryCompClass:SortByItemId(sortRule)
                     remainCount = remainCount - addCount
                     gridIdx = gridIdx + 1
                 end
-            else
-                for _, gridData in ipairs(unstackItemMap[itemId]) do
+            end
+            if unstackItemMap[itemId] then
+                for index, gridData in ipairs(unstackItemMap[itemId]) do
                     newRangeData[gridIdx] = gridData
                     gridIdx = gridIdx + 1
                 end

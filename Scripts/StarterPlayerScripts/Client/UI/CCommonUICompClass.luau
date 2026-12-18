@@ -8,9 +8,7 @@ local UI = FX.Class("CCommonUICompClass", "FCCommonUICompClass")
 function UI:Ctor(owner)
     UI.Super.Ctor(self, owner)
     self.Localization = FC.Localization
-    for index, node in ipairs({self.Tips, self.Description}) do
-        node.AutoLocalize = false
-    end
+    self.Description.AutoLocalize = false
     --- 语言变化后刷新已显示的翻译文案。
     self:TrackConnection(self.Localization.Changed:Connect(function()
         self:RefreshLocalization()
@@ -33,21 +31,12 @@ function UI:Ctor(owner)
     end
 end
 
---- 显示前按屏幕缩小提示，并清除旧 Key，避免语言变化恢复旧提示。
---- @param message string 已准备好的提示内容。
---- @param duration number? 显示时长，单位为秒。
-function UI:ShowTips(message, duration)
-    self._tipKey, self._tipArguments = nil, nil
-    local viewport = self.Root.AbsoluteSize
-    local scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.65, 1)
-    self.Tips.Size = UDim2.new(0.86, 0, 0, 64 * scale)
-    self.Tips.TextSize = math.round(28 * scale)
-    self.Tips.TextSizeLimit.MaxTextSize = math.round(28 * scale)
-    self.Tips.TextStroke.Thickness = 2 * scale
-    self.Tips.Line1.Size = UDim2.new(1, 0, 0, 2 * scale)
-    self.Tips.Line2.Size = UDim2.new(1, 0, 0, 2 * scale)
-    self.Tips.Line2.Position = UDim2.new(0, 0, 1, -2 * scale)
-    UI.Super.ShowTips(self, message, duration)
+--- 通过框架默认布局显示底部彩色提示。
+--- @param key table 本地化文案定义。
+--- @param arguments table? 文案模板参数。
+--- @param duration number? 显示秒数。
+function UI:ShowBottomNotice(key, arguments, duration)
+    self.Prompts:ShowBottomNotice(key, arguments, duration)
 end
 
 --- 弹窗保存文案定义以便刷新；其余沿用框架文本和回调参数。
@@ -78,7 +67,7 @@ function UI:HideTooltips()
     UI.Super.HideTooltips(self)
 end
 
---- 翻译加载完成或玩家切换语言时更新当前文案，不重置提示关闭计时。
+--- 翻译加载完成或玩家切换语言时更新道具名和弹窗文案。
 function UI:RefreshLocalization()
     for index, node in ipairs(self:GetPlayerNode():GetDescendants()) do
         if node:IsA("Tool") then
