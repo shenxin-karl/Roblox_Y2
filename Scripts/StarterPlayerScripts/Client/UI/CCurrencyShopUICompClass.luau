@@ -11,8 +11,9 @@ local ShopConfig = Loader:RequireShared("Scripts.Game.Configs.ShopConfig")
 local DiamondPurchase = Loader:RequireFromParent(script, "CDiamondPurchase")
 local MarketStall = Loader:RequireFromParent(script, "CMarketStall")
 local Goods = _G.GoodsConfig.GoodsData
+local GemGoods = _G.GoodsConfig.GemGoodsData
 local CollectAll = DiamondPurchase.CollectAll
-local CollectAllGoods = _G.GoodsConfig.GemGoodsData[CollectAll.GemGoodsId]
+local CollectAllGoods = GemGoods[CollectAll.GemGoodsId]
 local CollectAllId = tostring(CollectAllGoods.GemGoodsId)
 Loader:RequireFromParent(script, "Generated.CCurrencyShopView")
 local Component = FX.Class("CCurrencyShopUICompClass", "CCurrencyShopView")
@@ -90,34 +91,57 @@ function Component:ObserveQuotes()
     end
 end
 
---- 根据档位与商品映射构建稳定列表；没有平台 ID 的商品不可点击。
-function Component:UpdateProducts()
+-- 固定价格和上架文案由配置提供，特殊报价和购买动作按 BuyHandler 配对。
+local GemHandlers = {}
+
+function GemHandlers.MoneyMultiplier(self, product)
     local tier = self:GetNumber(Fields.PaidMultiplierTier)
     local price = Rules.GetNextPrice(tier)
     local rate = Rules.GetMultiplier(price and tier + 1 or tier)
-    local collectUnlocked = self:GetFlag(Fields.CollectAllIncomeUnlocked)
+    product.titleText = DiamondPurchase.MultiplierName(rate)
+    product.price = price or 0
+    product.soldOut = price == nil
+    product.allowSoldOutAction = true
+    product.unavailable = not table.find(_G.NetworkProtocol.ClientMsgID, "C2S_BuyMoneyMultiplier")
+    product.cardStyle = "Orange"
+    product.purchase = function()
+        if product.soldOut then
+            self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(TranslationTexts.Maxed)
+            return
+        end
+        self:Hide()
+        self:GetOwner():RequireComponent("CMoneyMultiplierUICompClass"):OpenPurchase("CurrencyShop")
+    end
+end
+
+function GemHandlers.CollectAllIncome(self, product, entry)
+    if self:GetFlag(Fields.CollectAllIncomeUnlocked) then
+        product.description = entry.UnlockedDesc
+        product.price = 0
+    end
+    product.purchase = function()
+        self:OpenCollectAll()
+    end
+end
+
+--- 根据上架顺序构建列表，未接入购买动作的商品不可点击。
+function Component:UpdateProducts()
     local products = {}
     for _, entry in ipairs(ShopConfig.GemCoinData) do
+        local goods = GemGoods[entry.GemGoodsId]
         local product = {
             id = tostring(entry.GemGoodsId),
             currency = "Diamond",
             icon = entry.IconId,
             title = entry.NameTxt,
-            description = entry.DescTxt,
+            description = entry.DescTxt or goods.Desc,
+            price = goods.Price,
         }
-        if entry == DiamondPurchase.Multiplier then
-            product.id = "money_multiplier"
-            product.titleText = DiamondPurchase.MultiplierName(rate)
-            product.price = price or 0
-            product.soldOut = price == nil
-            product.allowSoldOutAction = true
-            product.unavailable = not table.find(_G.NetworkProtocol.ClientMsgID, "C2S_BuyMoneyMultiplier")
-            product.cardStyle = "Orange"
-        elseif entry == CollectAll then
-            product.description = collectUnlocked and entry.UnlockedDesc or entry.DescTxt
-            product.price = collectUnlocked and 0 or CollectAllGoods.Price
+        local configure = GemHandlers[goods.BuyHandler]
+        if configure then
+            configure(self, product, entry)
         else
-            continue
+            product.unavailable = true
         end
         table.insert(products, product)
     end
@@ -127,8 +151,8 @@ function Component:UpdateProducts()
         table.insert(products, {
             id = tostring(entry.DevGoodsId),
             currency = "Robux",
-            title = goods.Name,
-            description = goods.Desc,
+            title = entry.NameTxt or goods.Name,
+            description = entry.DescTxt or goods.Desc,
             icon = entry.IconId,
             price = goods.Price,
             unavailable = type(productId) ~= "number" or productId <= 0 or productId % 1 ~= 0,
@@ -154,8 +178,17 @@ function Component:UpdateStallAlert()
     self._stall:SetAlert(false)
 end
 
+--- 仅取消等待框架预检的任务，已打开的原生弹窗仍由完成事件释放。
+function Component:_CancelPreflight()
+    if self._robuxPreflight then
+        task.cancel(self._robuxPreflight)
+        self._robuxPreflight = nil
+    end
+end
+
 --- 释放橙色摊位的交互和提示动画。
 function Component:Dtor()
+    self:_CancelPreflight()
     if self._stall then
         self._stall:Detach()
     end
@@ -166,7 +199,7 @@ end
 --- @param tab string View 定义的 Diamond 或 Robux。
 function Component:_SelectTab(tab)
     if self.State.tab ~= tab then
-        self._robuxPreflight = nil
+        self:_CancelPreflight()
     end
     self.State.tab = tab
     self.List.CanvasPosition = Vector2.zero
@@ -188,7 +221,7 @@ end
 --- 记录关闭状态并使旧预检失效，数据同步不会重新打开窗口。
 function Component:OnHide()
     self.State.open = false
-    self._robuxPreflight = nil
+    self:_CancelPreflight()
     self._seenProducts = {}
 end
 
@@ -210,7 +243,7 @@ function Component:OpenCollectAll()
             itemId = CollectAllId,
             name = CollectAll.NameTxt,
             category = TranslationTexts.CollectAllCategory.Source,
-            description = CollectAll.DescTxt,
+            description = CollectAll.DescTxt or CollectAllGoods.Desc,
             price = CollectAllGoods.Price,
             icon = CollectAll.IconId,
         }, function()
@@ -246,8 +279,8 @@ end
 --- @param payload table View 提供的页签或商品业务 ID。
 function Component:OnUIAction(action, payload)
     if action == "Close" then
-        self._robuxPreflight = nil
-        self._seenProducts = {}
+        self.State.open = false
+        self:_CancelPreflight()
         self:Hide()
         return
     end
@@ -256,49 +289,37 @@ function Component:OnUIAction(action, payload)
         self:RefreshUI()
         return
     end
-    if action ~= "Purchase" then
+    if action ~= "Purchase" or not self.State.open then
         return
     end
-    local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
     for index, product in ipairs(self.Config.products) do
-        if product.id ~= payload.productId or product.unavailable then
+        if product.id ~= payload.productId or product.currency ~= self.State.tab or product.unavailable then
             continue
         end
         if product.currency == "Diamond" then
-            if product.id == CollectAllId then
-                self:OpenCollectAll()
-            elseif product.soldOut then
-                commonUI:ShowLocalizedTips(TranslationTexts.Maxed)
-            else
-                self:Hide()
-                self:GetOwner():RequireComponent("CMoneyMultiplierUICompClass"):OpenPurchase("CurrencyShop")
-            end
+            product.purchase()
             return
         end
-        if self._promptProductId then
+        if self._promptProductId or self._robuxPreflight then
             return
         end
+        local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
         local productId = product.productId
-        local preflight = {}
-        self._robuxPreflight = preflight
         FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Seen", productId, "CurrencyShop")
-        local ok, allowed = pcall(FX.Network.InvokeServer, FX.Network, "C2S_BuyCheck", productId)
-        if not self:GetOwner() or self._robuxPreflight ~= preflight or not self.State.open or self.State.tab ~= "Robux"
-            or self._promptProductId then
-            return
-        end
-        self._robuxPreflight = nil
-        if ok and allowed then
-            self._promptProductId = productId
-            FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Request", productId, "CurrencyShop")
-            if pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, self:GetPlayerNode(), productId) then
+        self._robuxPreflight = task.defer(function()
+            local ok, prompted = pcall(commonUI.ShowDeveloperBuyUI, commonUI, productId)
+            self._robuxPreflight = nil
+            if ok and prompted then
+                self._promptProductId = productId
+                FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Request", productId, "CurrencyShop")
                 return
             end
-            self._promptProductId = nil
-            FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "PromptFailed", productId, "CurrencyShop")
-        end
-        self._seenProducts[productId] = nil
-        commonUI:ShowLocalizedTips(self.BaseViewTranslationTexts.Unavailable)
+            if not ok then
+                FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "CallFailed", productId, "CurrencyShop")
+            end
+            self._seenProducts[productId] = nil
+            commonUI:ShowLocalizedTips(self.BaseViewTranslationTexts.Unavailable)
+        end)
         return
     end
 end

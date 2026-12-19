@@ -1,8 +1,9 @@
 -- 商店与福利协议共用框架认证身份；共享白名单合入后启用对应动作。
 local FX, FS = _G.FX, _G.FS
-local MoneyMultiplier = FX.Loader:Require(script.Parent.Parent, "Player.SMoneyMultiplier")
 local PurchaseReceiptService = FX.Loader:RequireFromParent(script, "SPurchaseReceiptService")
-local CollectAllGoodsId = 201
+local Shop = FX.Loader:RequireShared("Scripts.Game.Shared.CurrencyShop")
+local CollectAllGoods = Shop.CollectAllIncome.Goods
+local MultiplierGoods = Shop.MoneyMultiplier.Goods
 local Service = {}
 
 --- 只接收客户端可见的入槽标识和正整数，后续仍由武器处理器核验会话与距离。
@@ -65,9 +66,8 @@ function Service.Init()
         if not player or type(purchase) ~= "boolean" then
             return "Failed"
         end
-        local config = _G.GoodsConfig.GemGoodsData[CollectAllGoodsId]
-        local handler = _G.Provider:GetBuyHandler(config.BuyHandler)
-        return handler:Collect(player, purchase, config.Price)
+        local handler = _G.Provider:GetBuyHandler(CollectAllGoods.BuyHandler)
+        return handler:Collect(player, purchase, CollectAllGoods.Price)
     end)
     Register("C2S_BuyMoneyMultiplier", function(userId, expectedTier)
         local player = FS.PlayerManager:GetPlayerObject(userId)
@@ -75,7 +75,8 @@ function Service.Init()
             return "Failed"
         end
         local attempt = PurchaseReceiptService.GetMultiplierAttempt(player, expectedTier)
-        local result = MoneyMultiplier.Buy(player, expectedTier)
+        local handler = _G.Provider:GetBuyHandler(MultiplierGoods.BuyHandler)
+        local result = handler.Buy(player, expectedTier)
         PurchaseReceiptService.ReportMultiplier(player, expectedTier, result, attempt)
         return result
     end)

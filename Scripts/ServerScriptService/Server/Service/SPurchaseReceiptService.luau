@@ -52,7 +52,9 @@ local function Track(analytics, action, product, entry)
         and attempt.Entry == entry then
         attempt.Requested = true
         Report(analytics, attempt, 2)
-    elseif attempt and attempt.Requested and (action == "Canceled" or action == "PromptFailed") and currency == "Robux" then
+    -- 框架将预检和弹窗封装在同一次调用中，任一阶段抛错时都还没有 Request。
+    elseif currency == "Robux" and attempt and attempt.Entry == entry
+        and ((action == "Canceled" and attempt.Requested) or (action == "CallFailed" and not attempt.Requested)) then
         analytics:Event("Purchase" .. action, nil, attempt.Id .. "/" .. attempt.Segment)
         attempts[product] = nil
     end

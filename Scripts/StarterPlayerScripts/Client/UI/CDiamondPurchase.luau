@@ -2,16 +2,11 @@
 local FC = _G.FC
 local FX = _G.FX
 local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
-local ShopConfig = FX.Loader:RequireShared("Scripts.Game.Configs.ShopConfig")
-local DiamondPurchase = {}
-
--- 基地和主界面也能打开确认页，按商品 ID 查找，不依赖商店排列顺序。
-local entries = {}
-for _, entry in ipairs(ShopConfig.GemCoinData) do
-    entries[entry.GemGoodsId] = entry
-end
-DiamondPurchase.Multiplier = entries[205]
-DiamondPurchase.CollectAll = entries[201]
+local Shop = FX.Loader:RequireShared("Scripts.Game.Shared.CurrencyShop")
+local DiamondPurchase = {
+    Multiplier = Shop.MoneyMultiplier.Entry,
+    CollectAll = Shop.CollectAllIncome.Entry,
+}
 
 --- 配置模板先按完整原文查找，旧翻译键仍可用于带参数的商品文案。
 --- @param key string 已有的商品翻译键。

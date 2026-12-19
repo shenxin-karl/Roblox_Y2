@@ -3729,12 +3729,6 @@ return {
         }
     },
     ExtraDataSchema = {
-        Animal = {
-            level = 1,
-            mutationExp = 1,
-            size = 1,
-            sizeMutationPityCount = 0
-        },
         ForgedSword = {
             Level = 1,
             StoredMoney = 0,

@@ -4,6 +4,7 @@ local FX, FS = _G.FX, _G.FS
 local Fields = _G.PlayerDataConfig
 local Welfare = FX.Loader:RequireShared("Scripts.Game.Shared.WelfareRules")
 local WeaponSteal = FX.Loader:Require(script.Parent.Parent, "Service.SWeaponSteal")
+local MoneyMultiplier = FX.Loader:Require(script.Parent.Parent, "Player.SMoneyMultiplier")
 local DiamondPack = {}
 local WeeklyDiamondPass = {}
 local CollectAllIncome = {}
@@ -151,4 +152,4 @@ function WeaponLock:Execute(player, action, slotId, placementId, token)
 end
 
 return {DiamondPack = DiamondPack, WeeklyDiamondPass = WeeklyDiamondPass, CollectAllIncome = CollectAllIncome,
-    WeaponSteal = WeaponSteal, WeaponLock = WeaponLock}
+    MoneyMultiplier = MoneyMultiplier, WeaponSteal = WeaponSteal, WeaponLock = WeaponLock}
