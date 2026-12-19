@@ -26,11 +26,10 @@ local TranslationTexts = Text.Define("ForgeView", {
     Success = "Successful Strike",
     Quality = "+{quality:int}",
     DestroyChance = "Destroyed",
-    Hint = "F: Strike · G: Finish · E: Pause and Leave",
+    Hint = "F: Strike · G or walk away: Finish",
     Failed = "Hold a mold before striking.",
     StrikeButton = "F · Strike",
     GreatStrikeButton = "G · Finish Sword",
-    LeaveButton = "E · Leave",
     Destroyed = "The sword was destroyed. No finished sword was obtained.",
     RecoveryButton = "Restore · {value} Diamonds",
     Recovered = "Weapon restored. You can continue forging.",
@@ -217,9 +216,6 @@ function View.New(root)
     self.GreatStrikeButton.Visible = true
     self.GreatStrikeButton.Position = UDim2.fromOffset(0, 144)
     self.GreatStrikeButton.Size = UDim2.fromOffset(300, 50)
-    self.LeaveButton = FXLoader:Here(self._controls, "Leave")
-    self.LeaveButton.Position = UDim2.fromOffset(0, 206)
-    self._controls.Size = UDim2.fromOffset(300, 264)
     self._hint = FXLoader:Here(self._controls, "Hint")
     self._tweens = {}
     self._count, self._stationId = 0, 0
@@ -232,25 +228,6 @@ function View.New(root)
     self._gmChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMGuaranteedForge"):Connect(RefreshGMChance)
     self._luckyChanceConnection = Players.LocalPlayer:GetAttributeChangedSignal("GMLuckyForgeMode"):Connect(RefreshGMChance)
     return self
-end
-
---- 工位还在复制时只开放现有退出键，避免提前显示锻造操作。
---- @param waiting boolean 是否正在等待工位。
-function View:SetWaitingForStation(waiting)
-    if self._waitingForStation == waiting then
-        return
-    end
-    self._waitingForStation = waiting
-    self.StrikeButton.Visible = not waiting
-    self.GreatStrikeButton.Visible = not waiting
-    self._hint.Visible = not waiting
-    self._root.Enabled = waiting
-    if waiting then
-        self.LeaveButton.Text = Text.Tr(TranslationTexts.LeaveButton)
-        if workspace.CurrentCamera then
-            self:Resize(workspace.CurrentCamera.ViewportSize)
-        end
-    end
 end
 
 --- 为本次分配的木板开启展示，新的进入会话重新计数。
@@ -283,7 +260,6 @@ end
 --- 退出时清理残留闪屏与木板引用，不销毁 Studio 模板副本。
 function View:Close()
     self:CancelTweens()
-    self:SetWaitingForStation(false)
     self:StopIncomeRoll()
     self._strikeGain, self._multiGain = nil, nil
     self._root.Enabled, self._surface.Enabled = false, false
@@ -424,7 +400,7 @@ end
 --- 刷新木牌、概率和操作文案；放大简短的成功提示，长提示保留模板字号。
 function View:RefreshText()
     local data = self._forgeData
-    local canRecover = self._root.Enabled and not self._waitingForStation and data ~= nil and data.RecoveryId ~= nil
+    local canRecover = self._root.Enabled and data ~= nil and data.RecoveryId ~= nil
     self.RecoveryButton.Visible = canRecover
     self.RecoveryButton.Interactable = canRecover and not self._busy
     if canRecover then
@@ -513,7 +489,6 @@ function View:RefreshText()
     self._hint.Text = if self._busy then "" else Text.Tr(TranslationTexts.Hint)
     self.StrikeButton.Text = Text.Tr(TranslationTexts.StrikeButton)
     self.GreatStrikeButton.Text = Text.Tr(TranslationTexts.GreatStrikeButton)
-    self.LeaveButton.Text = Text.Tr(TranslationTexts.LeaveButton)
 end
 
 --- 仅在当前展示轮次收到已结算的升品质结果时滚动收益。
@@ -537,7 +512,7 @@ function View:SetForgeData(data)
     self:RefreshText()
 end
 
---- 根据视口短边缩放右侧敲击与离开操作区，手机保留可点击尺寸。
+--- 根据视口短边缩放右侧敲击与出炉操作区，手机保留可点击尺寸。
 --- @param viewportSize Vector2 当前相机视口的像素尺寸。
 function View:Resize(viewportSize)
     self._scale.Scale = math.clamp(math.min(viewportSize.X, viewportSize.Y) / 720, 0.75, 1)

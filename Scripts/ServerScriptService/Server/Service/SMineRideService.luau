@@ -219,7 +219,9 @@ end
 --- @param rides table 场景中的全部矿车。
 --- @param targetDistance number 本帧期望到达的位置。
 --- @return number 保留安全车距后可到达的位置。
+--- @return table? 限制返程里程的前车。
 local function LimitTravel(ride, rides, targetDistance)
+    local blocker
     for rideIndex, other in rides do
         if other == ride then
             continue
@@ -232,10 +234,14 @@ local function LimitTravel(ride, rides, targetDistance)
         if targetDistance > ride.distance and other.distance >= ride.distance then
             targetDistance = math.min(targetDistance, math.max(ride.distance, other.distance - GetClearance(ride, other)))
         elseif targetDistance < ride.distance and other.distance <= ride.distance then
-            targetDistance = math.max(targetDistance, math.min(ride.distance, other.distance + GetClearance(ride, other)))
+            local limit = math.min(ride.distance, other.distance + GetClearance(ride, other))
+            if limit > targetDistance then
+                targetDistance = limit
+                blocker = other
+            end
         end
     end
-    return targetDistance
+    return targetDistance, blocker
 end
 
 --- 只让本人正在乘坐的矿车向相邻且留有车距的轨道换轨。
@@ -279,7 +285,7 @@ end
 --- @param endDistance number 检查区间的较大轨道距离。
 --- @return boolean 相邻轨道是否可用。
 local function IsBombEscapeClear(track, ride, rides, startDistance, endDistance)
-    if not track or endDistance >= track.length then
+    if not track or endDistance > track.length or (endDistance == track.length and not ride.returning) then
         return false
     end
     local margin = ride.cartLength + MiningSettings.MineBombRadius
@@ -299,6 +305,23 @@ local function IsBombEscapeClear(track, ride, rides, startDistance, endDistance)
         end
     end
     return true
+end
+
+--- 返程遇到炸弹或前车时只借用整段畅通的相邻轨道，换轨完成前仍受原轨道车距限制。
+--- @param tracks table 从左到右排列的轨道。
+--- @param rides table 当前路线上的全部矿车。
+--- @param ride table 正在自动返程的矿车。
+--- @param escapeStart number 绕过障碍后需要保持畅通的最小里程。
+local function TryReturnSwitch(tracks, rides, ride, escapeStart)
+    for direction = -1, 1, 2 do
+        local lane = tracks[ride.lane.laneIndex + direction]
+        if IsBombEscapeClear(lane, ride, rides, escapeStart, ride.distance) then
+            RequestSwitch(tracks, rides, ride, direction)
+            if ride.switchTo then
+                return
+            end
+        end
+    end
 end
 
 --- 下车时先结算安全区交矿，再按背包格号选矿，避免漏掉刚入包的第一块矿石。
@@ -553,16 +576,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
             -- 本帧还未横移，按返程速度为后续完整换轨留出距离。
             local switchDistance = math.max(-ride.speed, -targetSpeed) * SWITCH_SECONDS
             if not ride.switchTo and wantedDistance <= stopDistance + switchDistance + radius then
-                local escapeStart = math.max(firstDistance, nearest.distance - margin)
-                for direction = -1, 1, 2 do
-                    local lane = tracks[ride.lane.laneIndex + direction]
-                    if IsBombEscapeClear(lane, ride, rides, escapeStart, ride.distance) then
-                        RequestSwitch(tracks, rides, ride, direction)
-                        if ride.switchTo then
-                            break
-                        end
-                    end
-                end
+                TryReturnSwitch(tracks, rides, ride, math.max(firstDistance, nearest.distance - margin))
             end
             -- 邻轨被堵或临近炸弹才开始横移时，仍保护两条占用轨道。
             if wantedDistance <= stopDistance then
@@ -573,7 +587,11 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
             end
         end
     end
-    local nextDistance = LimitTravel(ride, rides, math.clamp(wantedDistance, firstDistance, ride.length))
+    local nextDistance, blocker = LimitTravel(ride, rides, math.clamp(wantedDistance, firstDistance, ride.length))
+    if ride.returning and blocker and not ride.switchTo then
+        -- 同轨前车可能一直停在站台。确认能绕到前车另一侧后再换轨，邻轨被占用时继续等候。
+        TryReturnSwitch(tracks, rides, ride, math.max(firstDistance, blocker.distance - GetClearance(ride, blocker)))
+    end
     for gateIndex, crossing in ride.crossings do
         local gate = crossing.gate
         if (nextDistance > ride.distance or ride.speed > 0) and ride.distance <= crossing.distance
@@ -837,6 +855,23 @@ local function DestroyRide(ride)
     ride.seat.Parent:Destroy()
 end
 
+--- 离座后短暂由服务端同步落点和速度，防止客户端残留的乘车位置覆盖传送。
+--- @param ride table 已解除座位连接的矿车。
+--- @param root BasePart 原乘客当前角色的根节点。
+local function HoldReturnOwnership(ride, root)
+    if not root:CanSetNetworkOwnership() then
+        return
+    end
+    local player, character, rider = ride.owner, ride.riderCharacter, ride.rider
+    root:SetNetworkOwner(nil)
+    task.delay(RETURN_OWNERSHIP_SECONDS, function()
+        if player.Character == character and rider.RootPart == root and not rider.SeatPart
+            and root:IsDescendantOf(workspace) and root:CanSetNetworkOwnership() then
+            root:SetNetworkOwnershipAuto()
+        end
+    end)
+end
+
 --- 爆炸特效开始后将乘客送回安全区，短暂由服务端同步落点和速度。
 --- @param ride table 撞上炸弹的矿车状态。
 --- @param character Model? 车主当前的角色，用于确认乘客期间未重生。
@@ -857,23 +892,10 @@ local function StepBombReturn(ride, character, now)
     DestroyRide(ride)
     local arrival = _G.SMiningManager:GetSafeZoneReturn()
     if arrival then
-        local canSetOwner = root:CanSetNetworkOwnership()
-        if canSetOwner then
-            root:SetNetworkOwner(nil)
-        end
+        HoldReturnOwnership(ride, root)
         character:PivotTo(arrival)
         root.AssemblyLinearVelocity = Vector3.zero
         root.AssemblyAngularVelocity = Vector3.zero
-        if canSetOwner then
-            local player = ride.owner
-            --- 等落点同步后释放物理控制权，避开这期间的重生或换座。
-            task.delay(RETURN_OWNERSHIP_SECONDS, function()
-                if player.Character == character and rider.RootPart == root and not rider.SeatPart
-                    and root:IsDescendantOf(workspace) and root:CanSetNetworkOwnership() then
-                    root:SetNetworkOwnershipAuto()
-                end
-            end)
-        end
     else
         ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)
     end
@@ -927,7 +949,8 @@ local function GetRiddenCart(rides, userId)
     end
     for rideIndex, ride in rides do
         local occupant = ride.seat.Occupant
-        if ride.owner == player and not ride.bombReturnAt and occupant and occupant.Parent == character
+        -- 已到站至座位清空之间不再接受延迟的手动输入，避免撤销本次回家。
+        if ride.owner == player and not ride.returned and not ride.bombReturnAt and occupant and occupant.Parent == character
             and occupant.Health > 0 then
             return ride
         end
@@ -1310,6 +1333,9 @@ function SMineRideService.Init()
                 DestroyRide(ride)
                 local returnHome = arrived and ride.returning and not ride.rider.SeatPart
                     and _G.SPlayerObjectManager:GetPlayerObject(ride.owner.UserId) == ride.riderPlayer
+                if returnHome then
+                    HoldReturnOwnership(ride, root)
+                end
                 if returnHome and ride.tutorialReturn
                     and not ride.riderPlayer:GetTableView(Fields.TutorialProgress).ReturnedHome
                     and ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character) then

@@ -214,7 +214,7 @@ function Rules.GetMineRequiredStrength(zone)
     return Rules.GetLevel(math.max(0, required - initialStrength))
 end
 
---- 从首个矿区逐门判断，福利剑胚和矿车通行共用力量门槛。
+--- 从首个矿区逐门判断，福利矿石和矿车通行共用力量门槛。
 --- @param strength number 存档中的力量升级次数。
 --- @return number 当前力量可到达的最高矿区编号。
 function Rules.GetMaxReachableMineLevel(strength)

@@ -13,10 +13,10 @@ return {
             Index = 2,
             LoginDays = 2,
             Reward = {
-                Type = [[Blank]],
-                Id = 1002,
+                Type = [[Ore]],
+                Id = 20010,
                 Count = 1,
-                LuckOffset = 3
+                LevelOffset = 3
             }
         },
         [3] = {
@@ -71,10 +71,10 @@ return {
             Id = [[3]],
             Minutes = 3,
             Reward = {
-                Type = [[Blank]],
-                Id = 1002,
+                Type = [[Ore]],
+                Id = 20010,
                 Count = 1,
-                LuckOffset = 0
+                LevelOffset = 0
             }
         },
         [2] = {
@@ -92,10 +92,10 @@ return {
             Id = [[lucky_10]],
             Minutes = 10,
             Reward = {
-                Type = [[Blank]],
-                Id = 1002,
+                Type = [[Ore]],
+                Id = 20010,
                 Count = 1,
-                LuckOffset = 2
+                LevelOffset = 2
             }
         },
         [4] = {

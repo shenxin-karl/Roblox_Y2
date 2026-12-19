@@ -67,7 +67,7 @@ function Effects.New(owner)
     return self
 end
 
---- 克隆对应矿石模型，让受击抖动只作用于本地外观，避免影响玩家行走。
+--- 用本地外观接收点击，受击抖动不影响玩家行走或服务端判定。
 --- @param rock Instance 流式加载到客户端的矿石。
 function Effects:AddRock(rock)
     if self._rocks[rock] or not rock:IsA("Model") then
@@ -122,7 +122,7 @@ function Effects:AddRock(rock)
         if node:IsA("BasePart") then
             node.CanCollide = false
             node.CanTouch = false
-            node.CanQuery = false
+            node.CanQuery = mineable == true
             node.LocalTransparencyModifier = 0
         end
     end
@@ -147,6 +147,17 @@ function Effects:AddRock(rock)
     entry.Config = _G.GameConfig.MiningRockData[rockId]
     Settings.ApplyOreOverlay(model, entry.Config)
     if prompt then
+        -- 放大的可点击外观会挡住内部提示，遮挡仍由服务端按角色到矿点的射线校验。
+        prompt.RequiresLineOfSight = false
+        local detector = Instance.new("ClickDetector")
+        detector.MaxActivationDistance = prompt.MaxActivationDistance
+        detector.Parent = model
+        detector.MouseClick:Connect(function()
+            if prompt.Enabled and entry.Hits > 0 and GetMiningCharacter(self._player) then
+                prompt:InputHoldBegin()
+                prompt:InputHoldEnd()
+            end
+        end)
         entry.Prompt = prompt
         entry.PromptShown = prompt.PromptShown:Connect(function()
             entry.Interacting = true
@@ -208,7 +219,7 @@ function Effects:CreateOreHud(rock, entry)
     hud.Adornee = rock.PrimaryPart
     hud.Size = UDim2.fromScale(if isDrop then 6.2 else 6.2 * MineableVisualScale, height)
     hud.StudsOffsetWorldSpace = bounds.Position - rock.PrimaryPart.Position + Vector3.new(0, size.Y / 2 + height / 2 + 0.275, 0)
-    hud.MaxDistance = if isDrop then 65 else 120
+    hud.MaxDistance = if isDrop then 65 else 250
     hud.AlwaysOnTop = false
     hud.LightInfluence = 0
 

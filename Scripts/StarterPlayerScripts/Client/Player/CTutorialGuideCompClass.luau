@@ -430,7 +430,7 @@ end
 --- @return boolean 是否需要压暗目标四周。
 function Guide:UsesActionMask(target)
     local kind = target.type
-    return self._focusMask == true or kind == "Strength" or target.firstUnlock == true
+    return kind == "Strength" or target.firstUnlock == true
         or (target.step ~= nil and target.step <= 4 and (kind == "Smelt" or kind == "Forge"
             or kind == "Pending" or kind == "Place" or kind == "Replace"))
 end
@@ -580,7 +580,10 @@ function Guide:UpdateActionFocus()
     local kind = target.type
     local collecting = kind == "Collect" or kind == "Earning"
     local pointAtWorldTarget = kind == "Upgrade" or collecting
-    local useMask = self._focusMask or (not pointAtWorldTarget and not button and self:UsesActionMask(target))
+    -- 倍率购买和首次矿车动力升级都从主界面入口跟随到弹窗按钮。
+    local maskButton = kind == "BuyMultiplier" or kind == "Strength"
+    local useMask = maskButton
+        or (not pointAtWorldTarget and not button and self:UsesActionMask(target))
     if not button and self._focusGuideTarget == target then
         local anchor = self._focusWorldTarget
         if anchor and anchor:IsDescendantOf(workspace) then
@@ -615,7 +618,7 @@ function Guide:UpdateActionFocus()
         return
     end
     self._actionMask.Visible = useMask
-    local showHand = not useMask or kind == "Strength"
+    local showHand = not useMask or maskButton
     self._actionArrow.Visible = showHand
     if useMask then
         self:ShowActionFocus(position, size)
@@ -1023,7 +1026,6 @@ function Guide:Refresh()
     self._toggleNav.Size = if self._toggle.Visible and not board then self._toggleNavExpandedSize else self._toggleNavSize
     self._highlight.Adornee = nil
     self._focusGuideTarget, self._focusButton, self._focusWorldTarget = target, nil, nil
-    self._focusMask = false
     self._instructionGui.DisplayOrder = self._instructionOrder
     if self._toggle.Visible then
         self._toggleCaption.Text = Text.Tr(hidden and TranslationTexts.Show or TranslationTexts.Hide)
@@ -1088,7 +1090,6 @@ function Guide:Refresh()
     end
     if forge then
         self._focusButton = forgeButton
-        self._focusMask = target.step <= 4 and forgeKey == "ForgeLeave"
         self._instruction.Visible = forgeKey ~= nil
         if forgeKey then
             self._instruction.Text = Text.Tr(TranslationTexts[forgeKey])
