@@ -1,17 +1,6 @@
 import type { ProjectSimulator } from "../Main";
-import decide from "../Strategies/NormalPlayer";
+import type { ProjectMain } from "../Main";
 
-export default function runNormalPlayer(g: ProjectSimulator, duration: number) {
-  return g.run({
-    duration,
-    decide,
-    interval(player) {
-      const { progress } = player.summary();
-      if (progress < 3) return 2;
-      if (progress < 6) return 5;
-      if (progress < 10) return 10;
-      if (progress < 15) return 15;
-      return 20;
-    },
-  });
+export default function runNormalPlayer(g: ReturnType<ProjectMain["newGame"]>, duration: number, decide: (g: ProjectSimulator) => number) {
+  return g.runAsync({ duration, interval: "strategy", decide });
 }

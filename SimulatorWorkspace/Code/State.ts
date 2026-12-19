@@ -155,6 +155,7 @@ export class State extends BaseState<StateValues> {
   }
 
   loadJSON(values: SavedState): void {
+    this.invalidateIncome();
     const config = this.config as ProjectConfig;
     const mineCount = config.mineGateCurves.input.max!;
     this.money = values.money;
@@ -167,6 +168,7 @@ export class State extends BaseState<StateValues> {
     this.slots = this.initialSlots.map((slot) => ({ ...(savedSlots.get(slot.id) ?? slot) }));
     this.miningOres = values.miningOres.filter((ore) => ore.id > 0 && (ore.stage ?? 1) <= mineCount).map((ore) => ({ ...ore }));
     this.miningRefreshElapsedSeconds = values.miningRefreshElapsedSeconds;
+    this.nextRefill = Math.min(...this.miningOres.map(ore => ore.refillAt ?? Infinity));
     this.oreCollectCooldownSeconds = values.oreCollectCooldownSeconds
       ?? Math.max(0, config.oreCollectInterval - (values.oreCollectElapsedSeconds ?? config.oreCollectInterval));
     this.swords = values.swords.map((sword) => ({ ...sword }));
@@ -189,15 +191,46 @@ export class State extends BaseState<StateValues> {
     };
   }
 
+  // 仅复用当前装备组合的总收益，不写入快照。装备变化后由 Action 失效。
+  private incomeCache?: { config: ProjectConfig; level: number; tier: number; value: number };
+
+  invalidateIncome(): void {
+    this.incomeCache = undefined;
+  }
+
+  incomePerSecond(): number {
+    const config = this.config as ProjectConfig;
+    const level = this.playerUpgradeLevels.income;
+    const tier = this.paidMultiplierTier;
+    const cached = this.incomeCache;
+    if (cached && cached.config === config && cached.level === level && cached.tier === tier) return cached.value;
+    const value = calculateBaseIncome(config, this.slots, this.swords, level, tier);
+    this.incomeCache = { config, level, tier, value };
+    return value;
+  }
+
+  private nextRefill = Infinity;
+
+  scheduleRefill(ore: MiningOreState, seconds: number): void {
+    ore.refillAt = this.miningRefreshElapsedSeconds + seconds;
+    this.nextRefill = Math.min(this.nextRefill, ore.refillAt);
+  }
+
   advanceOneSecond(): void {
     const config = this.config as ProjectConfig;
-    this.money += calculateBaseIncome(config, this.slots, this.swords, this.playerUpgradeLevels.income, this.paidMultiplierTier);
+    this.money += this.incomePerSecond();
     this.oreCollectCooldownSeconds = Math.max(0, this.oreCollectCooldownSeconds - 1);
     this.miningRefreshElapsedSeconds += 1;
-    for (const ore of this.miningOres) {
-      if (ore.refillAt !== undefined && ore.refillAt <= this.miningRefreshElapsedSeconds) {
-        delete ore.refillAt;
-        ore.mutationId = 1;
+    if (this.miningRefreshElapsedSeconds >= this.nextRefill) {
+      this.nextRefill = Infinity;
+      for (const ore of this.miningOres) {
+        if (ore.refillAt === undefined) continue;
+        if (ore.refillAt <= this.miningRefreshElapsedSeconds) {
+          delete ore.refillAt;
+          ore.mutationId = 1;
+        } else {
+          this.nextRefill = Math.min(this.nextRefill, ore.refillAt);
+        }
       }
     }
     if (this.miningRefreshElapsedSeconds < config.miningRefreshInterval) {
@@ -228,6 +261,7 @@ export class State extends BaseState<StateValues> {
   }
 
   refreshMiningOres(): void {
+    this.nextRefill = Infinity;
     const config = this.config as ProjectConfig;
     this.miningOres = Array.from({ length: config.mineGateCurves.input.max! * config.miningSpawnCount }, (_, index) => ({
       id: index + 1, stage: 1 + Math.floor(index / config.miningSpawnCount), mutationId: this.rollMutation(),

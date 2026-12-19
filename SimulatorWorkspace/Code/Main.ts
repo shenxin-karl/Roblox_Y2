@@ -77,7 +77,7 @@ export const track = (state: State) => ({ money: state.money, diamonds: state.di
 export function metrics(state: State, config: ProjectConfig) {
   return {
     slots: state.slots.filter(slot => slot.unlocked).length,
-    income: F.calculateBaseIncome(config, state.slots, state.swords, state.playerUpgradeLevels.income, state.paidMultiplierTier),
+    income: state.incomePerSecond(),
     progress: state.progressTier(),
   };
 }
@@ -107,12 +107,13 @@ export const actions = [
 ] as const;
 
 export function summary(state: State, config: ProjectConfig) {
-  const { slots, swords, playerUpgradeLevels: levels, paidMultiplierTier } = state;
+  const { slots, swords, playerUpgradeLevels: levels } = state;
   const locked = slots.find(slot => !slot.unlocked);
   const curves = config.swordUpgradeCurves;
+  const replacement = A.replacementBaseIncome(config, state);
   return {
     progress: state.progressTier(), money: state.money, diamonds: state.diamonds,
-    income: F.calculateBaseIncome(config, slots, swords, levels.income, paidMultiplierTier),
+    income: state.incomePerSecond(),
     upgrades: Object.fromEntries(playerUpgrades.map(({ kind }) => {
       const level = levels[kind];
       return [kind, { level, price: level >= F.maxPlayerUpgradeLevel(config, kind)
@@ -124,7 +125,7 @@ export function summary(state: State, config: ProjectConfig) {
       if (!sword || sword.level >= curves.input.max!) return { ...slot, gain: 0 };
       const gain = F.calculateSwordIncomeBeforeLevel(config, sword, state)
         * (F.calculateSwordLevelMultiplier(curves, sword.level + 1) - F.calculateSwordLevelMultiplier(curves, sword.level));
-      return { ...slot, level: sword.level, gain, recommended: A.isSwordReplacementRecommended(config, state, slot),
+      return { ...slot, level: sword.level, gain, recommended: slot.unlocked && replacement > F.calculateSwordBaseIncome(config, sword),
         price: F.calculateSwordUpgradePrice(curves, sword.level, F.calculateSwordQualityIncome(config, sword.quality)) };
     }),
     pendingReplacements: state.pendingReplacements, autoUnlockSlots: state.autoUnlockSlots,

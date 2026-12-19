@@ -71,6 +71,7 @@ export class UnlockSlotAction extends BaseAction<UnlockSlotPayload, State, Proje
     const slot = this.state.slots.find((item) => item.id === this.payload?.slotId)!;
     this.state.money -= calculateSlotUnlockPrice(this.config.slotUnlockCurve as CurveValue, slot.id);
     slot.unlocked = true;
+    this.state.invalidateIncome();
     return true;
   }
 }
@@ -95,11 +96,15 @@ export function isSwordReplacementRecommended(config: ProjectConfig, state: Stat
   if (!equipped) {
     return false;
   }
+  return replacementBaseIncome(config, state) > calculateSwordBaseIncome(config, equipped);
+}
+
+/** 同一时刻所有槽位共用同一把预期置换武器。 */
+export function replacementBaseIncome(config: ProjectConfig, state: State): number {
   const ore = getBestForgeOre(state.availableOres());
   const { quality: targetQuality } = expectedForge(config, ore?.stage ?? state.highestMine(), state.playerUpgradeLevels.forging);
   const mutationId = ore?.mutationId ?? 1;
-  return calculateSwordBaseIncome(config, { quality: targetQuality, mutationId, sizePercent: config.smeltingSizePercent })
-    > calculateSwordBaseIncome(config, equipped);
+  return calculateSwordBaseIncome(config, { quality: targetQuality, mutationId, sizePercent: config.smeltingSizePercent });
 }
 
 export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, ProjectConfig> {
@@ -155,7 +160,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
     const materialLuck = ore.stage ?? 1;
     const forgingLevel = this.state.playerUpgradeLevels.forging;
     const { quality, forgeStep } = expectedForge(this.config, materialLuck, forgingLevel);
-    ore.refillAt = this.state.miningRefreshElapsedSeconds + this.config.mineRefillSeconds;
+    this.state.scheduleRefill(ore, this.config.mineRefillSeconds);
     this.state.oreCollectCooldownSeconds = this.config.oreCollectInterval;
     let slotId: number | null = null;
     const sword: SwordState = {
@@ -177,6 +182,7 @@ export class ForgeSwordAction extends BaseAction<ForgeSwordPayload, State, Proje
       }
     }
     this.state.swords.push(sword);
+    this.state.invalidateIncome();
     const swordId = sword.id;
     this.state.currentSwordId = swordId;
     this.state.lastForgeResult = {
@@ -308,6 +314,7 @@ export class PlaceSwordAction extends BaseAction<PlaceSwordPayload, State, Proje
     const slot = this.state.slots.find((item) => item.id === slotId)!;
     const replacedSwordId = slot.swordId;
     slot.swordId = swordId;
+    this.state.invalidateIncome();
     if (replacedSwordId !== null) {
       this.state.swords = this.state.swords.filter((sword) => sword.id !== replacedSwordId);
     }
@@ -372,6 +379,7 @@ export class UpgradeSwordAction extends BaseAction<UpgradeSwordPayload, State, P
     const plan = calculateSwordUpgradePlan(this.config.swordUpgradeCurves, sword.level, this.state.money, qualityIncome, targetLevel);
     this.state.money -= plan.cost;
     sword.level += plan.levels;
+    this.state.invalidateIncome();
     return true;
   }
 }
@@ -485,6 +493,7 @@ export class UpgradeAllSwordsAction extends BaseAction<UpgradeAllSwordsPayload, 
     if (!plan.levels) return false;
     this.state.money = plan.money;
     for (const { sword, level } of plan.upgrades) sword.level = level;
+    this.state.invalidateIncome();
     return true;
   }
 }
