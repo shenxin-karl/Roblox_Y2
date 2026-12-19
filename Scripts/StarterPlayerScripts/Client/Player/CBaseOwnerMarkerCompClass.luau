@@ -99,16 +99,28 @@ function Comp:CreateMineGuide(marker)
     self._mineGuide = gui
 end
 
---- 矿区内隐藏所有基地标记，仅在自家基地位于画面外时显示方向箭头。
+--- 基地入口覆盖整座矿区，包含刷矿区外沿的安全区。
+--- @return boolean 当前是否位于矿区。
+function Comp:IsInMine()
+    return self._inChamber == true
+end
+
+--- 矿区内隐藏基地入口，内圈单独控制基地标记与方向箭头。
 function Comp:RefreshMineGuide()
     local character = self:GetPlayerNode().Character
     local root = character and character.PrimaryPart
     local camera = workspace.CurrentCamera
     local currentFloor = nil
+    local inChamber = false
     if root then
         for index, floor in ipairs(self._mineFloors) do
             if MiningSettings.IsInMineZone(floor, root.Position) then
                 currentFloor = floor
+                break
+            end
+            local chamber = self._chambers[floor]
+            if chamber and MiningSettings.IsInMineZone(chamber, root.Position) then
+                inChamber = true
                 break
             end
         end
@@ -128,6 +140,11 @@ function Comp:RefreshMineGuide()
     end
     self._mineFloor = currentFloor
     local inMine = currentFloor ~= nil
+    inChamber = inChamber or inMine
+    if self._inChamber ~= inChamber then
+        self._inChamber = inChamber
+        self:PublishEvent("MineZoneChanged")
+    end
     if self._inMine ~= inMine then
         self._inMine = inMine
         for baseId, baseMarker in pairs(self._markers) do
@@ -169,6 +186,10 @@ function Comp:RefreshMarkers()
     local states = FX.SyncManager:GetTable(_G.ServerDataConfig.Bases)
     self._ownMarker = nil
     self._mineFloors = CollectionService:GetTagged("MineOreFloor")
+    self._chambers = {}
+    for index, floor in ipairs(self._mineFloors) do
+        self._chambers[floor] = floor.Parent:FindFirstChild("OreChamberFloor_1")
+    end
     for baseId, marker in pairs(self._markers) do
         local state = states[baseId]
         if not state or state.OwnerUserId == 0 then

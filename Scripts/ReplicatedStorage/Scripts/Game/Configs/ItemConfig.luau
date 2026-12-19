@@ -3753,7 +3753,8 @@ return {
             blankLuckLevel = 1,
             BlankMakerUserId = 0,
             BlankId = [[None]],
-            SizePercent = 100
+            SizePercent = 100,
+            ForgeProgress = false
         }
     }
 }

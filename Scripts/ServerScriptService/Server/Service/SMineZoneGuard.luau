@@ -1,10 +1,10 @@
--- 矿区守卫：沿刷矿区巡逻，追击在本层敲过矿且尚未离区的玩家。
+-- 矿区守卫：沿刷矿区巡逻，追击在本层敲矿或拾矿且尚未离区的玩家。
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Guard = {}
-local PatrolSpeed = 8
-local ChaseSpeed = 15
+local PatrolSpeed = 12
+local ChaseSpeed = 18
 local AttackDistance = 6
 local WindupSeconds = 0.2
 local RecoverySeconds = 0.4
@@ -13,10 +13,10 @@ local FlightHeight = 14
 local miners = setmetatable({}, {__mode = "k"})
 local protectedUntil = setmetatable({}, {__mode = "k"})
 
---- 仅由服务端确认的落镐登记追击，离开该矿区后需要重新敲矿。
---- @param zone BasePart 被敲矿石所在的刷矿地面。
---- @param humanoid Humanoid 实际敲中矿石的角色。
-function Guard.OnRockHit(zone, humanoid)
+--- 每次有效落镐或成功拾矿都登记追击，离区后可再次触发。
+--- @param zone BasePart 玩家操作时所在的刷矿地面。
+--- @param humanoid Humanoid 服务端确认敲矿或拾矿的角色。
+function Guard.RegisterTarget(zone, humanoid)
     miners[humanoid] = zone
 end
 

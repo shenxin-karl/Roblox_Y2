@@ -190,25 +190,38 @@ function Component:BindRideSpeed()
     return RefreshSeat
 end
 
---- 乘坐矿车时把回家入口切换为自动返程，下车后恢复模板的文案与翻译。
---- @return function 上下车时刷新入口文字的回调。
+--- 步行进入矿区时隐藏基地入口，乘坐矿车时仍可使用自动返程。
+--- @return function 上下车时刷新入口的回调。
 function Component:BindHomeNavigation()
     local button = FXLoader:Here(self._topNav, "Home")
+    local markers = self:RequireComponent("CBaseOwnerMarkerComp")
+    local homeVisible = button.Visible
+    -- 底板和三层柔影与按钮同级，隐藏按钮时需要一起收起。
+    local shadows = {}
+    for index, name in ipairs({"HomeShadow", "HomeSoftShadow1", "HomeSoftShadow2", "HomeSoftShadow3"}) do
+        local shadow = FXLoader:Here(self._topNav, name)
+        shadows[shadow] = shadow.Visible
+    end
     local homeText = button.Text
     local homeAutoLocalize = button.AutoLocalize
 
-    --- 上下车或切换语言后刷新当前动作的文案。
+    --- 进出矿区、上下车或切换语言时同步显隐与当前动作。
     local function Refresh()
         local riding = MineRideControls.IsRiding()
+        button.Visible = homeVisible and (riding or not markers:IsInMine())
+        for shadow, visible in pairs(shadows) do
+            shadow.Visible = button.Visible and visible
+        end
         button.AutoLocalize = not riding and homeAutoLocalize
         button.Text = if riding then Text.Tr(TranslationTexts.AutoReturn) else homeText
     end
 
+    self:SubscribeEvent("MineZoneChanged", Refresh)
     self:TrackConnection(FC.Localization.Changed:Connect(Refresh))
     self:TrackConnection(button.Activated:Connect(function()
         if MineRideControls.IsRiding() then
             MineRideControls.StartReturn()
-        else
+        elseif not markers:IsInMine() then
             FX.Network:SendMsgToServer("C2S_ReturnHome")
         end
     end))

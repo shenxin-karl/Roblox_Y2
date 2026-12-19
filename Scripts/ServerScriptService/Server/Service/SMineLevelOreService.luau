@@ -14,6 +14,7 @@ local Service = {}
 local random = Random.new()
 local lastHitAt = setmetatable({}, {__mode = "k"})
 local pickaxes = {}
+local zones = {}
 local SwingSpeed = 1.25
 local DropHoverHeight = 0.55
 local DropBobDistance = Vector3.new(0, 0.65, 0)
@@ -35,11 +36,22 @@ local function RemovePickaxe(playerNode)
     state.Tool:Destroy()
 end
 
+--- 配镐和拾矿追击共用角色所在矿区，掉落物的品级可能来自其他层。
+--- @param position Vector3 角色根部的世界坐标。
+--- @return BasePart? 角色所在的刷矿地面，区外返回 nil。
+local function FindMineZone(position)
+    for zoneIndex, zone in ipairs(zones) do
+        if Settings.IsInMineZone(zone, position) then
+            return zone
+        end
+    end
+    return nil
+end
+
 --- 仅给下车进入刷矿区的存活角色配镐，矿镐不占库存格。
 --- @param playerNode Player 待检查的在线玩家。
---- @param zones table 当前关卡的刷矿地面列表。
 --- @param template Tool Studio 中的矿镐模板。
-local function RefreshPickaxe(playerNode, zones, template)
+local function RefreshPickaxe(playerNode, template)
     local player = _G.SPlayerObjectManager:GetPlayerObject(playerNode.UserId)
     local character, humanoid
     if player then
@@ -47,12 +59,7 @@ local function RefreshPickaxe(playerNode, zones, template)
     end
     local currentZone
     if character and not humanoid.SeatPart and not humanoid.RootPart.Anchored then
-        for zoneIndex, zone in ipairs(zones) do
-            if Settings.IsInMineZone(zone, humanoid.RootPart.Position) then
-                currentZone = zone
-                break
-            end
-        end
+        currentZone = FindMineZone(humanoid.RootPart.Position)
     end
     local state = pickaxes[playerNode]
     -- 装卸工具会重建角色的物理装配；飞行中只延后工具切换，离区与敲矿判定仍照常执行。
@@ -239,6 +246,10 @@ local function DropOre(position, parent, grade, rock, remaining)
         end
         claimed = true
         if player:RequireComponent("SMiningComp"):TryCarryOre(grade, rock.Config.Id, secondsLeft) then
+            local zone = FindMineZone(origin)
+            if zone then
+                Guard.RegisterTarget(zone, humanoid)
+            end
             drop:Destroy()
         else
             claimed = false
@@ -289,13 +300,15 @@ local function CanHitRock(playerNode, state, zone, model, prompt)
     return workspace:Raycast(origin, offset, ray) == nil
 end
 
---- 每次有效挥镐扣减公共耐久，只有最后一击才生成可拾取矿石。
+--- 单击或按键立即挥镐，服务端统一校验命中，只有最后一击生成可拾取矿石。
 --- @param model Model 本轮可挖矿石。
 --- @param rock table 已验证的矿石生成数据和采完后的掉落数量。
 --- @param zone BasePart 当前矿石所在的刷矿地面。
 local function AttachMiningPrompt(model, rock, zone)
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = Settings.OrePromptName
+    prompt.HoldDuration = 0
+    prompt.ClickablePrompt = true
     prompt.MaxActivationDistance = Settings.OreHitDistance
     prompt.UIOffset = Vector2.new(0, 28)
     prompt.Parent = model.PrimaryPart
@@ -318,7 +331,7 @@ local function AttachMiningPrompt(model, rock, zone)
         if remaining <= 0 then
             return
         end
-        Guard.OnRockHit(zone, state.Humanoid)
+        Guard.RegisterTarget(zone, state.Humanoid)
         if remaining > 1 then
             model:SetAttribute("RemainingHits", remaining - 1)
             return
@@ -413,7 +426,6 @@ function Service.Init()
     local guards = Instance.new("Folder")
     guards.Name = "MineGuards"
     guards.Parent = decorations
-    local zones = {}
     local refreshByZone = {}
     local refreshSeconds = GameConfig.MineLevelOreData[1].RefreshSeconds
     local rocksByLevel = {}
@@ -518,7 +530,7 @@ function Service.Init()
     task.spawn(function()
         while task.wait(0.1) do
             for playerIndex, playerNode in ipairs(Players:GetPlayers()) do
-                RefreshPickaxe(playerNode, zones, pickaxe)
+                RefreshPickaxe(playerNode, pickaxe)
             end
         end
     end)

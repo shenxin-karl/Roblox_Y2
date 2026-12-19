@@ -2,6 +2,8 @@
 local FX = _G.FX
 local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local Activity = FX.Loader:RequireShared("Scripts.Game.Configs.ActivityConfig")
+local Workshop = FX.Loader:RequireFromParent(script, "UpgradeWorkshopRules")
+local Mining = FX.Loader:RequireFromParent(script, "MiningSettings")
 local Common = _G.GameConfig.CommonConfig
 
 --- 将活动表转换为发奖与福利界面共用的条目，保留原领取 ID。
@@ -15,7 +17,7 @@ local function BuildItems(rows)
             id = entry.Id or tostring(entry.Index), day = entry.LoginDays, minutes = entry.Minutes,
             title = entry.Title, target = entry.Target,
             reward = {type = reward.Type, id = reward.Id, amount = reward.Count,
-                isSignIn = entry.LoginDays ~= nil, luckOffset = reward.LuckOffset},
+                levelOffset = reward.LevelOffset},
         }
     end
     return items
@@ -36,6 +38,16 @@ local Rules = {
         {kind = "task", page = "TasksBox", columns = 1, gapX = 0, gapY = 9, items = DailyTasks},
     },
 }
+
+--- 奖励原矿决定变异档位，预览和发奖共用当前力量可达矿区及等级上限。
+--- @param reward table 活动表中的矿石奖励。
+--- @param strength number 玩家力量升级次数。
+--- @return number 对应等级与变异的背包道具编号。
+function Rules.GetRewardOreId(reward, strength)
+    local level = Workshop.GetMaxReachableMineLevel(strength)
+    local grade = _G.ItemConfig.Data[reward.id].KVTable.MutationGrade
+    return Mining.OreItems[math.min(level + reward.levelOffset, #_G.GameConfig.MineLevelOreData)][grade]
+end
 
 --- 按 UTC 日切换签到、在线进度和钻石领取。
 --- @param timestamp number Unix 秒。

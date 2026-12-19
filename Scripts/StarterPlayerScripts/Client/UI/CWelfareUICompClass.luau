@@ -14,14 +14,13 @@ Loader:RequireFromParent(script, "Generated.CWelfareView")
 local Component = FX.Class("CWelfareUICompClass", "CWelfareView")
 local Text = FX.Text
 local TranslationTexts = Text.Define("Y2Welfare", {
+    OreReward = "{item} Ore ×{amount}",
     ClaimFailed = "A reward could not be claimed. Please try again.",
     GroupClaimed = "Group gift claimed! +{amount} Diamonds",
     ClaimGroup = "CLAIM {amount} DIAMONDS",
     ApprovalPending = "Your group request is pending. Claim your reward after approval.",
     MembershipPending = "Group membership is still updating. Please try again shortly.",
-    LuckyMold = "Lucky Mold",
-    HighLuckMold = "High-Luck Mold",
-    FirstPlacement = "Your second sign-in gives you a high-luck mold. Can you forge a better weapon?",
+    FirstPlacement = "Your second sign-in gives you high-level ore. Can you forge a better weapon?",
 })
 
 --- 绑定生成按钮与档案订阅，初次加入时保持隐藏。
@@ -29,7 +28,7 @@ function Component:OnReady()
     Component.Super.OnReady(self)
     self:Hide()
     self._rewardBadge = NotificationBadge.Create(Loader:PlayerGui("Main.HUD.SideNav.Shop"))
-    for index, field in ipairs({Fields.WelfareData, Fields.WelfareTasks, Fields.SevenDaySignIn}) do
+    for index, field in ipairs({Fields.WelfareData, Fields.WelfareTasks, Fields.SevenDaySignIn, Fields.UpgradeWorkshop}) do
         self:WatchDataChanged(field, function()
             self:UpdateWelfare()
         end)
@@ -253,25 +252,37 @@ function Component:OnUpdate(serverTime)
     end
 end
 
---- 使用 View 的奖励原型；模具显示名独立于发奖 ID。
+--- 按实际发放的道具编号查询名称和图标。
 --- @param reward table 福利规则中定义的奖励。
 --- @return table View 所需的名称、图标类别和可选道具图。
 function Component:GetRewardDisplay(reward)
-    if reward.type == "Blank" then
-        local item = _G.ItemConfig.Display[reward.id]
-        local icon = _G.GameConfig.WeaponData[1].BlankIconId or item.IconId
-        local name = item.Name
-        if reward.isSignIn then
-            name = TranslationTexts.HighLuckMold
-        elseif reward.luckOffset > 0 then
-            name = TranslationTexts.LuckyMold
+    if reward.type == "Ore" or reward.type == "Item" then
+        local itemId = reward.id
+        if reward.type == "Ore" then
+            itemId = Welfare.GetRewardOreId(reward, self:GetTable(Fields.UpgradeWorkshop).strength)
         end
-        return {name = name, icon = "Egg", image = icon}
-    elseif reward.type == "Item" then
-        local item = _G.ItemConfig.Display[reward.id]
+        local item = _G.ItemConfig.Display[itemId]
+        if reward.type == "Ore" then
+            local name = table.clone(TranslationTexts.OreReward)
+            name.itemSource = item.Name
+            return {name = name, icon = "Egg", image = item.IconId}
+        end
         return {name = item.Name, icon = "Egg", image = item.IconId}
     end
     return {name = reward.id, icon = reward.id == "Money" and "Coin" or "Gem"}
+end
+
+--- 矿石配置使用中文简称，未翻译时补全品类，避免铜矿、铁矿重复带“矿”。
+function Component:FormatReward(name, amount)
+    if type(name) ~= "table" or name.Key ~= TranslationTexts.OreReward.Key then
+        return Component.Super.FormatReward(self, name, amount)
+    end
+    local item = Text.TrSource(name.itemSource)
+    if item == name.itemSource then
+        local fullName = string.gsub(item, "矿$", "") .. "矿石"
+        return Component.Super.FormatReward(self, fullName, amount)
+    end
+    return Text.Tr(name, {item = item, amount = self:FormatNumber(amount)})
 end
 
 --- @param amount number 原始奖励数量。

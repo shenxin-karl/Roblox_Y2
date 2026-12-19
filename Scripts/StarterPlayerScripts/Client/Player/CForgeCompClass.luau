@@ -56,7 +56,7 @@ function Comp:GetTutorialFocus()
         return nil
     end
     if not data.Active then
-        return self._view.LeaveButton, data.Outcome == "Destroyed" and "LeaveEmpty" or "ForgeLeave"
+        return nil, data.Outcome == "Destroyed" and "LeaveEmpty" or "ForgeLeave"
     elseif data.DeliveryAttempted and self:GetTable(Fields.Guide).target.bagFull then
         return nil, "ForgePending"
     elseif data.HammerCount == 0 and not data.Finished and self._view.StrikeButton.Active then
@@ -188,9 +188,6 @@ function Comp:OnReady()
             self:RevealStrike()
         end
     end)
-    self:TrackConnection(self._view.LeaveButton.Activated:Connect(function()
-        self:RequestLeave()
-    end))
     self:TrackConnection(self:GetPlayerNode().CharacterRemoving:Connect(function()
         self:CloseView()
     end))
@@ -321,7 +318,7 @@ function Comp:RefreshPersonalPrompts(workshop, enabled)
     end
 end
 
---- 仅显示本人基地的工位提示，台位尚未加载时仍可退出。
+--- 仅显示本人基地的工位提示，工位操作始终保留角色移动输入。
 function Comp:Refresh()
     local character = self:GetPlayerCharacter()
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -337,18 +334,11 @@ function Comp:Refresh()
     if visible and not self._inputBound then
         ContextActionService:BindActionAtPriority(self._actionName, function(actionName, inputState, inputObject)
             return self:HandlePreviewInput(actionName, inputState, inputObject)
-        end, false, 3000, Enum.KeyCode.F, Enum.KeyCode.G, Enum.KeyCode.E,
-            Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB,
-            Enum.PlayerActions.CharacterForward, Enum.PlayerActions.CharacterBackward,
-            Enum.PlayerActions.CharacterLeft, Enum.PlayerActions.CharacterRight, Enum.PlayerActions.CharacterJump)
+        end, false, 3000, Enum.KeyCode.F, Enum.KeyCode.G, Enum.KeyCode.ButtonR2)
         self._inputBound = true
     end
     if visible and not self._effects and not self._opening then
         self:TryOpenView(stationId)
-    end
-    -- 加载期间可能已退出，按当前绑定状态决定是否仍显示等待界面。
-    if not self._destroyed then
-        self._view:SetWaitingForStation(self._inputBound == true and not self._effects)
     end
 end
 
@@ -408,13 +398,6 @@ function Comp:HandlePreviewInput(actionName, inputState, inputObject)
         return Enum.ContextActionResult.Pass
     end
     local key = inputObject.KeyCode
-    if key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonB then
-        if inputState == Enum.UserInputState.Begin then
-            self:RequestLeave()
-        end
-        return Enum.ContextActionResult.Sink
-    end
-    -- 台位尚未加载时只接管退出，移动和其他交互保持原状。
     if not self._effects then
         return Enum.ContextActionResult.Pass
     end
@@ -532,7 +515,7 @@ function Comp:Strike(powerful)
     end
 end
 
---- 等待台位和挥锤期间都允许退出，提交离开时丢弃缓冲输入。
+--- 收下成品后退出台位，丢弃缓冲输入。
 function Comp:RequestLeave()
     if self:GetNumber(Fields.ForgeStation) <= 0 or self._luckyFilm or os.clock() - self._lastRequest < Settings.RequestCooldown then
         return
@@ -567,9 +550,6 @@ function Comp:UpdateView(deltaTime)
         self:CloseView()
         return
     end
-    -- 只覆盖本帧移动指令，不改 WalkSpeed、JumpPower 或服务端角色锚定状态。
-    humanoid:Move(Vector3.zero, false)
-    humanoid.Jump = false
     for index, node in ipairs(character:GetDescendants()) do
         if node:IsA("BasePart") then
             if self._hiddenCharacter[node] == nil then

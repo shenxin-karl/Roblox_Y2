@@ -1,5 +1,6 @@
 -- 玩家锻造区会话：校验距离与角色，持有一个台位，并在死亡或离服时释放。
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Settings = FX.Loader:RequireShared("Scripts.Game.Shared.ForgeSettings")
@@ -215,17 +216,12 @@ function Comp:BreakCurrentSword()
     return self:SetTable(Fields.ForgeData, data)
 end
 
---- 剑胚放上台后可随时出炉；成品和图鉴提交后装备成品，发放失败时保留原结果。
+--- 主动出炉与离台共用结算，发放失败时锁定品质并保留待领取结果。
+--- @param self table 当前玩家的锻造组件。
+--- @param data table 本轮尚未交付的锻造数据副本。
 --- @param showResult boolean? 是否显示出炉成功或失败的提示。
 --- @return boolean 是否成功领取一把成品。
-function Comp:FinishSword(showResult)
-    if not self:CanUseStation() then
-        return false
-    end
-    local data = self:GetTable(Fields.ForgeData)
-    if not data.Active then
-        return false
-    end
+local function DeliverSword(self, data, showResult)
     data.FinishMode = data.FinishMode or (data.Outcome == "Broken" and "Broken"
         or (data.Finished and "MaxQuality" or "Manual"))
     local firstAttempt = not data.DeliveryAttempted
@@ -275,6 +271,17 @@ function Comp:FinishSword(showResult)
         player:ShowLocalizedTips(success and TranslationTexts.Success or TranslationTexts.Failed)
     end
     return success
+end
+
+--- 主动出炉必须仍在本人台位范围内。
+--- @param showResult boolean? 是否显示出炉成功或失败的提示。
+--- @return boolean 是否成功领取一把成品。
+function Comp:FinishSword(showResult)
+    if not self:CanUseStation() then
+        return false
+    end
+    local data = self:GetTable(Fields.ForgeData)
+    return data.Active and DeliverSword(self, data, showResult) or false
 end
 
 --- 返回玩家组件协作名。
@@ -349,9 +356,15 @@ function Comp:Enter()
     end)
     self:Teleport(character, humanoid, station.Arrival)
     self:SetNumber(Fields.ForgeStation, station.Id)
+    -- 只在占用台位期间检查，复用敲击校验的范围，避免短暂越界后又走回时漏判。
+    self._rangeConnection = RunService.Heartbeat:Connect(function()
+        if not self:CanUseStation() then
+            self:Leave()
+        end
+    end)
 end
 
---- 允许刚进台就退出，退出后仍限制再次进台的频率。
+--- 离台时按当前品质直接出炉，已结算或等待修复的结果不重复处理。
 function Comp:Leave()
     local character = self:GetLivingCharacter()
     if not character or not self._station then
@@ -359,10 +372,18 @@ function Comp:Leave()
     end
     self._lastRequest = os.clock()
     self:Release()
+    local data = self:GetTable(Fields.ForgeData)
+    if data.Active and not data.Finished then
+        DeliverSword(self, data, true)
+    end
 end
 
---- 清理本人台位、死亡监听与同步状态。
+--- 清理本人台位、范围与死亡监听以及同步状态。
 function Comp:Release()
+    if self._rangeConnection then
+        self._rangeConnection:Disconnect()
+        self._rangeConnection = nil
+    end
     if self._deathConnection then
         self._deathConnection:Disconnect()
         self._deathConnection = nil

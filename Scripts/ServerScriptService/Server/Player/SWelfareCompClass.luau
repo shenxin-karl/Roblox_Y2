@@ -37,16 +37,13 @@ function Component:GetBaseIncome()
         * self:RequireComponent("SSlotSwordComp"):GetPaidMultiplier()
 end
 
---- 领取时以力量可达的最高矿区为剑胚基础等级，其他道具按配置 ID 发放。
+--- 领取时按服务端力量解析矿石，其他道具按配置 ID 发放。
 --- @param reward table 福利配置中的奖励条目。
 --- @return table 奖励组件可发放的单条奖励。
 function Component:ResolveReward(reward)
-    if reward.type == "Blank" then
+    if reward.type == "Ore" then
         local upgrades = self:GetTableView(Fields.UpgradeWorkshop)
-        local level = Workshop.GetMaxReachableMineLevel(upgrades.strength)
-        return {Type = "Item", ItemId = reward.id, Count = reward.amount,
-            ExtraData = {MutationId = "Normal", blankLuckLevel = level + reward.luckOffset,
-                SizePercent = _G.ItemConfig.ExtraDataSchema.SwordBlank.SizePercent}}
+        return {Type = "Item", ItemId = Rules.GetRewardOreId(reward, upgrades.strength), Count = reward.amount}
     elseif reward.type == "Item" then
         return {Type = "Item", ItemId = reward.id, Count = reward.amount}
     end
