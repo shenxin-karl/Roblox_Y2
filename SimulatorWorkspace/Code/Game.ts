@@ -4,6 +4,7 @@ import { BuyPaidMultiplierAction, ClaimDailyDiamondsAction, ClaimOfflineIncomeAc
 import { calculateBaseIncome, calculateCartSpeed, calculatePaidMultiplier, calculatePlayerUpgradePrice, getNextPaidMultiplier, type PlayerUpgradeKind } from "./Formulas";
 import type { ProjectConfig } from "./Main";
 import type { State } from "./State";
+import type { BalancedUpgradeLimit } from "./Actions";
 
 export const playerUpgrades = [
   { kind: "income", title: "收益倍率" },
@@ -19,6 +20,8 @@ export class Game extends BaseGame<ProjectConfig, State> {
   private readonly autoBuyPaidMultiplierButton: UIButton;
   private readonly replaceRecommendedButton: UIButton;
   private readonly balancedUpgradeButton: UIButton;
+  private upgradeLimit: BalancedUpgradeLimit = 10;
+  private readonly upgradePreview: UILabel;
   private readonly upgradeResult: UILabel;
   private readonly autoUnlockSlotsButton: UIButton;
   private readonly playerUpgradeButtons: { kind: PlayerUpgradeKind; title: string; button: UIButton }[] = [];
@@ -144,7 +147,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
       BackgroundColor: "#eff4f9", BorderColor: "#d6e0ec",
     });
     new UILabel(slotControls, {
-      Name: "Title", X: 10, Y: 8, Width: 292, Height: 18, Text: "槽位操作",
+      Name: "Title", X: 10, Y: 8, Width: 56, Height: 18, Text: "槽位操作",
       FontSize: 12, HorizontalAlign: "Left", TextColor: "#526782",
     });
     this.replaceRecommendedButton = new UIButton(slotControls, {
@@ -172,38 +175,44 @@ export class Game extends BaseGame<ProjectConfig, State> {
       this.UpdateUI();
     };
     this.balancedUpgradeButton = new UIButton(slotControls, {
-      Name: "BalancedUpgrade", X: 10, Y: 76, Width: 182, Height: 36,
+      Name: "BalancedUpgrade", X: 10, Y: 76, Width: 142, Height: 36,
       FontSize: 12, Text: "均衡升级",
     });
-    let limit: 5 | 10 = 5;
-    const limitButtons = ([5, 10] as const).map((value, index) => ({
+    const limitButtons = ([10, 100, "MAX"] as const).map((value, index) => ({
       value,
       button: new UIButton(slotControls, {
-        Name: `BalancedUpgradeLimit${value}`, X: 200 + index * 54, Y: 76, Width: 48, Height: 36,
+        Name: `BalancedUpgradeLimit${value}`, X: 160 + index * 49, Y: 76, Width: 44, Height: 36,
         FontSize: 12, Text: String(value),
       }),
     }));
-    const selectLimit = (value: 5 | 10) => {
-      limit = value;
+    const selectLimit = (value: BalancedUpgradeLimit) => {
+      this.upgradeLimit = value;
       for (const option of limitButtons) {
-        const selected = option.value === limit;
+        const selected = option.value === value;
         option.button.ButtonColor = selected ? "#216ee8" : "#e9eef5";
         option.button.TextColor = selected ? "#ffffff" : "#526782";
         option.button.BorderColor = selected ? "#216ee8" : "#c6d1e1";
       }
     };
     for (const { value, button } of limitButtons) {
-      button.OnClick = () => selectLimit(value);
+      button.OnClick = () => {
+        selectLimit(value);
+        this.updateUpgradePreview();
+      };
     }
-    selectLimit(limit);
-    this.upgradeResult = new UILabel(slotControls, {
-      Name: "BalancedUpgradeResult", X: 10, Y: 116, Width: 292, Height: 18,
+    selectLimit(this.upgradeLimit);
+    this.upgradePreview = new UILabel(slotControls, {
+      Name: "BalancedUpgradePreview", X: 10, Y: 116, Width: 292, Height: 18,
       FontSize: 11, HorizontalAlign: "Left", Text: "",
+    });
+    this.upgradeResult = new UILabel(slotControls, {
+      Name: "BalancedUpgradeResult", X: 66, Y: 8, Width: 236, Height: 18,
+      FontSize: 11, HorizontalAlign: "Right", TextColor: "#526782", Text: "",
     });
     this.balancedUpgradeButton.OnClick = () => {
       const levels = new Map(this.state.swords.map(sword => [sword.id, sword.level]));
       const balance = this.state.money;
-      if (this.consumeAction(new UpgradeAllSwordsAction({ payload: { balanced: true, limit } }), ["均衡升级"])) {
+      if (this.consumeAction(new UpgradeAllSwordsAction({ payload: { balanced: true, limit: this.upgradeLimit } }), ["均衡升级"])) {
         let count = 0;
         let gained = 0;
         for (const sword of this.state.swords) {
@@ -213,10 +222,18 @@ export class Game extends BaseGame<ProjectConfig, State> {
             gained += delta;
           }
         }
-        this.upgradeResult.Text = `${count} 把武器共升 ${gained} 级，花费 ${numberToText(balance - this.state.money)} 金币`;
+        this.upgradeResult.Text = `上次 ${count} 把共升 ${gained} 级 · ${numberToText(balance - this.state.money)} 金币`;
       }
       this.UpdateUI();
     };
+  }
+
+  private updateUpgradePreview(): void {
+    const plan = UpgradeAllSwordsAction.plan(this.config, this.state, { balanced: true, limit: this.upgradeLimit });
+    this.balancedUpgradeButton.Disabled = plan.levels === 0;
+    this.upgradePreview.Text = plan.levels
+      ? `预计 ${plan.upgrades.length} 把武器共升 ${plan.levels} 级，花费 ${numberToText(this.state.money - plan.money)} 金币`
+      : "暂无可升级的武器";
   }
 
   upgradePlayer({ kind, title }: typeof playerUpgrades[number], limit: number, editor: SimulatorEditor): void {
@@ -396,7 +413,7 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.autoUnlockSlotsButton.ButtonColor = this.state.autoUnlockSlots ? "#bbdfd4" : "#e9eef5";
     this.autoUnlockSlotsButton.TextColor = this.state.autoUnlockSlots ? "#24564d" : "#526782";
     this.autoUnlockSlotsButton.BorderColor = this.state.autoUnlockSlots ? "#8bbfaf" : "#c6d1e1";
-    this.balancedUpgradeButton.Disabled = this.getActionBlocker(new UpgradeAllSwordsAction({ payload: { balanced: true } })) !== null;
+    this.updateUpgradePreview();
     const recommendedSlotIds = this.getRecommendedReplacementSlotIds();
     this.replaceRecommendedButton.Disabled = !recommendedSlotIds.some((slotId) =>
       this.getActionBlocker(new QueueSwordReplacementAction(slotId)) === null);

@@ -387,87 +387,114 @@ export class UpgradeSwordMaxAction extends UpgradeSwordAction {
 BaseAction.register("upgradeSwordMax", (value) =>
   new UpgradeSwordMaxAction(value.payload?.slotId as number, value, value.payload?.targetLevel as number | undefined));
 
-type SwordUpgradeCandidate = { slotId: number; sword: SwordState; qualityIncome: number; incomeBeforeLevel: number };
+type SwordUpgradeCandidate = {
+  slotId: number;
+  sword: SwordState;
+  level: number;
+  qualityIncome: number;
+  incomeBeforeLevel: number;
+  price?: number;
+  payback?: number;
+};
 
-type UpgradeAllSwordsPayload = { balanced?: boolean; limit?: 5 | 10 };
+export type BalancedUpgradeLimit = 10 | 100 | "MAX";
+// 旧记录仍需按每次 5 级回放。
+type UpgradeAllSwordsPayload = { balanced?: boolean; limit?: 5 | BalancedUpgradeLimit };
 
 export class UpgradeAllSwordsAction extends BaseAction<UpgradeAllSwordsPayload, State, ProjectConfig> {
   constructor(options: Omit<BaseActionOptions<UpgradeAllSwordsPayload>, "type"> = {}) {
     super({ ...options, type: "upgradeAllSwords" });
   }
 
-  private getCandidates(): SwordUpgradeCandidate[] {
-    return this.state.slots.flatMap((slot) => {
+  private static getCandidates(config: ProjectConfig, state: State, balanced: boolean): SwordUpgradeCandidate[] {
+    return state.slots.flatMap((slot) => {
       if (!slot.unlocked || slot.swordId === null) {
         return [];
       }
-      if (this.payload?.balanced && (
-        this.state.pendingReplacements.some((request) => request.slotId === slot.id)
-        || isSwordReplacementRecommended(this.config, this.state, slot)
+      if (balanced && (
+        state.pendingReplacements.some((request) => request.slotId === slot.id)
+        || isSwordReplacementRecommended(config, state, slot)
       )) {
         return [];
       }
-      const sword = this.state.swords.find((item) => item.id === slot.swordId);
+      const sword = state.swords.find((item) => item.id === slot.swordId);
       return sword ? [{
         slotId: slot.id,
         sword,
-        qualityIncome: calculateSwordQualityIncome(this.config, sword.quality),
-        incomeBeforeLevel: calculateSwordIncomeBeforeLevel(this.config, sword, this.state),
+        level: sword.level,
+        qualityIncome: calculateSwordQualityIncome(config, sword.quality),
+        incomeBeforeLevel: calculateSwordIncomeBeforeLevel(config, sword, state),
       }] : [];
     });
   }
 
-  private getNextUpgrade(candidates: readonly SwordUpgradeCandidate[]): { candidate: SwordUpgradeCandidate; price: number; payback: number } | undefined {
-    const curves = this.config.swordUpgradeCurves;
+  private static getNextUpgrade(curves: ProjectConfig["swordUpgradeCurves"], candidates: readonly SwordUpgradeCandidate[], money: number, balanced: boolean) {
     const { min = 1, max = Infinity } = curves.input;
     let best: { candidate: SwordUpgradeCandidate; price: number; payback: number } | undefined;
     for (const candidate of candidates) {
-      const { sword, qualityIncome, incomeBeforeLevel, slotId } = candidate;
-      if (!Number.isInteger(sword.level) || sword.level < min || sword.level + 1 > max) {
+      const { level, qualityIncome, incomeBeforeLevel, slotId } = candidate;
+      if (!Number.isInteger(level) || level < min || level + 1 > max) {
         continue;
       }
-      const price = calculateSwordUpgradePrice(curves, sword.level, qualityIncome);
-      if (price > this.state.money) {
+      if (balanced && best && level > best.candidate.level) continue;
+      // 同一轮规划只有刚升级的剑需要重新采样曲线。
+      const price = candidate.price ??= calculateSwordUpgradePrice(curves, level, qualityIncome);
+      if (price > money) {
         continue;
       }
-      const gain = incomeBeforeLevel * (calculateSwordLevelMultiplier(curves, sword.level + 1) - calculateSwordLevelMultiplier(curves, sword.level));
-      const payback = gain > 0 ? price / gain : Infinity;
-      if (best && this.payload?.balanced && sword.level !== best.candidate.sword.level) {
-        if (sword.level < best.candidate.sword.level) best = { candidate, price, payback };
-        continue;
+      if (candidate.payback === undefined) {
+        const gain = incomeBeforeLevel * (calculateSwordLevelMultiplier(curves, level + 1) - calculateSwordLevelMultiplier(curves, level));
+        candidate.payback = gain > 0 ? price / gain : Infinity;
       }
-      if (!best || payback < best.payback || (payback === best.payback && slotId < best.candidate.slotId)) {
+      const payback = candidate.payback;
+      if (!best || (balanced && level < best.candidate.level) || payback < best.payback || (payback === best.payback && slotId < best.candidate.slotId)) {
         best = { candidate, price, payback };
       }
     }
     return best;
   }
 
+  // 预览与执行逐级使用同一份规则，仅在 Apply 中写回武器和余额。
+  static plan(config: ProjectConfig, state: State, payload: UpgradeAllSwordsPayload = {}) {
+    const balanced = payload.balanced === true;
+    const limit = !balanced || payload.limit === "MAX" ? Infinity : payload.limit ?? 5;
+    const candidates = this.getCandidates(config, state, balanced);
+    let money = state.money;
+    let levels = 0;
+    while (levels < limit) {
+      const upgrade = this.getNextUpgrade(config.swordUpgradeCurves, candidates, money, balanced);
+      if (!upgrade) break;
+      money -= upgrade.price;
+      upgrade.candidate.level++;
+      upgrade.candidate.price = undefined;
+      upgrade.candidate.payback = undefined;
+      levels++;
+    }
+    return { upgrades: candidates.filter(item => item.level > item.sword.level), levels, money };
+  }
+
   GetBlocker(): MacroActionBlocker | null {
-    return this.getNextUpgrade(this.getCandidates()) ? null : { kind: "noAffordableSwordUpgrade", reason: "没有可负担的武器升级" };
+    const balanced = this.payload?.balanced === true;
+    const candidates = UpgradeAllSwordsAction.getCandidates(this.config, this.state, balanced);
+    return UpgradeAllSwordsAction.getNextUpgrade(this.config.swordUpgradeCurves, candidates, this.state.money, balanced)
+      ? null : { kind: "noAffordableSwordUpgrade", reason: "没有可负担的武器升级" };
   }
 
   Apply(): boolean {
-    const candidates = this.getCandidates();
-    let upgrade = this.getNextUpgrade(candidates);
-    if (!upgrade) {
-      return false;
-    }
-    const limit = this.payload?.balanced ? (this.payload.limit ?? 5) : Infinity;
-    for (let levels = 1; ; levels++) {
-      this.state.money -= upgrade.price;
-      upgrade.candidate.sword.level += 1;
-      if (levels >= limit) break;
-      upgrade = this.getNextUpgrade(candidates);
-      if (!upgrade) break;
-    }
+    const plan = UpgradeAllSwordsAction.plan(this.config, this.state, this.payload);
+    if (!plan.levels) return false;
+    this.state.money = plan.money;
+    for (const { sword, level } of plan.upgrades) sword.level = level;
     return true;
   }
 }
 
-BaseAction.register("upgradeAllSwords", (value) => new UpgradeAllSwordsAction({
-  ...value, payload: { balanced: value.payload?.balanced === true, limit: value.payload?.limit === 10 ? 10 : 5 },
-}));
+BaseAction.register("upgradeAllSwords", (value) => {
+  const limit = value.payload?.limit;
+  return new UpgradeAllSwordsAction({
+    ...value, payload: { balanced: value.payload?.balanced === true, limit: limit === 10 || limit === 100 || limit === "MAX" ? limit : 5 },
+  });
+});
 
 type UpgradePlayerPayload = { kind: PlayerUpgradeKind };
 
