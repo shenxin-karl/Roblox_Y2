@@ -102,7 +102,8 @@ function Comp:RefreshMaterials()
         local mutation = Rules.GetStoneMutation(itemId)
         if itemId == Rules.ItemId or mutation then
             local item = {id = tostring(grid), grid = grid, tool = slot.tool,
-                name = slot.name, icon = slot.icon, count = slot.count}
+                name = slot.tool:GetAttribute("DisplayNameSource") or slot.name,
+                icon = slot.icon, count = slot.count}
             if mutation then
                 item.details = Items.Display[itemId].Desc
                 table.insert(stones, item)

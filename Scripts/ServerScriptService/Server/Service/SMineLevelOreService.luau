@@ -1,15 +1,11 @@
 -- 服务端矿洞刷矿：按关卡配置生成矿石并结算每次有效挖掘。
 local FX = _G.FX
 local FXLoader = FX.Loader
-local Text = FX.Text
 local GameConfig = _G.GameConfig
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Guard = FXLoader:RequireFromParent(script, "SMineZoneGuard")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local TranslationTexts = Text.Define("MineOreReward", {
-    PickUp = "Pick up ore",
-})
 local Service = {}
 local random = Random.new()
 local lastHitAt = setmetatable({}, {__mode = "k"})
@@ -214,7 +210,8 @@ local function DropOre(position, parent, grade, rock, remaining)
     highlight.Parent = drop
 
     local prompt = Instance.new("ProximityPrompt")
-    prompt.ActionText = TranslationTexts.PickUp.Source
+    prompt.AutoLocalize = false
+    prompt.ActionText = Settings.PickUpText.Source
     prompt.ObjectText = GameConfig.MineLevelOreData[grade].OreName
     prompt.MaxActivationDistance = Settings.OreHitDistance
     prompt.Parent = anchor

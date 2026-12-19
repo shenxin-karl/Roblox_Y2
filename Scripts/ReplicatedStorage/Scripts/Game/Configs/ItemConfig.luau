@@ -2265,63 +2265,63 @@ return {
         },
         [1301] = {
             Id = 1301,
-            Name = [[剧毒变异石]],
-            Desc = [[将已锻造武器的变异改为「剧毒」（收益×1.5）。]],
+            Name = [[Poison Mutation Stone]],
+            Desc = [[Changes a forged weapon's mutation to Poison (1.5× income).]],
             Quality = 1,
             IconId = [[rbxassetid://115997879580237]],
             DisplayModelId = nil
         },
         [1302] = {
             Id = 1302,
-            Name = [[烈焰变异石]],
-            Desc = [[将已锻造武器的变异改为「烈焰」（收益×2）。]],
+            Name = [[Flame Mutation Stone]],
+            Desc = [[Changes a forged weapon's mutation to Flame (2× income).]],
             Quality = 1,
             IconId = [[rbxassetid://102692017323851]],
             DisplayModelId = nil
         },
         [1303] = {
             Id = 1303,
-            Name = [[冰蚀变异石]],
-            Desc = [[将已锻造武器的变异改为「冰蚀」（收益×3）。]],
+            Name = [[Frostbite Mutation Stone]],
+            Desc = [[Changes a forged weapon's mutation to Frostbite (3× income).]],
             Quality = 1,
             IconId = [[rbxassetid://115915928050686]],
             DisplayModelId = nil
         },
         [1304] = {
             Id = 1304,
-            Name = [[雷暴变异石]],
-            Desc = [[将已锻造武器的变异改为「雷暴」（收益×5）。]],
+            Name = [[Thunderstorm Mutation Stone]],
+            Desc = [[Changes a forged weapon's mutation to Thunderstorm (5× income).]],
             Quality = 1,
             IconId = [[rbxassetid://91325646922843]],
             DisplayModelId = nil
         },
         [1305] = {
             Id = 1305,
-            Name = [[彩虹变异石]],
-            Desc = [[将已锻造武器的变异改为「彩虹」（收益×8）。]],
+            Name = [[Rainbow Mutation Stone]],
+            Desc = [[Changes a forged weapon's mutation to Rainbow (8× income).]],
             Quality = 1,
             IconId = [[rbxassetid://123708330211560]],
             DisplayModelId = nil
         },
         [1306] = {
             Id = 1306,
-            Name = [[星辉变异石]],
-            Desc = [[将已锻造武器的变异改为「星辉」（收益×15）。]],
+            Name = [[Starlight Mutation Stone]],
+            Desc = [[Changes a forged weapon's mutation to Starlight (15× income).]],
             Quality = 1,
             IconId = [[rbxassetid://101667089308867]],
             DisplayModelId = nil
         },
         [1307] = {
             Id = 1307,
-            Name = [[暗蚀变异石]],
-            Desc = [[将已锻造武器的变异改为「暗蚀」（收益×20）。]],
+            Name = [[Dark Corrosion Mutation Stone]],
+            Desc = [[Changes a forged weapon's mutation to Dark Corrosion (20× income).]],
             Quality = 1,
             IconId = [[rbxassetid://110911841455682]],
             DisplayModelId = nil
         },
         [20010] = {
             Id = 20010,
-            Name = [[石英]],
+            Name = [[Quartz]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2329,7 +2329,7 @@ return {
         },
         [20011] = {
             Id = 20011,
-            Name = [[石英 · 剧毒]],
+            Name = [[Quartz · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2337,7 +2337,7 @@ return {
         },
         [20012] = {
             Id = 20012,
-            Name = [[石英 · 烈焰]],
+            Name = [[Quartz · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2345,7 +2345,7 @@ return {
         },
         [20013] = {
             Id = 20013,
-            Name = [[石英 · 冰蚀]],
+            Name = [[Quartz · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2353,7 +2353,7 @@ return {
         },
         [20014] = {
             Id = 20014,
-            Name = [[石英 · 雷暴]],
+            Name = [[Quartz · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2361,7 +2361,7 @@ return {
         },
         [20015] = {
             Id = 20015,
-            Name = [[石英 · 彩虹]],
+            Name = [[Quartz · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2369,7 +2369,7 @@ return {
         },
         [20016] = {
             Id = 20016,
-            Name = [[石英 · 星辉]],
+            Name = [[Quartz · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2377,7 +2377,7 @@ return {
         },
         [20017] = {
             Id = 20017,
-            Name = [[石英 · 暗蚀]],
+            Name = [[Quartz · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://128956824179291]],
@@ -2385,7 +2385,7 @@ return {
         },
         [20020] = {
             Id = 20020,
-            Name = [[铜矿]],
+            Name = [[Copper]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2393,7 +2393,7 @@ return {
         },
         [20021] = {
             Id = 20021,
-            Name = [[铜矿 · 剧毒]],
+            Name = [[Copper · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2401,7 +2401,7 @@ return {
         },
         [20022] = {
             Id = 20022,
-            Name = [[铜矿 · 烈焰]],
+            Name = [[Copper · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2409,7 +2409,7 @@ return {
         },
         [20023] = {
             Id = 20023,
-            Name = [[铜矿 · 冰蚀]],
+            Name = [[Copper · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2417,7 +2417,7 @@ return {
         },
         [20024] = {
             Id = 20024,
-            Name = [[铜矿 · 雷暴]],
+            Name = [[Copper · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2425,7 +2425,7 @@ return {
         },
         [20025] = {
             Id = 20025,
-            Name = [[铜矿 · 彩虹]],
+            Name = [[Copper · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2433,7 +2433,7 @@ return {
         },
         [20026] = {
             Id = 20026,
-            Name = [[铜矿 · 星辉]],
+            Name = [[Copper · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2441,7 +2441,7 @@ return {
         },
         [20027] = {
             Id = 20027,
-            Name = [[铜矿 · 暗蚀]],
+            Name = [[Copper · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://114300429682466]],
@@ -2449,7 +2449,7 @@ return {
         },
         [20030] = {
             Id = 20030,
-            Name = [[铁矿]],
+            Name = [[Iron]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2457,7 +2457,7 @@ return {
         },
         [20031] = {
             Id = 20031,
-            Name = [[铁矿 · 剧毒]],
+            Name = [[Iron · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2465,7 +2465,7 @@ return {
         },
         [20032] = {
             Id = 20032,
-            Name = [[铁矿 · 烈焰]],
+            Name = [[Iron · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2473,7 +2473,7 @@ return {
         },
         [20033] = {
             Id = 20033,
-            Name = [[铁矿 · 冰蚀]],
+            Name = [[Iron · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2481,7 +2481,7 @@ return {
         },
         [20034] = {
             Id = 20034,
-            Name = [[铁矿 · 雷暴]],
+            Name = [[Iron · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2489,7 +2489,7 @@ return {
         },
         [20035] = {
             Id = 20035,
-            Name = [[铁矿 · 彩虹]],
+            Name = [[Iron · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2497,7 +2497,7 @@ return {
         },
         [20036] = {
             Id = 20036,
-            Name = [[铁矿 · 星辉]],
+            Name = [[Iron · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2505,7 +2505,7 @@ return {
         },
         [20037] = {
             Id = 20037,
-            Name = [[铁矿 · 暗蚀]],
+            Name = [[Iron · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://108582095576984]],
@@ -2513,7 +2513,7 @@ return {
         },
         [20040] = {
             Id = 20040,
-            Name = [[翡翠]],
+            Name = [[Jade]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2521,7 +2521,7 @@ return {
         },
         [20041] = {
             Id = 20041,
-            Name = [[翡翠 · 剧毒]],
+            Name = [[Jade · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2529,7 +2529,7 @@ return {
         },
         [20042] = {
             Id = 20042,
-            Name = [[翡翠 · 烈焰]],
+            Name = [[Jade · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2537,7 +2537,7 @@ return {
         },
         [20043] = {
             Id = 20043,
-            Name = [[翡翠 · 冰蚀]],
+            Name = [[Jade · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2545,7 +2545,7 @@ return {
         },
         [20044] = {
             Id = 20044,
-            Name = [[翡翠 · 雷暴]],
+            Name = [[Jade · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2553,7 +2553,7 @@ return {
         },
         [20045] = {
             Id = 20045,
-            Name = [[翡翠 · 彩虹]],
+            Name = [[Jade · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2561,7 +2561,7 @@ return {
         },
         [20046] = {
             Id = 20046,
-            Name = [[翡翠 · 星辉]],
+            Name = [[Jade · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2569,7 +2569,7 @@ return {
         },
         [20047] = {
             Id = 20047,
-            Name = [[翡翠 · 暗蚀]],
+            Name = [[Jade · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 1,
             IconId = [[rbxassetid://123515923243912]],
@@ -2577,7 +2577,7 @@ return {
         },
         [20050] = {
             Id = 20050,
-            Name = [[蓝晶]],
+            Name = [[Blue Crystal]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2585,7 +2585,7 @@ return {
         },
         [20051] = {
             Id = 20051,
-            Name = [[蓝晶 · 剧毒]],
+            Name = [[Blue Crystal · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2593,7 +2593,7 @@ return {
         },
         [20052] = {
             Id = 20052,
-            Name = [[蓝晶 · 烈焰]],
+            Name = [[Blue Crystal · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2601,7 +2601,7 @@ return {
         },
         [20053] = {
             Id = 20053,
-            Name = [[蓝晶 · 冰蚀]],
+            Name = [[Blue Crystal · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2609,7 +2609,7 @@ return {
         },
         [20054] = {
             Id = 20054,
-            Name = [[蓝晶 · 雷暴]],
+            Name = [[Blue Crystal · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2617,7 +2617,7 @@ return {
         },
         [20055] = {
             Id = 20055,
-            Name = [[蓝晶 · 彩虹]],
+            Name = [[Blue Crystal · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2625,7 +2625,7 @@ return {
         },
         [20056] = {
             Id = 20056,
-            Name = [[蓝晶 · 星辉]],
+            Name = [[Blue Crystal · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2633,7 +2633,7 @@ return {
         },
         [20057] = {
             Id = 20057,
-            Name = [[蓝晶 · 暗蚀]],
+            Name = [[Blue Crystal · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://78590289832107]],
@@ -2641,7 +2641,7 @@ return {
         },
         [20060] = {
             Id = 20060,
-            Name = [[紫晶]],
+            Name = [[Amethyst]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2649,7 +2649,7 @@ return {
         },
         [20061] = {
             Id = 20061,
-            Name = [[紫晶 · 剧毒]],
+            Name = [[Amethyst · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2657,7 +2657,7 @@ return {
         },
         [20062] = {
             Id = 20062,
-            Name = [[紫晶 · 烈焰]],
+            Name = [[Amethyst · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2665,7 +2665,7 @@ return {
         },
         [20063] = {
             Id = 20063,
-            Name = [[紫晶 · 冰蚀]],
+            Name = [[Amethyst · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2673,7 +2673,7 @@ return {
         },
         [20064] = {
             Id = 20064,
-            Name = [[紫晶 · 雷暴]],
+            Name = [[Amethyst · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2681,7 +2681,7 @@ return {
         },
         [20065] = {
             Id = 20065,
-            Name = [[紫晶 · 彩虹]],
+            Name = [[Amethyst · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2689,7 +2689,7 @@ return {
         },
         [20066] = {
             Id = 20066,
-            Name = [[紫晶 · 星辉]],
+            Name = [[Amethyst · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2697,7 +2697,7 @@ return {
         },
         [20067] = {
             Id = 20067,
-            Name = [[紫晶 · 暗蚀]],
+            Name = [[Amethyst · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://92958202288191]],
@@ -2705,7 +2705,7 @@ return {
         },
         [20070] = {
             Id = 20070,
-            Name = [[黄玉]],
+            Name = [[Topaz]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2713,7 +2713,7 @@ return {
         },
         [20071] = {
             Id = 20071,
-            Name = [[黄玉 · 剧毒]],
+            Name = [[Topaz · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2721,7 +2721,7 @@ return {
         },
         [20072] = {
             Id = 20072,
-            Name = [[黄玉 · 烈焰]],
+            Name = [[Topaz · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2729,7 +2729,7 @@ return {
         },
         [20073] = {
             Id = 20073,
-            Name = [[黄玉 · 冰蚀]],
+            Name = [[Topaz · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2737,7 +2737,7 @@ return {
         },
         [20074] = {
             Id = 20074,
-            Name = [[黄玉 · 雷暴]],
+            Name = [[Topaz · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2745,7 +2745,7 @@ return {
         },
         [20075] = {
             Id = 20075,
-            Name = [[黄玉 · 彩虹]],
+            Name = [[Topaz · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2753,7 +2753,7 @@ return {
         },
         [20076] = {
             Id = 20076,
-            Name = [[黄玉 · 星辉]],
+            Name = [[Topaz · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2761,7 +2761,7 @@ return {
         },
         [20077] = {
             Id = 20077,
-            Name = [[黄玉 · 暗蚀]],
+            Name = [[Topaz · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://135104162778155]],
@@ -2769,7 +2769,7 @@ return {
         },
         [20080] = {
             Id = 20080,
-            Name = [[粉晶]],
+            Name = [[Rose Quartz]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2777,7 +2777,7 @@ return {
         },
         [20081] = {
             Id = 20081,
-            Name = [[粉晶 · 剧毒]],
+            Name = [[Rose Quartz · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2785,7 +2785,7 @@ return {
         },
         [20082] = {
             Id = 20082,
-            Name = [[粉晶 · 烈焰]],
+            Name = [[Rose Quartz · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2793,7 +2793,7 @@ return {
         },
         [20083] = {
             Id = 20083,
-            Name = [[粉晶 · 冰蚀]],
+            Name = [[Rose Quartz · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2801,7 +2801,7 @@ return {
         },
         [20084] = {
             Id = 20084,
-            Name = [[粉晶 · 雷暴]],
+            Name = [[Rose Quartz · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2809,7 +2809,7 @@ return {
         },
         [20085] = {
             Id = 20085,
-            Name = [[粉晶 · 彩虹]],
+            Name = [[Rose Quartz · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2817,7 +2817,7 @@ return {
         },
         [20086] = {
             Id = 20086,
-            Name = [[粉晶 · 星辉]],
+            Name = [[Rose Quartz · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2825,7 +2825,7 @@ return {
         },
         [20087] = {
             Id = 20087,
-            Name = [[粉晶 · 暗蚀]],
+            Name = [[Rose Quartz · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 2,
             IconId = [[rbxassetid://123168706330099]],
@@ -2833,7 +2833,7 @@ return {
         },
         [20090] = {
             Id = 20090,
-            Name = [[黑曜]],
+            Name = [[Obsidian]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2841,7 +2841,7 @@ return {
         },
         [20091] = {
             Id = 20091,
-            Name = [[黑曜 · 剧毒]],
+            Name = [[Obsidian · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2849,7 +2849,7 @@ return {
         },
         [20092] = {
             Id = 20092,
-            Name = [[黑曜 · 烈焰]],
+            Name = [[Obsidian · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2857,7 +2857,7 @@ return {
         },
         [20093] = {
             Id = 20093,
-            Name = [[黑曜 · 冰蚀]],
+            Name = [[Obsidian · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2865,7 +2865,7 @@ return {
         },
         [20094] = {
             Id = 20094,
-            Name = [[黑曜 · 雷暴]],
+            Name = [[Obsidian · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2873,7 +2873,7 @@ return {
         },
         [20095] = {
             Id = 20095,
-            Name = [[黑曜 · 彩虹]],
+            Name = [[Obsidian · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2881,7 +2881,7 @@ return {
         },
         [20096] = {
             Id = 20096,
-            Name = [[黑曜 · 星辉]],
+            Name = [[Obsidian · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2889,7 +2889,7 @@ return {
         },
         [20097] = {
             Id = 20097,
-            Name = [[黑曜 · 暗蚀]],
+            Name = [[Obsidian · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://75260476245465]],
@@ -2897,7 +2897,7 @@ return {
         },
         [20100] = {
             Id = 20100,
-            Name = [[白银]],
+            Name = [[Silver]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2905,7 +2905,7 @@ return {
         },
         [20101] = {
             Id = 20101,
-            Name = [[白银 · 剧毒]],
+            Name = [[Silver · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2913,7 +2913,7 @@ return {
         },
         [20102] = {
             Id = 20102,
-            Name = [[白银 · 烈焰]],
+            Name = [[Silver · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2921,7 +2921,7 @@ return {
         },
         [20103] = {
             Id = 20103,
-            Name = [[白银 · 冰蚀]],
+            Name = [[Silver · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2929,7 +2929,7 @@ return {
         },
         [20104] = {
             Id = 20104,
-            Name = [[白银 · 雷暴]],
+            Name = [[Silver · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2937,7 +2937,7 @@ return {
         },
         [20105] = {
             Id = 20105,
-            Name = [[白银 · 彩虹]],
+            Name = [[Silver · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2945,7 +2945,7 @@ return {
         },
         [20106] = {
             Id = 20106,
-            Name = [[白银 · 星辉]],
+            Name = [[Silver · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2953,7 +2953,7 @@ return {
         },
         [20107] = {
             Id = 20107,
-            Name = [[白银 · 暗蚀]],
+            Name = [[Silver · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://127746295921917]],
@@ -2961,7 +2961,7 @@ return {
         },
         [20110] = {
             Id = 20110,
-            Name = [[黄金]],
+            Name = [[Gold]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -2969,7 +2969,7 @@ return {
         },
         [20111] = {
             Id = 20111,
-            Name = [[黄金 · 剧毒]],
+            Name = [[Gold · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -2977,7 +2977,7 @@ return {
         },
         [20112] = {
             Id = 20112,
-            Name = [[黄金 · 烈焰]],
+            Name = [[Gold · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -2985,7 +2985,7 @@ return {
         },
         [20113] = {
             Id = 20113,
-            Name = [[黄金 · 冰蚀]],
+            Name = [[Gold · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -2993,7 +2993,7 @@ return {
         },
         [20114] = {
             Id = 20114,
-            Name = [[黄金 · 雷暴]],
+            Name = [[Gold · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -3001,7 +3001,7 @@ return {
         },
         [20115] = {
             Id = 20115,
-            Name = [[黄金 · 彩虹]],
+            Name = [[Gold · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -3009,7 +3009,7 @@ return {
         },
         [20116] = {
             Id = 20116,
-            Name = [[黄金 · 星辉]],
+            Name = [[Gold · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -3017,7 +3017,7 @@ return {
         },
         [20117] = {
             Id = 20117,
-            Name = [[黄金 · 暗蚀]],
+            Name = [[Gold · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://114760611904071]],
@@ -3025,7 +3025,7 @@ return {
         },
         [20120] = {
             Id = 20120,
-            Name = [[钻石]],
+            Name = [[Diamond]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3033,7 +3033,7 @@ return {
         },
         [20121] = {
             Id = 20121,
-            Name = [[钻石 · 剧毒]],
+            Name = [[Diamond · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3041,7 +3041,7 @@ return {
         },
         [20122] = {
             Id = 20122,
-            Name = [[钻石 · 烈焰]],
+            Name = [[Diamond · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3049,7 +3049,7 @@ return {
         },
         [20123] = {
             Id = 20123,
-            Name = [[钻石 · 冰蚀]],
+            Name = [[Diamond · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3057,7 +3057,7 @@ return {
         },
         [20124] = {
             Id = 20124,
-            Name = [[钻石 · 雷暴]],
+            Name = [[Diamond · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3065,7 +3065,7 @@ return {
         },
         [20125] = {
             Id = 20125,
-            Name = [[钻石 · 彩虹]],
+            Name = [[Diamond · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3073,7 +3073,7 @@ return {
         },
         [20126] = {
             Id = 20126,
-            Name = [[钻石 · 星辉]],
+            Name = [[Diamond · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3081,7 +3081,7 @@ return {
         },
         [20127] = {
             Id = 20127,
-            Name = [[钻石 · 暗蚀]],
+            Name = [[Diamond · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 3,
             IconId = [[rbxassetid://101011121865421]],
@@ -3089,7 +3089,7 @@ return {
         },
         [20130] = {
             Id = 20130,
-            Name = [[冰霜]],
+            Name = [[Frost]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3097,7 +3097,7 @@ return {
         },
         [20131] = {
             Id = 20131,
-            Name = [[冰霜 · 剧毒]],
+            Name = [[Frost · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3105,7 +3105,7 @@ return {
         },
         [20132] = {
             Id = 20132,
-            Name = [[冰霜 · 烈焰]],
+            Name = [[Frost · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3113,7 +3113,7 @@ return {
         },
         [20133] = {
             Id = 20133,
-            Name = [[冰霜 · 冰蚀]],
+            Name = [[Frost · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3121,7 +3121,7 @@ return {
         },
         [20134] = {
             Id = 20134,
-            Name = [[冰霜 · 雷暴]],
+            Name = [[Frost · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3129,7 +3129,7 @@ return {
         },
         [20135] = {
             Id = 20135,
-            Name = [[冰霜 · 彩虹]],
+            Name = [[Frost · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3137,7 +3137,7 @@ return {
         },
         [20136] = {
             Id = 20136,
-            Name = [[冰霜 · 星辉]],
+            Name = [[Frost · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3145,7 +3145,7 @@ return {
         },
         [20137] = {
             Id = 20137,
-            Name = [[冰霜 · 暗蚀]],
+            Name = [[Frost · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://98849810278727]],
@@ -3153,7 +3153,7 @@ return {
         },
         [20140] = {
             Id = 20140,
-            Name = [[烈焰]],
+            Name = [[Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3161,7 +3161,7 @@ return {
         },
         [20141] = {
             Id = 20141,
-            Name = [[烈焰 · 剧毒]],
+            Name = [[Flame · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3169,7 +3169,7 @@ return {
         },
         [20142] = {
             Id = 20142,
-            Name = [[烈焰 · 烈焰]],
+            Name = [[Flame · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3177,7 +3177,7 @@ return {
         },
         [20143] = {
             Id = 20143,
-            Name = [[烈焰 · 冰蚀]],
+            Name = [[Flame · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3185,7 +3185,7 @@ return {
         },
         [20144] = {
             Id = 20144,
-            Name = [[烈焰 · 雷暴]],
+            Name = [[Flame · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3193,7 +3193,7 @@ return {
         },
         [20145] = {
             Id = 20145,
-            Name = [[烈焰 · 彩虹]],
+            Name = [[Flame · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3201,7 +3201,7 @@ return {
         },
         [20146] = {
             Id = 20146,
-            Name = [[烈焰 · 星辉]],
+            Name = [[Flame · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3209,7 +3209,7 @@ return {
         },
         [20147] = {
             Id = 20147,
-            Name = [[烈焰 · 暗蚀]],
+            Name = [[Flame · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://108428617066453]],
@@ -3217,7 +3217,7 @@ return {
         },
         [20150] = {
             Id = 20150,
-            Name = [[雷鸣]],
+            Name = [[Thunder]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3225,7 +3225,7 @@ return {
         },
         [20151] = {
             Id = 20151,
-            Name = [[雷鸣 · 剧毒]],
+            Name = [[Thunder · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3233,7 +3233,7 @@ return {
         },
         [20152] = {
             Id = 20152,
-            Name = [[雷鸣 · 烈焰]],
+            Name = [[Thunder · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3241,7 +3241,7 @@ return {
         },
         [20153] = {
             Id = 20153,
-            Name = [[雷鸣 · 冰蚀]],
+            Name = [[Thunder · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3249,7 +3249,7 @@ return {
         },
         [20154] = {
             Id = 20154,
-            Name = [[雷鸣 · 雷暴]],
+            Name = [[Thunder · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3257,7 +3257,7 @@ return {
         },
         [20155] = {
             Id = 20155,
-            Name = [[雷鸣 · 彩虹]],
+            Name = [[Thunder · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3265,7 +3265,7 @@ return {
         },
         [20156] = {
             Id = 20156,
-            Name = [[雷鸣 · 星辉]],
+            Name = [[Thunder · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3273,7 +3273,7 @@ return {
         },
         [20157] = {
             Id = 20157,
-            Name = [[雷鸣 · 暗蚀]],
+            Name = [[Thunder · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://95333789733299]],
@@ -3281,7 +3281,7 @@ return {
         },
         [20160] = {
             Id = 20160,
-            Name = [[星辉]],
+            Name = [[Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3289,7 +3289,7 @@ return {
         },
         [20161] = {
             Id = 20161,
-            Name = [[星辉 · 剧毒]],
+            Name = [[Starlight · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3297,7 +3297,7 @@ return {
         },
         [20162] = {
             Id = 20162,
-            Name = [[星辉 · 烈焰]],
+            Name = [[Starlight · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3305,7 +3305,7 @@ return {
         },
         [20163] = {
             Id = 20163,
-            Name = [[星辉 · 冰蚀]],
+            Name = [[Starlight · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3313,7 +3313,7 @@ return {
         },
         [20164] = {
             Id = 20164,
-            Name = [[星辉 · 雷暴]],
+            Name = [[Starlight · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3321,7 +3321,7 @@ return {
         },
         [20165] = {
             Id = 20165,
-            Name = [[星辉 · 彩虹]],
+            Name = [[Starlight · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3329,7 +3329,7 @@ return {
         },
         [20166] = {
             Id = 20166,
-            Name = [[星辉 · 星辉]],
+            Name = [[Starlight · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3337,7 +3337,7 @@ return {
         },
         [20167] = {
             Id = 20167,
-            Name = [[星辉 · 暗蚀]],
+            Name = [[Starlight · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://88122494227971]],
@@ -3345,7 +3345,7 @@ return {
         },
         [20170] = {
             Id = 20170,
-            Name = [[霓虹]],
+            Name = [[Neon]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3353,7 +3353,7 @@ return {
         },
         [20171] = {
             Id = 20171,
-            Name = [[霓虹 · 剧毒]],
+            Name = [[Neon · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3361,7 +3361,7 @@ return {
         },
         [20172] = {
             Id = 20172,
-            Name = [[霓虹 · 烈焰]],
+            Name = [[Neon · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3369,7 +3369,7 @@ return {
         },
         [20173] = {
             Id = 20173,
-            Name = [[霓虹 · 冰蚀]],
+            Name = [[Neon · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3377,7 +3377,7 @@ return {
         },
         [20174] = {
             Id = 20174,
-            Name = [[霓虹 · 雷暴]],
+            Name = [[Neon · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3385,7 +3385,7 @@ return {
         },
         [20175] = {
             Id = 20175,
-            Name = [[霓虹 · 彩虹]],
+            Name = [[Neon · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3393,7 +3393,7 @@ return {
         },
         [20176] = {
             Id = 20176,
-            Name = [[霓虹 · 星辉]],
+            Name = [[Neon · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3401,7 +3401,7 @@ return {
         },
         [20177] = {
             Id = 20177,
-            Name = [[霓虹 · 暗蚀]],
+            Name = [[Neon · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://89701470585225]],
@@ -3409,7 +3409,7 @@ return {
         },
         [20180] = {
             Id = 20180,
-            Name = [[月蚀]],
+            Name = [[Eclipse]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3417,7 +3417,7 @@ return {
         },
         [20181] = {
             Id = 20181,
-            Name = [[月蚀 · 剧毒]],
+            Name = [[Eclipse · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3425,7 +3425,7 @@ return {
         },
         [20182] = {
             Id = 20182,
-            Name = [[月蚀 · 烈焰]],
+            Name = [[Eclipse · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3433,7 +3433,7 @@ return {
         },
         [20183] = {
             Id = 20183,
-            Name = [[月蚀 · 冰蚀]],
+            Name = [[Eclipse · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3441,7 +3441,7 @@ return {
         },
         [20184] = {
             Id = 20184,
-            Name = [[月蚀 · 雷暴]],
+            Name = [[Eclipse · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3449,7 +3449,7 @@ return {
         },
         [20185] = {
             Id = 20185,
-            Name = [[月蚀 · 彩虹]],
+            Name = [[Eclipse · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3457,7 +3457,7 @@ return {
         },
         [20186] = {
             Id = 20186,
-            Name = [[月蚀 · 星辉]],
+            Name = [[Eclipse · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3465,7 +3465,7 @@ return {
         },
         [20187] = {
             Id = 20187,
-            Name = [[月蚀 · 暗蚀]],
+            Name = [[Eclipse · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 4,
             IconId = [[rbxassetid://123476034888956]],
@@ -3473,7 +3473,7 @@ return {
         },
         [20190] = {
             Id = 20190,
-            Name = [[深渊]],
+            Name = [[Abyss]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3481,7 +3481,7 @@ return {
         },
         [20191] = {
             Id = 20191,
-            Name = [[深渊 · 剧毒]],
+            Name = [[Abyss · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3489,7 +3489,7 @@ return {
         },
         [20192] = {
             Id = 20192,
-            Name = [[深渊 · 烈焰]],
+            Name = [[Abyss · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3497,7 +3497,7 @@ return {
         },
         [20193] = {
             Id = 20193,
-            Name = [[深渊 · 冰蚀]],
+            Name = [[Abyss · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3505,7 +3505,7 @@ return {
         },
         [20194] = {
             Id = 20194,
-            Name = [[深渊 · 雷暴]],
+            Name = [[Abyss · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3513,7 +3513,7 @@ return {
         },
         [20195] = {
             Id = 20195,
-            Name = [[深渊 · 彩虹]],
+            Name = [[Abyss · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3521,7 +3521,7 @@ return {
         },
         [20196] = {
             Id = 20196,
-            Name = [[深渊 · 星辉]],
+            Name = [[Abyss · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3529,7 +3529,7 @@ return {
         },
         [20197] = {
             Id = 20197,
-            Name = [[深渊 · 暗蚀]],
+            Name = [[Abyss · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://107038335428524]],
@@ -3537,7 +3537,7 @@ return {
         },
         [20200] = {
             Id = 20200,
-            Name = [[彩虹]],
+            Name = [[Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3545,7 +3545,7 @@ return {
         },
         [20201] = {
             Id = 20201,
-            Name = [[彩虹 · 剧毒]],
+            Name = [[Rainbow · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3553,7 +3553,7 @@ return {
         },
         [20202] = {
             Id = 20202,
-            Name = [[彩虹 · 烈焰]],
+            Name = [[Rainbow · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3561,7 +3561,7 @@ return {
         },
         [20203] = {
             Id = 20203,
-            Name = [[彩虹 · 冰蚀]],
+            Name = [[Rainbow · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3569,7 +3569,7 @@ return {
         },
         [20204] = {
             Id = 20204,
-            Name = [[彩虹 · 雷暴]],
+            Name = [[Rainbow · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3577,7 +3577,7 @@ return {
         },
         [20205] = {
             Id = 20205,
-            Name = [[彩虹 · 彩虹]],
+            Name = [[Rainbow · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3585,7 +3585,7 @@ return {
         },
         [20206] = {
             Id = 20206,
-            Name = [[彩虹 · 星辉]],
+            Name = [[Rainbow · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3593,7 +3593,7 @@ return {
         },
         [20207] = {
             Id = 20207,
-            Name = [[彩虹 · 暗蚀]],
+            Name = [[Rainbow · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://103719098120962]],
@@ -3601,7 +3601,7 @@ return {
         },
         [20210] = {
             Id = 20210,
-            Name = [[星界]],
+            Name = [[Astral]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3609,7 +3609,7 @@ return {
         },
         [20211] = {
             Id = 20211,
-            Name = [[星界 · 剧毒]],
+            Name = [[Astral · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3617,7 +3617,7 @@ return {
         },
         [20212] = {
             Id = 20212,
-            Name = [[星界 · 烈焰]],
+            Name = [[Astral · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3625,7 +3625,7 @@ return {
         },
         [20213] = {
             Id = 20213,
-            Name = [[星界 · 冰蚀]],
+            Name = [[Astral · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3633,7 +3633,7 @@ return {
         },
         [20214] = {
             Id = 20214,
-            Name = [[星界 · 雷暴]],
+            Name = [[Astral · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3641,7 +3641,7 @@ return {
         },
         [20215] = {
             Id = 20215,
-            Name = [[星界 · 彩虹]],
+            Name = [[Astral · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3649,7 +3649,7 @@ return {
         },
         [20216] = {
             Id = 20216,
-            Name = [[星界 · 星辉]],
+            Name = [[Astral · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3657,7 +3657,7 @@ return {
         },
         [20217] = {
             Id = 20217,
-            Name = [[星界 · 暗蚀]],
+            Name = [[Astral · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://132171829020654]],
@@ -3665,7 +3665,7 @@ return {
         },
         [20220] = {
             Id = 20220,
-            Name = [[神耀]],
+            Name = [[Divine]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],
@@ -3673,7 +3673,7 @@ return {
         },
         [20221] = {
             Id = 20221,
-            Name = [[神耀 · 剧毒]],
+            Name = [[Divine · Poison]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],
@@ -3681,7 +3681,7 @@ return {
         },
         [20222] = {
             Id = 20222,
-            Name = [[神耀 · 烈焰]],
+            Name = [[Divine · Flame]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],
@@ -3689,7 +3689,7 @@ return {
         },
         [20223] = {
             Id = 20223,
-            Name = [[神耀 · 冰蚀]],
+            Name = [[Divine · Frostbite]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],
@@ -3697,7 +3697,7 @@ return {
         },
         [20224] = {
             Id = 20224,
-            Name = [[神耀 · 雷暴]],
+            Name = [[Divine · Thunderstorm]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],
@@ -3705,7 +3705,7 @@ return {
         },
         [20225] = {
             Id = 20225,
-            Name = [[神耀 · 彩虹]],
+            Name = [[Divine · Rainbow]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],
@@ -3713,7 +3713,7 @@ return {
         },
         [20226] = {
             Id = 20226,
-            Name = [[神耀 · 星辉]],
+            Name = [[Divine · Starlight]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],
@@ -3721,7 +3721,7 @@ return {
         },
         [20227] = {
             Id = 20227,
-            Name = [[神耀 · 暗蚀]],
+            Name = [[Divine · Dark Corrosion]],
             Desc = [[Smelt at your furnace to make a mold.]],
             Quality = 5,
             IconId = [[rbxassetid://93326263800751]],

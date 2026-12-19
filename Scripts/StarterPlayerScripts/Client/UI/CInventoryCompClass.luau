@@ -47,7 +47,7 @@ local function describeSlot(slot)
     if slot.count and slot.count > 1 then
         title = Text.Tr(TranslationTexts.Stack, {name = title, count = slot.count})
     end
-    local description = if display then Text.TrSource(display.Desc) else ""
+    local description = if display and display.Desc then Text.TrSource(display.Desc) else ""
     local mutationId = tool:GetAttribute("MutationId")
     local mutation = mutationId and SwordRules.GetMutation(mutationId)
     if mutation and slot.income then
@@ -106,12 +106,15 @@ function Inventory:OnSlotsChanged(slots)
     local displaySlots = {}
     local seenTools = {}
     local usedBackpackSlots = 0
+    local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
     for grid, slot in pairs(slots) do
         local tool = slot.tool
+        commonUI:LocalizeTool(tool)
         seenTools[tool] = true
         if not self._badgeConnections[tool] then
             self._badgeConnections[tool] = tool.AttributeChanged:Connect(function(attribute)
-                if attribute == "FrameworkItemId" or attribute == "MutationId" or attribute == "BlankId"
+                if attribute == "FrameworkItemId" or attribute == "DisplayNameSource"
+                    or attribute == "MutationId" or attribute == "BlankId"
                     or attribute == "WeaponLevel" or attribute == "Quality" or attribute == "SizePercent"
                     or attribute == "StoredMoney" or attribute == "blankLuckLevel"
                     or attribute == "WeaponId" or attribute == "Locked" then
@@ -134,7 +137,7 @@ function Inventory:OnSlotsChanged(slots)
             else mutationId and SwordRules.GetMutation(mutationId)
         displaySlots[grid] = {
             token = slot.tool,
-            name = slot.name,
+            name = tool:GetAttribute("DisplayNameSource") or slot.name,
             icon = slot.icon,
             mineLevel = mineLevel,
             income = if item and item.Type == "ForgedSword" and mutation then getSwordIncome(tool, mutationId) else nil,

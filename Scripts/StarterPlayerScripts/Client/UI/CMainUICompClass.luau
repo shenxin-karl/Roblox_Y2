@@ -613,7 +613,8 @@ function Component:RefreshSelectedTool()
         self._itemDescription:Hide()
         return
     end
-    local description = Text.TrSource(ItemConfig.Display[itemId].Desc)
+    local display = ItemConfig.Display[itemId]
+    local description = Text.TrSource(display.Desc or "")
     local mutationId = tool:GetAttribute("MutationId")
     local blankLuckLevel = tool:GetAttribute("blankLuckLevel")
     if mutationId and blankLuckLevel ~= nil then

@@ -17,10 +17,31 @@ local TranslationTexts = Text.Define("Y2MoneyMultiplier", {
     OfferChanged = "This offer has changed. Open it again to continue.",
 })
 
---- 只绑定导出按钮，首次打开时才传入当前档位。
+--- 切换语言时只刷新正在展示的商品，不重新请求报价或改变购买状态。
 function Component:OnReady()
     Component.Super.OnReady(self)
     self:Hide()
+    self:TrackConnection(_G.FC.Localization.Changed:Connect(function()
+        if self._submit then
+            self:RefreshUI()
+        end
+    end))
+end
+
+--- 保留报价中的原始参数，每次渲染时按当前语言格式化倍率和赠钻提示。
+--- @return table 购买界面使用的商品快照。
+function Component:GetUIConfig()
+    local config = self.Config
+    if not config or not config.multiplierRate then
+        return config
+    end
+    local view = table.clone(config)
+    view.nameText = DiamondPurchase.MultiplierName(config.multiplierRate)
+    if config.giftAmount then
+        view.descriptionText = DiamondPurchase.FormatTemplate("Y2MoneyMultiplier.Gift", Multiplier.GiftDesc,
+            {amount = Utility.NumberToText(config.giftAmount)})
+    end
+    return view
 end
 
 --- 用当前存档档位打开购买确认页，已达上限只提示。
@@ -41,12 +62,11 @@ function Component:OpenPurchase(entry)
     local showGift = tier == 0 and gift and gift > 0 and self:GetNumber(Fields.Diamonds) >= price
     local opened = self:OpenDiamondPurchase({
         itemId = tostring(tier),
-        name = "",
-        nameText = DiamondPurchase.MultiplierName(Rules.GetMultiplier(tier + 1)),
+        name = Multiplier.NameTxt,
+        multiplierRate = Rules.GetMultiplier(tier + 1),
         category = TranslationTexts.Category.Source,
         description = Multiplier.ConfirmDesc,
-        descriptionText = if showGift then Text.Tr({Key = "Y2MoneyMultiplier.Gift", Source = Multiplier.GiftDesc},
-            {amount = Utility.NumberToText(gift)}) else nil,
+        giftAmount = if showGift then gift else nil,
         price = price,
         icon = "rbxassetid://88523199655864",
     }, function()

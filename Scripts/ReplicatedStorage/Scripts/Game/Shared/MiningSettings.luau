@@ -1,8 +1,12 @@
 -- 公共矿场的场景路径、矿石标记和刷新规则。
 local FX = _G.FX
 local FXLoader = FX.Loader
+local Text = FX.Text
 local Mine = FXLoader:RequireFromParent(script, "GameEnum")
 local Overlay = FXLoader:RequireFromParent(script, "OreVisualOverlay")
+local TranslationTexts = Text.Define("MineOreReward", {
+    PickUp = "Pick up ore",
+})
 
 local Settings = {
     GroundPath = "Decorations.MiningAreaDecorations.QuarryGround.InnerMiningSurface",
@@ -11,6 +15,7 @@ local Settings = {
     RockTag = "PublicMiningRock",
     MineableAttribute = "MineableOre",
     OrePromptName = "MineOre",
+    PickUpText = TranslationTexts.PickUp,
     OreHitDistance = 9,
     OreVisualScale = 1.3,
     RequestCooldown = 0.4,

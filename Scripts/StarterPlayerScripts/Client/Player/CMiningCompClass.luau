@@ -209,36 +209,7 @@ function Comp:OnReady()
     self:Refresh()
 end
 
---- 原生 Tool 名称来自配置翻译，堆叠数仅显示整数，不复制私有背包数据。
-function Comp:RefreshToolNames()
-    local player = self:GetPlayerNode()
-    local containers = {player:FindFirstChildOfClass("Backpack"), player.Character}
-    for index = 1, 2 do
-        local container = containers[index]
-        if container then
-            for childIndex, tool in ipairs(container:GetChildren()) do
-                local itemId = tool:GetAttribute("FrameworkItemId")
-                local display = itemId and _G.ItemConfig.Display[itemId]
-                if tool:IsA("Tool") and display then
-                    local name = Text.TrSource(display.Name)
-                    local count = tool:GetAttribute("FrameworkStackCount") or 1
-                    if count > 1 then
-                        name ..= " ×" .. count
-                    end
-                    if tool.Name ~= name then
-                        tool.Name = name
-                    end
-                    local description = Text.TrSource(display.Desc)
-                    if tool.ToolTip ~= description then
-                        tool.ToolTip = description
-                    end
-                end
-            end
-        end
-    end
-end
-
---- 按矿洞刷矿时间更新倒计时和换批提示，同时刷新掉落矿石和背包道具名称。
+--- 按矿洞刷矿时间更新倒计时、换批提示和掉落矿石。
 function Comp:Refresh()
     local now = os.clock()
     local serverTime = workspace:GetServerTimeNow()
@@ -271,7 +242,6 @@ function Comp:Refresh()
     else
         self._countdown.Text = ""
     end
-    self:RefreshToolNames()
 end
 
 --- 清理矿场提示、熔炼界面、特效及监听。

@@ -3,6 +3,9 @@ local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local Text = FXLoader:RequireShared("Scripts.Framework.Shared.Core.FXText")
 local UI = FX.Class("CCommonUICompClass", "FCCommonUICompClass")
+local TranslationTexts = Text.Define("Y2InventoryCategories", {
+    Stack = "{name} ×{count:int}",
+})
 
 --- 接入通用浮窗与道具名称翻译，不预设玩法联动。
 --- @param owner table 所属客户端玩家对象。
@@ -172,8 +175,19 @@ function UI:LocalizeTool(tool)
     if not source then
         return
     end
-    tool.Name = Text.TrSource(source)
-    tool.ToolTip = tool.Name
+    local name = Text.TrSource(source)
+    local count = tool:GetAttribute("FrameworkStackCount")
+    if count and count > 1 then
+        name = Text.Tr(TranslationTexts.Stack, {name = name, count = count})
+    end
+    if tool.Name ~= name then
+        tool.Name = name
+    end
+    local display = _G.ItemConfig.Display[tool:GetAttribute("FrameworkItemId")]
+    local description = if display and display.Desc then Text.TrSource(display.Desc) else name
+    if tool.ToolTip ~= description then
+        tool.ToolTip = description
+    end
 end
 
 --- 每次重生替换角色监听，确保云端加载前后及装备切换都能刷新道具文案。

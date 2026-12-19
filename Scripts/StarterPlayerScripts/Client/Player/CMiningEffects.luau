@@ -275,7 +275,8 @@ function Effects:UpdateDropHud(drop, seconds)
     if not entry then
         local grade = drop:GetAttribute("RockGrade")
         local mutationId = drop:GetAttribute("MutationId")
-        if not grade or not mutationId then
+        local pickup = drop.PrimaryPart and drop.PrimaryPart:FindFirstChildOfClass("ProximityPrompt")
+        if not grade or not mutationId or not pickup then
             return
         end
         for _, config in _G.GameConfig.MiningRockData do
@@ -283,6 +284,7 @@ function Effects:UpdateDropHud(drop, seconds)
                 entry = {
                     Config = config,
                     Level = _G.GameConfig.MineLevelOreData[grade],
+                    PickupPrompt = pickup,
                     Crystal = drop.Crystals:FindFirstChildWhichIsA("BasePart"),
                 }
                 self:CreateOreHud(drop, entry)
@@ -303,6 +305,9 @@ function Effects:LocalizeOre(entry)
     entry.Income.Text = Text.Tr(TranslationTexts.Income, {value = Utility.NumberToText(config.mutationMultiplier)})
     if entry.Prompt then
         entry.Prompt.ActionText = Text.Tr(TranslationTexts.Mine)
+    elseif entry.PickupPrompt then
+        entry.PickupPrompt.ActionText = Text.Tr(Settings.PickUpText)
+        entry.PickupPrompt.ObjectText = entry.OreName.Text
     end
 end
 

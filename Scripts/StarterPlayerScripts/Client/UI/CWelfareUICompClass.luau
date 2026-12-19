@@ -272,17 +272,15 @@ function Component:GetRewardDisplay(reward)
     return {name = reward.id, icon = reward.id == "Money" and "Coin" or "Gem"}
 end
 
---- 矿石配置使用中文简称，未翻译时补全品类，避免铜矿、铁矿重复带“矿”。
+--- 矿名按配置原文翻译，品类与数量由完整模板决定语序。
+--- @param name string | table 道具原文或附带矿名的奖励定义。
+--- @param amount number 奖励数量。
+--- @return string 当前语言的奖励文案。
 function Component:FormatReward(name, amount)
     if type(name) ~= "table" or name.Key ~= TranslationTexts.OreReward.Key then
         return Component.Super.FormatReward(self, name, amount)
     end
-    local item = Text.TrSource(name.itemSource)
-    if item == name.itemSource then
-        local fullName = string.gsub(item, "矿$", "") .. "矿石"
-        return Component.Super.FormatReward(self, fullName, amount)
-    end
-    return Text.Tr(name, {item = item, amount = self:FormatNumber(amount)})
+    return Text.Tr(name, {itemSource = name.itemSource, amount = self:FormatNumber(amount)})
 end
 
 --- @param amount number 原始奖励数量。

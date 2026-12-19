@@ -164,7 +164,7 @@ return {
             IconId = nil,
             mutationMultiplier = 1,
             OreEffectPath = nil,
-            OreMutationName = [[无变异]],
+            OreMutationName = [[No Mutation]],
             OreIconId = nil
         },
         [2] = {
@@ -173,14 +173,14 @@ return {
             ModelScale = 0.4375,
             SpawnWeight = 2479,
             MutationId = [[Silver]],
-            MutationName = [[剧毒]],
+            MutationName = [[Poison]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://73943238782407]],
             mutationMultiplier = 1.5,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Poison]],
-            OreMutationName = [[剧毒]],
+            OreMutationName = [[Poison]],
             OreIconId = [[rbxassetid://82654871547747]]
         },
         [3] = {
@@ -189,14 +189,14 @@ return {
             ModelScale = 0.4375,
             SpawnWeight = 1116,
             MutationId = [[Flame]],
-            MutationName = [[烈焰]],
+            MutationName = [[Flame]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://135316051778860]],
             mutationMultiplier = 2,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Flame]],
-            OreMutationName = [[烈焰]],
+            OreMutationName = [[Flame]],
             OreIconId = [[rbxassetid://135316051778860]]
         },
         [4] = {
@@ -205,14 +205,14 @@ return {
             ModelScale = 0.4375,
             SpawnWeight = 502,
             MutationId = [[Frost]],
-            MutationName = [[冰蚀]],
+            MutationName = [[Frostbite]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://106224256982724]],
             mutationMultiplier = 3,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Frostbite]],
-            OreMutationName = [[冰蚀]],
+            OreMutationName = [[Frostbite]],
             OreIconId = [[rbxassetid://74291867447858]]
         },
         [5] = {
@@ -221,14 +221,14 @@ return {
             ModelScale = 0.4375,
             SpawnWeight = 226,
             MutationId = [[Inferno]],
-            MutationName = [[雷暴]],
+            MutationName = [[Thunderstorm]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://131760910444430]],
             mutationMultiplier = 5,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Thunderstorm]],
-            OreMutationName = [[雷暴]],
+            OreMutationName = [[Thunderstorm]],
             OreIconId = [[rbxassetid://100580763193644]]
         },
         [6] = {
@@ -237,14 +237,14 @@ return {
             ModelScale = 0.4375,
             SpawnWeight = 102,
             MutationId = [[Astral]],
-            MutationName = [[彩虹]],
+            MutationName = [[Rainbow]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://73900159742590]],
             mutationMultiplier = 8,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Rainbow]],
-            OreMutationName = [[彩虹]],
+            OreMutationName = [[Rainbow]],
             OreIconId = [[rbxassetid://101455415103241]]
         },
         [7] = {
@@ -253,14 +253,14 @@ return {
             ModelScale = 0.4375,
             SpawnWeight = 46,
             MutationId = [[Diamond]],
-            MutationName = [[星辉]],
+            MutationName = [[Starlight]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://105211433135609]],
             mutationMultiplier = 15,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Starlight]],
-            OreMutationName = [[星辉]],
+            OreMutationName = [[Starlight]],
             OreIconId = [[rbxassetid://111616851412146]]
         },
         [8] = {
@@ -269,14 +269,14 @@ return {
             ModelScale = 0.4375,
             SpawnWeight = 20,
             MutationId = [[Rainbow]],
-            MutationName = [[暗蚀]],
+            MutationName = [[Dark Corrosion]],
             EffectPath = nil,
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
             IconId = [[rbxassetid://72403336030668]],
             mutationMultiplier = 20,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.DarkCorrosion]],
-            OreMutationName = [[暗蚀]],
+            OreMutationName = [[Dark Corrosion]],
             OreIconId = [[rbxassetid://118182815368293]]
         },
         [10] = {
@@ -754,7 +754,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[石英]],
+            OreName = [[Quartz]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_01_Quartz]]
         },
         [2] = {
@@ -796,7 +796,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[铜矿]],
+            OreName = [[Copper]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_02_Copper]]
         },
         [3] = {
@@ -838,7 +838,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[铁矿]],
+            OreName = [[Iron]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_03_Iron]]
         },
         [4] = {
@@ -880,7 +880,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[翡翠]],
+            OreName = [[Jade]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_04_Jade]]
         },
         [5] = {
@@ -922,7 +922,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[蓝晶]],
+            OreName = [[Blue Crystal]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_05_BlueCrystal]]
         },
         [6] = {
@@ -964,7 +964,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[紫晶]],
+            OreName = [[Amethyst]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_06_Amethyst]]
         },
         [7] = {
@@ -1006,7 +1006,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[黄玉]],
+            OreName = [[Topaz]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_07_Topaz]]
         },
         [8] = {
@@ -1048,7 +1048,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[粉晶]],
+            OreName = [[Rose Quartz]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_08_RoseQuartz]]
         },
         [9] = {
@@ -1090,7 +1090,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[黑曜]],
+            OreName = [[Obsidian]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_09_Obsidian]]
         },
         [10] = {
@@ -1132,7 +1132,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[白银]],
+            OreName = [[Silver]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_10_Silver]]
         },
         [11] = {
@@ -1174,7 +1174,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[黄金]],
+            OreName = [[Gold]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_11_Gold]]
         },
         [12] = {
@@ -1216,7 +1216,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[钻石]],
+            OreName = [[Diamond]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_12_Diamond]]
         },
         [13] = {
@@ -1258,7 +1258,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[冰霜]],
+            OreName = [[Frost]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_13_Frost]]
         },
         [14] = {
@@ -1300,7 +1300,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[烈焰]],
+            OreName = [[Flame]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_14_Flame]]
         },
         [15] = {
@@ -1342,7 +1342,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[雷鸣]],
+            OreName = [[Thunder]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_15_Thunder]]
         },
         [16] = {
@@ -1384,7 +1384,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[星辉]],
+            OreName = [[Starlight]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_16_Starlight]]
         },
         [17] = {
@@ -1426,7 +1426,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[霓虹]],
+            OreName = [[Neon]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_17_Neon]]
         },
         [18] = {
@@ -1468,7 +1468,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[月蚀]],
+            OreName = [[Eclipse]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_18_Eclipse]]
         },
         [19] = {
@@ -1510,7 +1510,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[深渊]],
+            OreName = [[Abyss]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_19_Abyss]]
         },
         [20] = {
@@ -1552,7 +1552,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[彩虹]],
+            OreName = [[Rainbow]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_20_Rainbow]]
         },
         [21] = {
@@ -1594,7 +1594,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[星界]],
+            OreName = [[Astral]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_21_Astral]]
         },
         [22] = {
@@ -1636,7 +1636,7 @@ return {
                     Weight = 2187
                 },
             },
-            OreName = [[神耀]],
+            OreName = [[Divine]],
             OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_22_Divine]]
         }
     },

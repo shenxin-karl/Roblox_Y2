@@ -13,11 +13,24 @@ end
 DiamondPurchase.Multiplier = entries[205]
 DiamondPurchase.CollectAll = entries[201]
 
---- 列表与确认页共用配置模板，保留带参数的翻译键。
+--- 配置模板先按完整原文查找，旧翻译键仍可用于带参数的商品文案。
+--- @param key string 已有的商品翻译键。
+--- @param source string 含占位符的配置原文。
+--- @param arguments table 当前报价的展示参数。
+--- @return string 当前语言下已填入参数的文案。
+function DiamondPurchase.FormatTemplate(key, source, arguments)
+    local template = FX.Text.TrSource(source)
+    if template ~= source then
+        return FC.Localization:FormatSource(template, arguments)
+    end
+    return FX.Text.Tr({Key = key, Source = source}, arguments)
+end
+
+--- 列表与确认页共用配置模板。
 --- @param rate number 当前报价对应的收益倍率。
 --- @return string 当前语言的倍率商品名。
 function DiamondPurchase.MultiplierName(rate)
-    return FX.Text.Tr({Key = "Y2MoneyMultiplier.Title", Source = DiamondPurchase.Multiplier.NameTxt}, {
+    return DiamondPurchase.FormatTemplate("Y2MoneyMultiplier.Title", DiamondPurchase.Multiplier.NameTxt, {
         rate = Utility.NumberToText(rate),
     })
 end
