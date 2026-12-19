@@ -513,6 +513,8 @@ function Comp:SelectTarget(progress, base)
         return {type = "Hidden", step = step}
     end
     local items = self:GetTableView(Fields.Inventory)
+    local oreCost = _G.GameConfig.CommonConfig.FurnaceOreCost
+    local oreCounts = {}
     local blank, ore, weapon, anyWeapon
     local used = 0
     for grid, item in items do
@@ -521,7 +523,8 @@ function Comp:SelectTarget(progress, base)
         if item.itemId == Sword.BlankItemId and extra and extra.BlankMakerUserId == self:GetPlayerId() then
             blank = extra
         elseif _G.ItemConfig.Data[item.itemId].Type == "Ore" then
-            ore = true
+            oreCounts[item.itemId] = (oreCounts[item.itemId] or 0) + item.stackCount
+            ore = ore or oreCounts[item.itemId] >= oreCost
         elseif item.itemId == Sword.ItemId then
             anyWeapon = true
             weapon = weapon or Tutorial.IsSelfMade(extra, self:GetPlayerId())
@@ -634,7 +637,7 @@ function Comp:SelectTarget(progress, base)
         elseif ore then
             target.type, target.step = "Smelt", 2
             target.home = progress.ReturnedHome and not hit["4"]
-            if used > 1 and (not held or _G.ItemConfig.Data[held.itemId].Type ~= "Ore") then
+            if used > 1 and (not held or (oreCounts[held.itemId] or 0) < oreCost) then
                 target.equip = "EquipOre"
             end
         else

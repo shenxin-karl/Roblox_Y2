@@ -12,25 +12,28 @@ local Tutorial = FXLoader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local GameConfig = _G.GameConfig
+local Mine = FXLoader:RequireShared("Scripts.Game.Shared.GameEnum")
 local Text = FX.Text
 local TranslationTexts = Text.Define("MineRide", {
     RequiresStrength = "Upgrade minecart strength to level {level:int} to pass.",
 })
 
 local FORWARD_SPEED = WorkshopRules.BaseCartSpeed
-local RETURN_ACCELERATION = 56
-local RETURN_BRAKING = 155
+local RETURN_ACCELERATION = Mine.MineReturnAcceleration
+local RETURN_BRAKING = Mine.MineReturnBraking
 local THROTTLE_TIMEOUT = 0.7
 -- 撞门特效和受阻回退保留原有节奏，独立于巡航曲线。
 local IMPACT_REFERENCE_SPEED = MiningSettings.MineImpactReferenceSpeed
 local IMPACT_SPEED_CAP = MiningSettings.MineImpactSpeedCap
-local CART_GAP = MiningSettings.MineCartGap
-local SWITCH_SECONDS = 0.45
+local CART_GAP = Mine.MineCartGap
+local STATION_GAP = MiningSettings.MineStationGap
+local CORRECTION_TOLERANCE = Mine.MineCorrectionTolerance
+local SWITCH_SECONDS = Mine.MineSwitchSeconds
 local MAX_RIDE_STEP = 0.1
-local BOMB_SPAWN_INTERVAL = 4
-local BOMB_WARNING_SECONDS = 1.5
-local BOMB_EFFECT_SECONDS = 0.35
-local BASE_GATE_BOMB_NO_SPAWN_DISTANCE = 96
+local BOMB_SPAWN_INTERVAL = Mine.MineBombSpawnInterval
+local BOMB_WARNING_SECONDS = Mine.MineBombWarningSeconds
+local BOMB_EFFECT_SECONDS = Mine.MineBombEffectSeconds
+local BASE_GATE_BOMB_NO_SPAWN_DISTANCE = Mine.MineBombSafeDistance
 local RETURN_OWNERSHIP_SECONDS = 0.25
 local PLAYER_COLLISION_GROUP = "MineRidePlayer"
 local RIDER_COLLISION_GROUP = "MineRideRider"
@@ -251,7 +254,7 @@ end
 --- @param direction number -1 为左，1 为右。
 local function RequestSwitch(lanes, rides, ride, direction)
     local now = os.clock()
-    if ride.switchTo or now < ride.resumeAt or ride.distance < ride.cartLength + CART_GAP then
+    if ride.switchTo or now < ride.resumeAt or ride.distance < ride.cartLength + Mine.MineSwitchStartGap then
         return
     end
     local lane = lanes[ride.lane.laneIndex + direction]
@@ -375,7 +378,7 @@ end
 --- @param maxSpeed number 本车极速。
 --- @return number 服务端用于过门和到站判断的轨道距离。
 local function ReadManualDistance(ride, rides, strength, maxSpeed)
-    local start = ride.cartLength + CART_GAP
+    local start = ride.cartLength + STATION_GAP
     local lower = LimitTravel(ride, rides, start)
     local upper = LimitTravel(ride, rides, ride.length)
     local bounce
@@ -489,14 +492,14 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     end
 
     -- 保留其他矿车的起点站位，换过轨的车可倒车至站位前方。
-    local firstDistance = ride.cartLength + CART_GAP
+    local firstDistance = ride.cartLength + STATION_GAP
     if ride.retreatStart then
         local remaining = math.clamp((ride.resumeAt - now) / ride.retreatDuration, 0, 1)
         local target = ride.retreatTarget + (ride.retreatStart - ride.retreatTarget) * remaining ^ 2
         local distance = LimitTravel(ride, rides, math.min(ride.distance, target))
         MoveCart(ride, distance)
         if ride.manual and (distance > target or (remaining == 0
-            and math.abs((ride.seat.Position - ride.target):Dot(ride.direction)) > CART_GAP)) then
+            and math.abs((ride.seat.Position - ride.target):Dot(ride.direction)) > CORRECTION_TOLERANCE)) then
             ride.correcting = true
             SetManualDrive(ride, false)
         end
@@ -540,7 +543,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     if ride.correcting then
         -- 载人车在约束下会有稳定的高度偏差，轨道对齐后不能因此一直扣住驾驶权。
         local offset = ride.seat.Position - ride.target
-        if Vector2.new(offset.X, offset.Z).Magnitude < 0.75 and math.abs(offset.Y) <= CART_GAP then
+        if Vector2.new(offset.X, offset.Z).Magnitude < 0.75 and math.abs(offset.Y) <= CORRECTION_TOLERANCE then
             ride.correcting = nil
         end
     end
@@ -664,7 +667,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     end
     MoveCart(ride, nextDistance)
     -- 复制延迟或异常位移导致越过允许区间时，先收回控制，回到核准轨道再交还。
-    if ride.manual and (ride.seat.Position - ride.target).Magnitude > (tracks[3].dock.Position - tracks[2].dock.Position).Magnitude + CART_GAP then
+    if ride.manual and (ride.seat.Position - ride.target).Magnitude > (tracks[3].dock.Position - tracks[2].dock.Position).Magnitude + CORRECTION_TOLERANCE then
         ride.correcting = true
         ride.speed = 0
         SetManualDrive(ride, false)
@@ -678,7 +681,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     -- 返站时车身可能受站台碰撞限制。仅在停车线附近已停稳且乘客能交矿时允许带偏差离座。
     local offset = (ride.target - ride.seat.Position).Magnitude
     local root = ride.rider.RootPart
-    if offset < 0.75 or (returningToStation and offset <= CART_GAP and not ride.switchTo
+    if offset < 0.75 or (returningToStation and offset <= Mine.MineStopTolerance and not ride.switchTo
         and ride.seat.AssemblyLinearVelocity.Magnitude < 1 and root and _G.SMiningManager:IsInSafeZone(root.Position)) then
         ride.returned = returningToStation
         ride.rider.Sit = false
@@ -712,8 +715,8 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
     local movingBackward = ride.returning or ride.speed < 0 or (ride.speed == 0 and ride.throttle < 0)
     local radius = MiningSettings.MineBombRadius
     local margin = ride.cartLength + radius
-    -- 按冲刺极速留出预警距离，避免低速或刚起步时把炸弹刷到车头。
-    local warningDistance = margin + IMPACT_SPEED_CAP * ride.speedMultiplier * BOMB_WARNING_SECONDS
+    -- 去程和返程使用相同的预警距离，不随撞击特效参数变化。
+    local warningDistance = margin + Mine.MineBombWarningSpeed * ride.speedMultiplier * BOMB_WARNING_SECONDS
     local warning
     local nearestGap = math.huge
     for index, bomb in bombs do
@@ -766,7 +769,7 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
         seat:SetAttribute("MineBomb", warning)
     end
     if movingBackward or warning or ride.switchTo or now < ride.resumeAt
-        or ride.distance < ride.cartLength + CART_GAP then
+        or ride.distance < ride.cartLength + STATION_GAP then
         return
     end
 
@@ -774,7 +777,7 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
     if now < ride.nextBombAt or forwardSpeed <= 0 then
         return
     end
-    ride.nextBombAt = now + 0.25
+    ride.nextBombAt = now + Mine.MineBombRetrySeconds
 
     local track = ride.lane
     local seatDistance = (position - track.dock.Position):Dot(track.direction)
@@ -797,7 +800,7 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
         end
     end
     local escapeEnd = distance + margin + radius + returnSpeed * (SWITCH_SECONDS + MAX_RIDE_STEP)
-    if distance < ride.cartLength + CART_GAP + margin or escapeEnd >= track.length then
+    if distance < ride.cartLength + STATION_GAP + margin or escapeEnd >= track.length then
         return
     end
     -- 门前允许刷新到炸弹边缘接近门框，门后按车速倍率预留通行距离。
@@ -1112,7 +1115,7 @@ function SMineRideService.Init()
         -- 步行越过停车线才算进矿，返站下车后结束本趟指引。
         local spacing = (track.dock.Position - tracks[1].dock.Position).Magnitude
         laneFolder:SetAttribute("GuideHalfWidth", spacing * 1.5)
-        laneFolder:SetAttribute("GuideStart", track.dock + direction * (track.cartLength + CART_GAP))
+        laneFolder:SetAttribute("GuideStart", track.dock + direction * (track.cartLength + STATION_GAP))
         track.wakeTemplate = seat.Parent.Chassis
         seat.Disabled = true
         local prompt = FXLoader:Here(seat, "Board")
@@ -1125,7 +1128,7 @@ function SMineRideService.Init()
                 or (root.Position - seat.Position).Magnitude > prompt.MaxActivationDistance then
                 return
             end
-            local start = track.cartLength + CART_GAP
+            local start = track.cartLength + STATION_GAP
             local previous
             for index, other in rides do
                 if other.owner == player then

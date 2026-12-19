@@ -5,6 +5,9 @@ local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig"
 local SmeltRules = FX.Loader:RequireFromParent(script, "SmeltRules")
 local Rules = {ItemId = 1003, BlankItemId = Config.SwordBlankItemId, StartingQuality = 1}
 local forgeCurve = Numerical.forgeQualityCurves
+-- 旧版存档允许 100%～300%，收窄新熔炼区间时仍需识别已经发放的武器。
+local storedMinSize = math.min(100, SmeltRules.Zones[1].MinSize)
+local storedMaxSize = math.max(300, SmeltRules.MaxSizePercent)
 
 --- 首级曲线的基准点为 0，实际武器品质从 1 开始。
 --- @param forgeLevel number 开锻时的锻造等级。
@@ -108,7 +111,7 @@ function Rules.GetTraits(extra)
     local size = extra.SizePercent
     if not mutation or type(blankLuckLevel) ~= "number" or blankLuckLevel < 1
         or blankLuckLevel >= math.huge or blankLuckLevel % 1 ~= 0
-        or type(size) ~= "number" or size < 100 or size > SmeltRules.MaxSizePercent or size % 1 ~= 0 then
+        or type(size) ~= "number" or size < storedMinSize or size > storedMaxSize or size % 1 ~= 0 then
         return nil
     end
     return {MutationId = mutationId, blankLuckLevel = blankLuckLevel, Quality = extra.Quality,

@@ -2,6 +2,7 @@
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Fields = _G.PlayerDataConfig
+local Common = _G.GameConfig.CommonConfig
 local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local Utility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local DiamondPurchase = FXLoader:RequireFromParent(script, "CDiamondPurchase")
@@ -12,8 +13,10 @@ local DoubleClaimItemId = "offline_income_double"
 local Text = FX.Text
 local TranslationTexts = Text.Define("OfflineIncomePurchase", {
     Title = "Double Offline Earnings",
+    MultiplierTitle = "{multiplier}× Offline Earnings",
     Category = "OFFLINE EARNINGS",
     Description = "Spend diamonds to claim twice the pending offline cash.",
+    MultiplierDescription = "Spend diamonds to claim {multiplier}× your pending offline cash.",
     ClaimFailed = "Could not claim offline earnings. Please try again.",
 })
 
@@ -22,8 +25,9 @@ local TranslationTexts = Text.Define("OfflineIncomePurchase", {
 function Component:Ctor(owner)
     Component.Super.Ctor(self, owner)
     self.Config = {
-        diamondCost = _G.GameConfig.CommonConfig.OfflineDoubleClaimDiamondCost,
-        maxHours = Numerical.offlineMaxSeconds / 3600,
+        diamondCost = Common.OfflineDoubleClaimDiamondCost,
+        claimMultiplier = Common.OfflineClaimMultiplier,
+        maxHours = Common.OfflineMaxSeconds / 3600,
         incomePercent = Numerical.offlineIncomeRate * 100,
     }
     self._requestId, self._settledThrough = 0, 0
@@ -102,7 +106,7 @@ function Component:FormatAmount(amount)
     return Utility.NumberToText(amount)
 end
 
---- 免费领取直接提交，双倍领取使用可按商品 ID 关闭的报价。
+--- 免费领取直接提交，钻石报价与领取按钮使用相同倍率。
 --- @param action string 生成View发出的Claim。
 --- @param payload table Claim含boosted:boolean。
 function Component:OnUIAction(action, payload)
@@ -110,11 +114,17 @@ function Component:OnUIAction(action, payload)
         return
     end
     if payload.boosted then
+        local double = self.Config.claimMultiplier == 2
+        local title = if double then TranslationTexts.Title else TranslationTexts.MultiplierTitle
+        local description = if double then TranslationTexts.Description else TranslationTexts.MultiplierDescription
+        local params = if double then nil else {multiplier = tostring(self.Config.claimMultiplier)}
         DiamondPurchase.Confirm({
             itemId = DoubleClaimItemId,
-            name = TranslationTexts.Title.Source,
+            name = title.Source,
+            nameText = Text.Tr(title, params),
             category = TranslationTexts.Category.Source,
-            description = TranslationTexts.Description.Source,
+            description = description.Source,
+            descriptionText = Text.Tr(description, params),
             price = self.Config.diamondCost,
             icon = "rbxassetid://120242712923291",
         }, function()
@@ -126,7 +136,7 @@ function Component:OnUIAction(action, payload)
 end
 
 --- 确认后重查待领金额和余额，回执由现有领取窗口处理。
---- @param boosted boolean 是否以钻石双倍领取。
+--- @param boosted boolean 是否以钻石按配置倍率领取。
 --- @return string 请求已提交或当前不可领取的原因。
 function Component:SubmitClaim(boosted)
     if self:GetTable(Fields.OfflineIncome).Pending <= 0 then

@@ -12,10 +12,10 @@ return {
         MiningSpawnProbability = 0.8,
         MiningOrePerHit = 1,
         MiningOreItemId = 20010,
-        FurnaceOreCost = 5,
+        FurnaceOreCost = 1,
         SwordBlankItemId = 1002,
         SwordSellIncomeSeconds = 60,
-        OfflineMaxSeconds = 7200,
+        OfflineMaxSeconds = 10800,
         GiftDistance = 15,
         SwordIncomeCoefficient = 1.2,
         OfflineDoubleClaimDiamondCost = 380,
@@ -24,157 +24,129 @@ return {
         FriendIncomeBonusPerPlayer = 0.25,
         FriendIncomeBonusMaxPlayers = 4,
         MiningDropSeconds = 30,
-        PaidMultiplierMaxTier = 8
+        PaidMultiplierMaxTier = 8,
+        OfflineClaimMultiplier = 2,
+        SmeltSweepSeconds = 2
     },
     BaseSlotData = {
         [1] = {
             SlotId = 1,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [2] = {
             SlotId = 2,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [3] = {
             SlotId = 3,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [4] = {
             SlotId = 4,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [5] = {
             SlotId = 5,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [6] = {
             SlotId = 6,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [7] = {
             SlotId = 7,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [8] = {
             SlotId = 8,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [9] = {
             SlotId = 9,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [10] = {
             SlotId = 10,
-            UnlockPrice = 1,
             BaseSkin = [[Jade]]
         },
         [11] = {
             SlotId = 11,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [12] = {
             SlotId = 12,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [13] = {
             SlotId = 13,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [14] = {
             SlotId = 14,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [15] = {
             SlotId = 15,
-            UnlockPrice = 1,
             BaseSkin = [[Glacier]]
         },
         [16] = {
             SlotId = 16,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [17] = {
             SlotId = 17,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [18] = {
             SlotId = 18,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [19] = {
             SlotId = 19,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [20] = {
             SlotId = 20,
-            UnlockPrice = 1,
             BaseSkin = [[Sakura]]
         },
         [21] = {
             SlotId = 21,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [22] = {
             SlotId = 22,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [23] = {
             SlotId = 23,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [24] = {
             SlotId = 24,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [25] = {
             SlotId = 25,
-            UnlockPrice = 1,
             BaseSkin = [[Eclipse]]
         },
         [26] = {
             SlotId = 26,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [27] = {
             SlotId = 27,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [28] = {
             SlotId = 28,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [29] = {
             SlotId = 29,
-            UnlockPrice = 1,
             BaseSkin = nil
         },
         [30] = {
             SlotId = 30,
-            UnlockPrice = 1,
             BaseSkin = [[Inferno]]
         }
     },
@@ -1958,6 +1930,58 @@ return {
             },
             HammerScale = 2.1,
             Fov = 56
+        }
+    },
+    WeaponStealData = {
+        [1] = {
+            MinLevel = 1,
+            Price = 20
+        },
+        [5] = {
+            MinLevel = 5,
+            Price = 180
+        },
+        [10] = {
+            MinLevel = 10,
+            Price = 680
+        },
+        [15] = {
+            MinLevel = 15,
+            Price = 1680
+        },
+        [20] = {
+            MinLevel = 20,
+            Price = 3880
+        },
+        [32] = {
+            MinLevel = 32,
+            Price = 6888
+        }
+    },
+    SmeltZoneData = {
+        [1] = {
+            Index = 1,
+            Weight = 55,
+            MinSize = 100,
+            MaxSize = 149
+        },
+        [2] = {
+            Index = 2,
+            Weight = 28,
+            MinSize = 150,
+            MaxSize = 199
+        },
+        [3] = {
+            Index = 3,
+            Weight = 12,
+            MinSize = 200,
+            MaxSize = 249
+        },
+        [4] = {
+            Index = 4,
+            Weight = 5,
+            MinSize = 250,
+            MaxSize = 300
         }
     }
 }

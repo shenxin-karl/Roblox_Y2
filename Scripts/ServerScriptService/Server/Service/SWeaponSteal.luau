@@ -20,22 +20,27 @@ local TranslationTexts = Text.Define("WeaponStealResult", {
     InsufficientDiamonds = "You do not have enough Diamonds.",
 })
 
+local tiers = _G.GameConfig.WeaponStealData
+assert(type(tiers) == "table" and tiers[1], "WeaponStealData requires MinLevel 1")
+for minLevel, tier in pairs(tiers) do
+    assert(type(minLevel) == "number" and minLevel >= 1 and minLevel % 1 == 0
+        and type(tier) == "table" and tier.MinLevel == minLevel,
+        "Invalid WeaponStealData.MinLevel at key " .. tostring(minLevel))
+    assert(type(tier.Price) == "number" and tier.Price > 0 and tier.Price % 1 == 0,
+        "Invalid WeaponStealData.Price at MinLevel " .. tostring(minLevel))
+end
+
 --- 按成品武器自身等级计算正式偷取价格。
 --- @param level number 已校验的武器等级。
 --- @return number 单次钻石价格。
 local function Price(level)
-    if level >= 32 then
-        return 6888
-    elseif level >= 20 then
-        return 3880
-    elseif level >= 15 then
-        return 1680
-    elseif level >= 10 then
-        return 680
-    elseif level >= 5 then
-        return 180
+    local best = tiers[1]
+    for minLevel, tier in pairs(tiers) do
+        if minLevel <= level and minLevel > best.MinLevel then
+            best = tier
+        end
     end
-    return 20
+    return best.Price
 end
 
 --- 只读取共享流水；读到旧值最多延后推进，写入仍通过 CAS 核对。

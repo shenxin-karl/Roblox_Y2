@@ -8,8 +8,8 @@
 Config（完整对象）：
   maxHours: number，每次离线计入收益的最大小时数。
   incomePercent: number，离线收益占基地秒收益的百分比。
-  diamondCost: number，必填，无默认值；双倍领取的非负整数钻石价格。
-  双倍倍率固定为2，服务端独立校验，不接受客户端提供倍率或奖励金额。
+  diamondCost: number，必填，无默认值；加倍领取的非负整数钻石价格。
+  claimMultiplier: number，付费领取倍率，服务端独立校验，不接受客户端提供倍率或奖励金额。
 
 State（完整快照，不合并增量）：
   amount: number，必填，无默认值；非负有限待领金币。
@@ -27,14 +27,14 @@ State（完整快照，不合并增量）：
 展示与交互规则：
   提示优先级：缺失数据时清空提示，其余按 failed > 已领取 > 钻石不足展示。
   普通领取：amount>0时可点击，获得amount。
-  钻石双倍：amount>0时可点击，余额足够时获得amount*2。
-  钻石不足时双倍按钮置灰但仍发出Claim；游戏检查余额并打开钻石购买页面，普通领取仍可用。
+  钻石加倍：amount>0时可点击，余额足够时获得amount*claimMultiplier。
+  钻石不足时加倍按钮置灰但仍发出Claim；游戏检查余额并打开钻石购买页面，普通领取仍可用。
   金额仅在奖励区展示；按钮不显示奖励金额或钻石价格。
   失败显示重试提示。
   amount=0显示已领取，两按钮禁用。
 
 动作：
-  Claim，payload.boosted:boolean，必填；false普通，true钻石双倍。
+  Claim，payload.boosted:boolean，必填；false普通，true钻石加倍。
   点击不直接发奖或扣钻，由游戏服务端决定最终结果。
 
 接口实现清单：
@@ -53,7 +53,7 @@ State（完整快照，不合并增量）：
   1. Generated之外继承COfflineIncomeView，在入口加载并仅挂载业务子类。
   2. 提供真实diamondCost、待领金币、钻石余额；未就绪不Show。
   3. OnReady先父绑定，再准备完整状态、一次订阅，刷新后有奖励才自动Show。
-  4. 双倍Claim且本地余额不足时打开钻石购买页面，其余Claim发送请求。
+  4. 加倍Claim且本地余额不足时打开钻石购买页面，其余Claim发送请求。
   5. 服务端校验待领额与余额，原子扣钻、发金币并清待领额，保证同一笔收益只领取一次。
   6. 成功采用权威数据并Hide；服务端确认钻石不足时打开钻石购买页面；其他失败保留金额、刷新并允许重试。
   8. Dtor解除网络回调后父清理，禁止过期回执回写已销毁组件。
@@ -61,6 +61,7 @@ State（完整快照，不合并增量）：
 最小完整数据：
   self.Config = {
       diamondCost = 10,
+      claimMultiplier = 2,
       maxHours = 3,
       incomePercent = 10,
   }
@@ -83,14 +84,15 @@ local TranslationTexts = Text.Define("OfflineIncome", {
     Duration = "{hours:int}h {minutes:int}m {seconds:int}s",
     DurationWithDays = "{days:int}d {hours:int}h {minutes:int}m {seconds:int}s",
     Claim = "Claim",
-    DoubleClaim = "2× Claim",
+    DoubleClaim = "{multiplier}× Claim",
     Claimed = "Claimed",
     Insufficient = "Not enough diamonds for double claim.",
+    BoostInsufficient = "Not enough diamonds for boosted earnings.",
     Failed = "Claim failed. Please try again.",
 })
 COfflineIncomeView.BaseViewTranslationTexts = TranslationTexts
 
---- 绑定金额、普通领取与钻石双倍领取，不在展示层处理资产。
+--- 绑定金额、普通领取与钻石加倍领取，不在展示层处理资产。
 function COfflineIncomeView:OnReady()
     local root = FXLoader:PlayerGui("OfflineIncomeUI")
     self._amountTxt = FXLoader:Here(root, "PopupPanelImg.AmountTxt")
@@ -179,7 +181,7 @@ function COfflineIncomeView:Render(state)
     elseif state.amount <= 0 then
         statusText = TranslationTexts.Claimed
     elseif state.diamonds < config.diamondCost then
-        statusText = TranslationTexts.Insufficient
+        statusText = if config.claimMultiplier == 2 then TranslationTexts.Insufficient else TranslationTexts.BoostInsufficient
     end
     self._amountTxt.Text = Text.Tr(TranslationTexts.Amount, {value = self:FormatAmount(state.amount)})
     self._statusTxt.Text = statusText and Text.Tr(statusText) or ""
@@ -188,7 +190,7 @@ function COfflineIncomeView:Render(state)
         self._doubleTxt.Text = Text.Tr(TranslationTexts.Claimed)
     else
         self._claimTxt.Text = Text.Tr(TranslationTexts.Claim)
-        self._doubleTxt.Text = Text.Tr(TranslationTexts.DoubleClaim)
+        self._doubleTxt.Text = Text.Tr(TranslationTexts.DoubleClaim, {multiplier = tostring(config.claimMultiplier)})
     end
     self._claimBtn.BackgroundColor3 = canClaim and Color3.fromRGB(103, 237, 20) or Color3.fromRGB(99, 128, 121)
     self._claimEdge.BackgroundColor3 = canClaim and Color3.fromRGB(34, 90, 7) or Color3.fromRGB(38, 62, 54)

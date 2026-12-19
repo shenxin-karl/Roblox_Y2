@@ -43,6 +43,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Carry = "A few more steps! Carry the ore into camp.",
     BagFull = "You still have your ore! Make room in your backpack.",
     BackToMine = "Head back to the rocks. One ore is enough to forge a weapon!",
+    CollectOre = "Head back to the rocks and collect ore for the furnace!",
     ExitAfterGate = "You can hop out here and mine some ore.",
     Strength = "Want to reach the next mine? Tap Upgrade!",
     StrengthRow = "Upgrade Minecart Strength once.",
@@ -801,7 +802,7 @@ function Guide:GetMineRoute(root, seat)
     local width = lanes and lanes:GetAttribute("GuideHalfWidth")
     local riding = seat and seat:GetAttribute("MineRideSeat")
     local offset = root and start and start:PointToObjectSpace(root.Position)
-    if not offset or not width or (not riding and offset.Z >= -Mining.MineCartGap) then
+    if not offset or not width or (not riding and offset.Z >= -Mining.MineGuideStartGap) then
         self._mineTripRoot = nil
         self._mineArrived = false
         self._mineLastPosition = nil
@@ -950,6 +951,9 @@ function Guide:ShowMining(target, humanoid, root)
             key = if cart and cartDistance <= cart.Board.MaxActivationDistance then "Board"
                 elseif launches > 0 then "Retry" elseif blockedGate then "BackToMine" else "Mine"
         end
+    end
+    if key == "BackToMine" and _G.GameConfig.CommonConfig.FurnaceOreCost ~= 1 then
+        key = "CollectOre"
     end
     self._instruction.Text = Text.Tr(TranslationTexts[key])
     if control then

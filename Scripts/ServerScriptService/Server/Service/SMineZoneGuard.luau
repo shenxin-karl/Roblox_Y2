@@ -3,13 +3,16 @@ local FX = _G.FX
 local FXLoader = FX.Loader
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Guard = {}
-local PatrolSpeed = 12
-local ChaseSpeed = 18
-local AttackDistance = 6
-local WindupSeconds = 0.2
-local RecoverySeconds = 0.4
-local FlightDistance = 30
-local FlightHeight = 14
+local Mine = FXLoader:RequireShared("Scripts.Game.Shared.GameEnum")
+local PatrolSpeed = Mine.GuardPatrolSpeed
+local ChaseSpeed = Mine.GuardChaseSpeed
+local AttackDistance = Mine.GuardAttackDistance
+local AttackOffset = Vector3.yAxis * Mine.GuardAttackHeight
+local WindupSeconds = Mine.GuardWindupSeconds
+local RecoverySeconds = Mine.GuardRecoverySeconds
+local ProtectionSeconds = Mine.GuardProtectionSeconds
+local FlightDistance = Mine.GuardFlightDistance
+local FlightHeight = Mine.GuardFlightHeight
 local miners = setmetatable({}, {__mode = "k"})
 local protectedUntil = setmetatable({}, {__mode = "k"})
 
@@ -24,7 +27,7 @@ end
 --- @param humanoid Humanoid 被检查的角色控制器。
 --- @return boolean 是否仍处于击飞飞行阶段。
 function Guard.IsFlying(humanoid)
-    return os.clock() < (protectedUntil[humanoid] or 0) - RecoverySeconds
+    return os.clock() < (protectedUntil[humanoid] or 0) - ProtectionSeconds
 end
 
 --- 击飞时允许暂时超过地面高度上限，越过水平边界仍立即清除目标。
@@ -60,7 +63,7 @@ local function Launch(humanoid, root, direction)
     local gravity = workspace.Gravity
     local verticalSpeed = math.sqrt(2 * gravity * FlightHeight)
     local flightSeconds = 2 * verticalSpeed / gravity
-    protectedUntil[humanoid] = os.clock() + flightSeconds + RecoverySeconds
+    protectedUntil[humanoid] = os.clock() + flightSeconds + ProtectionSeconds
     humanoid:SetAttribute("GuardLaunches", (humanoid:GetAttribute("GuardLaunches") or 0) + 1)
     local canSetOwner = root:CanSetNetworkOwnership()
     if canSetOwner then
@@ -104,7 +107,7 @@ function Guard.Start(zone, folder, levelId, onHit)
 
     local half = zone.Size / 2
     local surface = zone.CFrame * CFrame.new(0, half.Y, 0)
-    local x, z = half.X * 0.72, half.Z * 0.72
+    local x, z = half.X * Mine.GuardPatrolRatio, half.Z * Mine.GuardPatrolRatio
     local route = {Vector3.new(-x, 0, -z), Vector3.new(x, 0, -z), Vector3.new(x, 0, z), Vector3.new(-x, 0, z)}
     local waypoint, position = 2, route[1]
     local forward = surface.RightVector
@@ -126,7 +129,8 @@ function Guard.Start(zone, folder, levelId, onHit)
         facing = facing:Lerp(CFrame.lookAlong(Vector3.zero, forward), 1 - math.exp(-18 * elapsed))
 
         -- 跑动时拉长步幅，摆腿和屈膝错开四分之一步态周期。
-        local run = math.clamp((speed - PatrolSpeed) / (ChaseSpeed - PatrolSpeed), 0, 1)
+        local run = if ChaseSpeed == PatrolSpeed then 0
+            else math.clamp((speed - PatrolSpeed) / (ChaseSpeed - PatrolSpeed), 0, 1)
         stepPhase += math.pi * distance / (stepLength * (1 + run * 0.25))
         local side = math.sin(stepPhase) * gait
         local twist = math.cos(stepPhase) * gait
@@ -151,7 +155,7 @@ function Guard.Start(zone, folder, levelId, onHit)
             local elapsed = math.min(now - last, 0.1)
             last = now
             local world = surface:PointToWorldSpace(position)
-            local origin = world + Vector3.yAxis * 2.35
+            local origin = world + AttackOffset
             local destination, speed = route[waypoint], PatrolSpeed
             local nearestTarget, nearestDistance
             local swing
@@ -184,7 +188,8 @@ function Guard.Start(zone, folder, levelId, onHit)
             local recovering = not swingTarget and now - swingStartedAt < WindupSeconds + RecoverySeconds
             if not recovering and (nearestTarget or not swingTarget) and offset.Magnitude > 0.01 then
                 forward = surface:VectorToWorldSpace(offset.Unit)
-                move = math.min(speed * elapsed, math.max(0, offset.Magnitude - (nearestTarget and 3.3 or 0)))
+                local stopDistance = if nearestTarget then Mine.GuardStopDistance else 0
+                move = math.min(speed * elapsed, math.max(0, offset.Magnitude - stopDistance))
                 if move > 0 then
                     position += offset.Unit * move
                 end
@@ -197,7 +202,7 @@ function Guard.Start(zone, folder, levelId, onHit)
             end
             local age = now - swingStartedAt
             if swingTarget and age >= WindupSeconds then
-                local hitOrigin = surface:PointToWorldSpace(position) + Vector3.yAxis * 2.35
+                local hitOrigin = surface:PointToWorldSpace(position) + AttackOffset
                 if chasing == swingTarget and (nearestTarget.Position - hitOrigin).Magnitude <= AttackDistance then
                     local delta = nearestTarget.Position - hitOrigin
                     local outward = Vector3.new(delta.X, 0, delta.Z)

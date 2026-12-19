@@ -2,15 +2,18 @@ local Numerical = _G.FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConf
 
 -- 熔炉判定区按体型从小到大排列，指针在两端折返。
 local Rules = {
-    SweepSeconds = 2,
+    SweepSeconds = _G.GameConfig.CommonConfig.SmeltSweepSeconds,
     MaxSizeDiamondCost = _G.GoodsConfig.GemGoodsData[203].Price,
-    Zones = {
-        {Weight = 55, MinSize = 100, MaxSize = 149},
-        {Weight = 28, MinSize = 150, MaxSize = 199},
-        {Weight = 12, MinSize = 200, MaxSize = 249},
-        {Weight = 5, MinSize = 250, MaxSize = 300},
-    },
+    Zones = {},
 }
+assert(Rules.SweepSeconds > 0, "Smelt sweep duration must be positive")
+for index, zone in ipairs(_G.GameConfig.SmeltZoneData) do
+    assert(zone.MinSize > 0 and zone.MinSize <= zone.MaxSize
+        and zone.MinSize % 1 == 0 and zone.MaxSize % 1 == 0, "Invalid smelt size")
+    assert(index == 1 or zone.MinSize > Rules.Zones[index - 1].MaxSize, "Smelt zones must be ordered")
+    Rules.Zones[index] = table.clone(zone)
+end
+assert(#Rules.Zones > 0, "Missing smelt zones")
 Rules.MaxSizePercent = Rules.Zones[#Rules.Zones].MaxSize
 
 local totalWeight = 0

@@ -6,13 +6,11 @@ local Fields = _G.PlayerDataConfig
 local Rules = Loader:RequireShared("Scripts.Game.Shared.MoneyMultiplierRules")
 local Utility = Loader:RequireShared("Scripts.Game.Shared.GameUtility")
 local DiamondPurchase = Loader:RequireFromParent(script, "CDiamondPurchase")
+local Multiplier = DiamondPurchase.Multiplier
 Loader:RequireFromParent(script, "Generated.CShopPurchaseView")
 local Component = FX.Class("CMoneyMultiplierUICompClass", "CShopPurchaseView")
 local TranslationTexts = Text.Define("Y2MoneyMultiplier", {
-    Title = "Money Multiplier ×{rate}",
     Category = "MONEY MULTIPLIER",
-    Description = "Permanently increase cash from displayed swords, including offline income.",
-    Gift = "The creator gave you {amount} diamonds! Use them to upgrade your money multiplier.",
     Maxed = "Your money multiplier has reached ×256.",
     PurchaseSuccess = "Purchase successful!",
     Unavailable = "This purchase is currently unavailable.",
@@ -44,11 +42,11 @@ function Component:OpenPurchase(entry)
     local opened = self:OpenDiamondPurchase({
         itemId = tostring(tier),
         name = "",
-        nameText = Text.Tr(TranslationTexts.Title, {rate = Utility.NumberToText(Rules.GetMultiplier(tier + 1))}),
+        nameText = DiamondPurchase.MultiplierName(Rules.GetMultiplier(tier + 1)),
         category = TranslationTexts.Category.Source,
-        description = "",
-        descriptionText = if showGift then Text.Tr(TranslationTexts.Gift, {amount = Utility.NumberToText(gift)})
-            else Text.Tr(TranslationTexts.Description),
+        description = Multiplier.ConfirmDesc,
+        descriptionText = if showGift then Text.Tr({Key = "Y2MoneyMultiplier.Gift", Source = Multiplier.GiftDesc},
+            {amount = Utility.NumberToText(gift)}) else nil,
         price = price,
         icon = "rbxassetid://88523199655864",
     }, function()

@@ -1,7 +1,6 @@
 -- 引导目标与主漏斗的稳定编号。
 local Tutorial = {
     Version = "Y2_V2",
-    RequiredOre = 1,
     InitialSlots = _G.GameConfig.CommonConfig.BaseInitialSlots,
     FollowUpWeaponGoal = 6, -- 第 18 步的六槽统计口径独立于初始开放槽位数。
     Funnel = {

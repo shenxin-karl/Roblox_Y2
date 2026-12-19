@@ -6,7 +6,6 @@ local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local ForgeSettings = FXLoader:RequireShared("Scripts.Game.Shared.ForgeSettings")
 local Config = _G.GameConfig.CommonConfig
 local Fields = _G.PlayerDataConfig
-local Tutorial = FXLoader:RequireShared("Scripts.Game.Shared.TutorialGuideConfig")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 local BELT_LAP_TIME = Settings.BeltLapTime
@@ -17,11 +16,13 @@ local Text = FX.Text
 local TranslationTexts = Text.Define("FurnaceSmelt", {
     Success = "Smelting successful: you received a mold.",
     NeedOre = "You need one ore in your backpack to smelt a mold.",
+    NeedOreCount = "Ore required to smelt a mold: {count:int}.",
     EquipOre = "Equip an ore before using the furnace.",
     BackpackFull = "Your backpack is full. Make room for the mold and try again.",
     TooFar = "Move closer to your furnace to smelt the ore.",
     Failed = "Smelting failed. Please try again.",
 })
+local NeedOreText = if Config.FurnaceOreCost == 1 then TranslationTexts.NeedOre else TranslationTexts.NeedOreCount
 local Manager = FX.Class("SMiningManagerClass", "FXObjectBaseClass")
 
 --- 发车位到停车线之间有轨道覆盖，单独判定站台，其余位置按脚下地形区分营地和矿洞。
@@ -106,7 +107,7 @@ function Manager:Ctor()
         self._stationBelow = centerSeat.Size.Z / 2
         self._stationAbove = cartSize.Y + centerSeat.Size.Y
         self._stationBack = cartSize.Z / 2
-        self._stationFront = cartSize.Z + Settings.MineCartGap + centerSeat.Size.Z / 2
+        self._stationFront = cartSize.Z + Settings.MineStationGap + centerSeat.Size.Z / 2
     end
     self._ground = FXLoader:FindFromWorkspace(Settings.GroundPath)
     self._belt = self._ground and FXLoader:FindFromWorkspace(Settings.BeltPath)
@@ -318,6 +319,10 @@ function Manager:PrepareSmelt(player, humanoid)
         player:ShowLocalizedTips(TranslationTexts.EquipOre)
         return
     end
+    if not inventory:CanRemoveItemById(held.itemId, Config.FurnaceOreCost) then
+        player:ShowLocalizedTips(NeedOreText, {count = Config.FurnaceOreCost})
+        return
+    end
     return {OreItemId = held.itemId, MutationId = _G.GameConfig.MiningRockData[item.KVTable.MutationGrade].MutationId}, hearth
 end
 
@@ -331,8 +336,8 @@ function Manager:Smelt(player, ore, sizePercent)
         return nil
     end
     local inventory = player:RequireComponent("FSInventoryComp")
-    if not inventory:CanRemoveItemById(ore.OreItemId, Tutorial.RequiredOre) then
-        player:ShowLocalizedTips(TranslationTexts.NeedOre)
+    if not inventory:CanRemoveItemById(ore.OreItemId, Config.FurnaceOreCost) then
+        player:ShowLocalizedTips(NeedOreText, {count = Config.FurnaceOreCost})
         return nil
     end
     local oreLevel = _G.ItemConfig.Data[ore.OreItemId].KVTable.LevelId
@@ -340,7 +345,7 @@ function Manager:Smelt(player, ore, sizePercent)
     local blank = {MutationId = ore.MutationId, BlankMakerUserId = player:GetPlayerId(), BlankId = blankId,
         SizePercent = sizePercent, blankLuckLevel = oreLevel}
     if not player:RunDataTransaction(function()
-        return inventory:RemoveItemById(ore.OreItemId, Tutorial.RequiredOre)
+        return inventory:RemoveItemById(ore.OreItemId, Config.FurnaceOreCost)
             and player:SetTable(Fields.PendingSmelt, blank)
     end) then
         player:ShowLocalizedTips(TranslationTexts.Failed)

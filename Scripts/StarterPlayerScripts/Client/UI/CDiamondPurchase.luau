@@ -1,6 +1,26 @@
 -- 客户端统一钻石购买入口；钻石礼包在货币商店的 Robux 页。
 local FC = _G.FC
+local FX = _G.FX
+local Utility = FX.Loader:RequireShared("Scripts.Game.Shared.GameUtility")
+local ShopConfig = FX.Loader:RequireShared("Scripts.Game.Configs.ShopConfig")
 local DiamondPurchase = {}
+
+-- 基地和主界面也能打开确认页，按商品 ID 查找，不依赖商店排列顺序。
+local entries = {}
+for _, entry in ipairs(ShopConfig.GemCoinData) do
+    entries[entry.GemGoodsId] = entry
+end
+DiamondPurchase.Multiplier = entries[205]
+DiamondPurchase.CollectAll = entries[201]
+
+--- 列表与确认页共用配置模板，保留带参数的翻译键。
+--- @param rate number 当前报价对应的收益倍率。
+--- @return string 当前语言的倍率商品名。
+function DiamondPurchase.MultiplierName(rate)
+    return FX.Text.Tr({Key = "Y2MoneyMultiplier.Title", Source = DiamondPurchase.Multiplier.NameTxt}, {
+        rate = Utility.NumberToText(rate),
+    })
+end
 
 --- 打开购买钻石的商品页，可从任何钻石消费界面调用。
 --- @return boolean 商店组件已就绪并接受打开请求。

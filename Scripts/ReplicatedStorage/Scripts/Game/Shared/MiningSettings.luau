@@ -1,6 +1,7 @@
 -- 公共矿场的场景路径、矿石标记和刷新规则。
 local FX = _G.FX
 local FXLoader = FX.Loader
+local Mine = FXLoader:RequireFromParent(script, "GameEnum")
 local Overlay = FXLoader:RequireFromParent(script, "OreVisualOverlay")
 
 local Settings = {
@@ -16,15 +17,17 @@ local Settings = {
     RefreshAttribute = "PublicOreRefreshAt",
     MineLevelRefreshAttribute = "MineLevelOreRefreshAt",
     ZoneHeight = 10,
-    MineBombRadius = 5,
-    MineRideHoldSeconds = 0.3,
-    MineRideSwitchSeconds = 0.18,
-    MineRideAccelSeconds = 0.08,
-    MineImpactReferenceSpeed = 44,
-    MineImpactSpeedCap = 64,
-    MineGateRetreatSpeed = 88,
-    MineGateRetreatMinSeconds = 0.34,
-    MineCartGap = 2,
+    MineBombRadius = Mine.MineBombRadius,
+    MineRideHoldSeconds = Mine.MineRideHoldSeconds,
+    MineRideSwitchSeconds = Mine.MineRideSwitchSeconds,
+    MineRideAccelSeconds = Mine.MineRideAccelSeconds,
+    MineGateSpeedRetained = Mine.MineGateSpeedRetained,
+    MineImpactReferenceSpeed = Mine.MineImpactReferenceSpeed,
+    MineImpactSpeedCap = Mine.MineImpactSpeedCap,
+    MineGateRetreatSpeed = Mine.MineGateRetreatSpeed,
+    MineGateRetreatMinSeconds = Mine.MineGateRetreatMinSeconds,
+    MineStationGap = Mine.MineStationGap,
+    MineGuideStartGap = Mine.MineGuideStartGap,
 }
 
 -- 每个矿区、变异组合对应一个可独立堆叠的道具。编号由道具源表维护。

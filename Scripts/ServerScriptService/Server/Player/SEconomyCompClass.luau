@@ -107,7 +107,7 @@ function Comp:ClearOfflineIncome(data)
 end
 
 --- 金币入账与待领额清零在一个玩家事务中完成；重试不会重复领取。
---- @param boosted boolean 是否消耗配置钻石领取两倍金币。
+--- @param boosted boolean 是否消耗钻石按配置倍率领取金币。
 --- @return boolean 是否成功扣费并领取本次收益。
 --- @return boolean? 是否因钻石不足被拒绝；其他失败不设置此标记。
 function Comp:ClaimOffline(boosted)
@@ -128,7 +128,7 @@ function Comp:ClaimOffline(boosted)
             end
             costs = {{Type = "Money", Currency = "Diamonds", Count = diamondCost}}
         end
-        amount *= 2
+        amount *= Config.OfflineClaimMultiplier
     end
     local success = self:GetPlayerObject():RunDataTransaction(function()
         return self:ClearOfflineIncome(data)
