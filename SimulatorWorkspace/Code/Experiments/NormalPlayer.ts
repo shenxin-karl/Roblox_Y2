@@ -1,4 +1,4 @@
-import type { ProjectSimulator } from "../Numerical";
+import type { ProjectSimulator } from "../Main";
 import decide from "../Strategies/NormalPlayer";
 
 export default function runNormalPlayer(g: ProjectSimulator, duration: number) {

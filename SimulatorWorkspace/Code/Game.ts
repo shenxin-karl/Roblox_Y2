@@ -236,14 +236,17 @@ export class Game extends BaseGame<ProjectConfig, State> {
     this.UpdateUI();
   }
 
-  BuildEditorUI(): void {
-    this.upgradeResult.Text = "";
+  onNewGame(): void {
     if (this.state.miningRefreshElapsedSeconds < 0) {
       this.consumeAction(new InitializeMiningOresAction(), ["开局立即刷新矿石"], "system");
     }
     this.grantDailyDiamonds(this.getScheduleContext()?.day ?? 1);
     this.tryAutoBuyPaidMultiplier();
     this.tryAutoUnlockSlots();
+  }
+
+  BuildEditorUI(): void {
+    this.upgradeResult.Text = "";
     this.UpdateUI();
   }
 

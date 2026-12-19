@@ -1,4 +1,4 @@
-import type { ProjectSimulator } from "../Numerical";
+import type { ProjectSimulator } from "../Main";
 
 export default function spending(game: ProjectSimulator) {
   const spent: Record<string, number> = {};
