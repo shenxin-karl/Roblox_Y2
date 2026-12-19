@@ -407,7 +407,24 @@
             "toInput": 5,
             "fromValue": 5.8,
             "toValue": 5.8
-          }
+          },
+          { "fromInput": 6, "toInput": 6, "fromValue": 6.2, "toValue": 6.2 },
+          { "fromInput": 7, "toInput": 7, "fromValue": 6.47, "toValue": 6.47 },
+          { "fromInput": 8, "toInput": 8, "fromValue": 6.57, "toValue": 6.57 },
+          { "fromInput": 9, "toInput": 9, "fromValue": 6.71, "toValue": 6.71 },
+          { "fromInput": 10, "toInput": 10, "fromValue": 6.9, "toValue": 6.9 },
+          { "fromInput": 11, "toInput": 11, "fromValue": 7.34, "toValue": 7.34 },
+          { "fromInput": 12, "toInput": 12, "fromValue": 8.08, "toValue": 8.08 },
+          { "fromInput": 13, "toInput": 13, "fromValue": 8.68, "toValue": 8.68 },
+          { "fromInput": 14, "toInput": 14, "fromValue": 9.21, "toValue": 9.21 },
+          { "fromInput": 15, "toInput": 15, "fromValue": 9.51, "toValue": 9.51 },
+          { "fromInput": 16, "toInput": 16, "fromValue": 9.83, "toValue": 9.83 },
+          { "fromInput": 17, "toInput": 17, "fromValue": 10.06, "toValue": 10.06 },
+          { "fromInput": 18, "toInput": 18, "fromValue": 10.26, "toValue": 10.26 },
+          { "fromInput": 19, "toInput": 19, "fromValue": 10.49, "toValue": 10.49 },
+          { "fromInput": 20, "toInput": 20, "fromValue": 10.74, "toValue": 10.74 },
+          { "fromInput": 21, "toInput": 21, "fromValue": 10.8, "toValue": 10.8 },
+          { "fromInput": 22, "toInput": 22, "fromValue": 10.86, "toValue": 10.86 }
         ]
       },
       "rounding": "round"
