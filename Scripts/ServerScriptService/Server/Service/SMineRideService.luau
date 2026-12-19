@@ -875,6 +875,24 @@ local function HoldReturnOwnership(ride, root)
     end)
 end
 
+--- 等本帧物理模拟完成离座和车体回收，再定位原乘客，避免座位的最后一次位置更新覆盖落点。
+--- @param ride table 已到达营地并回收的自动返程矿车。
+local function FinishReturnHome(ride)
+    local player, character, rider = ride.owner, ride.riderCharacter, ride.rider
+    local root = rider.RootPart
+    if player.Parent ~= Players or player.Character ~= character or rider.Parent ~= character
+        or not root or rider.Health <= 0 or rider.SeatPart
+        or _G.SPlayerObjectManager:GetPlayerObject(player.UserId) ~= ride.riderPlayer then
+        return
+    end
+    HoldReturnOwnership(ride, root)
+    local placed = ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character)
+    if placed and ride.tutorialReturn and not ride.riderPlayer:GetTableView(Fields.TutorialProgress).ReturnedHome then
+        ride.riderPlayer:SetTableFields(Fields.TutorialProgress, {ReturnedHome = true})
+    end
+    EquipOreOnExit(ride)
+end
+
 --- 爆炸特效开始后将乘客送回安全区，短暂由服务端同步落点和速度。
 --- @param ride table 撞上炸弹的矿车状态。
 --- @param character Model? 车主当前的角色，用于确认乘客期间未重生。
@@ -1183,15 +1201,6 @@ function SMineRideService.Init()
         end)
     end
 
-    --- 只解除本人当前座位，复用正常离座时的停车和碰撞恢复逻辑。
-    --- @param userId number 网络层认证的乘客 ID。
-    FX.Network:RegClientMsgCallback("C2S_ExitMineRide", function(userId)
-        local ride = GetRiddenCart(rides, userId)
-        if ride then
-            ride.seat.Occupant.Sit = false
-        end
-    end)
-
     --- 中断时撤销接送和教程标记，恢复车头方向并停在当前轨道。
     --- @param ride table 当前正在自动返程的矿车。
     local function CancelReturn(ride)
@@ -1202,6 +1211,18 @@ function SMineRideService.Init()
         UpdateRideFacing(ride)
         ride.speed = 0
     end
+
+    --- 主动下车先取消接送，避免在站台离座时触发自动回家。
+    --- @param userId number 网络层认证的乘客 ID。
+    FX.Network:RegClientMsgCallback("C2S_ExitMineRide", function(userId)
+        local ride = GetRiddenCart(rides, userId)
+        if ride then
+            if ride.returning then
+                CancelReturn(ride)
+            end
+            ride.seat.Occupant.Sit = false
+        end
+    end)
 
     --- 自动返程中的首次转向只用于接管车辆。
     --- @param userId number 已认证的乘客 ID。
@@ -1326,27 +1347,20 @@ function SMineRideService.Init()
                 end
             elseif ride.owner.Parent ~= Players or (not ride.seat.Occupant and (ride.returned or not root
                 or (ride.wasRidden and _G.SMiningManager:IsInSafeZone(root.Position)))) then
-                -- 等原乘客完全离座再交矿，避免角色仍焊在即将回收的车上。
-                local arrived = ride.returned and ride.owner.Parent == Players
-                    and character == ride.riderCharacter and root and ride.rider.Health > 0
+                -- 除停车线到站外，自动返程也可能在安全区内先收到离座事件。
+                local arrived = (ride.returned or ride.returning) and ride.owner.Parent == Players
+                    and root and character == ride.riderCharacter and ride.rider.Health > 0
                 if arrived and ride.rider.SeatPart == ride.seat then
                     continue
                 end
                 table.remove(rides, index)
                 DestroyRide(ride)
-                local returnHome = arrived and ride.returning and not ride.rider.SeatPart
-                    and _G.SPlayerObjectManager:GetPlayerObject(ride.owner.UserId) == ride.riderPlayer
-                if returnHome then
-                    HoldReturnOwnership(ride, root)
-                end
-                if returnHome and ride.tutorialReturn
-                    and not ride.riderPlayer:GetTableView(Fields.TutorialProgress).ReturnedHome
-                    and ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character) then
-                    ride.riderPlayer:SetTableFields(Fields.TutorialProgress, {ReturnedHome = true})
-                end
-                EquipOreOnExit(ride)
-                if returnHome and not ride.tutorialReturn then
-                    ride.riderPlayer:RequireComponent("SBaseComp"):PositionCharacter(character)
+                if arrived and ride.returning then
+                    RunService.PostSimulation:Once(function()
+                        FinishReturnHome(ride)
+                    end)
+                else
+                    EquipOreOnExit(ride)
                 end
             else
                 local wasRetreating = ride.retreatStart ~= nil

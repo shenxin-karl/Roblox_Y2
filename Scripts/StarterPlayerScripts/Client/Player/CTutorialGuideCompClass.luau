@@ -998,7 +998,7 @@ function Guide:ShowStrength(target)
     self._focusButton = button
 end
 
---- 矿区路线独立于教学进度，离开后恢复原有剑胚和教学指引。
+--- 矿区路线优先，离开后按手持矿石或剑胚指路，同一工位的教学沿用原有提示。
 function Guide:Refresh()
     local target = self._guideTarget
     local character = self:GetPlayerCharacter()
@@ -1050,12 +1050,21 @@ function Guide:Refresh()
     end
     local smelt = self._gui.Parent:FindFirstChild("SmeltTiming")
     local tool = character:FindFirstChildOfClass("Tool")
-    local guidingForge = target and (target.type == "Pending" or target.type == "Forge" and not target.equip)
-    if not guidingForge and not forge and not danger and not seat and not (smelt and smelt.Enabled)
-        and tool and tool:GetAttribute("FrameworkItemId") == Sword.BlankItemId then
+    local itemId = tool and tool:GetAttribute("FrameworkItemId")
+    local item = itemId and _G.ItemConfig.Data[itemId]
+    local stationKind
+    if itemId == Sword.BlankItemId then
+        stationKind = "Forge"
+    elseif item and item.Type == "Ore" then
+        stationKind = "Smelt"
+    end
+    local guidingStation = target and (target.type == stationKind and not target.equip
+        or stationKind == "Forge" and target.type == "Pending"
+        or stationKind == "Smelt" and target.type == "SmeltPending")
+    if stationKind and not guidingStation and not forge and not danger and not seat and not (smelt and smelt.Enabled) then
         -- 新手目标可能已结束、隐藏或指向其他操作，复用同一条路线避免同时指向两个目标。
         self._instruction.Visible = false
-        local station, distance = self:FindWorldTarget({type = "Forge"})
+        local station, distance = self:FindWorldTarget({type = stationKind})
         if station and (station.Position - root.Position).Magnitude > distance then
             self:ShowGuideArrowToPosition(station.Position)
         else
