@@ -1708,7 +1708,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Lowest first",
+                  "Text": "No sorting",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
                   "TextSize": 23,
@@ -1723,7 +1723,7 @@
             ],
             "className": "ImageButton",
             "id": "b2805a5f-6497-4954-9ece-fc8e86cd5db8",
-            "name": "LowBtn",
+            "name": "SlotBtn",
             "properties": {
               "AnchorPoint": {
                 "x": 0,
@@ -1837,7 +1837,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Highest first",
+                  "Text": "Base income",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
                   "TextSize": 23,
@@ -1852,7 +1852,7 @@
             ],
             "className": "ImageButton",
             "id": "f56f371b-399f-45d0-b0ed-52121ab2dc40",
-            "name": "HighBtn",
+            "name": "BaseBtn",
             "properties": {
               "AnchorPoint": {
                 "x": 0,
@@ -1966,7 +1966,7 @@
                       "scale": 0
                     }
                   },
-                  "Text": "Slot order",
+                  "Text": "Total income",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
                   "TextSize": 23,
@@ -1981,7 +1981,7 @@
             ],
             "className": "ImageButton",
             "id": "557f3d9b-f0a6-4a4a-835d-48b2e7f96e91",
-            "name": "SlotBtn",
+            "name": "TotalBtn",
             "properties": {
               "AnchorPoint": {
                 "x": 0,
@@ -2628,121 +2628,6 @@
               },
               "Visible": true,
               "ZIndex": 6
-            }
-          },
-          {
-            "children": [
-              {
-                "children": [],
-                "className": "UICorner",
-                "id": "055e9ccb-4b21-4a25-b1a7-157e90f9e962",
-                "name": "UICorner",
-                "properties": {
-                  "CornerRadius": {
-                    "offset": 8,
-                    "scale": 0
-                  }
-                }
-              },
-              {
-                "children": [
-                  {
-                    "children": [],
-                    "className": "UIStroke",
-                    "id": "eace3f23-b6a7-4fd1-9050-49711f96539b",
-                    "name": "TextStroke",
-                    "properties": {
-                      "Color": "#000000",
-                      "Enabled": true,
-                      "Thickness": 1.5,
-                      "Transparency": 0
-                    }
-                  }
-                ],
-                "className": "TextLabel",
-                "id": "62fd4467-947d-4abd-bcb2-b0ed4fbd0799",
-                "name": "HintTxt",
-                "properties": {
-                  "AnchorPoint": {
-                    "x": 0,
-                    "y": 0
-                  },
-                  "AutoLocalize": true,
-                  "BackgroundColor3": "#ffffff",
-                  "BackgroundTransparency": 1,
-                  "ClipsDescendants": false,
-                  "Font": "GothamBold",
-                  "LayoutOrder": 0,
-                  "Position": {
-                    "x": {
-                      "offset": 12,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": 0,
-                      "scale": 0
-                    }
-                  },
-                  "Rotation": 0,
-                  "Size": {
-                    "x": {
-                      "offset": 414,
-                      "scale": 0
-                    },
-                    "y": {
-                      "offset": 58,
-                      "scale": 0
-                    }
-                  },
-                  "Text": "Compare base income without weapon levels",
-                  "TextColor3": "#ffffff",
-                  "TextScaled": false,
-                  "TextSize": 22,
-                  "TextTransparency": 0,
-                  "TextWrapped": true,
-                  "TextXAlignment": "Center",
-                  "TextYAlignment": "Center",
-                  "Visible": true,
-                  "ZIndex": 7
-                }
-              }
-            ],
-            "className": "Frame",
-            "id": "d97f0c7f-18e7-47b1-8062-00bb3e4366ac",
-            "name": "HintImg",
-            "properties": {
-              "AnchorPoint": {
-                "x": 0,
-                "y": 0
-              },
-              "AutoLocalize": true,
-              "BackgroundColor3": "#0a4e99",
-              "BackgroundTransparency": 0,
-              "ClipsDescendants": false,
-              "LayoutOrder": 0,
-              "Position": {
-                "x": {
-                  "offset": 423,
-                  "scale": 0
-                },
-                "y": {
-                  "offset": 6,
-                  "scale": 0
-                }
-              },
-              "Rotation": 0,
-              "Size": {
-                "x": {
-                  "offset": 438,
-                  "scale": 0
-                },
-                "y": {
-                  "offset": 58,
-                  "scale": 0
-                }
-              },
-              "Visible": true,
-              "ZIndex": 5
             }
           },
           {

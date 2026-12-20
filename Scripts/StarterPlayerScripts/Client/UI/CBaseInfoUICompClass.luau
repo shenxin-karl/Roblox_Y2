@@ -25,7 +25,7 @@ function Comp:BindUIData()
     self:TrackConnection(FC.Localization.Changed:Connect(RefreshVisible))
 end
 
---- 仅比较品质、变异与体型，保留原始秒收益供排序，空槽不参与排名。
+--- 基础收益包含品质、变异和体型，总收益另计武器等级。排序使用未缩写的秒收益。
 --- @return table 以原槽号标识的已解锁槽位快照。
 function Comp:GetUIState()
     local data = self:GetTable(Fields.BaseData)
@@ -46,6 +46,8 @@ function Comp:GetUIState()
                 item.bonusText = GameUtility.NumberToText(sizeBonus)
                 item.Income = qualityIncome * mutation * sizeBonus
                 item.incomeText = GameUtility.NumberToText(item.Income)
+                item.TotalIncome = Rules.GetIncome(sword)
+                item.totalIncomeText = GameUtility.NumberToText(item.TotalIncome)
             end
             table.insert(slots, item)
         end

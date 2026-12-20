@@ -48,7 +48,7 @@ local closeButton = FXLoader:Here(rootNode, "Panel.CloseBtn")
 
 ## 验证
 
-- 新增或修改 Luau 后，先确认本地可用的 Luau 编译器，默认只做编译/语法验证，以及通过 Roblox MCP 只读核对同步脚本，不自行运行脚本或启动游戏。
+- 新增或修改 Luau 后，先确认本地可用的 Luau 编译器，进行编译/语法验证，并通过 Roblox MCP 只读核对同步脚本。
 - 同步核对按 [Studio 操作](../roblox-studio-operations/SKILL.md) 检查脚本类型、RunContext 和内容；磁盘保存不代表同步成功。
 - 编译器缺失时明确报告语法验证未完成；Script Sync 无法确认或存在冲突时报告具体待核对范围，不宣称通过。
-- `git diff --check` 从仓库根执行。用户明确授权测试或试玩时按授权执行，并区分语法验证、同步核对和实际运行结果。
+- `git diff --check` 从仓库根执行。需要试玩验证时按项目 AGENTS.md 的本地试玩授权直接启动，分别报告语法验证、同步核对和实际运行结果。
