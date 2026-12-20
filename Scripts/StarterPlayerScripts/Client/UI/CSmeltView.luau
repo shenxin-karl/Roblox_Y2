@@ -17,7 +17,7 @@ View.__index = View
 local TranslationTexts = Text.Define("SmeltTiming", {
     Judge = "Tap anywhere to judge",
     FirstJudge = "Tap when the pointer enters the far-right zone!",
-    Claim = "Tap to claim",
+    Claim = "Claim",
     Failed = "Try smelting again.",
     MaxSizeHeading = "Max multiplier",
     NotEnoughDiamonds = "You need {value} Diamonds.",
@@ -317,13 +317,14 @@ function View.New(owner)
     local action = resultButton(dock, "Claim", Color3.fromRGB(255, 196, 75),
         Color3.fromRGB(182, 94, 21), Color3.fromRGB(62, 34, 19))
     self._action = action
-    self._actionCaption = resultText(action, "Caption", UDim2.fromScale(0.08, 0.09), UDim2.fromScale(0.84, 0.68), 23)
+    self._actionCaption = resultText(action, "Caption", UDim2.fromScale(0.08, 0.09), UDim2.fromScale(0.84, 0.68), 32)
     self._actionCaption.Font = Enum.Font.GothamBlack
 
-    local boost = resultButton(dock, "MaxMultiplier", Color3.fromRGB(37, 65, 86),
-        Color3.fromRGB(21, 40, 57), Color3.fromRGB(91, 131, 150))
+    local boost = resultButton(dock, "MaxMultiplier", Color3.fromRGB(20, 191, 255),
+        Color3.fromRGB(12, 86, 202), Color3.fromRGB(8, 34, 84))
     self._boost = boost
-    self._boostCaption = resultText(boost, "Caption", UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.88, 0.42), 16)
+    self._boostCaption = resultText(boost, "Caption", UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.88, 0.42), 26)
+    self._boostCaption.Font = Enum.Font.GothamBlack
     local diamond = Instance.new("ImageLabel")
     diamond.Name = "Diamond"
     diamond.BackgroundTransparency = 1
@@ -333,8 +334,8 @@ function View.New(owner)
     diamond.Position = UDim2.fromScale(0.47, 0.47)
     diamond.Size = UDim2.fromScale(0.18, 0.32)
     diamond.Parent = boost
-    self._boostPrice = resultText(boost, "Price", UDim2.fromScale(0.50, 0.46), UDim2.fromScale(0.43, 0.35), 19)
-    self._boostPrice.Font = Enum.Font.GothamBold
+    self._boostPrice = resultText(boost, "Price", UDim2.fromScale(0.50, 0.46), UDim2.fromScale(0.43, 0.35), 24)
+    self._boostPrice.Font = Enum.Font.GothamBlack
     self._boostPrice.TextXAlignment = Enum.TextXAlignment.Left
     for _, label in ipairs({self._actionCaption, self._boostCaption, self._boostPrice}) do
         label.TextColor3 = Color3.new(1, 1, 1)
@@ -502,8 +503,8 @@ function View:CreateSummary(dock)
     bottomRule.Parent = summary
 
     local labels = {
-        BlankName = resultText(summary, "BlankName", UDim2.fromScale(0.04, 0.025), UDim2.fromScale(0.92, 0.21), 22),
-        EstimatedIncome = resultText(summary, "EstimatedIncome", UDim2.fromScale(0.04, 0.77), UDim2.fromScale(0.92, 0.21), 19),
+        BlankName = resultText(summary, "BlankName", UDim2.fromScale(0.04, 0.025), UDim2.fromScale(0.92, 0.21), 28),
+        EstimatedIncome = resultText(summary, "EstimatedIncome", UDim2.fromScale(0.04, 0.77), UDim2.fromScale(0.92, 0.21), 25),
     }
     labels.BlankName.Font = Enum.Font.GothamBlack
     labels.BlankName.TextColor3 = Brass
@@ -528,20 +529,20 @@ function View:CreateSummary(dock)
         card.Parent = summary
 
         local title = resultText(card, "Caption", UDim2.fromScale(0, 0),
-            UDim2.fromScale(0.72, if hasMultiplier then 0.39 else 1), 14)
+            UDim2.fromScale(0.72, if hasMultiplier then 0.44 else 1), 19)
         title.TextColor3 = Color3.fromRGB(190, 194, 197)
         title.TextXAlignment = Enum.TextXAlignment.Left
-        local value = resultText(card, "Value", UDim2.fromScale(if hasMultiplier then 0 else 0.74, if hasMultiplier then 0.39 else 0),
-            UDim2.fromScale(if hasMultiplier then 0.72 else 0.26, if hasMultiplier then 0.61 else 1), 20)
+        local value = resultText(card, "Value", UDim2.fromScale(if hasMultiplier then 0 else 0.74, if hasMultiplier then 0.44 else 0),
+            UDim2.fromScale(if hasMultiplier then 0.72 else 0.26, if hasMultiplier then 0.56 else 1), 24)
         value.Font = Enum.Font.GothamBold
         value.TextColor3 = accent
         value.TextXAlignment = if hasMultiplier then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
         labels[name] = {Title = title, Value = value}
         if hasMultiplier then
-            local income = resultText(card, "IncomeCaption", UDim2.fromScale(0.70, 0), UDim2.fromScale(0.30, 0.39), 12)
+            local income = resultText(card, "IncomeCaption", UDim2.fromScale(0.70, 0), UDim2.fromScale(0.30, 0.44), 18)
             income.TextXAlignment = Enum.TextXAlignment.Right
             income.TextColor3 = Color3.fromRGB(190, 202, 218)
-            local multiplier = resultText(card, "Multiplier", UDim2.fromScale(0.74, 0.39), UDim2.fromScale(0.26, 0.61), 19)
+            local multiplier = resultText(card, "Multiplier", UDim2.fromScale(0.74, 0.44), UDim2.fromScale(0.26, 0.56), 23)
             multiplier.Font = Enum.Font.GothamBold
             multiplier.TextXAlignment = Enum.TextXAlignment.Right
             multiplier.TextColor3 = IncomeGreen
@@ -739,9 +740,9 @@ function View:UpdateResultScene(opened)
         return
     end
     local screenOrigin = self._screen.AbsolutePosition
-    local width = math.min(screenSize.X * 0.94, 780)
+    local width = math.min(screenSize.X * 0.94, 940)
     local compact = width < 540
-    local height = math.min(screenSize.Y * (if compact then 0.33 else 0.32), if compact then 188 else 138)
+    local height = math.min(screenSize.Y * (if compact then 0.37 else 0.36), if compact then 240 else 180)
     local dockTop = screenSize.Y - 12 - height
     self._dock.Position = UDim2.new(0.5, 0, 1, -12)
     self._dock.Size = UDim2.fromOffset(width, height)
@@ -753,9 +754,9 @@ function View:UpdateResultScene(opened)
         self._action.Size = UDim2.fromScale(if showBoost then 0.49 else 1, 0.23)
     else
         self._summary.Size = UDim2.fromScale(0.68, 1)
-        self._boost.Position, self._boost.Size = UDim2.fromScale(0.70, 0.08), UDim2.fromScale(0.30, 0.38)
-        self._action.Position = UDim2.fromScale(0.70, if showBoost then 0.54 else 0.31)
-        self._action.Size = UDim2.fromScale(0.30, 0.38)
+        self._boost.Position, self._boost.Size = UDim2.fromScale(0.70, 0), UDim2.fromScale(0.30, 0.47)
+        self._action.Position = UDim2.fromScale(0.70, if showBoost then 0.53 else 0.265)
+        self._action.Size = UDim2.fromScale(0.30, 0.47)
     end
     local bottom = dockTop - 12
     if self._hint.Visible then
