@@ -268,10 +268,11 @@ function CForgeResultView:Render(state)
         })
         else ""
 
-    self.CollectNormalSurfaceImg.Visible = not isMaxLevel
-    self.CollectGoldSurfaceImg.Visible = isMaxLevel
-    self.CollectNormalEdgeImg.Visible = not isMaxLevel
-    self.CollectGoldEdgeImg.Visible = isMaxLevel
+    local useGold = showFinalIncome or isMaxLevel
+    self.CollectNormalSurfaceImg.Visible = not useGold
+    self.CollectGoldSurfaceImg.Visible = useGold
+    self.CollectNormalEdgeImg.Visible = not useGold
+    self.CollectGoldEdgeImg.Visible = useGold
 
     self.UpgradeCardImg.Visible = resume ~= nil
     self.ResumeBtn.Visible = resume ~= nil
