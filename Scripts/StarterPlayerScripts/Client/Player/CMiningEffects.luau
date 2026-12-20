@@ -40,7 +40,6 @@ function Effects.New(owner)
     self._player = owner:GetPlayerNode()
     self._templates = FX.Loader:Shared("Assets.Decorations.MiningEffects")
     self._rocks = {}
-    self._hudCandidates = {}
     self._drops = {}
     self._dropRemoved = CollectionService:GetInstanceRemovedSignal("TimedOreDrop"):Connect(function(drop)
         local entry = self._drops[drop]
@@ -159,12 +158,6 @@ function Effects:AddRock(rock)
             end
         end)
         entry.Prompt = prompt
-        entry.PromptShown = prompt.PromptShown:Connect(function()
-            entry.Interacting = true
-        end)
-        entry.PromptHidden = prompt.PromptHidden:Connect(function()
-            entry.Interacting = false
-        end)
         entry.Level = _G.GameConfig.MineLevelOreData[grade]
         self:CreateOreHud(rock, entry)
     end
@@ -219,7 +212,7 @@ function Effects:CreateOreHud(rock, entry)
     hud.Adornee = rock.PrimaryPart
     hud.Size = UDim2.fromScale(if isDrop then 6.2 else 6.2 * MineableVisualScale, height)
     hud.StudsOffsetWorldSpace = bounds.Position - rock.PrimaryPart.Position + Vector3.new(0, size.Y / 2 + height / 2 + 0.275, 0)
-    hud.MaxDistance = if isDrop then 65 else 350
+    hud.MaxDistance = if isDrop then 65 else 500
     hud.AlwaysOnTop = false
     hud.LightInfluence = 0
 
@@ -349,8 +342,6 @@ function Effects:RemoveRock(rock)
     if entry then
         entry.Connection:Disconnect()
         if entry.Hud then
-            entry.PromptShown:Disconnect()
-            entry.PromptHidden:Disconnect()
             entry.Hud:Destroy()
         end
         entry.Model:Destroy()
@@ -528,70 +519,16 @@ function Effects:UpdateBelt()
     workspace:BulkMoveTo(belt.Parts, belt.Frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
---- 交互提示所在的矿石优先，同等条件下优先保留近处的信息。
---- @param left table 左侧候选矿石记录。
---- @param right table 右侧候选矿石记录。
---- @return boolean 左侧是否优先显示。
-local function CompareOreHud(left, right)
-    if (left.Interacting == true) ~= (right.Interacting == true) then
-        return left.Interacting == true
-    end
-    return left.HudDistance < right.HudDistance
-end
-
---- 仅在可采矿石之间避让，隐藏的标签也按原尺寸投影，视角移开后可以恢复。
---- @param candidates table 本帧位于显示范围内的矿石记录。
-local function ResolveOreHudOverlap(candidates)
-    table.sort(candidates, CompareOreHud)
-    for index, entry in ipairs(candidates) do
-        local visible = true
-        for previous = 1, index - 1 do
-            local other = candidates[previous]
-            if other.Hud.Enabled then
-                local delta = entry.HudCenter - other.HudCenter
-                local extent = entry.HudExtent + other.HudExtent
-                if math.abs(delta.X) < extent.X and math.abs(delta.Y) < extent.Y then
-                    visible = false
-                    break
-                end
-            end
-        end
-        if entry.Hud.Enabled ~= visible then
-            entry.Hud.Enabled = visible
-        end
-    end
-end
-
 --- 维护本地挖掘提示，并只在位置或受击缩放变化时更新矿石模型和粒子。
 function Effects:Update()
     local now = os.clock()
     local canInteract = GetMiningCharacter(self._player) ~= nil
-    local camera = workspace.CurrentCamera
-    local candidates = self._hudCandidates
-    table.clear(candidates)
     for rock, entry in pairs(self._rocks) do
         local prompt = entry.Prompt
         if prompt then
             local enabled = canInteract and entry.Hits > 0
             if prompt.Enabled ~= enabled then
                 prompt.Enabled = enabled
-            end
-            local hud = entry.Hud
-            if camera and entry.Hits > 0 and rock.PrimaryPart then
-                local center = rock.PrimaryPart.Position + hud.StudsOffsetWorldSpace
-                local distance = (camera.CFrame.Position - center).Magnitude
-                if distance <= hud.MaxDistance then
-                    local point, onScreen = camera:WorldToViewportPoint(center)
-                    if onScreen then
-                        local size = hud.Size
-                        local corner = center + camera.CFrame.RightVector * (size.X.Scale / 2)
-                            - camera.CFrame.UpVector * (size.Y.Scale / 2)
-                        entry.HudCenter = point
-                        entry.HudExtent = camera:WorldToViewportPoint(corner) - point
-                        entry.HudDistance = distance
-                        table.insert(candidates, entry)
-                    end
-                end
             end
         end
         if entry.Hits > 0 and rock.PrimaryPart then
@@ -621,7 +558,6 @@ function Effects:Update()
             end
         end
     end
-    ResolveOreHudOverlap(candidates)
     for index = #self._fragments, 1, -1 do
         local fragment = self._fragments[index]
         local elapsed = now - fragment.Started
