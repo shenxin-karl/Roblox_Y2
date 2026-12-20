@@ -28,6 +28,8 @@ return {
         "C2S_SendTradeInvite",
         -- 单向(token: string, accepted: boolean)：只有收到该邀请的玩家可以答复。
         "C2S_ReplyTradeInvite",
+        -- 开始和取消按请求编号关联，确认仍须本轮服务端凭证和定格时间。
+        "C2S_StartFusion", "C2S_FinishFusion", "C2S_CancelFusion",
         -- 无参数；开始本人炉台的体型判定。
         "C2S_SmeltSword",
         -- 单向(roundId: number, token: string, displayedAt: number)：回传轮次凭证与定格帧的同步时间。
@@ -98,6 +100,7 @@ return {
     -- S2C_TradeInviteClosed(token: string)：对应邀请已答复、超时或发起者离服。
     ServerMsgID = {"S2C_ForgeSwordResult", "S2C_UpgradeWorkshopResult", "S2C_RawSwordOffer",
         "S2C_OfflineIncomeResult", "S2C_ForgeRecoveryInsufficientDiamonds", "S2C_TutorialMilestone",
+        "S2C_FusionStarted", "S2C_FusionResult",
         "S2C_SmeltStarted", "S2C_SmeltResult", "S2C_SmeltDelivery", "S2C_MaxSmeltSizeResult",
         "S2C_TradeInviteReceived", "S2C_TradeInviteClosed"},
 }

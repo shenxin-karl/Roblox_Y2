@@ -1899,5 +1899,39 @@ return {
             MinSize = 250,
             MaxSize = 300
         }
+    },
+    OreFusionData = {
+        [1] = {
+            Id = 1,
+            Name = [[Normal]],
+            Radius = 50,
+            PlusOne = 90,
+            PlusTwo = 8,
+            PlusThree = 2
+        },
+        [2] = {
+            Id = 2,
+            Name = [[Excellent]],
+            Radius = 30,
+            PlusOne = 75,
+            PlusTwo = 20,
+            PlusThree = 5
+        },
+        [3] = {
+            Id = 3,
+            Name = [[Super]],
+            Radius = 15,
+            PlusOne = 55,
+            PlusTwo = 35,
+            PlusThree = 10
+        },
+        [4] = {
+            Id = 4,
+            Name = [[Perfect]],
+            Radius = 5,
+            PlusOne = 35,
+            PlusTwo = 45,
+            PlusThree = 20
+        }
     }
 }

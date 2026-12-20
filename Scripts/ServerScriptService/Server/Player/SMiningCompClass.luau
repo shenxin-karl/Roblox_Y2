@@ -65,6 +65,104 @@ function Comp:GetSmeltingHumanoid()
     return if character and not humanoid.PlatformStand then humanoid else nil
 end
 
+--- 限制本人在合成柜台附近操作，结算时再次核对角色。
+--- @return Humanoid? 当前可操作的角色。
+function Comp:GetFusionHumanoid()
+    local humanoid = self:GetSmeltingHumanoid()
+    local counter = FX.Loader:FindFromWorkspace("Decorations.OreFusionStall.Countertop")
+    if counter and humanoid and humanoid.RootPart and (humanoid.RootPart.Position - counter.Position).Magnitude <= counter.OreFusion.MaxActivationDistance + 2 then
+        return humanoid
+    end
+end
+
+--- 各跳档结果互斥，分别在模拟消耗三块材料后的背包内试放一块。
+--- @param id number 材料编号。
+--- @return boolean 所有可达成品均可入包。
+function Comp:CanFitFusion(id)
+    local inventory = self:RequireComponent("FSInventoryComp")
+    local ore = _G.ItemConfig.Data[id].KVTable
+    local variants = Settings.OreItems[ore.LevelId]
+    local removed = {_G.FS.ItemClass.New(id, 3)}
+    for grade = ore.MutationGrade + 1, math.min(ore.MutationGrade + 3, #variants) do
+        if not inventory:CanAddItems({_G.FS.ItemClass.New(variants[grade], 1)}, removed) then
+            return false
+        end
+    end
+    return true
+end
+
+--- 只清理同一请求，迟到的取消不能影响下一轮。
+--- @param requestId number 客户端请求编号。
+function Comp:CancelFusion(requestId)
+    if self._fusion and self._fusion.requestId == requestId then
+        self._fusion = nil
+    end
+end
+
+--- 每种等级和变异对应唯一物品，预选不锁库存。
+--- @param id number 选中的矿石道具编号。
+--- @param requestId number 客户端请求编号。
+function Comp:StartFusion(id, requestId)
+    if type(requestId) ~= "number" or requestId % 1 ~= 0 or requestId < 1 then
+        return
+    end
+    if not self._active or os.clock() - self._lastRequest < Settings.RequestCooldown then
+        FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionStarted", requestId, false)
+        return
+    end
+    self._lastRequest = os.clock()
+    local item = type(id) == "number" and _G.ItemConfig.Data[id]
+    local humanoid = self:GetFusionHumanoid()
+    if not humanoid or not item or item.Type ~= "Ore"
+        or item.KVTable.MutationGrade >= #Settings.OreItems[item.KVTable.LevelId]
+        or not self:CanFitFusion(id) then
+        FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionStarted", requestId, false)
+        return
+    end
+
+    local token = HttpService:GenerateGUID(false)
+    local start = workspace:GetServerTimeNow()
+    -- 新请求替换未结算的旧凭证，即使取消消息被限流也能重新开始。
+    self._fusion = {requestId = requestId, token = token, start = start, id = id, humanoid = humanoid}
+    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionStarted", requestId, token, start)
+end
+
+--- 每轮只接受一次确认，失效帧不抽奖也不扣矿。
+--- @param token string 本轮凭证。
+--- @param at number 玩家定格帧。
+function Comp:FinishFusion(token, at)
+    local round = self._fusion
+    if not round or token ~= round.token then
+        return
+    end
+    self._fusion = nil
+    local now = workspace:GetServerTimeNow()
+    -- 以单程延迟估计显示帧，抖动余量不超过半个中心区的通过时间。
+    local rows = _G.GameConfig.OreFusionData
+    local jitter = Settings.FusionDuration * rows[#rows].Radius / 100
+    local ping = math.min(self:GetPlayerNode():GetNetworkPing(), 0.5)
+    if not (type(at) == "number" and at >= round.start and at <= now + 0.03
+        and math.abs(now - at - ping) <= jitter and self:GetFusionHumanoid() == round.humanoid
+        and self:CanFitFusion(round.id)) then
+        FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionResult", token, false, false)
+        return
+    end
+
+    local rating = Settings.GetFusionRating(round.start, at)
+    local ore = _G.ItemConfig.Data[round.id].KVTable
+    local roll = self._smeltRandom:NextNumber() * (rating.PlusOne + rating.PlusTwo + rating.PlusThree)
+    local steps = if roll < rating.PlusOne then 1 elseif roll < rating.PlusOne + rating.PlusTwo then 2 else 3
+    local grade = math.min(ore.MutationGrade + steps, #Settings.OreItems[ore.LevelId])
+    local result = Settings.OreItems[ore.LevelId][grade]
+    local inventory = self:RequireComponent("FSInventoryComp")
+    local reward = self:RequireComponent("FSRewardComp")
+    local items = {{Type = "Item", ItemId = result, Count = 1}}
+    local success = self:GetPlayerObject():RunDataTransaction(function()
+        return inventory:RemoveItemById(round.id, 3) and reward:CanAddRewards(items) and reward:AddRewards(items)
+    end)
+    FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionResult", token, rating.Id, success and result or false)
+end
+
 --- 选择矿石并下发扫条时钟和一次性轮次凭证，结算前矿石仍在背包。
 function Comp:RequestSmelt()
     if self._smeltRound or (self._smeltDelivery and self._smeltDelivery.Hold)
@@ -440,6 +538,7 @@ end
 
 --- 离服后关闭矿场交互并清理背负外观，只有已入包物品和待领剑胚会保留。
 function Comp:OnPlayerLogout()
+    self._fusion = nil
     self._active = false
     self:ClearCarriedOre()
     self._smeltRound = nil

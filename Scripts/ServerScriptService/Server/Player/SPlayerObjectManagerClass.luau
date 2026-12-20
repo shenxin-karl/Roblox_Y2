@@ -140,6 +140,36 @@ end
 
 --- 矿场请求只作用于认证玩家，抓取和熔炼结果由服务端决定。
 function Manager:RegMiningMsg()
+    --- 请求开始矿石合成。
+    --- @param userId number 认证玩家。
+    --- @param id number 矿石编号。
+    --- @param requestId number 本次请求编号。
+    FX.Network:RegClientMsgCallback("C2S_StartFusion", function(userId, id, requestId)
+        local player = self:GetPlayerObject(userId)
+        local mining = player and player:GetComponent("SMiningComp")
+        if mining then
+            mining:StartFusion(id, requestId)
+        end
+    end)
+    --- 仅撤销本人尚未结算的匹配请求。
+    FX.Network:RegClientMsgCallback("C2S_CancelFusion", function(userId, requestId)
+        local player = self:GetPlayerObject(userId)
+        local mining = player and player:GetComponent("SMiningComp")
+        if mining then
+            mining:CancelFusion(requestId)
+        end
+    end)
+    --- 定格当前合成轮次。
+    --- @param userId number 认证玩家。
+    --- @param token string 轮次凭证。
+    --- @param at number 定格时刻。
+    FX.Network:RegClientMsgCallback("C2S_FinishFusion", function(userId, token, at)
+        local player = self:GetPlayerObject(userId)
+        local mining = player and player:GetComponent("SMiningComp")
+        if mining then
+            mining:FinishFusion(token, at)
+        end
+    end)
     --- 自家熔炉从玩家背包选择待熔炼的矿石。
     --- @param userId number 引擎认证的请求者 ID。
     FX.Network:RegClientMsgCallback("C2S_SmeltSword", function(userId)

@@ -18,6 +18,7 @@ local Settings = {
     PickUpText = TranslationTexts.PickUp,
     OreHitDistance = 9,
     OreVisualScale = 1.3,
+    FusionDuration = 1.5,
     RequestCooldown = 0.4,
     RefreshAttribute = "PublicOreRefreshAt",
     MineLevelRefreshAttribute = "MineLevelOreRefreshAt",
@@ -48,6 +49,30 @@ for itemId, item in pairs(_G.ItemConfig.Data) do
         assert(not variants[grade], "Duplicate ore item for level and mutation")
         variants[grade] = itemId
     end
+end
+
+--- 合成指针到端点后折返，确认时两端使用同一显示帧。
+--- @param start number 本轮起始时间。
+--- @param at number 服务器同步时间。
+--- @return number 指针横向比例。
+function Settings.GetFusionProgress(start, at)
+    local phase = ((at - start) / Settings.FusionDuration) % 2
+    return 1 - math.abs(1 - phase)
+end
+
+--- 嵌套色段的边界归入更靠中心的一档。
+--- @param start number 本轮起始时间。
+--- @param at number 定格帧时间。
+--- @return table 命中的评价配置。
+function Settings.GetFusionRating(start, at)
+    local distance = math.abs(Settings.GetFusionProgress(start, at) - 0.5) * 100
+    local rows = _G.GameConfig.OreFusionData
+    for i = #rows, 2, -1 do
+        if distance <= rows[i].Radius then
+            return rows[i]
+        end
+    end
+    return rows[1]
 end
 
 --- 放下按钮与服务端都只认脚下实际命中的刷矿地面。

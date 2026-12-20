@@ -142,6 +142,7 @@ function Component:BindPopupVisibility()
 
     for index, name in ipairs({
         "WelfareUI", "CollectionUI", "CurrencyShopUI", "ShopPurchaseUI", "UpgradeWorkshopUI", "BaseInfoUI",
+        "OreFusionUI", "FusionTimingUI",
     }) do
         local popup = FXLoader:PlayerGui(name)
         table.insert(popups, popup)

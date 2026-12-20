@@ -174,6 +174,7 @@ function Inventory:OnSlotsChanged(slots)
         self._revealSmeltGrid = nil
     end
     self:GetOwner():RequireComponent("CWeaponMutationCompClass"):OnInventoryChanged(slots)
+    self:GetOwner():RequireComponent("COreFusionCompClass"):OnInventoryChanged(slots)
     self:GetOwner():RequireComponent("CSellWeaponsUICompClass"):OnInventoryChanged(slots)
     self:_TryRevealBackpackDrop()
 end
