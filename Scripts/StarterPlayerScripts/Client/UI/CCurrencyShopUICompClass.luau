@@ -25,7 +25,11 @@ local TranslationTexts = Text.Define("Y2CurrencyShop", {
     CollectAllEmpty = "There are no base earnings to collect yet.",
     CollectAllFailed = "Couldn't collect base earnings. Please try again.",
 })
-local CardStyles = {[101] = "Cyan", [102] = "Orange", [103] = "Gold", [111] = "Green", [112] = "Purple"}
+local CardStyles = {[101] = "Cyan", [102] = "Orange", [103] = "Gold"}
+local PassStyles = {"Green", "Purple"}
+for index, id in ipairs(Loader:RequireShared("Scripts.Game.Shared.WelfareRules").PassIds) do
+    CardStyles[id] = PassStyles[index]
+end
 
 --- 绑定导出界面与权威档位，单独记录原生购买弹窗的生命周期。
 function Component:OnReady()

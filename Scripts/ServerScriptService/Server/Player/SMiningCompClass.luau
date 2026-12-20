@@ -82,9 +82,9 @@ function Comp:CanFitFusion(id)
     local inventory = self:RequireComponent("FSInventoryComp")
     local ore = _G.ItemConfig.Data[id].KVTable
     local variants = Settings.OreItems[ore.LevelId]
-    local removed = {_G.FS.ItemClass.New(id, 3)}
+    local removed = {_G.FS.ItemClass.New(id, Settings.FusionCost)}
     for grade = ore.MutationGrade + 1, math.min(ore.MutationGrade + 3, #variants) do
-        if not inventory:CanAddItems({_G.FS.ItemClass.New(variants[grade], 1)}, removed) then
+        if not inventory:CanAddItems({_G.FS.ItemClass.New(variants[grade], Settings.FusionOutput)}, removed) then
             return false
         end
     end
@@ -156,9 +156,10 @@ function Comp:FinishFusion(token, at)
     local result = Settings.OreItems[ore.LevelId][grade]
     local inventory = self:RequireComponent("FSInventoryComp")
     local reward = self:RequireComponent("FSRewardComp")
-    local items = {{Type = "Item", ItemId = result, Count = 1}}
+    local items = {{Type = "Item", ItemId = result, Count = Settings.FusionOutput}}
     local success = self:GetPlayerObject():RunDataTransaction(function()
-        return inventory:RemoveItemById(round.id, 3) and reward:CanAddRewards(items) and reward:AddRewards(items)
+        return inventory:RemoveItemById(round.id, Settings.FusionCost)
+            and reward:CanAddRewards(items) and reward:AddRewards(items)
     end)
     FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionResult", token, rating.Id, success and result or false)
 end

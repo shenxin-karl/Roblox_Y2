@@ -37,6 +37,7 @@ end
 function Comp:Ctor(owner)
     Comp.Super.Ctor(self, owner)
     self._requestId = 0
+    self.Config = {cost = Settings.FusionCost}
     self.State = {ores = {}, slots = {}}
 end
 
@@ -60,7 +61,7 @@ function Comp:OnInventoryChanged(slots)
         return a.id < b.id
     end)
     self.State.ores = ores
-    for i = 1, 3 do
+    for i = 1, Settings.FusionCost do
         local id = self.State.slots[i]
         if id and (counts[id] or 0) > 0 then
             counts[id] -= 1
@@ -112,8 +113,8 @@ function Comp:Complete(result, failure)
     self._pending, self._token, self._rating = nil, nil, nil
     if result then
         self.State.slots = {}
-        self.State.before = makeOre(self._inputId, 3)
-        self.State.result = makeOre(result, 1)
+        self.State.before = makeOre(self._inputId, Settings.FusionCost)
+        self.State.result = makeOre(result, Settings.FusionOutput)
     else
         self:GetOwner():RequireComponent("CCommonUICompClass"):ShowLocalizedTips(failure or TranslationTexts.Failed)
     end

@@ -40,7 +40,7 @@ function WeeklyDiamondPass:CanBuy(context)
     local config = context.goodsConfig
     local values = config.NumberArray
     return context.num == 1 and table.find(Welfare.PassIds, config.DevGoodsId) ~= nil and values ~= nil
-        and IsPositiveInteger(values[1]) and IsPositiveInteger(values[2]) and values[3] == 6
+        and IsPositiveInteger(values[1]) and IsPositiveInteger(values[2]) and IsPositiveInteger(values[3])
 end
 
 --- 即时发放首日钻石，余次从次日开始；同日续购只增加未来次数。

@@ -15,7 +15,7 @@ State 增加 groupClaimed、groupAmount。ClaimGroup 由业务处理。
   diamonds: table，必填。
     rewardId: string，必填；稳定每日钻石奖励业务 ID。
     loginAmount: number，必填；登录奖励钻石数量。
-    passes: {Pass}，按展示顺序提供两张周卡。
+    passes: {Pass}，按展示顺序提供周卡，可为空，超过两张时横向滚动。
     上述数值仅用于说明卡，View 不据此计算可领数量或资格。
   groups: {Group}，必填有序连续数组；online/signin/task 各一组，kind 不重复。
     Group.kind: "online" | "signin" | "task"，必填；分组稳定标识。
@@ -392,6 +392,13 @@ function CWelfareView:OnReady()
     self.Root = Loader:PlayerGui("WelfareUI")
     -- 仅关闭主动翻译的具体动态文本；原型克隆继承设置，静态节点保持自动本地化。
     self.Rows = {}
+    self.PassList = Loader:Here(self.Root, "PopupPanelImg.DiamondsBox.PassList")
+    self.PassBoxes = {Loader:Here(self.PassList, "PremiumBonusImg"), Loader:Here(self.PassList, "FriendsBonusImg")}
+    self:TrackCleanup(function()
+        for index = #self.PassBoxes, 3, -1 do
+            self.PassBoxes[index]:Destroy()
+        end
+    end)
     -- 原生越界弹性只在 Roblox 中提供；三个奖励列表到边界即停止。
     if game then
         for index, pageName in ipairs({ "OnlineBox", "SignInBox", "TasksBox" }) do
@@ -683,9 +690,27 @@ function CWelfareView:RenderDiamonds(state)
     loginAmountTxt.Text = Text.Tr(TranslationTexts.DiamondBonus, {
         amount = self:FormatNumber(config.loginAmount),
     })
-    for index, path in ipairs({"PremiumBonusImg", "FriendsBonusImg"}) do
-        local pass = config.passes[index]
-        local box = Loader:Here(page, path)
+    local count = #config.passes
+    local boxes = self.PassBoxes
+    self.PassList.Visible = count > 0
+    boxes[1].Visible = count >= 1
+    boxes[2].Visible = count >= 2
+    for index = #boxes, math.max(count, 2) + 1, -1 do
+        boxes[index]:Destroy()
+        boxes[index] = nil
+    end
+    local stride = boxes[2].Position.X.Offset - boxes[1].Position.X.Offset
+    local width = self.PassList.Size.X.Offset + math.max(0, count - 2) * stride
+    self.PassList.CanvasSize = UDim2.fromOffset(width, 0)
+    for index, pass in ipairs(config.passes) do
+        local box = boxes[index]
+        if not box then
+            box = boxes[1]:Clone()
+            box.Name = "Pass" .. index .. "Img"
+            box.Position = UDim2.fromOffset(boxes[1].Position.X.Offset + (index - 1) * stride, boxes[1].Position.Y.Offset)
+            box.Parent = self.PassList
+            boxes[index] = box
+        end
         Loader:Here(box, "TitleTxt").Text = Text.TrSource(pass.name)
         Loader:Here(box, "AmountTxt").Text = Text.Tr(TranslationTexts.DailyAmount, {value = self:FormatNumber(pass.amount)})
         local hint = Text.Tr(TranslationTexts.PassInactive)

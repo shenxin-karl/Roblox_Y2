@@ -45,6 +45,7 @@ end
 
 -- 准备可滚动背包。
 function Preview:OnReady()
+    self.Config = { cost = 3, output = 1 }
     Preview.Super.OnReady(self)
     self.State = { ores = {}, slots = {} }
     for group = 0, 2 do
@@ -69,9 +70,9 @@ function Preview:OnUIAction(action, payload)
     elseif action == "Fuse" then
         for i, ore in ipairs(state.ores) do
             if ore.id == payload.id then
-                state.before = ore
-                state.result = makeOre(ore.level, ore.grade + 1, 1)
-                ore.count -= 3
+                state.before = makeOre(ore.level, ore.grade, self.Config.cost)
+                state.result = makeOre(ore.level, ore.grade + 1, self.Config.output)
+                ore.count -= self.Config.cost
                 if ore.count == 0 then
                     table.remove(state.ores, i)
                 end
@@ -81,7 +82,7 @@ function Preview:OnUIAction(action, payload)
         local found = false
         for _, ore in ipairs(state.ores) do
             if ore.id == state.result.id then
-                ore.count += 1
+                ore.count += self.Config.output
                 found = true
             end
         end

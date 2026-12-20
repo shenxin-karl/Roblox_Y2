@@ -8,6 +8,11 @@ local TranslationTexts = Text.Define("MineOreReward", {
     PickUp = "Pick up ore",
 })
 
+local Common = _G.GameConfig.CommonConfig
+assert(Common.OreFusionCost > 0 and Common.OreFusionCost % 1 == 0, "Invalid OreFusionCost")
+assert(Common.OreFusionOutput > 0 and Common.OreFusionOutput % 1 == 0, "Invalid OreFusionOutput")
+assert(Common.OreFusionDuration > 0, "Invalid OreFusionDuration")
+
 local Settings = {
     GroundPath = "Decorations.MiningAreaDecorations.QuarryGround.InnerMiningSurface",
     BeltPath = "Decorations.MiningAreaDecorations.OreRingConveyor",
@@ -18,7 +23,9 @@ local Settings = {
     PickUpText = TranslationTexts.PickUp,
     OreHitDistance = 9,
     OreVisualScale = 1.3,
-    FusionDuration = 1.5,
+    FusionCost = Common.OreFusionCost,
+    FusionOutput = Common.OreFusionOutput,
+    FusionDuration = Common.OreFusionDuration,
     RequestCooldown = 0.4,
     RefreshAttribute = "PublicOreRefreshAt",
     MineLevelRefreshAttribute = "MineLevelOreRefreshAt",

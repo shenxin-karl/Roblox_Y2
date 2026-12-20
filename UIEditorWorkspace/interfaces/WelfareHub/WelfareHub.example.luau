@@ -50,6 +50,7 @@ function CWelfarePreview:Ctor(owner)
         passes = {
             {name = "Pass A", amount = 50, remaining = 0, claimedToday = false},
             {name = "Pass B", amount = 150, remaining = 3, claimedToday = false},
+            {name = "Pass C", amount = 200, remaining = 5, claimedToday = true},
         },
     }
     self.State = { groupClaimed = false, groupAmount = 30, onlineMinutes = 12, signInDay = 1, entries = {} }

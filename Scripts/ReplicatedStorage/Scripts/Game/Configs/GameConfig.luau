@@ -17,7 +17,10 @@ return {
         MiningDropSeconds = 30,
         PaidMultiplierMaxTier = 8,
         OfflineClaimMultiplier = 2,
-        SmeltSweepSeconds = 2
+        SmeltSweepSeconds = 2,
+        OreFusionCost = 3,
+        OreFusionOutput = 1,
+        OreFusionDuration = 1.5
     },
     BaseSlotData = {
         [1] = {

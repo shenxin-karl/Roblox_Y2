@@ -1312,6 +1312,15 @@
                           "Visible": true,
                           "ZIndex": 12
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIScale",
+                        "id": "0119c20e-7da0-446a-9522-0532f9580e12",
+                        "name": "MaterialScale",
+                        "properties": {
+                          "Scale": 1
+                        }
                       }
                     ],
                     "className": "ImageButton",
@@ -1747,6 +1756,15 @@
                           "Visible": true,
                           "ZIndex": 12
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIScale",
+                        "id": "f9414cd1-a55e-496c-8f8e-e04ef5b257d4",
+                        "name": "MaterialScale",
+                        "properties": {
+                          "Scale": 1
+                        }
                       }
                     ],
                     "className": "ImageButton",
@@ -2181,6 +2199,15 @@
                           "TextYAlignment": "Center",
                           "Visible": true,
                           "ZIndex": 12
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIScale",
+                        "id": "8922cb04-9d09-460d-812d-c2caaf0d7d14",
+                        "name": "MaterialScale",
+                        "properties": {
+                          "Scale": 1
                         }
                       }
                     ],

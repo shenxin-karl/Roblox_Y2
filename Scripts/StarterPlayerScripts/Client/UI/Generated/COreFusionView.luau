@@ -2,12 +2,12 @@
 require(script.Parent.CUIView)
 --[[
 矿石合成展示契约
-  无 Config。最小 State = { ores = {}, slots = {} }。加载中或空包传空表。
+  OnReady 前提供 Config = { cost = 3 }，cost 为正整数，生命周期内固定。最小 State = { ores = {}, slots = {} }。加载中或空包传空表。
   ores 为仅含矿石的有序数组，按等级和变异合并，每种一个唯一数字 id。
   Ore = { id:number, grade:number 变异档位, mutation:string 变异名称原文, multiplier:number 收益倍率, level:number, name:string 完整矿石名称原文, badge:string? 变异角标, image:string? 资源地址,
           color:Color3 强调色, count:number 总件数含预选, eligible:boolean 可选 }。
-  slots 为 1..3 到矿石 id 的稀疏表，非空项必须相同且库存充足。成功同时传 before 和 result，结构同 Ore。
-  Generated 外只挂载子类，玩家创建前加载。Ctor 先调父方法再提供 State。
+  slots 为 1..cost 到矿石 id 的稀疏表，非空项必须相同且库存充足。成功同时传 before 和 result，结构同 Ore。
+  Generated 外只挂载子类，玩家创建前加载。Ctor 先调父方法再提供 Config 和 State。
   OnReady 先父方法，再 BindUIData、Show。订阅一次，状态变化及语言切换时 RefreshUI。
   必须覆写 OnUIAction(action, payload)，不调父方法，无返回值。
   Add {id, slot} 预选，Remove {slot} 撤回，Close {} 清空预选并 Hide。
@@ -40,8 +40,23 @@ function View:OnReady()
     self._template = FXLoader:Here(root, "Templates.CellBox")
     self._cells = {}
     self._slots = {}
-    for i = 1, 3 do
-        local slot = FXLoader:Here(self._side, "Slot" .. i .. "Btn")
+    local cost = self:GetUIConfig().cost
+    local scale = math.min(1, 3 / cost)
+    for i = 1, math.max(3, cost) do
+        local slot
+        if i <= 3 then
+            slot = FXLoader:Here(self._side, "Slot" .. i .. "Btn")
+        else
+            slot = self._slots[1]:Clone()
+            slot.Name = "Slot" .. i .. "Btn"
+            slot.Parent = self._side
+        end
+        slot.Visible = i <= cost
+        if i > cost then
+            continue
+        end
+        slot.MaterialScale.Scale = scale
+        slot.Position = UDim2.fromOffset(math.round(181 + ((i - (cost + 1) / 2) * 114 - 51) * scale), math.round(200 - 51 * scale))
         self._slots[i] = slot
         self:TrackConnection(slot.Activated:Connect(function()
             if self:GetUIState().slots[i] then
@@ -51,9 +66,12 @@ function View:OnReady()
     end
     self:TrackConnection(self._side.ConfirmBtn.Activated:Connect(function()
         local slots = self:GetUIState().slots
-        if slots[1] and slots[1] == slots[2] and slots[1] == slots[3] then
-            self:EmitUIAction("Fuse", { id = slots[1] })
+        for i = 1, cost do
+            if not slots[i] or slots[i] ~= slots[1] then
+                return
+            end
         end
+        self:EmitUIAction("Fuse", { id = slots[1] })
     end))
     self:TrackConnection(self._main.TitleBox.CloseSurfaceImg.CloseBtn.Activated:Connect(function()
         self:EmitUIAction("Close", {})
@@ -92,7 +110,7 @@ function View:_CreateCell(id)
         if row.dragging or not row.enabled then
             return
         end
-        for i = 1, 3 do
+        for i = 1, #self._slots do
             if not self:GetUIState().slots[i] then
                 self:EmitUIAction("Add", { id = id, slot = i })
                 return
@@ -187,7 +205,7 @@ local function renderOre(panel, ore, reward)
     panel.BadgeImg.Visible = ore.badge ~= nil
     panel.BadgeImg.Image = ore.badge or ""
     if reward then
-        panel.NameTxt.Text = Text.TrSource(ore.name)
+        panel.NameTxt.Text = Text.TrSource(ore.name) .. (if ore.count > 1 then " ×" .. ore.count else "")
         panel.AfterMutationTxt.Text = Text.TrSource(ore.mutation)
         panel.AfterMutationTxt.TextColor3 = ore.color
         panel.AfterMultiplierTxt.Text = tostring(math.round(ore.multiplier * 100)) .. "%"
@@ -220,10 +238,12 @@ function View:Render(state)
         renderOre(panel, state.result, true)
     end
     local byId = {}
-    local selected = state.slots[1] or state.slots[2] or state.slots[3]
+    local cost = #self._slots
+    local selected
     local count = 0
-    for i = 1, 3 do
+    for i = 1, cost do
         if state.slots[i] then
+            selected = state.slots[i]
             count += 1
         end
     end
@@ -236,7 +256,7 @@ function View:Render(state)
         row.cell.Visible = not selected or selected == id
         local button = row.cell.OreBtn
         local left = ore.count - (if selected == id then count else 0)
-        row.enabled = ore.eligible and left > 0 and count < 3 and (not selected or selected == id)
+        row.enabled = ore.eligible and left > 0 and count < cost and (not selected or selected == id)
         self:SetButtonEnabled(button, row.enabled)
         button.UIDragDetector.Enabled = row.enabled
         renderOre(button, ore, false)
@@ -276,10 +296,10 @@ function View:Render(state)
         end
     end
     self._side.UndoTxt.Visible = count > 0
-    self._side.CountTxt.Text = count .. " / 3"
-    self:SetButtonEnabled(self._side.ConfirmBtn, count == 3)
-    self._side.ConfirmBtn.BackgroundColor3 = if count == 3 then Color3.fromRGB(103, 237, 20) else Color3.fromRGB(99, 128, 121)
-    self._side.ConfirmBtn.BottomEdgeImg.BackgroundColor3 = if count == 3 then Color3.fromRGB(34, 90, 7) else Color3.fromRGB(38, 62, 54)
+    self._side.CountTxt.Text = count .. " / " .. cost
+    self:SetButtonEnabled(self._side.ConfirmBtn, count == cost)
+    self._side.ConfirmBtn.BackgroundColor3 = if count == cost then Color3.fromRGB(103, 237, 20) else Color3.fromRGB(99, 128, 121)
+    self._side.ConfirmBtn.BottomEdgeImg.BackgroundColor3 = if count == cost then Color3.fromRGB(34, 90, 7) else Color3.fromRGB(38, 62, 54)
 end
 
 View.ScreenGuiName = "OreFusionUI"

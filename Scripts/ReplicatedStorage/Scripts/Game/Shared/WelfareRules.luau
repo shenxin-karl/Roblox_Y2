@@ -26,11 +26,19 @@ end
 local SignInItems = BuildItems(Activity.LoginMilestoneData)
 local OnlineItems = BuildItems(Activity.OnlineRewardData)
 local DailyTasks = BuildItems(Activity.DailyTaskData)
+local passIds = {}
+for id, goods in pairs(_G.GoodsConfig.GoodsData) do
+    if goods.BuyHandler == "WeeklyDiamondPass" then
+        table.insert(passIds, id)
+    end
+end
+table.sort(passIds)
+
 local Rules = {
     GroupId = Activity.CommonConfig.RewardGroupId,
     GroupReward = Activity.CommonConfig.GroupRewardChestReward,
     DailyAmount = Numerical.dailyDiamondReward,
-    PassIds = {111, 112},
+    PassIds = passIds,
     SignInItems = SignInItems,
     Groups = {
         {kind = "signin", page = "SignInBox", columns = 3, gapX = 9, gapY = 12, items = SignInItems},
