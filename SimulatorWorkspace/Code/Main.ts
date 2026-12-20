@@ -56,7 +56,7 @@ export type ProjectConfig = RuntimeConfig<ConfigValues>;
 
 import type { NumericalSimulator, NumericalMain } from "@game-simulator/framework";
 
-type ProjectDefinition = { summary: typeof summary; actions: typeof actions };
+type ProjectDefinition = { createProject: typeof createProject; actions: typeof actions };
 export type ProjectSimulator<M extends object = Record<string, unknown>> = NumericalSimulator<ProjectDefinition, M>;
 export type ProjectMain<M extends object = Record<string, unknown>> = NumericalMain<ProjectDefinition, M>;
 import * as A from "./Actions";
@@ -74,13 +74,6 @@ export function createProject() {
 }
 
 export const track = (state: State) => ({ money: state.money, diamonds: state.diamonds });
-export function metrics(state: State, config: ProjectConfig) {
-  return {
-    slots: state.slots.filter(slot => slot.unlocked).length,
-    income: state.incomePerSecond(),
-    progress: state.progressTier(),
-  };
-}
 export const hot = ["miningRefreshInterval", "oreCollectInterval", "dailyDiamondReward",
   "forgeUpgradePriceCurve", "incomeUpgradePriceCurve", "strengthUpgradePriceCurve"];
 
@@ -105,30 +98,3 @@ export const actions = [
   toggle("setAutoUnlockSlots", "自动开槽", A.SetAutoUnlockSlotsAction),
   { type: "buyPaidMultiplier", description: "钻石购买倍率", params: {}, example: {}, create: () => new A.BuyPaidMultiplierAction() },
 ] as const;
-
-export function summary(state: State, config: ProjectConfig) {
-  const { slots, swords, playerUpgradeLevels: levels } = state;
-  const locked = slots.find(slot => !slot.unlocked);
-  const curves = config.swordUpgradeCurves;
-  const replacement = A.replacementBaseIncome(config, state);
-  return {
-    progress: state.progressTier(), money: state.money, diamonds: state.diamonds,
-    income: state.incomePerSecond(),
-    upgrades: Object.fromEntries(playerUpgrades.map(({ kind }) => {
-      const level = levels[kind];
-      return [kind, { level, price: level >= F.maxPlayerUpgradeLevel(config, kind)
-        ? null : F.calculatePlayerUpgradePrice(config, level, kind) }];
-    })),
-    unlockPrice: locked ? F.calculateSlotUnlockPrice(config.slotUnlockCurve, locked.id) : null,
-    slots: slots.map(slot => {
-      const sword = swords.find(s => s.id === slot.swordId);
-      if (!sword || sword.level >= curves.input.max!) return { ...slot, gain: 0 };
-      const gain = F.calculateSwordIncomeBeforeLevel(config, sword, state)
-        * (F.calculateSwordLevelMultiplier(curves, sword.level + 1) - F.calculateSwordLevelMultiplier(curves, sword.level));
-      return { ...slot, level: sword.level, gain, recommended: slot.unlocked && replacement > F.calculateSwordBaseIncome(config, sword),
-        price: F.calculateSwordUpgradePrice(curves, sword.level, F.calculateSwordQualityIncome(config, sword.quality)) };
-    }),
-    pendingReplacements: state.pendingReplacements, autoUnlockSlots: state.autoUnlockSlots,
-    autoBuyPaidMultiplier: state.autoBuyPaidMultiplier,
-  };
-}

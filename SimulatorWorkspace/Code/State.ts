@@ -1,4 +1,4 @@
-import { State as BaseState, numberToText } from "@game-simulator/framework";
+import { State as BaseState } from "@game-simulator/framework";
 import type { ProjectConfig } from "./Main";
 import { accessibleMine, calculateBaseIncome, getPlayerUpgradeCurves, type PlayerUpgradeKind } from "./Formulas";
 
@@ -80,10 +80,6 @@ export class State extends BaseState<StateValues> {
       swordId: null,
     }));
     this.slots = this.initialSlots.map((slot) => ({ ...slot }));
-  }
-
-  getSummary(): string {
-    return `力量 L${this.playerUpgradeLevels.strength}，采矿区 ${this.highestMine()}，金钱：${numberToText(this.money)}，钻石：${this.diamonds}，付费倍率档位：${this.paidMultiplierTier}，槽位：${this.slots.length}，可用矿石：${this.availableOres().length}，武器：${this.swords.length}，取矿冷却剩余 ${this.oreCollectCooldownSeconds} 秒，刷新计时：${this.miningRefreshElapsedSeconds}秒，待置换：${this.pendingReplacements.length}，锻造等级：${this.playerUpgradeLevels.forging}，收益等级：${this.playerUpgradeLevels.income}`;
   }
 
   getFieldDisplayNames(): Record<string, string> {
