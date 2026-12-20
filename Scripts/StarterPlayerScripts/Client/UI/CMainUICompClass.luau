@@ -120,7 +120,34 @@ function Component:OnReady()
     if character then
         self:BindCharacterTools(character)
     end
+    self:BindPopupVisibility()
     self:Show()
+end
+
+--- 弹窗只控制 Main 屏幕，保留锻造和排行榜对 HUD.Visible 的独立控制。
+function Component:BindPopupVisibility()
+    local main = self._rootNode.Parent
+    local popups = {}
+
+    --- 关闭叠加窗口时，等最后一个弹窗退出才恢复主界面。
+    local function RefreshVisibility()
+        for index, popup in ipairs(popups) do
+            if popup.Enabled then
+                main.Enabled = false
+                return
+            end
+        end
+        main.Enabled = true
+    end
+
+    for index, name in ipairs({
+        "WelfareUI", "CollectionUI", "CurrencyShopUI", "ShopPurchaseUI", "UpgradeWorkshopUI", "BaseInfoUI",
+    }) do
+        local popup = FXLoader:PlayerGui(name)
+        table.insert(popups, popup)
+        self:TrackConnection(popup:GetPropertyChangedSignal("Enabled"):Connect(RefreshVisibility))
+    end
+    RefreshVisibility()
 end
 
 --- 仅在驾驶矿车时显示限速面板，每次上车默认跟随力量等级的速度上限。

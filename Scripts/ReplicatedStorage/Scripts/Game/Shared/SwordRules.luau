@@ -134,13 +134,24 @@ function Rules.IsValid(sword)
         and Rules.GetUpgradePrice(sword.Level, sword.Quality) < math.huge
 end
 
---- 基础秒收益按品质计算，再乘武器等级、变异和体型；玩家倍率由调用方加入。
+--- 基地比较与实际结算共用品质曲线和两项固有倍率。
+--- @param sword table 含 Quality、MutationId 和 SizePercent 的成品属性。
+--- @return number 品质对应的每秒收益。
+--- @return number 变异收益倍率。
+--- @return number 体型收益倍率。
+function Rules.GetIncomeFactors(sword)
+    local mutationMultiplier = Rules.GetMutation(sword.MutationId).mutationMultiplier
+    local sizeMultiplier = SmeltRules.GetSizeIncomeMultiplier(sword.SizePercent)
+    return FX.CurveSampler:SampleCurve(Numerical.swordQualityIncomeCurve, sword.Quality),
+        mutationMultiplier, sizeMultiplier
+end
+
+--- 实际秒收益按品质计算，再乘武器等级、变异和体型；玩家倍率由调用方加入。
 --- @param sword table 含 Quality、Level、MutationId 和 SizePercent 的成品属性。
 --- @return number 未格式化的单把秒收益。
 function Rules.GetIncome(sword)
-    local mutationMultiplier = Rules.GetMutation(sword.MutationId).mutationMultiplier
-    local sizeMultiplier = SmeltRules.GetSizeIncomeMultiplier(sword.SizePercent)
-    return FX.CurveSampler:SampleCurve(Numerical.swordQualityIncomeCurve, sword.Quality)
+    local qualityIncome, mutationMultiplier, sizeMultiplier = Rules.GetIncomeFactors(sword)
+    return qualityIncome
         * FX.CurveSampler:SampleCurveGroupColumn(Numerical.swordUpgradeCurves, "levelMultiplier", sword.Level)
         * mutationMultiplier * sizeMultiplier
 end

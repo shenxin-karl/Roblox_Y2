@@ -11,6 +11,7 @@ local Comp = FX.Class("CBaseCompClass", "FCPlayerCompClass")
 local TranslationTexts = Text.Define("BaseInteraction", {
     UnlockSlot = "Unlock Sword Slot {slot:int}",
     UpgradeBase = "Upgrade Base",
+    BaseInfo = "Base Info",
     SlotProgress = "{count:int} / {limit:int} Slots",
     Max = "MAX",
     Info = "Info",
@@ -109,6 +110,30 @@ function Comp:TrackSign(sign)
     face.Enabled = true
     local view = {Face = face}
     self._signs[sign] = view
+    -- 查看本人基地不依赖下一槽位价格，满级后仍可打开。
+    if sign:GetAttribute("OwnerUserId") == self:GetPlayerId() then
+        local info = self:RequireComponent("CBaseInfoUICompClass")
+        local screen = info:GetRootNode()
+        local prompt = Instance.new("ProximityPrompt")
+        prompt.Name = "BaseInfo"
+        prompt.Style = Enum.ProximityPromptStyle.Default
+        prompt.KeyboardKeyCode = Enum.KeyCode.E
+        prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+        prompt.RequiresLineOfSight = false
+        prompt.AutoLocalize = false
+        prompt.Enabled = not screen.Enabled
+        prompt.Triggered:Connect(function(player)
+            if player == self:GetPlayerNode() and not screen.Enabled then
+                info:Show()
+            end
+        end)
+        -- 原生提示独立于交互栏，弹窗关闭后恢复。
+        view.InfoChanged = screen:GetPropertyChangedSignal("Enabled"):Connect(function()
+            prompt.Enabled = not screen.Enabled
+        end)
+        view.InfoPrompt = prompt
+        prompt.Parent = sign.Board
+    end
     view.Changed = sign.AttributeChanged:Connect(function()
         self:RefreshSign(sign)
     end)
@@ -128,6 +153,10 @@ function Comp:RemoveSign(sign)
     local view = self._signs[sign]
     if view then
         view.Changed:Disconnect()
+        if view.InfoPrompt then
+            view.InfoChanged:Disconnect()
+            view.InfoPrompt:Destroy()
+        end
         view.Face:Destroy()
         self._signs[sign] = nil
     end
@@ -139,6 +168,9 @@ function Comp:RefreshSign(sign)
     local rules = _G.GameConfig.CommonConfig
     local view = self._signs[sign]
     local face = view.Face
+    if view.InfoPrompt then
+        view.InfoPrompt.ActionText = Text.Tr(TranslationTexts.BaseInfo)
+    end
     local slotId = sign:GetAttribute("NextSlot")
     face.Title.Text = Text.Tr(TranslationTexts.UpgradeBase)
     face.Slots.Text = Text.Tr(TranslationTexts.SlotProgress, {

@@ -3,7 +3,7 @@ local RunService = game:GetService("RunService")
 local FXLoader = _G.FX.Loader
 local ActionButton = {}
 local PopupNames = {"UpgradeWorkshopUI", "OfflineIncomeUI", "WelfareUI", "GMPanelUI", "AuraShopUI",
-    "CurrencyShopUI", "ShopPurchaseUI", "SellWeaponsUI"}
+    "CurrencyShopUI", "ShopPurchaseUI", "SellWeaponsUI", "BaseInfoUI"}
 local worldLayer
 
 --- 弹窗打开时隐藏装备说明，避免说明层透出。
