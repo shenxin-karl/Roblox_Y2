@@ -1323,7 +1323,7 @@
         "kind": "constant",
         "value": 1.28
       },
-      "rounding": "round"
+      "rounding": "ceil"
     },
     "editor": {
       "displayName": "武器品质基础秒收益",
