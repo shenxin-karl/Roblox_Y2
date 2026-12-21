@@ -357,6 +357,38 @@ local function AttachMiningPrompt(model, rock, zone)
     end)
 end
 
+--- 按档位归集随机落点，按从低到高的顺序用超额矿石补缺，保留其他矿石的原位置。
+--- @param rocks table 从低到高排列的矿石模板。
+--- @param lottery table 与矿池顺序对应的抽取权重。
+--- @param count number 本矿区本轮生成数量。
+--- @return table 按生成位置排列的矿石模板。
+local function RollZoneBatch(rocks, lottery, count)
+    local slots = {}
+    for grade = 1, #rocks do
+        slots[grade] = {}
+    end
+    local batch = table.create(count)
+    for index = 1, count do
+        local grade = FX.CurveSampler:SampleLotteryPrize(lottery)
+        batch[index] = rocks[grade]
+        table.insert(slots[grade], index)
+    end
+
+    local donor = 1
+    for grade, rock in ipairs(rocks) do
+        local missing = rock.Config.MinSpawnCount - #slots[grade]
+        for replacement = 1, missing do
+            while #slots[donor] <= rocks[donor].Config.MinSpawnCount do
+                donor += 1
+            end
+            local indices = slots[donor]
+            local index = table.remove(indices, random:NextInteger(1, #indices))
+            batch[index] = rock
+        end
+    end
+    return batch
+end
+
 --- 在区域表面替换整批矿石，网格单元为矿石旋转和位置随机偏移留出空间。
 --- @param zone BasePart 关卡的刷矿地面。
 --- @param folder Folder 当前关卡生成的矿石容器。
@@ -382,8 +414,7 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
             child:Destroy()
         end
     end
-    for index = 1, count do
-        local rock = rocks[FX.CurveSampler:SampleLotteryPrize(lottery)]
+    for index, rock in ipairs(RollZoneBatch(rocks, lottery, count)) do
         local x = ((index - 1) % columns + 0.5) * cellWidth - size.X / 2 + random:NextNumber(-jitterX, jitterX)
         local z = (math.floor((index - 1) / columns) + 0.5) * cellDepth - size.Z / 2
             + random:NextNumber(-jitterZ, jitterZ)
@@ -441,8 +472,14 @@ function Service.Init()
         assert(template:IsA("Model") and template.PrimaryPart, "Invalid ore model: " .. config.OreModelPath)
         local bounds, size = template:GetBoundingBox()
         local boundsToPivot = bounds:ToObjectSpace(template:GetPivot())
+        local minimumTotal = 0
         for index, entry in ipairs(config.RockPool) do
             local rockConfig = assert(GameConfig.MiningRockData[entry.RockId], "Unknown mutation in " .. config.ZonePath)
+            assert(index == 1 or entry.RockId > config.RockPool[index - 1].RockId,
+                "Rock pool must be ordered by grade: " .. config.ZonePath)
+            local minimum = rockConfig.MinSpawnCount
+            assert(minimum >= 0 and minimum % 1 == 0, "Invalid ore minimum: " .. config.ZonePath)
+            minimumTotal += minimum
             local scale = rockConfig.ModelScale
             local hits = GameConfig.CommonConfig.MiningRockHits * rockConfig.HitsMultiplier
             local count = GameConfig.CommonConfig.MiningOrePerHit * rockConfig.OreCountMultiplier
@@ -461,6 +498,7 @@ function Service.Init()
             weights[index] = entry.Weight
             diameter = math.max(diameter, rockDiameter)
         end
+        assert(minimumTotal <= config.SpawnCount, "Ore minimum exceeds spawn count: " .. config.ZonePath)
         local lottery = {weights = weights}
         -- 在创建矿石前验证配置并预编译抽取权重。
         FX.CurveSampler:SampleLotteryProbability(lottery, 1)

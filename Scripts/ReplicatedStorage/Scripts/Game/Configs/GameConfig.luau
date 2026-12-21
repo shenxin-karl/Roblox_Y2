@@ -157,7 +157,8 @@ return {
             mutationMultiplier = 1,
             OreEffectPath = nil,
             OreMutationName = [[No Mutation]],
-            OreIconId = nil
+            OreIconId = nil,
+            MinSpawnCount = 0
         },
         [2] = {
             Id = 2,
@@ -171,7 +172,8 @@ return {
             mutationMultiplier = 1.5,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Poison]],
             OreMutationName = [[Poison]],
-            OreIconId = [[rbxassetid://82654871547747]]
+            OreIconId = [[rbxassetid://82654871547747]],
+            MinSpawnCount = 2
         },
         [3] = {
             Id = 3,
@@ -185,7 +187,8 @@ return {
             mutationMultiplier = 2,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Flame]],
             OreMutationName = [[Flame]],
-            OreIconId = [[rbxassetid://135316051778860]]
+            OreIconId = [[rbxassetid://135316051778860]],
+            MinSpawnCount = 2
         },
         [4] = {
             Id = 4,
@@ -199,7 +202,8 @@ return {
             mutationMultiplier = 3,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Frostbite]],
             OreMutationName = [[Frostbite]],
-            OreIconId = [[rbxassetid://74291867447858]]
+            OreIconId = [[rbxassetid://74291867447858]],
+            MinSpawnCount = 1
         },
         [5] = {
             Id = 5,
@@ -213,7 +217,8 @@ return {
             mutationMultiplier = 5,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Thunderstorm]],
             OreMutationName = [[Thunderstorm]],
-            OreIconId = [[rbxassetid://100580763193644]]
+            OreIconId = [[rbxassetid://100580763193644]],
+            MinSpawnCount = 0
         },
         [6] = {
             Id = 6,
@@ -227,7 +232,8 @@ return {
             mutationMultiplier = 8,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Rainbow]],
             OreMutationName = [[Rainbow]],
-            OreIconId = [[rbxassetid://101455415103241]]
+            OreIconId = [[rbxassetid://101455415103241]],
+            MinSpawnCount = 0
         },
         [7] = {
             Id = 7,
@@ -241,7 +247,8 @@ return {
             mutationMultiplier = 15,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.Starlight]],
             OreMutationName = [[Starlight]],
-            OreIconId = [[rbxassetid://111616851412146]]
+            OreIconId = [[rbxassetid://111616851412146]],
+            MinSpawnCount = 0
         },
         [8] = {
             Id = 8,
@@ -255,7 +262,8 @@ return {
             mutationMultiplier = 20,
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.DarkCorrosion]],
             OreMutationName = [[Dark Corrosion]],
-            OreIconId = [[rbxassetid://118182815368293]]
+            OreIconId = [[rbxassetid://118182815368293]],
+            MinSpawnCount = 0
         },
         [10] = {
             Id = 10,
@@ -269,7 +277,8 @@ return {
             mutationMultiplier = 1,
             OreEffectPath = nil,
             OreMutationName = [[Storm]],
-            OreIconId = nil
+            OreIconId = nil,
+            MinSpawnCount = 0
         }
     },
     WeaponData = {
