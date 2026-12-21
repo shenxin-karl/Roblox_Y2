@@ -21,6 +21,8 @@ local protectedUntil = setmetatable({}, {__mode = "k"})
 --- @param humanoid Humanoid 服务端确认敲矿或拾矿的角色。
 function Guard.RegisterTarget(zone, humanoid)
     miners[humanoid] = zone
+    -- 同层多人敲矿时，所有登记目标都播放追击曲，守卫仍只追最近的人。
+    humanoid.Parent:SetAttribute("MineGuardTarget", true)
 end
 
 --- 飞出边界也要等本次冲量结束再卸镐，避免中途改变角色物理控制权。
@@ -167,6 +169,9 @@ function Guard.Start(zone, folder, levelId, onHit)
                 local targetRoot = GetTargetRoot(zone, humanoid)
                 if not targetRoot then
                     miners[humanoid] = nil
+                    if humanoid.Parent then
+                        humanoid.Parent:SetAttribute("MineGuardTarget", nil)
+                    end
                 elseif targetRoot.Anchored or Settings.IsKnockedDown(humanoid) then
                     continue
                 elseif not swingTarget or swingTarget == humanoid then

@@ -28,7 +28,7 @@ local ForgeContactIds = {
 ---@class CSoundCompClass: FCSoundCompClass
 local CSoundCompClass = FX.Class("CSoundCompClass", "FCSoundCompClass")
 
---- 营地歌单由框架轮播，搬矿期间保留当前曲目和进度。
+--- 营地歌单由框架轮播，追击期间保留当前曲目和进度。
 --- @return table 背景音乐资源及音量列表。
 function CSoundCompClass:GetBGMSoundIdList()
     return {
@@ -45,10 +45,11 @@ function CSoundCompClass:PlayBGMByIndex(bgmIndex)
     CSoundCompClass.Super.PlayBGMByIndex(self, bgmIndex)
 end
 
---- 搬矿曲加载完才暂停营地音乐，回营时直接从暂停处续播。
+--- 敲矿或拾矿进入守卫追击名单就预警，脱险后续播营地音乐。
 function CSoundCompClass:RefreshOreMusic()
     local oreMusic = self._oreMusic
-    if self:GetPlayerNode():GetAttribute("CarryingOreOutsideCamp") then
+    local character = self:GetPlayerNode().Character
+    if character and character:GetAttribute("MineGuardTarget") then
         if oreMusic.IsLoaded and not oreMusic.Playing then
             self._soundBGM:Pause()
             oreMusic:Play()
@@ -135,15 +136,30 @@ function CSoundCompClass:GetCompName()
     return "CSoundComp"
 end
 
---- 预加载交互和锻造音效，并监听搬矿、界面按钮、余额及升级状态。
+--- 重生时切换追击监听，避免旧角色的状态影响当前音乐。
+function CSoundCompClass:BindGuardMusic()
+    if self._guardMusicConnection then
+        self._guardMusicConnection:Disconnect()
+        self._guardMusicConnection = nil
+    end
+    local character = self:GetPlayerNode().Character
+    if character then
+        self._guardMusicConnection = character:GetAttributeChangedSignal("MineGuardTarget"):Connect(function()
+            self:RefreshOreMusic()
+        end)
+    end
+    self:RefreshOreMusic()
+end
+
+--- 预加载交互和锻造音效，并监听追击、界面按钮、余额及升级状态。
 function CSoundCompClass:OnReady()
     self:TrackConnection(self._oreMusic.Loaded:Connect(function()
         self:RefreshOreMusic()
     end))
-    self:TrackConnection(self:GetPlayerNode():GetAttributeChangedSignal("CarryingOreOutsideCamp"):Connect(function()
-        self:RefreshOreMusic()
+    self:TrackConnection(self:GetPlayerNode():GetPropertyChangedSignal("Character"):Connect(function()
+        self:BindGuardMusic()
     end))
-    self:RefreshOreMusic()
+    self:BindGuardMusic()
     task.defer(function()
         local sounds = table.clone(self._forgeHitSounds)
         table.insert(sounds, self._oreMusic)
@@ -210,6 +226,9 @@ end
 
 --- 取消待播的到账音，清理本地音量分组及按钮监听。
 function CSoundCompClass:Dtor()
+    if self._guardMusicConnection then
+        self._guardMusicConnection:Disconnect()
+    end
     if self._currencySoundTask then
         task.cancel(self._currencySoundTask)
     end
