@@ -543,7 +543,11 @@ function CurveSampler:SampleCurve(curve, x)
             AssertInputLimits(input, "Curve.input", 2)
             AssertCurveRoundMode(input.rounding, "Curve.input.rounding", 2)
             AssertCurveRoundMode(formula.rounding, "Reference.rounding", 2)
-            compiled = { samples = {} }
+            local source = formula.sourceCurve
+            if type(source) == "string" then
+                source = assert(_G.NumericalConfig[source], "Reference missing source: " .. source)
+            end
+            compiled = { samples = {}, source = source }
             curveCache[curve] = compiled
         end
         local normalizedX = ValidateInputRange(NormalizeCurveInput(x, input.rounding, input), input)
@@ -557,7 +561,7 @@ function CurveSampler:SampleCurve(curve, x)
             level = formula.sampleAt[key]
         end
         assert(IsInteger(level), "Reference.sampleAt 缺少有效的取价等级")
-        local source = formula.sourceCurve
+        local source = compiled.source
         local limits = source.input or {}
         if limits.min == nil and limits.max == nil then
             assert(level >= 0, "Reference 取价等级越界")

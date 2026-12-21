@@ -283,46 +283,7 @@ return {
       kind = "Reference",
       multiply = 1,
       rounding = "round",
-      sourceCurve = {
-        kind = "curve",
-        input = {
-          rounding = "none",
-          min = 1,
-          max = 22,
-        },
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "constant",
-            value = 50000,
-          },
-          power = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 2,
-                fromValue = 2,
-                toValue = 4,
-              },
-              {
-                fromInput = 3,
-                toInput = 4,
-                fromValue = 4,
-                toValue = 4.3,
-              },
-              {
-                fromInput = 5,
-                toInput = 5,
-                fromValue = 5.8,
-                toValue = 5.8,
-              },
-            },
-          },
-          rounding = "round",
-        },
-      },
+      sourceCurve = "baseUpgradePriceCurve",
     },
   },
   forgeUpgradePriceCurve = {
@@ -336,46 +297,7 @@ return {
       kind = "Reference",
       multiply = 1,
       rounding = "round",
-      sourceCurve = {
-        kind = "curve",
-        input = {
-          rounding = "none",
-          min = 1,
-          max = 22,
-        },
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "constant",
-            value = 50000,
-          },
-          power = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 2,
-                fromValue = 2,
-                toValue = 4,
-              },
-              {
-                fromInput = 3,
-                toInput = 4,
-                fromValue = 4,
-                toValue = 4.3,
-              },
-              {
-                fromInput = 5,
-                toInput = 5,
-                fromValue = 5.8,
-                toValue = 5.8,
-              },
-            },
-          },
-          rounding = "round",
-        },
-      },
+      sourceCurve = "baseUpgradePriceCurve",
     },
   },
   incomeUpgradePriceCurve = {
@@ -389,46 +311,7 @@ return {
       kind = "Reference",
       multiply = 1,
       rounding = "round",
-      sourceCurve = {
-        kind = "curve",
-        input = {
-          rounding = "none",
-          min = 1,
-          max = 22,
-        },
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "constant",
-            value = 50000,
-          },
-          power = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 2,
-                fromValue = 2,
-                toValue = 4,
-              },
-              {
-                fromInput = 3,
-                toInput = 4,
-                fromValue = 4,
-                toValue = 4.3,
-              },
-              {
-                fromInput = 5,
-                toInput = 5,
-                fromValue = 5.8,
-                toValue = 5.8,
-              },
-            },
-          },
-          rounding = "round",
-        },
-      },
+      sourceCurve = "baseUpgradePriceCurve",
     },
   },
   carryUpgradePriceCurve = {
@@ -447,46 +330,7 @@ return {
       },
       multiply = 3,
       rounding = "round",
-      sourceCurve = {
-        kind = "curve",
-        input = {
-          rounding = "none",
-          min = 1,
-          max = 22,
-        },
-        formula = {
-          kind = "Power",
-          base = 0,
-          multiplier = {
-            kind = "constant",
-            value = 50000,
-          },
-          power = {
-            kind = "linear",
-            ranges = {
-              {
-                fromInput = 1,
-                toInput = 2,
-                fromValue = 2,
-                toValue = 4,
-              },
-              {
-                fromInput = 3,
-                toInput = 4,
-                fromValue = 4,
-                toValue = 4.3,
-              },
-              {
-                fromInput = 5,
-                toInput = 5,
-                fromValue = 5.8,
-                toValue = 5.8,
-              },
-            },
-          },
-          rounding = "round",
-        },
-      },
+      sourceCurve = "baseUpgradePriceCurve",
     },
   },
   luckyFirstStrikePercent = 20,
