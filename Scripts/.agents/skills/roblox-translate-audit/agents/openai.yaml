@@ -1,0 +1,6 @@
+interface:
+  display_name: "翻译字段查漏"
+  short_description: "检查遗漏的翻译字段，确认后通过 MCP 追加规则并同步收集导出"
+  default_prompt: "请用 $roblox-translate-audit 检查翻译收集漏选的配置字段，有遗漏先等我确认，再通过 MCP 追加字段并收集导出。"
+policy:
+  allow_implicit_invocation: false

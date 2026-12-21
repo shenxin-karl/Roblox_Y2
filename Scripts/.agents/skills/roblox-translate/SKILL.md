@@ -1,6 +1,6 @@
 ---
 name: roblox-translate
-description: 仅在用户显式调用时补译并审查 Roblox 翻译 CSV 的全部已有目标语言，结合代码、Studio UI 和配置核实用途，记录覆盖范围并安全保存。不修改文案来源或上传云端。
+description: 仅在用户显式调用本 Skill 或手动启动的 roblox-translate-audit 完整流程成功导出后补译并审查 Roblox 翻译 CSV 的全部已有目标语言，结合代码、Studio UI 和配置核实用途，记录覆盖范围并安全保存。不修改文案来源或上传云端。
 ---
 
 # Roblox 全表翻译与审查
@@ -8,6 +8,8 @@ description: 仅在用户显式调用时补译并审查 Roblox 翻译 CSV 的全
 覆盖 `translation-upload.csv` 全部条目、全部已有目标语言，包括非空旧译文。先核实用途，再翻译和复审；脚本只校验结构与记录，不能替代语义判断。
 
 ## 输入和边界
+
+用户手动启动 [翻译字段查漏](../roblox-translate-audit/SKILL.md) 的完整流程时，仅接收该流程本次成功导出的文件。其他任务不自动进入翻译。
 
 - 读取工作区 AGENTS.md 和 [本地化](../roblox-localization/SKILL.md)。本任务可按用户授权维护译文，普通编码任务仍不改翻译产物。
 - 输入须为同次导出的 `translation-upload.csv` 和 `translation-ai-context.json`。本工程正式目录为 Git 根的 `GameKitWorkspace/Translation/`，当前审查记录为同目录的 `translation-review.json`；不在 `Scripts/` 另存输入副本或新建审查目录，不用历史快照代替当前记录。其他工程先定位实际导出目录。缺文件则记录阻断，不重新导出覆盖审查输入。

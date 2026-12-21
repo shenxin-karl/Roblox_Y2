@@ -35,8 +35,46 @@
       "workbook": "GameConfig.xlsx",
       "config": "MiningRockData",
       "fields": [
-        "Name",
-        "MutationName"
+        "MutationName",
+        "OreMutationName"
+      ]
+    },
+    {
+      "workbook": "ActivityConfig.xlsx",
+      "config": "DailyTaskData",
+      "fields": [
+        "Title"
+      ]
+    },
+    {
+      "workbook": "GameConfig.xlsx",
+      "config": "MineLevelOreData",
+      "fields": [
+        "OreName"
+      ]
+    },
+    {
+      "workbook": "GameConfig.xlsx",
+      "config": "MultiForgeData",
+      "fields": [
+        "Name"
+      ]
+    },
+    {
+      "workbook": "GameConfig.xlsx",
+      "config": "OreFusionData",
+      "fields": [
+        "Name"
+      ]
+    },
+    {
+      "workbook": "ShopConfig.xlsx",
+      "config": "GemCoinData",
+      "fields": [
+        "NameTxt",
+        "UnlockedDesc",
+        "ConfirmDesc",
+        "GiftDesc"
       ]
     }
   ]
