@@ -55,24 +55,14 @@ function Comp:TravelInCamp(toShop)
     forge:Release()
 end
 
---- 只有已登录、未倒地且未在锻造的存活角色才能请求熔炼。
---- @return Humanoid? 当前可操作炉台的角色。
+--- 熔炼与矿石合成都要求角色已登录、存活、未倒地且未在锻造。
+--- @return Humanoid? 当前可熔炼或合成的角色。
 function Comp:GetSmeltingHumanoid()
     if not self._active or self:GetNumber(_G.PlayerDataConfig.ForgeStation) > 0 then
         return nil
     end
     local character, humanoid = self:RequireComponent("SForgeComp"):GetLivingCharacter()
     return if character and not humanoid.PlatformStand then humanoid else nil
-end
-
---- 限制本人在合成柜台附近操作，结算时再次核对角色。
---- @return Humanoid? 当前可操作的角色。
-function Comp:GetFusionHumanoid()
-    local humanoid = self:GetSmeltingHumanoid()
-    local counter = FX.Loader:FindFromWorkspace("Decorations.OreFusionStall.Countertop")
-    if counter and humanoid and humanoid.RootPart and (humanoid.RootPart.Position - counter.Position).Magnitude <= counter.OreFusion.MaxActivationDistance + 2 then
-        return humanoid
-    end
 end
 
 --- 各跳档结果互斥，分别在模拟消耗三块材料后的背包内试放一块。
@@ -112,7 +102,7 @@ function Comp:StartFusion(id, requestId)
     end
     self._lastRequest = os.clock()
     local item = type(id) == "number" and _G.ItemConfig.Data[id]
-    local humanoid = self:GetFusionHumanoid()
+    local humanoid = self:GetSmeltingHumanoid()
     if not humanoid or not item or item.Type ~= "Ore"
         or item.KVTable.MutationGrade >= #Settings.OreItems[item.KVTable.LevelId]
         or not self:CanFitFusion(id) then
@@ -142,7 +132,7 @@ function Comp:FinishFusion(token, at)
     local jitter = Settings.FusionDuration * rows[#rows].Radius / 100
     local ping = math.min(self:GetPlayerNode():GetNetworkPing(), 0.5)
     if not (type(at) == "number" and at >= round.start and at <= now + 0.03
-        and math.abs(now - at - ping) <= jitter and self:GetFusionHumanoid() == round.humanoid
+        and math.abs(now - at - ping) <= jitter and self:GetSmeltingHumanoid() == round.humanoid
         and self:CanFitFusion(round.id)) then
         FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionResult", token, false, false)
         return

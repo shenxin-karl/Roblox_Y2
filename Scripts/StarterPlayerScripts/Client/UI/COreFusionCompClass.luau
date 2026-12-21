@@ -14,7 +14,7 @@ local TranslationTexts = Text.Define("OreFusionGame", {
     Tap = "Confirm to stop the marker!",
     Confirm = "Confirm",
     Tier = "{mutation} · {multiplier}×",
-    Failed = "Fusion failed. Check your ore, bag space and distance to the stall.",
+    Failed = "Fusion failed. Check your ore and bag space.",
     Timeout = "No response. Check your inventory before trying again.",
 })
 

@@ -3017,18 +3017,18 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 56,
+                      "offset": 66,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 31,
+                      "offset": 38,
                       "scale": 0
                     }
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
                   "TextScaled": false,
-                  "TextSize": 21,
+                  "TextSize": 31,
                   "TextTransparency": 0,
                   "TextWrapped": false,
                   "TextXAlignment": "Center",

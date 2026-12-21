@@ -3631,11 +3631,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 335,
+                      "offset": 396,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 40,
+                      "offset": 80,
                       "scale": 0
                     }
                   },
@@ -3643,11 +3643,11 @@
                   "ScaleType": "Fit",
                   "Size": {
                     "x": {
-                      "offset": 296,
+                      "offset": 174,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 218,
+                      "offset": 130,
                       "scale": 0
                     }
                   },
@@ -3685,11 +3685,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 413,
+                      "offset": 420,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 78,
+                      "offset": 82,
                       "scale": 0
                     }
                   },
@@ -3697,11 +3697,11 @@
                   "ScaleType": "Fit",
                   "Size": {
                     "x": {
-                      "offset": 140,
+                      "offset": 126,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 140,
+                      "offset": 126,
                       "scale": 0
                     }
                   },
@@ -4088,7 +4088,7 @@
                       "scale": 0
                     },
                     "y": {
-                      "offset": 77,
+                      "offset": 85,
                       "scale": 0
                     }
                   },
@@ -4775,6 +4775,136 @@
                   "TextYAlignment": "Center",
                   "Visible": true,
                   "ZIndex": 8
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "35f2ce89-e06a-42a8-b5d4-55908d74f234",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 10,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "33b82182-6da9-4631-8236-9039774a9544",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#829bbd",
+                      "Enabled": true,
+                      "Thickness": 2,
+                      "Transparency": 0
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "8a8f0514-cf1d-445e-b1ed-4d147d14f518",
+                "name": "BeforeOreBox",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#202e43",
+                  "BackgroundTransparency": 0.08,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 80,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 80,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 174,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 130,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 2
+                }
+              },
+              {
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UICorner",
+                    "id": "efbc9d5d-a93a-43fc-8657-5fd6c755aff8",
+                    "name": "UICorner",
+                    "properties": {
+                      "CornerRadius": {
+                        "offset": 10,
+                        "scale": 0
+                      }
+                    }
+                  },
+                  {
+                    "children": [],
+                    "className": "UIStroke",
+                    "id": "8d09fefe-2f4c-41bc-9a54-d7cd83b48e11",
+                    "name": "UIStroke",
+                    "properties": {
+                      "Color": "#91ed50",
+                      "Enabled": true,
+                      "Thickness": 2,
+                      "Transparency": 0
+                    }
+                  }
+                ],
+                "className": "Frame",
+                "id": "7338f4ad-c82e-4fb0-8820-b455f57d3da5",
+                "name": "AfterOreBox",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#122f44",
+                  "BackgroundTransparency": 0.08,
+                  "ClipsDescendants": false,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 396,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 80,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "Size": {
+                    "x": {
+                      "offset": 174,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 130,
+                      "scale": 0
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 2
                 }
               }
             ],
