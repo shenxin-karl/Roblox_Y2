@@ -37,7 +37,7 @@ function Component:OnReady()
             id = tostring(quality),
             name = weapon.Name,
             icon = weapon.IconId,
-            cashReward = weapon.CollectionCashReward,
+            cashReward = SwordRules.GetCollectionReward(quality),
             forgeLevel = if quality <= cap then level else nil,
             rarity = WeaponRarity.Get(quality),
         })
@@ -117,7 +117,7 @@ function Component:OnUIAction(action, payload)
     end
     local weaponId = payload.weaponId
     local commonUI = self:RequireComponent("CCommonUICompClass")
-    if Weapons[tonumber(weaponId)].CollectionCashReward <= 0 then
+    if self.Config.items[tonumber(weaponId)].cashReward <= 0 then
         commonUI:ShowLocalizedTips(TranslationTexts.RewardUnavailable)
         return
     end

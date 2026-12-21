@@ -1,4 +1,4 @@
--- 武器图鉴记录首次拥有的成品品质，并按配置发放一次性金币。
+-- 武器图鉴按成品品质永久记录领取状态，每种品质可领取一次基础收益。
 local FX = _G.FX
 local Fields = _G.PlayerDataConfig
 local Weapons = _G.GameConfig.WeaponData
@@ -11,35 +11,30 @@ function Component:GetCompName()
     return "SWeaponCollectionComp"
 end
 
---- 服务端订阅不回放，登录先补录现有成品，后续跟踪入包和变异石带来的新纪录。
+--- 只跟踪成品入包和变异石带来的新纪录。
 function Component:OnPlayerLogin()
     self._active = true
-    self:RecordOwnedWeapons(true)
     self:WatchDataChanged(Fields.Inventory, function()
-        self:RecordOwnedWeapons(false)
+        self:RecordOwnedWeapons()
     end)
 end
 
 --- 同一批次的多把同品质成品也要分开比较，两项纪录可以来自不同武器。
---- @param includeBase boolean 登录时同时补录基地中的成品。
-function Component:RecordOwnedWeapons(includeBase)
+function Component:RecordOwnedWeapons()
     local collection = self:GetTableView(Fields.WeaponCollection)
     local records = self:GetTableView(Fields.WeaponRecords)
     local discovered = {}
     local updates = {}
 
-    --- 旧档缺少有效词条时只保留原有解锁行为。
-    --- @param sword table 背包或基地中的成品属性。
+    --- 仅记录有效成品，同品质再次入包不重置领取状态。
+    --- @param sword table 背包中的成品属性。
     local function Record(sword)
-        if not Weapons[sword.Quality] then
+        if not Weapons[sword.Quality] or not SwordRules.GetTraits(sword) then
             return
         end
         local weaponId = tostring(sword.Quality)
         if collection[weaponId] == nil then
             discovered[weaponId] = false
-        end
-        if not SwordRules.GetTraits(sword) then
-            return
         end
         local previous = updates[weaponId] or records[weaponId]
         local best = previous and SwordRules.GetMutation(previous.MutationId)
@@ -56,13 +51,6 @@ function Component:RecordOwnedWeapons(includeBase)
     for grid, item in self:GetTableView(Fields.Inventory) do
         if item.itemId == SwordRules.ItemId and item.extraData then
             Record(item.extraData)
-        end
-    end
-    if includeBase then
-        for slotId, sword in self:GetTableView(Fields.BaseData).SlotData do
-            if sword.ItemId == SwordRules.ItemId then
-                Record(sword)
-            end
         end
     end
     if next(discovered) then
@@ -85,7 +73,7 @@ function Component:Claim(weaponId)
     if not weapon or weaponId ~= tostring(quality) then
         return false
     end
-    local amount = weapon.CollectionCashReward
+    local amount = SwordRules.GetCollectionReward(quality)
     if amount <= 0 or amount % 1 ~= 0 then
         return false
     end

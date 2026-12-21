@@ -1,4 +1,4 @@
--- 矿区守卫：沿刷矿区巡逻，追击在本层敲矿或拾矿且尚未离区的玩家。
+-- 矿区守卫：沿刷矿区巡逻，追击敲矿、拾矿或携矿进入本层的玩家。
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
@@ -16,10 +16,13 @@ local FlightHeight = Mine.GuardFlightHeight
 local miners = setmetatable({}, {__mode = "k"})
 local protectedUntil = setmetatable({}, {__mode = "k"})
 
---- 每次有效落镐或成功拾矿都登记追击，离区后可再次触发。
---- @param zone BasePart 玩家操作时所在的刷矿地面。
---- @param humanoid Humanoid 服务端确认敲矿或拾矿的角色。
+--- 携矿检查会重复调用，同层只登记一次，离区后可再次触发。
+--- @param zone BasePart 玩家当前所在的刷矿地面。
+--- @param humanoid Humanoid 服务端确认敲矿、拾矿或携矿的角色。
 function Guard.RegisterTarget(zone, humanoid)
+    if miners[humanoid] == zone then
+        return
+    end
     miners[humanoid] = zone
     -- 同层多人敲矿时，所有登记目标都播放追击曲，守卫仍只追最近的人。
     humanoid.Parent:SetAttribute("MineGuardTarget", true)
@@ -71,24 +74,14 @@ local function Launch(humanoid, root, direction)
     if canSetOwner then
         root:SetNetworkOwner(nil)
     end
-    humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+    -- 飞行时暂停角色自身的制动，让碰撞可以自然改变速度。
+    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
     local launchVelocity = direction * (FlightDistance / flightSeconds) + Vector3.yAxis * verticalSpeed
     root:ApplyImpulse((launchVelocity - root.AssemblyLinearVelocity) * root.AssemblyMass)
-    -- 抵消角色控制器在空中的水平制动，竖直方向仍完全由重力控制。
-    local attachment = Instance.new("Attachment")
-    attachment.Parent = root
-    local glide = Instance.new("LinearVelocity")
-    glide.Attachment0 = attachment
-    glide.RelativeTo = Enum.ActuatorRelativeTo.World
-    glide.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
-    glide.PrimaryTangentAxis = Vector3.xAxis
-    glide.SecondaryTangentAxis = Vector3.zAxis
-    glide.PlaneVelocity = Vector2.new(launchVelocity.X, launchVelocity.Z)
-    glide.MaxForce = root.AssemblyMass * gravity
-    glide.Parent = root
     task.delay(flightSeconds, function()
-        glide:Destroy()
-        attachment:Destroy()
+        if humanoid.Health > 0 and humanoid:GetState() == Enum.HumanoidStateType.Physics then
+            humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+        end
         if canSetOwner and humanoid.RootPart == root and root:IsDescendantOf(workspace)
             and not humanoid.SeatPart and root:CanSetNetworkOwnership() then
             root:SetNetworkOwnershipAuto()

@@ -13,6 +13,7 @@ local TranslationTexts = Text.Define("UpgradeWorkshopFeedback", {
     Success = "Workshop upgrade complete!",
     MineProgress = "Upgrade minecart strength by {levels:int} more levels to unlock Mine Zone {zone:int}!",
     MineOneLevel = "Upgrade minecart strength by 1 more level to unlock Mine Zone {zone:int}!",
+    MineUnlocked = "Congratulations! You can now enter Mine Zone {zone:int}!",
     AllMinesUnlocked = "All mine zones unlocked!",
     Failed = "Upgrade failed. Please try again.",
     MaxLevel = "This workshop upgrade is already at its maximum level.",
@@ -91,11 +92,17 @@ function Component:BindUIData()
     end))
 end
 
---- 按升级后的实际动力寻找第一个未通过的门槛，批量升级只提示最终差值。
---- @param strength number 从零开始的动力升级次数。
-function Component:_ShowMineProgress(strength)
+--- 跨过门槛时祝贺玩家解锁最高可达矿区，否则提示剩余等级。
+--- @param previousStrength number 升级前的动力升级次数。
+--- @param strength number 升级后的动力升级次数。
+function Component:_ShowMineProgress(previousStrength, strength)
     local mining = self:GetOwner():RequireComponent("CMiningCompClass")
-    local zone = Rules.GetMaxReachableMineLevel(strength) + 1
+    local reachable = Rules.GetMaxReachableMineLevel(strength)
+    if reachable > Rules.GetMaxReachableMineLevel(previousStrength) then
+        mining:ShowMineProgress(TranslationTexts.MineUnlocked, {zone = reachable})
+        return
+    end
+    local zone = reachable + 1
     if zone > #_G.GameConfig.MineLevelData then
         mining:ClearMineProgress()
         self:GetOwner():RequireComponent("CCommonUICompClass"):ShowBottomNotice(TranslationTexts.AllMinesUnlocked)
@@ -150,7 +157,7 @@ function Component:UpdateState()
     end
     if previous.strength and levels.strength > previous.strength.expectedLevel and not teaching
         and not self._wasGuidingStrength then
-        self:_ShowMineProgress(levels.strength)
+        self:_ShowMineProgress(previous.strength.expectedLevel, levels.strength)
     end
     self._wasGuidingStrength = target.type == "Strength"
     if teaching then

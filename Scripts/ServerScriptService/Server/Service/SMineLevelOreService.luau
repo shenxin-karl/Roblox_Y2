@@ -2,6 +2,7 @@
 local FX = _G.FX
 local FXLoader = FX.Loader
 local GameConfig = _G.GameConfig
+local Fields = _G.PlayerDataConfig
 local Settings = FXLoader:RequireShared("Scripts.Game.Shared.MiningSettings")
 local Guard = FXLoader:RequireFromParent(script, "SMineZoneGuard")
 local Players = game:GetService("Players")
@@ -44,7 +45,7 @@ local function FindMineZone(position)
     return nil
 end
 
---- 仅给下车进入刷矿区的存活角色配镐，矿镐不占库存格。
+--- 下车进入刷矿区时检查携矿追击并配镐，矿镐不占库存格。
 --- @param playerNode Player 待检查的在线玩家。
 --- @param template Tool Studio 中的矿镐模板。
 local function RefreshPickaxe(playerNode, template)
@@ -68,6 +69,9 @@ local function RefreshPickaxe(playerNode, template)
     end
     if not currentZone or Settings.IsKnockedDown(humanoid) then
         return
+    end
+    if player:GetNumber(Fields.CarriedOreGrade) > 0 then
+        Guard.RegisterTarget(currentZone, humanoid)
     end
     if not state then
         local backpack = playerNode:FindFirstChildOfClass("Backpack")

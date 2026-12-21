@@ -134,6 +134,20 @@ function Rules.IsValid(sword)
         and Rules.GetUpgradePrice(sword.Level, sword.Quality) < math.huge
 end
 
+--- 只按品质取基础秒收益，不叠加等级、变异、体型或玩家倍率。
+--- @param quality number 武器品质。
+--- @return number 品质基础秒收益。
+local function GetBaseIncome(quality)
+    return FX.CurveSampler:SampleCurve(Numerical.swordQualityIncomeCurve, quality)
+end
+
+--- 每种武器首次解锁图鉴可领取一分钟基础收益。
+--- @param quality number 武器品质。
+--- @return number 一次性金币奖励。
+function Rules.GetCollectionReward(quality)
+    return GetBaseIncome(quality) * 60
+end
+
 --- 基地比较与实际结算共用品质曲线和两项固有倍率。
 --- @param sword table 含 Quality、MutationId 和 SizePercent 的成品属性。
 --- @return number 品质对应的每秒收益。
@@ -142,8 +156,7 @@ end
 function Rules.GetIncomeFactors(sword)
     local mutationMultiplier = Rules.GetMutation(sword.MutationId).mutationMultiplier
     local sizeMultiplier = SmeltRules.GetSizeIncomeMultiplier(sword.SizePercent)
-    return FX.CurveSampler:SampleCurve(Numerical.swordQualityIncomeCurve, sword.Quality),
-        mutationMultiplier, sizeMultiplier
+    return GetBaseIncome(sword.Quality), mutationMultiplier, sizeMultiplier
 end
 
 --- 实际秒收益按品质计算，再乘武器等级、变异和体型；玩家倍率由调用方加入。
@@ -186,7 +199,7 @@ end
 --- @param quality number 武器品质。
 --- @return number 升到下一级需要的金币数。
 function Rules.GetUpgradePrice(level, quality)
-    local qualityIncome = FX.CurveSampler:SampleCurve(Numerical.swordQualityIncomeCurve, quality)
+    local qualityIncome = GetBaseIncome(quality)
     local cost = FX.CurveSampler:SampleCurveGroupColumn(Numerical.swordUpgradeCurves, "upgradeCost", level)
     return math.max(1, math.floor(qualityIncome * cost))
 end
