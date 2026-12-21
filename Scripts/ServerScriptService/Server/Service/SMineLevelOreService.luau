@@ -538,6 +538,9 @@ function Service.Init()
 
     -- 全矿区共用第一区的刷新周期，每轮统一触发。
     task.spawn(function()
+        if #Players:GetPlayers() == 0 then
+            Players.PlayerAdded:Wait()
+        end
         while next(refreshByZone) do
             for _, refresh in pairs(refreshByZone) do
                 task.spawn(refresh)
