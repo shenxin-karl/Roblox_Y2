@@ -153,6 +153,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "935986da-267d-4061-86c8-592b2250e2b8",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -192,7 +202,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -443,6 +453,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "8b56d0a8-f182-43cc-95ee-f93e9cc056b6",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 32,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextLabel",
@@ -482,7 +502,7 @@
               },
               "Text": "",
               "TextColor3": "#ffda39",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 32,
               "TextTransparency": 0,
               "TextWrapped": true,
@@ -504,6 +524,16 @@
                   "Enabled": true,
                   "Thickness": 1,
                   "Transparency": 0
+                }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "8317771b-2417-4dc9-98ed-38cbc01bffc2",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 28,
+                  "MinTextSize": 1
                 }
               }
             ],
@@ -544,7 +574,7 @@
               },
               "Text": "",
               "TextColor3": "#5eeaff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 28,
               "TextTransparency": 0,
               "TextWrapped": true,
@@ -566,6 +596,16 @@
                   "Enabled": true,
                   "Thickness": 1,
                   "Transparency": 0
+                }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "a8470da7-9788-43b8-af7d-23bc7b3a976c",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 24,
+                  "MinTextSize": 1
                 }
               }
             ],
@@ -606,7 +646,7 @@
               },
               "Text": "",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 24,
               "TextTransparency": 0,
               "TextWrapped": true,
@@ -963,6 +1003,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "1c1e7821-5909-4a3f-9f6b-244dd29d064f",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 30,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextLabel",
@@ -1002,7 +1052,7 @@
               },
               "Text": "Confirm Purchase",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 30,
               "TextTransparency": 0,
               "TextWrapped": false,

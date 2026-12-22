@@ -155,6 +155,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "e2e476d0-2f4d-4ad6-a78e-1d76c86dee18",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -194,7 +204,7 @@
                       },
                       "Text": "资源发放",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -378,6 +388,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "cd110881-3682-40c6-81f1-0fc176e995a1",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -417,7 +437,7 @@
                           },
                           "Text": "发放 1 级剑",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -599,6 +619,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "3a35995d-9bf1-48b0-b55a-b95c155eaa54",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -638,7 +668,7 @@
                           },
                           "Text": "发放矿石",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -820,6 +850,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "d979c768-576f-432f-a5e1-239f0cb8f0d4",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -859,7 +899,7 @@
                           },
                           "Text": "发放剑胚",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -923,7 +963,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "32ee97c3-196f-4582-ae77-22a27faa2a26",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "0916408b-4099-463b-b6a9-71b5e7b37de7",
                     "name": "BlankLabelTxt",
@@ -961,7 +1012,7 @@
                       },
                       "Text": "剑胚品质",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -972,7 +1023,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "b0441288-ecea-4364-b3d3-d69f3a2240cf",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "7818fbfc-fc4d-43a5-930c-d68402b30fe3",
                     "name": "BlankValueTxt",
@@ -1010,7 +1072,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1139,6 +1201,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "4f5f2d81-74c0-4152-b7fb-2f377f6e4b9f",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 30,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -1178,7 +1250,7 @@
                           },
                           "Text": "‹",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -1360,6 +1432,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "fa283988-6953-48c8-8e1c-4796ef7d306e",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 30,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -1399,7 +1481,7 @@
                           },
                           "Text": "›",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -1463,7 +1545,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "47860f9c-355f-49fd-98df-f2096e3c298f",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "b5148825-7496-4ce9-a633-f1ce2f3073c1",
                     "name": "OreLabelTxt",
@@ -1501,7 +1594,7 @@
                       },
                       "Text": "矿石种类",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1512,7 +1605,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "dd1782bc-f13d-415f-aa59-1053bed7aefe",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "68fc4346-10eb-46a9-9036-bd3418fd4a6f",
                     "name": "OreValueTxt",
@@ -1550,7 +1654,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1679,6 +1783,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "b73dad12-268c-417d-8a58-f4a13440a5fd",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 30,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -1718,7 +1832,7 @@
                           },
                           "Text": "‹",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -1900,6 +2014,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "f9f13fe5-40bd-415a-96db-d37ed0bf237b",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 30,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -1939,7 +2063,7 @@
                           },
                           "Text": "›",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 30,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2247,6 +2371,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "6a204e09-e872-45ff-a2af-f4736d5fd6fc",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -2286,7 +2420,7 @@
                           },
                           "Text": "获得钻石",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2507,6 +2641,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "b34aa4ca-a670-461e-883c-7bd5bb25f8c1",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -2546,7 +2690,7 @@
                       },
                       "Text": "锻造调试",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -2730,6 +2874,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "3439ab8d-fea4-47dc-8ed3-0a9b1a47912b",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -2769,7 +2923,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2791,6 +2945,16 @@
                               "Enabled": true,
                               "Thickness": 2,
                               "Transparency": 0
+                            }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "6a88baab-93c2-412b-b0cf-1c41ec797e3b",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
                             }
                           }
                         ],
@@ -2831,7 +2995,7 @@
                           },
                           "Text": "首锤必定幸运锻造",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -3013,6 +3177,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "44d5075a-918a-4901-b33b-36887b914a41",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -3052,7 +3226,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -3074,6 +3248,16 @@
                               "Enabled": true,
                               "Thickness": 2,
                               "Transparency": 0
+                            }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "90c47fa7-71ad-4e9d-ab67-5ffed29be0cd",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
                             }
                           }
                         ],
@@ -3114,7 +3298,7 @@
                           },
                           "Text": "锻造必定成功",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -3296,6 +3480,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "11420e5f-b4c5-44d4-9cf5-109c3f55ec26",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -3335,7 +3529,7 @@
                           },
                           "Text": "测试锻造损毁",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -3517,6 +3711,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "aa2db73a-ac58-4138-bebb-7daff351708a",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -3556,7 +3760,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -3578,6 +3782,16 @@
                               "Enabled": true,
                               "Thickness": 2,
                               "Transparency": 0
+                            }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "57a8e329-82f3-429e-b192-0aed90b6ca38",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
                             }
                           }
                         ],
@@ -3618,7 +3832,7 @@
                           },
                           "Text": "免费升级",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -3800,6 +4014,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "6e5bdb58-502b-4cb9-b5db-1be4a25b3150",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -3839,7 +4063,7 @@
                           },
                           "Text": "补足升级材料",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -4021,6 +4245,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "526c8a66-8b8b-47cd-b203-8c357ad4c3ff",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -4060,7 +4294,7 @@
                           },
                           "Text": "发放 1 个剑胚",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -4281,6 +4515,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "89ea1353-77e2-4cf3-89a7-1ef0afce051e",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -4320,7 +4564,7 @@
                       },
                       "Text": "矿车与存档",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -4567,6 +4811,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "0c3543f2-daa0-4702-a94a-fd6ad523e176",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -4606,7 +4860,7 @@
                           },
                           "Text": "设置矿车动力等级",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -4788,6 +5042,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "9c1fe3c5-3fb0-4ecb-9baf-a1db102b39bc",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -4827,7 +5091,7 @@
                           },
                           "Text": "刷新全品类矿石",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -5009,6 +5273,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "a3c1ffd3-1367-40e4-b041-0577cd3f9e9f",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -5048,7 +5322,7 @@
                           },
                           "Text": "重置数据",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -5293,6 +5567,16 @@
                               "Thickness": 2,
                               "Transparency": 0
                             }
+                          },
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "6d8168fe-7ac8-40ec-b2b4-07b544f7058b",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
                           }
                         ],
                         "className": "TextLabel",
@@ -5332,7 +5616,7 @@
                           },
                           "Text": "设置金币余额",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -5766,6 +6050,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "fbcbbe32-3623-4ad7-8941-f6a79ab2dc8c",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 22,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextLabel",
@@ -5805,7 +6099,7 @@
               },
               "Text": "GM 面板",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 22,
               "TextTransparency": 0,
               "TextWrapped": false,

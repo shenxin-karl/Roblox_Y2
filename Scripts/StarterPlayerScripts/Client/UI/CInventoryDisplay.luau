@@ -22,6 +22,7 @@ local AllTab = {id = "All", label = TranslationTexts.All}
 local DesignHeight = 720
 local HorizontalMargin = 24
 local SlotSize = 64
+local PhoneSlotSize = 46
 local SlotGap = 4
 local BackpackSlotSize = 100
 local BackpackColumns = 6
@@ -347,6 +348,10 @@ function Display:_CreateBackpackTabs(list)
         button.BorderSizePixel = 0
         button.Font = Enum.Font.GothamMedium
         button.TextSize = 15
+        button.TextScaled = true
+        local limit = Instance.new("UITextSizeConstraint")
+        limit.MaxTextSize = button.TextSize
+        limit.Parent = button
         button.TextWrapped = true
         button.Size = UDim2.new(1, 0, 0, if UserInputService.TouchEnabled then 46 else 36)
         button.LayoutOrder = if index > VisibleTabs then index + 1 else index
@@ -542,7 +547,7 @@ function Display:_CreateBackpackCell()
     local cell = bindSlot(button)
     cell.count.Size = UDim2.new(1, -8, 0, 20)
     cell.count.TextScaled = true
-    local constraint = Instance.new("UITextSizeConstraint")
+    local constraint = cell.count:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
     constraint.MaxTextSize = 18
     constraint.Parent = cell.count
     self._drag:RegisterSlot(button, function()
@@ -710,9 +715,11 @@ function Display.new(root, config, onSelect, onSwap)
                 local walletRight = wallet.AbsolutePosition.X - root.AbsolutePosition.X + wallet.AbsoluteSize.X
                 sideGap = math.max(116, walletRight + 10)
             end
-            shortcutScale = math.min(1.2, math.max(1, size.Y / DesignHeight),
+            local isPhone = math.min(size.X, size.Y) < 500
+            local targetScale = if isPhone then PhoneSlotSize / SlotSize else math.clamp(size.Y / DesignHeight, 1, 1.2)
+            shortcutScale = math.min(targetScale,
                 math.max(1, size.X - 2 * sideGap) / (visibleWidth * barEntry.baseScale))
-            bottomGap = 16
+            bottomGap = if isPhone then 6 else 16
         end
         bar.Position = UDim2.new(0.5, 0, 1, -bottomGap)
         barScale.Scale = barEntry.baseScale * shortcutScale

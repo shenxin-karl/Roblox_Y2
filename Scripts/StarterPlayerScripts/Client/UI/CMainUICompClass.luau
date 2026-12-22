@@ -387,6 +387,9 @@ function Component:BindMoneyMultiplierButton()
         local price = MoneyMultiplier.GetNextPrice(tier)
         local rate = MoneyMultiplier.GetMultiplier(price and tier + 1 or tier)
         titleLabel.Text = Text.Tr(TranslationTexts.Multiplier, {rate = GameUtility.NumberToText(rate)})
+        -- 满级时让译文占满价格行，报价时让数字靠近钻石。
+        priceLabel.Size = if price then UDim2.fromOffset(54, 28) else UDim2.new(1, -8, 0, 28)
+        priceLabel.TextXAlignment = if price then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center
         priceLabel.Text = price and GameUtility.NumberToText(price) or Text.Tr(TranslationTexts.MultiplierMaxed)
         diamondIcon.Visible = price ~= nil
     end
@@ -558,24 +561,17 @@ function Component:RefreshLayout()
     self._topNav.Position = UDim2.fromOffset(centerX, topY)
 end
 
---- 常驻文字随分组缩放；余额、倒计时和译文变化时只在溢出时降低设计字号。
+--- 普通 HUD 使用原生缩放，仅为带图标的导航按钮额外限制可用文字宽度。
 function Component:ConfigureHudTextSizing()
-    for groupIndex, groupName in ipairs({"TopNav", "SideNav", "Wallet", "FriendBoost"}) do
-        local group = FXLoader:Here(self._rootNode, groupName)
-        local responsiveScale = FXLoader:Here(group, "ResponsiveScale")
-        for labelIndex, label in ipairs(group:GetDescendants()) do
-            -- 引导开关自行适配文字，移到锻造木牌时不沿用 HUD 的字号。
-            if label.Name == "TutorialToggleCaption" or not (label:IsA("TextLabel") or label:IsA("TextButton")) then
-                continue
-            end
+    local group = self._topNav
+    local responsiveScale = FXLoader:Here(group, "ResponsiveScale")
+    for labelIndex, label in ipairs(group:GetDescendants()) do
+        local navigationIcon = label:FindFirstChild("NavigationIcon")
+        if navigationIcon and navigationIcon.Visible and (label:IsA("TextLabel") or label:IsA("TextButton")) then
             local designSize = label.TextSize
-            local navigationIcon = label:FindFirstChild("NavigationIcon")
-            local hasNavigationIcon = navigationIcon and navigationIcon.Visible
-            label.TextScaled = false
-            local constraint = label:FindFirstChildOfClass("UITextSizeConstraint")
-            if constraint then
-                constraint:Destroy()
-            end
+            local constraint = label:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+            constraint.Parent = label
+            label.TextScaled = true
 
             --- 在设计坐标中检查文字是否放得下，避免把分组倍率重复应用到字号。
             local function FitText()
@@ -589,7 +585,7 @@ function Component:ConfigureHudTextSizing()
                 end
                 local content = label.ContentText
                 -- 文字仍居中，两侧等量留空，避免长译文遮住左侧图标。
-                local availableWidth = hasNavigationIcon and (available.X - 2 * NAVIGATION_ICON_INSET) or available.X
+                local availableWidth = available.X - 2 * NAVIGATION_ICON_INSET
                 if availableWidth <= 0 then
                     return
                 end
@@ -605,7 +601,7 @@ function Component:ConfigureHudTextSizing()
                 end
 
                 if content == "" or Fits(designSize) then
-                    label.TextSize = designSize
+                    constraint.MaxTextSize = designSize
                     return
                 end
                 local lower, upper = 1, math.floor(designSize)
@@ -617,7 +613,7 @@ function Component:ConfigureHudTextSizing()
                         upper = middle - 1
                     end
                 end
-                label.TextSize = lower
+                constraint.MaxTextSize = lower
             end
 
             self:TrackConnection(label:GetPropertyChangedSignal("ContentText"):Connect(FitText))

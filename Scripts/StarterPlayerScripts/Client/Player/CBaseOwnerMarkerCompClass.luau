@@ -69,6 +69,10 @@ function Comp:CreateMarker(baseId)
     nameLabel.Text = ""
     nameLabel.Font = Enum.Font.GothamBold
     nameLabel.TextSize = 16
+    nameLabel.TextScaled = true
+    local limit = Instance.new("UITextSizeConstraint")
+    limit.MaxTextSize = nameLabel.TextSize
+    limit.Parent = nameLabel
     nameLabel.TextColor3 = Color3.new(1, 1, 1)
     nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
     nameLabel.TextStrokeTransparency = 0

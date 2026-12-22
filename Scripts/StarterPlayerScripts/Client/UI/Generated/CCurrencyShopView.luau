@@ -141,6 +141,7 @@ function CCurrencyShopView:CreateCard(product, style)
         icon = FXLoader:Here(node, "ProductIconImg"),
         button = FXLoader:Here(node, "PurchaseBtn"),
         price = FXLoader:Here(node, "PurchaseBtn.ButtonTxt"),
+        priceLimit = FXLoader:Here(node, "PurchaseBtn.ButtonTxt.TextSizeConstraint"),
         currency = product.currency,
         style = style,
     }
@@ -209,7 +210,7 @@ function CCurrencyShopView:Render(state)
             elseif product.soldOut then
                 card.price.Text = Text.Tr(TranslationTexts.SoldOut)
             end
-            card.price.TextSize = (product.unavailable or product.soldOut) and 16.25 or 19.5
+            card.priceLimit.MaxTextSize = (product.unavailable or product.soldOut) and 16 or 20
             self:SetButtonEnabled(card.button, not product.unavailable
                 and (not product.soldOut or product.allowSoldOutAction == true))
         end

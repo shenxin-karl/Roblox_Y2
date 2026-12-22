@@ -110,7 +110,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "3e5195fe-9fc2-4807-b90b-b62cf15e7adb",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 18,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "b9464877-552f-40ae-9936-c8c4299e4d45",
                 "name": "EmptyTxt",
@@ -148,7 +159,7 @@
                   },
                   "Text": "No other players to trade with.",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 18,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -452,6 +463,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "1dad5c81-de2a-46dd-90cc-6455e3dc4775",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 30,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -491,7 +512,7 @@
                   },
                   "Text": "Trade",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 30,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -540,6 +561,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "275c5e8f-de88-46a6-a950-a1cfc8eec9f2",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 52,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextButton",
@@ -579,7 +610,7 @@
                       },
                       "Text": "×",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 52,
                       "TextTransparency": 0,
                       "TextWrapped": false,
@@ -949,7 +980,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "c9740757-d4de-416f-ad60-5d914f343160",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 20,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "5889dcc1-8bfb-4eb3-ac70-ccacd4593681",
                 "name": "PlayerName",
@@ -987,7 +1029,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 20,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -1116,6 +1158,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "555db734-e8a8-4346-a692-a3f7307f91e2",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 24,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -1155,7 +1207,7 @@
                       },
                       "Text": "Trade",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 24,
                       "TextTransparency": 0,
                       "TextWrapped": true,

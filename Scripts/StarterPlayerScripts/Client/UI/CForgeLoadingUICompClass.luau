@@ -1,34 +1,60 @@
+local ContentProvider = game:GetService("ContentProvider")
 local FX = _G.FX
 FX.Loader:RequireFromParent(script, "Generated.CForgeLoadingView")
 local Component = FX.Class("CForgeLoadingUICompClass", "CForgeLoadingView")
+local WeaponCount = FX.Loader:RequireShared("Scripts.Game.Shared.ForgeSettings").StartupWeaponCount
+local TotalSteps = WeaponCount + 2 -- 客户端组件、服务端同步和每把武器各占一步。
 
---- 加载页早于玩家对象创建，由启动入口持有至握手结束。
+--- 加载页早于玩家对象创建，保留到启动任务全部结束。
 function Component:Ctor()
     Component.Super.Ctor(self, nil)
-    self.State = { Progress = 1 / 3 }
+    self._completed = 0
+    self.State = { Progress = 0 }
 end
 
---- 独立等待界面复制，不阻塞客户端组件初始化或服务端握手。
-function Component:OpenDuringStartup()
-    if self._finished or self._dismissed then
-        return
-    end
-    Component.Super.OnReady(self)
-    if self._finished or self._dismissed then
-        return
-    end
-    self:BindUIData()
-    self:Show()
-    self:StartForgeLoop()
-    self._showing = true
-end
-
---- 框架与玩家组件均已初始化，最后一个阶段是服务端初始同步。
-function Component:OnComponentsLoaded()
-    self.State.Progress = 2 / 3
+--- 只统计已结束的任务，跳过界面不取消后台加载。
+function Component:_CompleteStep()
+    self._completed += 1
+    self.State.Progress = self._completed / TotalSteps
     if self._showing then
         self:RefreshUI()
     end
+    if self._completed == TotalSteps then
+        self:ClosePage()
+        self:Dtor()
+    end
+end
+
+--- 先绑定跳过按钮并启动动画，图片在后台加载，不阻塞武器请求。
+function Component:OpenDuringStartup()
+    Component.Super.OnReady(self)
+    if not self._dismissed then
+        self:BindUIData()
+        self:Show()
+        self:StartForgeLoop()
+        self._showing = true
+        local root = self:GetRootNode()
+        task.spawn(function()
+            local ok, err = pcall(ContentProvider.PreloadAsync, ContentProvider, { root })
+            if not ok then
+                warn("[ForgeLoadingUI] 图片预加载异常，继续按需加载", err)
+            end
+        end)
+        game:GetService("RunService").Heartbeat:Wait()
+    end
+    local effects = FX.Loader:Require(script.Parent.Parent, "Player.CForgeEffects")
+    --- 每个品质的请求结束时只计一次进度。
+    local function onWeaponLoaded()
+        self:_CompleteStep()
+    end
+    for quality = 1, WeaponCount do
+        effects.PreloadWeapon(quality, onWeaponLoaded)
+    end
+end
+
+--- 客户端组件初始化完成。
+function Component:OnComponentsLoaded()
+    self:_CompleteStep()
 end
 
 --- 收起页面并停止演出，后台加载仍由启动入口推进。
@@ -41,7 +67,7 @@ function Component:ClosePage()
     end
 end
 
---- 响应加载页按钮，保留组件直到真实握手完成。
+--- 响应加载页按钮，保留组件直到后台任务结束。
 --- @param action string 界面发出的动作。
 --- @param payload table 跳过动作无附加参数。
 function Component:OnUIAction(action, payload)
@@ -50,11 +76,9 @@ function Component:OnUIAction(action, payload)
     end
 end
 
---- 服务端初始同步完成后释放组件，并阻止晚到的加载页弹出。
-function Component:Finish()
-    self._finished = true
-    self:ClosePage()
-    self:Dtor()
+--- 服务端同步完成后仍需等待武器加载结束。
+function Component:OnServerReady()
+    self:_CompleteStep()
 end
 
 return Component

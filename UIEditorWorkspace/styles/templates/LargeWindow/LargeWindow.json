@@ -43,6 +43,7 @@
             "x": 0,
             "y": 0
           },
+          "AutoLocalize": true,
           "BackgroundColor3": "#000000",
           "BackgroundTransparency": 0.3,
           "ClipsDescendants": false,
@@ -69,8 +70,7 @@
             }
           },
           "Visible": true,
-          "ZIndex": 2,
-          "AutoLocalize": true
+          "ZIndex": 2
         }
       },
       {
@@ -111,6 +111,7 @@
                     "x": 0,
                     "y": 0
                   },
+                  "AutoLocalize": true,
                   "BackgroundColor3": "#ffffff",
                   "BackgroundTransparency": 1,
                   "ClipsDescendants": false,
@@ -151,8 +152,7 @@
                     }
                   },
                   "Visible": true,
-                  "ZIndex": 4,
-                  "AutoLocalize": true
+                  "ZIndex": 4
                 }
               },
               {
@@ -165,6 +165,7 @@
                     "x": 0,
                     "y": 0
                   },
+                  "AutoLocalize": true,
                   "BackgroundColor3": "#ffffff",
                   "BackgroundTransparency": 0.58,
                   "ClipsDescendants": false,
@@ -191,8 +192,7 @@
                     }
                   },
                   "Visible": true,
-                  "ZIndex": 5,
-                  "AutoLocalize": true
+                  "ZIndex": 5
                 }
               },
               {
@@ -205,6 +205,7 @@
                     "x": 0,
                     "y": 0
                   },
+                  "AutoLocalize": true,
                   "BackgroundColor3": "#ffffff",
                   "BackgroundTransparency": 0.75,
                   "ClipsDescendants": false,
@@ -231,8 +232,7 @@
                     }
                   },
                   "Visible": true,
-                  "ZIndex": 5,
-                  "AutoLocalize": true
+                  "ZIndex": 5
                 }
               },
               {
@@ -245,6 +245,7 @@
                     "x": 0,
                     "y": 0
                   },
+                  "AutoLocalize": true,
                   "BackgroundColor3": "#1f0004",
                   "BackgroundTransparency": 0.2,
                   "ClipsDescendants": false,
@@ -271,8 +272,7 @@
                     }
                   },
                   "Visible": true,
-                  "ZIndex": 5,
-                  "AutoLocalize": true
+                  "ZIndex": 5
                 }
               }
             ],
@@ -284,6 +284,7 @@
                 "x": 0,
                 "y": 0
               },
+              "AutoLocalize": true,
               "BackgroundColor3": "#df1a23",
               "BackgroundTransparency": 0,
               "ClipsDescendants": true,
@@ -310,8 +311,7 @@
                 }
               },
               "Visible": true,
-              "ZIndex": 3,
-              "AutoLocalize": true
+              "ZIndex": 3
             }
           },
           {
@@ -327,6 +327,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "d5a62149-14c2-445c-8851-e5e3f54c82e3",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 30,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextLabel",
@@ -337,6 +347,7 @@
                 "x": 0,
                 "y": 0
               },
+              "AutoLocalize": true,
               "BackgroundColor3": "#ffffff",
               "BackgroundTransparency": 1,
               "ClipsDescendants": false,
@@ -365,15 +376,14 @@
               },
               "Text": "LARGE",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 30,
               "TextTransparency": 0,
               "TextWrapped": false,
               "TextXAlignment": "Left",
               "TextYAlignment": "Center",
               "Visible": true,
-              "ZIndex": 6,
-              "AutoLocalize": true
+              "ZIndex": 6
             }
           },
           {
@@ -415,6 +425,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "e076a75d-d2b5-42a5-a38c-02a1ee66c8df",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 52,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextButton",
@@ -425,6 +445,7 @@
                     "x": 0,
                     "y": 0
                   },
+                  "AutoLocalize": true,
                   "BackgroundColor3": "#ffffff",
                   "BackgroundTransparency": 1,
                   "ClipsDescendants": false,
@@ -453,15 +474,14 @@
                   },
                   "Text": "×",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 52,
                   "TextTransparency": 0,
                   "TextWrapped": false,
                   "TextXAlignment": "Center",
                   "TextYAlignment": "Center",
                   "Visible": true,
-                  "ZIndex": 7,
-                  "AutoLocalize": true
+                  "ZIndex": 7
                 }
               }
             ],
@@ -473,6 +493,7 @@
                 "x": 0,
                 "y": 0
               },
+              "AutoLocalize": true,
               "BackgroundColor3": "#55ce35",
               "BackgroundTransparency": 0,
               "ClipsDescendants": false,
@@ -499,8 +520,7 @@
                 }
               },
               "Visible": true,
-              "ZIndex": 6,
-              "AutoLocalize": true
+              "ZIndex": 6
             }
           }
         ],
@@ -512,6 +532,7 @@
             "x": 0,
             "y": 0
           },
+          "AutoLocalize": true,
           "BackgroundColor3": "#ffffff",
           "BackgroundTransparency": 1,
           "ClipsDescendants": false,
@@ -538,8 +559,7 @@
             }
           },
           "Visible": true,
-          "ZIndex": 3,
-          "AutoLocalize": true
+          "ZIndex": 3
         }
       }
     ],
@@ -547,9 +567,9 @@
     "id": "ca9b9d07-beea-4676-908a-8001f8e26cd4",
     "name": "LargeWindowUI",
     "properties": {
+      "AutoLocalize": true,
       "DisplayOrder": 0,
-      "Enabled": true,
-      "AutoLocalize": true
+      "Enabled": true
     }
   },
   "version": 4

@@ -23,7 +23,7 @@ function Component:OnReady()
     local indexButton = Loader:PlayerGui("Main.HUD.SideNav.Index")
     self._rewardBadge = NotificationBadge.Create(indexButton)
 
-    -- 图鉴覆盖全部配置，超过当前锻炉上限的武器暂不标注开放等级。
+    -- 图鉴覆盖全部配置，超过锻造等级上限可解锁范围的武器暂不标注开放等级。
     local items = {}
     local maxLevel = SwordRules.GetMaxForgeUpgrades() + 1
     local level = 1

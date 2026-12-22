@@ -22,15 +22,27 @@ local CrackPath = {Vector2.new(-0.14, 0.03), Vector2.new(0.04, 0.07),
 
 local Preloads = {}
 
---- 按模板合并并发请求。单项下载失败或请求异常时释放标记，允许下次重新请求。
+--- 加载页和锻造共用模板请求，失败后允许实际展示时重试。
 --- @param quality number 配置中的武器品质。
-function Effects.PreloadWeapon(quality)
+--- @param onComplete (() -> ())? 请求结束时推进加载页，失败也不阻塞进度。
+function Effects.PreloadWeapon(quality, onComplete)
     local weapon = _G.GameConfig.WeaponData[quality]
-    if not weapon or Preloads[weapon.ModelPath] then
+    local pending = weapon and Preloads[weapon.ModelPath]
+    if not weapon or pending == "Ready" then
+        if onComplete then
+            onComplete()
+        end
+        return
+    end
+    if pending then
+        if onComplete then
+            table.insert(pending, onComplete)
+        end
         return
     end
     local path = weapon.ModelPath
-    Preloads[path] = "Loading"
+    local callbacks = {onComplete}
+    Preloads[path] = callbacks
     task.defer(function()
         local success = true
         local ok, message = pcall(function()
@@ -38,12 +50,16 @@ function Effects.PreloadWeapon(quality)
             ContentProvider:PreloadAsync(template:GetDescendants(), function(assetId, status)
                 if status ~= Enum.AssetFetchStatus.Success then
                     success = false
+                    warn("锻造资源加载失败", path, assetId, status)
                 end
             end)
         end)
         Preloads[path] = ok and success and "Ready" or nil
         if not ok then
             warn("锻造预加载失败", path, message)
+        end
+        for index, callback in ipairs(callbacks) do
+            callback()
         end
     end)
 end

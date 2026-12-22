@@ -5,7 +5,8 @@ local FX, FC = _G.FX, _G.FC
 local FXLoader = FX.Loader
 local LoadingClass = FXLoader:Require(script.Parent, "UI.CForgeLoadingUICompClass")
 local loading = LoadingClass.New()
-task.defer(loading.OpenDuringStartup, loading)
+-- 立即发起加载页图片请求，等待资源时并行初始化玩家组件。
+task.spawn(loading.OpenDuringStartup, loading)
 local PlayerClass = require(script.Parent.Player.CPlayerObjectClass)
 local isDeveloper = FX.IsDeveloper(Players.LocalPlayer.UserId)
 FXLoader:Require(script.Parent, "UI.CCommonUICompClass")
@@ -78,7 +79,7 @@ FC.PlayerObject:AddComponent("CInventoryCompClass")
 loading:OnComponentsLoaded()
 FC.WaitServerReady()
 FXLoader:Require(script.Parent, "Player.CMineRideControls").Init()
-loading:Finish()
+loading:OnServerReady()
 if isDeveloper then
     mainUI:AttachGMButtonToHUD()
 end

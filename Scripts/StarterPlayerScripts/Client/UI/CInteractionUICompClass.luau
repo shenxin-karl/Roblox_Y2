@@ -29,7 +29,6 @@ local Style = {
     DisabledShortcut = Color3.fromRGB(39, 51, 68),
     Font = Enum.Font.GothamBold,
     TextSize = 18,
-    MinTextSize = 15,
     Motion = TweenInfo.new(0.1),
 }
 local RefreshInterval = 0.08
@@ -379,7 +378,12 @@ function UI:_CreateRow(index)
 
     local title = CreateLabel(button)
     title.ZIndex = 2
-    title.TextTruncate = Enum.TextTruncate.AtEnd
+    title.TextScaled = true
+    title.TextWrapped = true
+    local limit = Instance.new("UITextSizeConstraint")
+    limit.MinTextSize = 1
+    limit.MaxTextSize = Style.TextSize
+    limit.Parent = title
     title.TextStrokeColor3 = Style.Base
     title.TextStrokeTransparency = 0.65
     local shortcut = CreateLabel(button)
@@ -423,7 +427,7 @@ function UI:_CreateRow(index)
     return row
 end
 
---- 默认一行，必要时换行并缩至最小可读字号。
+--- 为快捷键留出空间，长译文在剩余区域内自动换行缩放。
 --- @param row table 当前按钮行。
 --- @param width number 当前按钮的整体像素宽度。
 --- @param height number 当前按钮的整体像素高度。
@@ -440,24 +444,9 @@ local function FitText(row, width, height)
     end
     local textWidth = math.max(1, width - inset - 10)
     label.TextXAlignment = if shortcut.Visible then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-    local size = Style.TextSize
-    local singleLine = TextService:GetTextSize(label.Text, size, Style.Font, Vector2.new(10000, 100))
-    label.TextWrapped = singleLine.X > textWidth
-    if label.TextWrapped then
-        for candidate = Style.TextSize, Style.MinTextSize, -1 do
-            size = candidate
-            local measured = TextService:GetTextSize(label.Text, size, Style.Font, Vector2.new(textWidth, 1000))
-            local line = TextService:GetTextSize("Ag", size, Style.Font, Vector2.new(1000, 100))
-            if measured.Y <= math.min(height, line.Y * 2) then
-                break
-            end
-        end
-    end
-    local line = TextService:GetTextSize("Ag", size, Style.Font, Vector2.new(1000, 100))
-    local labelHeight = math.min(height, line.Y * 2)
+    local labelHeight = math.max(1, height - 4)
     label.Position = UDim2.fromOffset(inset, (height - labelHeight) / 2 - 1)
     label.Size = UDim2.fromOffset(textWidth, labelHeight)
-    label.TextSize = size
 end
 
 --- 电脑端跟随左侧导航整体缩放，触屏保留原有行高和跳跃键避让规则。

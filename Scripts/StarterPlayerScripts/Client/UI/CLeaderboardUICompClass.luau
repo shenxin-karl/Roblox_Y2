@@ -78,9 +78,9 @@ local function Label(parent, position, size, color, textSize)
     local label = Create("TextLabel", parent, {
         AutoLocalize = false, Text = "", BackgroundTransparency = 1,
         Position = position, Size = size, Font = Enum.Font.FredokaOne,
-        TextColor3 = color, TextScaled = true, TextTruncate = Enum.TextTruncate.AtEnd,
+        TextColor3 = color, TextScaled = true,
     })
-    Create("UITextSizeConstraint", label, {MinTextSize = 18, MaxTextSize = textSize})
+    Create("UITextSizeConstraint", label, {MinTextSize = 1, MaxTextSize = textSize})
     return label
 end
 

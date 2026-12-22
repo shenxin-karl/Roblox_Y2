@@ -89,7 +89,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "6091994f-1204-4971-bd9e-b07aea8b8dd7",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 36,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "ceff8342-947d-4eb7-9513-32cae41227a1",
                         "name": "PlaceholderTxt",
@@ -127,7 +138,7 @@
                           },
                           "Text": "+",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 36,
                           "TextTransparency": 0,
                           "TextWrapped": false,
@@ -285,7 +296,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "262587c1-97ef-446d-a267-7ac89449fdbe",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 17,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "f4c85136-9b6b-42dd-8e2c-5666228d425f",
                     "name": "SlotTitleTxt",
@@ -323,7 +345,7 @@
                       },
                       "Text": "Weapon",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 17,
                       "TextTransparency": 0,
                       "TextWrapped": false,
@@ -334,7 +356,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "9aaa3870-cf59-4690-8032-9d7a93f2636c",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 16,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "6091b92b-229c-4381-b6e9-a49d822189e7",
                     "name": "HintTxt",
@@ -372,7 +405,7 @@
                       },
                       "Text": "Select Weapon",
                       "TextColor3": "#d6ddda",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 16,
                       "TextTransparency": 0,
                       "TextWrapped": false,
@@ -383,7 +416,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "5f702ad0-a06a-434b-a6fe-8fc25656c3d9",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 16,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "8575569f-468c-48df-b076-ec4c0a2b6bd5",
                     "name": "ItemNameTxt",
@@ -421,7 +465,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 16,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -537,7 +581,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "f31930d0-f8be-43f2-bd52-dca8a1e17a36",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 36,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "84304b4c-4780-4907-a940-401e08461787",
                         "name": "PlaceholderTxt",
@@ -575,7 +630,7 @@
                           },
                           "Text": "+",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 36,
                           "TextTransparency": 0,
                           "TextWrapped": false,
@@ -679,7 +734,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "a8b40755-3b22-44f7-b230-9fc35ea59347",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 17,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "dd92a752-39b2-4a10-be5c-36d2cdc8d0de",
                     "name": "SlotTitleTxt",
@@ -717,7 +783,7 @@
                       },
                       "Text": "Mutation Stone",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 17,
                       "TextTransparency": 0,
                       "TextWrapped": false,
@@ -728,7 +794,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "502d883c-0c4c-4c66-9a79-a220941536eb",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 16,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "5940a060-68dd-47e8-b958-0a940af83497",
                     "name": "HintTxt",
@@ -766,7 +843,7 @@
                       },
                       "Text": "Select Stone",
                       "TextColor3": "#d6ddda",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 16,
                       "TextTransparency": 0,
                       "TextWrapped": false,
@@ -777,7 +854,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "bf1542b3-7f9e-4507-bd9f-c0e6aa133290",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 16,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "fef6820c-8cbe-4f36-97e2-b41479f49139",
                     "name": "ItemNameTxt",
@@ -815,7 +903,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 16,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -997,6 +1085,16 @@
                           "Thickness": 2,
                           "Transparency": 0
                         }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "ed8961e4-3dc6-4cae-a7e9-2b6d9c51769c",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 21,
+                          "MinTextSize": 1
+                        }
                       }
                     ],
                     "className": "TextLabel",
@@ -1036,7 +1134,7 @@
                       },
                       "Text": "Start Mutation",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 21,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1058,6 +1156,16 @@
                           "Enabled": true,
                           "Thickness": 2,
                           "Transparency": 0
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "c17a6674-83cc-4939-ba19-0169f6633071",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 21,
+                          "MinTextSize": 1
                         }
                       }
                     ],
@@ -1098,7 +1206,7 @@
                       },
                       "Text": "Done",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 21,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1162,7 +1270,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "80c868be-94f4-47d0-a2e7-95d6363c54fc",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "a60f2bba-abba-41dd-944d-a5657efe5adb",
                 "name": "StatusTxt",
@@ -1200,7 +1319,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#f6d6d1",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -1261,7 +1380,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "63cee486-3b63-41c3-b811-594f8bab486d",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "1ca7c0d0-994c-41fc-88b2-e136eb010f28",
                     "name": "InfoTitleTxt",
@@ -1299,7 +1429,7 @@
                       },
                       "Text": "Stone Details",
                       "TextColor3": "#ffd061",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1310,7 +1440,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "9068f195-5ce2-4527-8753-7714b9ea83e5",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 16,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "f14569c7-1e93-4114-82b5-117af7f3f919",
                     "name": "DetailsTxt",
@@ -1348,7 +1489,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 16,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1359,7 +1500,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "3fd16d17-fb34-46fa-b4ba-4d226668dcf9",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "5682cc33-1700-4c68-a578-fc6a66a47bf0",
                     "name": "PreviewTitleTxt",
@@ -1397,7 +1549,7 @@
                       },
                       "Text": "Effect Preview",
                       "TextColor3": "#ffd061",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1408,7 +1560,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "a0043af0-37a4-425f-9012-d3070c957bb1",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 17,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "bb9736c7-49ca-49b9-a508-758885a8469b",
                     "name": "PreviewMutationTxt",
@@ -1446,7 +1609,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 17,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1457,7 +1620,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "3141216c-ed44-4ef6-9718-f8073002bcf2",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 16,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "9e1f0798-515b-467e-8b54-8aa453ec4461",
                     "name": "PreviewIncomeTxt",
@@ -1495,7 +1669,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#d6ddda",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 16,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1506,7 +1680,18 @@
                     }
                   },
                   {
-                    "children": [],
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UITextSizeConstraint",
+                        "id": "2b9e5b53-34b3-4e74-9abb-05404dd5367d",
+                        "name": "TextSizeConstraint",
+                        "properties": {
+                          "MaxTextSize": 19,
+                          "MinTextSize": 1
+                        }
+                      }
+                    ],
                     "className": "TextLabel",
                     "id": "e1d65a59-b271-4565-986e-ad3e184a6e06",
                     "name": "PreviewTargetIncomeTxt",
@@ -1544,7 +1729,7 @@
                       },
                       "Text": "",
                       "TextColor3": "#ffffff",
-                      "TextScaled": false,
+                      "TextScaled": true,
                       "TextSize": 19,
                       "TextTransparency": 0,
                       "TextWrapped": true,
@@ -1622,7 +1807,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "efc48513-ee6f-4158-b6b0-395716719e97",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 24,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "5e5c54cf-6d29-43cd-ab8d-613f2a9df064",
                         "name": "CompletedTitleTxt",
@@ -1660,7 +1856,7 @@
                           },
                           "Text": "Mutation Complete",
                           "TextColor3": "#ffd061",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 24,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -1727,7 +1923,18 @@
                             }
                           },
                           {
-                            "children": [],
+                            "children": [
+                              {
+                                "children": [],
+                                "className": "UITextSizeConstraint",
+                                "id": "73f29d0c-ab2a-45ee-95ce-a33361a1fb83",
+                                "name": "TextSizeConstraint",
+                                "properties": {
+                                  "MaxTextSize": 46,
+                                  "MinTextSize": 1
+                                }
+                              }
+                            ],
                             "className": "TextLabel",
                             "id": "c4455b40-519a-4f4f-b815-195f7be5a899",
                             "name": "PlaceholderTxt",
@@ -1765,7 +1972,7 @@
                               },
                               "Text": "◇",
                               "TextColor3": "#ffd061",
-                              "TextScaled": false,
+                              "TextScaled": true,
                               "TextSize": 46,
                               "TextTransparency": 0,
                               "TextWrapped": true,
@@ -1891,7 +2098,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "64a08a23-2b08-4d51-a775-12e73dec0804",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 26,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "511b74ca-1c66-422b-b76f-baa386f9a57d",
                         "name": "ItemNameTxt",
@@ -1929,7 +2147,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 26,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2005,7 +2223,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "002d6642-8df5-4bc3-8834-f4d65ce86f5a",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 19,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "80952e47-fbb2-4967-b4cd-bebbb8f9a6db",
                         "name": "IncomeTitleTxt",
@@ -2043,7 +2272,7 @@
                           },
                           "Text": "Income per Second",
                           "TextColor3": "#ffd061",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 19,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2054,7 +2283,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "7667ada2-08a0-411a-86f1-1e8372e9b693",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 26,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "c56e6e13-af34-4c55-ac1d-2bcd1109a818",
                         "name": "BeforeIncomeTxt",
@@ -2092,7 +2332,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 26,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2103,7 +2343,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "0f1ffdd8-7700-423a-9a4a-983afad8a2cf",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 26,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "ca649bc2-b597-4a7d-a3ab-686368a4b4e2",
                         "name": "AfterIncomeTxt",
@@ -2141,7 +2392,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffd061",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 26,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2152,7 +2403,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "5a295ede-d006-40ee-a677-21085f1661a6",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 28,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "b1a1894e-1202-4b1f-98dd-83eeb705e067",
                         "name": "ArrowTxt",
@@ -2190,7 +2452,7 @@
                           },
                           "Text": "→",
                           "TextColor3": "#d6ddda",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 28,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2201,7 +2463,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "e1317791-e5f8-4c6c-80a0-4c219831ab59",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 18,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "7e58448e-21bc-4c01-ab49-7866925737e3",
                         "name": "MutationTitleTxt",
@@ -2239,7 +2512,7 @@
                           },
                           "Text": "Mutation",
                           "TextColor3": "#ffd061",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 18,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2250,7 +2523,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "0eed82f9-ee8b-4a22-b09e-3cb5aea5db75",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 20,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "1208745b-9eff-4b46-96d7-38e342210471",
                         "name": "BeforeMutationTxt",
@@ -2288,7 +2572,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffffff",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 20,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2299,7 +2583,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "72be3328-4dfa-4615-8ade-d3677fd39828",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 20,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "7d8d158f-7ca5-4c1e-8ab5-9fb9f1ef8408",
                         "name": "AfterMutationTxt",
@@ -2337,7 +2632,7 @@
                           },
                           "Text": "",
                           "TextColor3": "#ffd061",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 20,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2348,7 +2643,18 @@
                         }
                       },
                       {
-                        "children": [],
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UITextSizeConstraint",
+                            "id": "15d77551-8893-4dcf-9dbe-5de7327f212e",
+                            "name": "TextSizeConstraint",
+                            "properties": {
+                              "MaxTextSize": 24,
+                              "MinTextSize": 1
+                            }
+                          }
+                        ],
                         "className": "TextLabel",
                         "id": "8ca36154-1411-4aee-8b37-b45ee4b12e67",
                         "name": "MutationArrowTxt",
@@ -2386,7 +2692,7 @@
                           },
                           "Text": "→",
                           "TextColor3": "#d6ddda",
-                          "TextScaled": false,
+                          "TextScaled": true,
                           "TextSize": 24,
                           "TextTransparency": 0,
                           "TextWrapped": true,
@@ -2623,7 +2929,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "cfe91cf6-b1f4-49b9-871b-029c98615795",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "73eb6566-5dbe-4c74-b690-aa5bf43f1ffb",
                 "name": "SelectionTitleTxt",
@@ -2661,7 +2978,7 @@
                   },
                   "Text": "Choose Materials",
                   "TextColor3": "#ffd061",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -2737,7 +3054,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "9c6090c7-4e04-4b33-aeb3-ad9e1c096cdd",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "8057e1cc-fff6-480b-ab60-4e3703b3f495",
                 "name": "InventoryTitleTxt",
@@ -2775,7 +3103,7 @@
                   },
                   "Text": "Inventory",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -2786,7 +3114,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "3e146043-aea7-4fa4-94e7-ab8c4c712034",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "f1ad62c8-9077-4fa6-8dcf-2b8422b11d80",
                 "name": "InventoryHintTxt",
@@ -2824,7 +3163,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#d6ddda",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -2949,7 +3288,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "828cb171-4b59-40e5-9564-cb4de7322a02",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "d0859be7-5f06-41e9-bf79-2557ff195237",
                 "name": "EmptyTxt",
@@ -2987,7 +3337,7 @@
                   },
                   "Text": "No eligible items.",
                   "TextColor3": "#d6ddda",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -2998,7 +3348,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "0e0a797c-34a0-444a-af9f-198c97a5a5cf",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "f148ce67-966f-44bc-9e7b-37cd5ee2c446",
                 "name": "WeaponTitleTxt",
@@ -3036,7 +3397,7 @@
                   },
                   "Text": "Weapons",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -3161,7 +3522,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "5e805c54-f46a-4d2f-bd4e-5745032193d2",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "e948eec2-1311-4460-b623-b47a3efa593d",
                 "name": "StoneTitleTxt",
@@ -3199,7 +3571,7 @@
                   },
                   "Text": "Mutation Stones",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -3210,7 +3582,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "ff81146b-07c9-41c4-8623-f8c912622a69",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "6e5a3db5-2582-4c8c-b42f-581679f24a83",
                 "name": "StoneEmptyTxt",
@@ -3248,7 +3631,7 @@
                   },
                   "Text": "No eligible items.",
                   "TextColor3": "#d6ddda",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -3604,6 +3987,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "eaea97eb-a6cf-47ed-b800-3040ad1f87f7",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 30,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextLabel",
@@ -3643,7 +4036,7 @@
               },
               "Text": "Weapon Mutation",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 30,
               "TextTransparency": 0,
               "TextWrapped": false,
@@ -3692,6 +4085,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "1b39efaa-4b28-4cdc-a684-495db40d681e",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 52,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextButton",
@@ -3731,7 +4134,7 @@
                   },
                   "Text": "×",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 52,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -3902,7 +4305,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "6a8429d5-cb9d-437f-95d8-64af1b095dfc",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "1b34e27b-7712-45a7-b8e6-bc06e2fdb3b3",
                 "name": "PlaceholderTxt",
@@ -3940,7 +4354,7 @@
                   },
                   "Text": "◇",
                   "TextColor3": "#ffd061",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -3951,7 +4365,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "7a161a96-5506-4727-8183-1fc25dea147f",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 14,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "82e3c276-16e0-45ee-bd36-20bcc97e5956",
                 "name": "ItemNameTxt",
@@ -3989,7 +4414,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 14,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -4000,7 +4425,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "e16fa1c0-9eb9-4e4b-a3c1-ebcc5ebcbe1f",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "7f6afb4c-db46-418f-9182-c0c97b203c4f",
                 "name": "QuantityTxt",
@@ -4038,7 +4474,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#aaff76",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": true,

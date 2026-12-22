@@ -49,7 +49,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "2c46696a-aeb0-4180-b24e-256853ce4a67",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 18,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "c99bfa8b-c614-43b9-b8cb-297d14b8a0ce",
                 "name": "PlayerRoleTxt",
@@ -87,7 +98,7 @@
                   },
                   "Text": "From",
                   "TextColor3": "#D6DDDA",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 18,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -98,7 +109,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "7be7ff92-adca-43f1-9625-b8c0915f558c",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 22,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "d1a39c56-a0e4-474f-98ed-b7fe50070e28",
                 "name": "PlayerNameTxt",
@@ -136,7 +158,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#FFFFFF",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 22,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -531,7 +553,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "401e515f-ce48-4d6b-b447-88b657c07d01",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 28,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "11581c86-b55c-43b8-be03-41fad967c920",
                 "name": "SwordNameTxt",
@@ -569,7 +602,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#FFFFFF",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 28,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -620,7 +653,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "97911c56-d88d-4ade-8bfd-8f1284e37c39",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "9fe165b5-b972-43a3-b1c2-b9a05f5db6a3",
                 "name": "MutationLabelTxt",
@@ -658,7 +702,7 @@
                   },
                   "Text": "Mutation",
                   "TextColor3": "#D6DDDA",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -669,7 +713,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "c2e9b1c6-a647-437d-9635-e56c3e228b91",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 21,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "880055e2-a5bb-4f2c-8db9-03cbbe26d0d8",
                 "name": "MutationValueTxt",
@@ -707,7 +762,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#A8DFFF",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 21,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -718,7 +773,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "4d900cdc-6459-4230-bc10-c0e250d08ace",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 16,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "b6b80e60-1d11-40ec-877a-b68da902032b",
                 "name": "LuckLabelTxt",
@@ -756,7 +822,7 @@
                   },
                   "Text": "Ore Level",
                   "TextColor3": "#D6DDDA",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 16,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -767,7 +833,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "6cf432ef-3f83-47c7-bf94-433542f38a92",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 21,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "c09bb9bb-1e79-4176-b49a-35e14da80589",
                 "name": "LuckValueTxt",
@@ -805,7 +882,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#FFDA79",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 21,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -855,7 +932,18 @@
             }
           },
           {
-            "children": [],
+            "children": [
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "43eb9b48-69a1-428f-be67-36a08d4ea99c",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 16,
+                  "MinTextSize": 1
+                }
+              }
+            ],
             "className": "TextLabel",
             "id": "ab83a82a-2afd-4d48-bb92-0259d387f8ef",
             "name": "GiftHelpTxt",
@@ -893,7 +981,7 @@
               },
               "Text": "Accept to add this ore to your backpack.",
               "TextColor3": "#D6DDDA",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 16,
               "TextTransparency": 0,
               "TextWrapped": false,
@@ -1022,6 +1110,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "bde46a0a-f2aa-42c8-bba8-bd29d5f71ca9",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -1061,7 +1159,7 @@
                   },
                   "Text": "Decline",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -1243,6 +1341,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "b3bbd3e3-9ce4-44ce-8bc2-ba5c7f86e0d2",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -1282,7 +1390,7 @@
                   },
                   "Text": "Accept Gift",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -1638,6 +1746,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "bab311d3-1d15-407c-874d-83ea49550a6d",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 30,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextLabel",
@@ -1677,7 +1795,7 @@
               },
               "Text": "Ore Gift",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 30,
               "TextTransparency": 0,
               "TextWrapped": false,
@@ -1726,6 +1844,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "6cac763f-1767-4f61-bb28-1f6688e3464b",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 52,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextButton",
@@ -1765,7 +1893,7 @@
                   },
                   "Text": "×",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 52,
                   "TextTransparency": 0,
                   "TextWrapped": false,

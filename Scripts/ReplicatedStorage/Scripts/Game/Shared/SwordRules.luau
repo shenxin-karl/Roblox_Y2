@@ -16,7 +16,7 @@ function Rules.GetForgeQualityFloor(forgeLevel)
     return math.max(Rules.StartingQuality, FX.CurveSampler:SampleCurveGroupColumn(forgeCurve, "qualityBase", forgeLevel))
 end
 
---- 剑胚与锻炉取较低档，幸运和多重都在冲档起点关闭。
+--- 剑胚与锻造等级取较低档，幸运和多重都在冲档起点关闭。
 --- @param data table 开锻时记录的剑胚等级和锻造等级。
 --- @return number 本轮冲档起点。
 function Rules.GetForgeThreshold(data)
@@ -169,7 +169,7 @@ function Rules.GetIncome(sword)
         * mutationMultiplier * sizeMultiplier
 end
 
---- 开放到首次覆盖最高武器品质的锻炉等级。
+--- 锻造等级开放到首次覆盖最高武器品质为止。
 --- @return number 武器资源支持的最多锻造升级次数。
 function Rules.GetMaxForgeUpgrades()
     for level = forgeCurve.input.min, forgeCurve.input.max do
@@ -180,7 +180,7 @@ function Rules.GetMaxForgeUpgrades()
     return forgeCurve.input.max - 1
 end
 
---- 最高一档锻炉以实际配置的最后一把剑封顶。
+--- 最高锻造等级以实际配置的最后一把剑封顶。
 --- @param forgeLevel number 开锻时的锻造等级，从 1 开始。
 --- @return number 自动出炉的品质。
 function Rules.GetForgeQualityCap(forgeLevel)

@@ -9,7 +9,7 @@ local stages = {
     {Name = "Mythic", Top = Color3.fromHex("FF7272"), Bottom = Color3.fromHex("C51643")},
 }
 
---- 按首次开放顺序定色，锻炉升级后旧武器仍保留原品质。
+--- 按首次开放顺序定色，锻造等级提升后旧武器仍保留原品质。
 --- @param quality number 武器配置中的品质序号。
 --- @return table 品质英文名与从上到下的渐变颜色。
 function WeaponRarity.Get(quality)

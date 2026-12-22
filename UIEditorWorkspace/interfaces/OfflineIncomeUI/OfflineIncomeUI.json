@@ -153,6 +153,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "17a1d67f-de77-4123-852a-fb368927b217",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -192,7 +202,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -256,7 +266,18 @@
             }
           },
           {
-            "children": [],
+            "children": [
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "56cf597f-29c9-4f7f-ab27-464351a2b2d1",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 24,
+                  "MinTextSize": 1
+                }
+              }
+            ],
             "className": "TextLabel",
             "id": "220a8b50-d708-4e3a-9745-ed99f2b43f35",
             "name": "CaptionTxt",
@@ -294,7 +315,7 @@
               },
               "Text": "Your weapons earned while you were away",
               "TextColor3": "#d6ddda",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 24,
               "TextTransparency": 0,
               "TextWrapped": true,
@@ -316,6 +337,16 @@
                   "Enabled": true,
                   "Thickness": 2,
                   "Transparency": 0
+                }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "aad95b6b-6656-4371-aec7-b51c02c48ae2",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 62,
+                  "MinTextSize": 1
                 }
               }
             ],
@@ -356,7 +387,7 @@
               },
               "Text": "",
               "TextColor3": "#98f05a",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 62,
               "TextTransparency": 0,
               "TextWrapped": false,
@@ -367,7 +398,18 @@
             }
           },
           {
-            "children": [],
+            "children": [
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "f1cf7112-5151-4e1f-8650-c9f039e1896d",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 16,
+                  "MinTextSize": 1
+                }
+              }
+            ],
             "className": "TextLabel",
             "id": "5d296851-4f5b-4153-9bf7-f39c975e4e66",
             "name": "StatusTxt",
@@ -405,7 +447,7 @@
               },
               "Text": "",
               "TextColor3": "#d6ddda",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 16,
               "TextTransparency": 0,
               "TextWrapped": true,
@@ -416,7 +458,18 @@
             }
           },
           {
-            "children": [],
+            "children": [
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "b5ea45c3-1886-4763-b882-765111ce178c",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 18,
+                  "MinTextSize": 1
+                }
+              }
+            ],
             "className": "TextLabel",
             "id": "8b493683-fb42-4abf-a5dd-63d929ab65da",
             "name": "LimitTxt",
@@ -454,7 +507,7 @@
               },
               "Text": "",
               "TextColor3": "#d6ddda",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 18,
               "TextTransparency": 0,
               "TextWrapped": true,
@@ -638,6 +691,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "339fd835-1002-434c-8b01-f78a01746bb5",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 24,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -677,7 +740,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#ffffff",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 24,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -875,7 +938,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "2e493196-4a1b-4c41-8f93-777ef110360a",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 19,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "806b0a3c-7470-4992-a562-8004d906e9f9",
                 "name": "TitleTxt",
@@ -913,7 +987,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#ebefed",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 19,
                   "TextTransparency": 0,
                   "TextWrapped": true,
@@ -924,7 +998,18 @@
                 }
               },
               {
-                "children": [],
+                "children": [
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "547ea1dc-01b4-47c1-9f42-c9fe6b796af0",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 27,
+                      "MinTextSize": 1
+                    }
+                  }
+                ],
                 "className": "TextLabel",
                 "id": "55459805-81b0-4d80-8bbd-e33128117331",
                 "name": "EarnedTimeTxt",
@@ -962,7 +1047,7 @@
                   },
                   "Text": "",
                   "TextColor3": "#b1f572",
-                  "TextScaled": false,
+                  "TextScaled": true,
                   "TextSize": 27,
                   "TextTransparency": 0,
                   "TextWrapped": false,
@@ -1304,6 +1389,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "303b07de-502a-440d-845e-2a3489c2ad50",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 30,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextLabel",
@@ -1343,7 +1438,7 @@
               },
               "Text": "WELCOME BACK!",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 30,
               "TextTransparency": 0,
               "TextWrapped": false,

@@ -866,7 +866,7 @@
                 "name": "SizeConstraint",
                 "properties": {
                   "MaxTextSize": 78,
-                  "MinTextSize": 16
+                  "MinTextSize": 1
                 }
               },
               {
@@ -938,7 +938,7 @@
                 "name": "SizeConstraint",
                 "properties": {
                   "MaxTextSize": 53,
-                  "MinTextSize": 16
+                  "MinTextSize": 1
                 }
               },
               {
@@ -1010,7 +1010,7 @@
                 "name": "SizeConstraint",
                 "properties": {
                   "MaxTextSize": 23,
-                  "MinTextSize": 16
+                  "MinTextSize": 1
                 }
               },
               {
@@ -1082,7 +1082,7 @@
                 "name": "SizeConstraint",
                 "properties": {
                   "MaxTextSize": 21,
-                  "MinTextSize": 16
+                  "MinTextSize": 1
                 }
               },
               {
@@ -1154,7 +1154,7 @@
                 "name": "SizeConstraint",
                 "properties": {
                   "MaxTextSize": 19,
-                  "MinTextSize": 16
+                  "MinTextSize": 1
                 }
               },
               {
@@ -1457,6 +1457,16 @@
                       "Thickness": 2,
                       "Transparency": 0
                     }
+                  },
+                  {
+                    "children": [],
+                    "className": "UITextSizeConstraint",
+                    "id": "6a4b782d-fe40-4910-b3ba-c078096b1bf8",
+                    "name": "TextSizeConstraint",
+                    "properties": {
+                      "MaxTextSize": 22,
+                      "MinTextSize": 1
+                    }
                   }
                 ],
                 "className": "TextLabel",
@@ -1712,7 +1722,7 @@
                     "name": "TextSizeConstraint",
                     "properties": {
                       "MaxTextSize": 24,
-                      "MinTextSize": 12
+                      "MinTextSize": 1
                     }
                   }
                 ],

@@ -1,6 +1,7 @@
 -- 私人锻造工位的场景路径、距离和落点。
 local FX = _G.FX
 local Settings = {
+    StartupWeaponCount = 10, -- 由加载页负责的前几把武器。
     StationClearance = 3,
     ArrivalHeight = 3.5,
     RequestCooldown = 0.5,

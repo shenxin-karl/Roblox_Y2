@@ -94,7 +94,7 @@ function Visuals.RestoreColors(originals)
 end
 
 --- 把显示等级映射成八档外观索引。
---- @param level number 从 1 起算的锻造或熔炉等级。
+--- @param level number 从 1 起算的锻造等级，决定锻造台和熔炉外观。
 --- @return number 外观档位。
 function Visuals.GetTier(level)
     for index = #Tiers, 2, -1 do

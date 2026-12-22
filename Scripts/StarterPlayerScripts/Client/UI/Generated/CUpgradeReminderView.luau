@@ -59,7 +59,19 @@ end
 function CUpgradeReminderView:SetRemaining(fraction)
     self._fill.Size = UDim2.new(fraction, 0, 1, 0)
     local slide = math.max(0, 1 - (1 - fraction) * 30)
-    self._panel.AnchorPoint = Vector2.new(0, slide * slide * 1.2)
+    -- 屏幕变化时基类会重排位置，不能把上一帧的动画偏移叠加到新位置。
+    local panel = self._panel
+    if panel.Position ~= self._slidePosition then
+        self._restPosition = panel.Position
+    end
+    local rest = self._restPosition
+    local size = panel.AbsoluteSize
+    local height = size and size.Y or panel.Size.Y.Offset
+    -- 横屏小视口给下移的导航留空，入场从屏幕上边缘外开始。
+    local top = math.max(rest.Y.Offset, 96)
+    local y = top - (top + height + 4) * slide * slide
+    panel.Position = UDim2.new(rest.X.Scale, rest.X.Offset, 0, y)
+    self._slidePosition = panel.Position
 end
 
 function CUpgradeReminderView:OnShow()
@@ -75,7 +87,6 @@ function CUpgradeReminderView:Render(state)
         icon.image.Visible = id == state.upgradeId
     end
     self._name.Text = Text.Tr(self._icons[state.upgradeId].title)
-    self._levels.TextSize = multi and state.level >= 99 and 16 or 21
     self._levels.Text = Text.Tr(TranslationTexts.Levels, {current = state.level, nextLevel = state.level + 1})
     local multi = (state.maxCount or 0) >= 2
     self._multi.Visible = multi

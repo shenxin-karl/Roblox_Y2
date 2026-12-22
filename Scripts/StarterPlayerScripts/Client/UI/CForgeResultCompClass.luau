@@ -43,7 +43,6 @@ function Comp:Open(data, recoveryAvailable)
     end
     local weapon = _G.GameConfig.WeaponData[data.Quality]
     local mutation = Rules.GetMutation(data.MutationId)
-    local furnaceMaxLevel = Rules.GetForgeQualityCap(data.forgeLevel)
     self._quality = data.Quality
     self._mutationId = data.MutationId
     self._sizePercent = data.SizePercent
@@ -63,7 +62,8 @@ function Comp:Open(data, recoveryAvailable)
     }
     self.State = {
         level = data.Quality,
-        furnaceMaxLevel = furnaceMaxLevel,
+        -- 保留生成界面的字段名，上限取本轮锻造等级对应的武器品质。
+        furnaceMaxLevel = Rules.GetForgeQualityCap(data.forgeLevel),
         incomePerSecond = Rules.GetIncome({
             Quality = data.Quality, Level = 1, MutationId = data.MutationId, SizePercent = data.SizePercent,
         }),

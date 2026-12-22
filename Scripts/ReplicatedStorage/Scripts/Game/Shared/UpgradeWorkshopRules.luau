@@ -118,7 +118,7 @@ end
 
 local strengthPrices = BuildStrengthPrices()
 
---- 各升级项受价格曲线限制，锻炉开放到能产出最后一把配置武器的等级。
+--- 各升级项受价格曲线限制，锻造等级开放到能产出最后一把配置武器为止。
 --- @param upgradeId string 固定升级 ID。
 --- @return number 该项存档等级上限。
 function Rules.GetMaxLevel(upgradeId)

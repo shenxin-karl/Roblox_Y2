@@ -47,6 +47,16 @@
                   "Thickness": 2,
                   "Transparency": 0
                 }
+              },
+              {
+                "children": [],
+                "className": "UITextSizeConstraint",
+                "id": "6486fd83-84fe-4cad-b8cd-bff8ff7c0b93",
+                "name": "TextSizeConstraint",
+                "properties": {
+                  "MaxTextSize": 52,
+                  "MinTextSize": 1
+                }
               }
             ],
             "className": "TextButton",
@@ -57,6 +67,7 @@
                 "x": 0,
                 "y": 0
               },
+              "AutoLocalize": true,
               "BackgroundColor3": "#ffffff",
               "BackgroundTransparency": 1,
               "ClipsDescendants": false,
@@ -85,15 +96,14 @@
               },
               "Text": "×",
               "TextColor3": "#ffffff",
-              "TextScaled": false,
+              "TextScaled": true,
               "TextSize": 52,
               "TextTransparency": 0,
               "TextWrapped": false,
               "TextXAlignment": "Center",
               "TextYAlignment": "Center",
               "Visible": true,
-              "ZIndex": 3,
-              "AutoLocalize": true
+              "ZIndex": 3
             }
           }
         ],
@@ -105,6 +115,7 @@
             "x": 0,
             "y": 0
           },
+          "AutoLocalize": true,
           "BackgroundColor3": "#55ce35",
           "BackgroundTransparency": 0,
           "ClipsDescendants": false,
@@ -131,8 +142,7 @@
             }
           },
           "Visible": true,
-          "ZIndex": 2,
-          "AutoLocalize": true
+          "ZIndex": 2
         }
       }
     ],
@@ -140,9 +150,9 @@
     "id": "5fe05025-f64b-4dcc-9b28-51fb78317b8f",
     "name": "CloseButtonUI",
     "properties": {
+      "AutoLocalize": true,
       "DisplayOrder": 0,
-      "Enabled": true,
-      "AutoLocalize": true
+      "Enabled": true
     }
   },
   "version": 4

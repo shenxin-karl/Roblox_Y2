@@ -11,10 +11,6 @@ local Rules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Effects = FXLoader:RequireFromParent(script, "CForgeEffects")
--- 加载页期间先请求剑胚和前两次普通升级，不等待玩家数据或阻塞握手。
-for quality = Rules.StartingQuality, Rules.StartingQuality + 2 do
-    Effects.PreloadWeapon(quality)
-end
 local LuckyFilm = FXLoader:RequireFromParent(script, "CLuckyForgeFilm")
 local MultiFilm = FXLoader:RequireFromParent(script, "CMultiForgeFilm")
 local ForgeView = FXLoader:Require(script.Parent.Parent, "UI.CForgeView")
@@ -94,16 +90,25 @@ end
 
 --- 数据就绪后绑定锻造界面、连锤输入和服务端结算。
 function Comp:OnReady()
-    -- 连锤间隔短于网格的首次下载时间，在进台前请求剑胚和本级锻炉能展示的品质。
-    --- 首锤幸运结果按开锻等级和配置偏移计算，可能超出普通升级范围。
+    local requestedCap = Settings.StartupWeaponCount
+    local lastLevel
+    --- 锻造等级变化时只补充新增品质和普通上限之外的首锤幸运结果。
     local function preloadForgeRange()
         local level = WorkshopRules.GetLevel(self:GetTable(Fields.UpgradeWorkshop).forge)
+        if level == lastLevel then
+            return
+        end
+        lastLevel = level
+        local cap = Rules.GetForgeQualityCap(level)
+        for quality = requestedCap + 1, cap do
+            Effects.PreloadWeapon(quality)
+        end
+        requestedCap = math.max(requestedCap, cap)
         local floor = Rules.GetForgeQualityFloor(level)
         for offset = Numerical.luckyForgeMinQualityOffset, Numerical.luckyForgeMaxQualityOffset do
-            Effects.PreloadWeapon(floor + offset)
-        end
-        for quality = Rules.StartingQuality, Rules.GetForgeQualityCap(level) do
-            Effects.PreloadWeapon(quality)
+            if floor + offset > requestedCap then
+                Effects.PreloadWeapon(floor + offset)
+            end
         end
     end
     preloadForgeRange()
@@ -342,7 +347,7 @@ function Comp:Refresh()
     end
 end
 
---- 等台位复制齐全后打开近景，直接呈现进入时的权威武器状态。
+--- 打开近景时固定取景中心，手机上抬视线为木牌顶部和系统按钮留空。
 --- @param stationId number 服务端同步的当前台位编号。
 function Comp:TryOpenView(stationId)
     local workshop = Settings.FindPersonalWorkshop(stationId - Settings.PersonalStationOffset)
@@ -377,7 +382,9 @@ function Comp:TryOpenView(stationId)
     }
     local base = desktop.CFrame
     local position = base:PointToWorldSpace(Vector3.new(-1.3, 5.5, -8.7))
-    local target = base:PointToWorldSpace(Vector3.new(-1.3, 2.5, 1))
+    self._touchCamera = UserInputService.TouchEnabled
+    local targetHeight = if self._touchCamera then 3.1 else 2.5
+    local target = base:PointToWorldSpace(Vector3.new(-1.3, targetHeight, 1))
     self._cameraFrame = CFrame.lookAt(position, target)
     self._cameraFocus = CFrame.new(target)
     self._savedHUDVisible = self._mainHUD.Visible
@@ -533,7 +540,7 @@ function Comp:EndLuckyFilm()
     self._view:SetFilmPlaying(false)
 end
 
---- 更新锻造近景，并在本锤结算和冷却完成后消费一次同轮输入。
+--- 每帧恢复台位取景，手机敲击保持固定镜头；结算和冷却完成后消费一次同轮输入。
 --- @param deltaTime number 本渲染帧经过的秒数。
 function Comp:UpdateView(deltaTime)
     if not self._effects then
@@ -588,7 +595,8 @@ function Comp:UpdateView(deltaTime)
     local size = camera.ViewportSize
     local aspect = size.X / math.max(1, size.Y)
     local fieldOfView = math.deg(2 * math.atan(12.8 / (2 * 9 * aspect)))
-    camera.FieldOfView = math.clamp(fieldOfView, 44, 95)
+    -- 手机横屏按竖直视野容纳放大后的木牌、抬锤和剑，窄屏仍需保住横向宽度。
+    camera.FieldOfView = math.clamp(fieldOfView, if self._touchCamera then 60 else 44, 95)
     local frame = self._cameraFrame
     if fieldOfView > 95 then
         -- 窄竖屏达到视角上限后沿视线后退，保留完整锤子而不是继续拉伸视角。
@@ -596,7 +604,7 @@ function Comp:UpdateView(deltaTime)
         frame *= CFrame.new(0, 0, retreat)
     end
     camera.CameraType = Enum.CameraType.Scriptable
-    camera.CFrame = frame * self._effects:GetShake()
+    camera.CFrame = if self._touchCamera then frame else frame * self._effects:GetShake()
     camera.Focus = self._cameraFocus
     self._view:Resize(size)
     self._mainHUD.Visible = false

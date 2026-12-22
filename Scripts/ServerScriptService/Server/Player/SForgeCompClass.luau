@@ -88,7 +88,7 @@ local function ResolveStrikeOutcome(data, probabilities, luckyPercent, roll)
         if data.LuckyStrike then
             local index = FX.CurveSampler:SampleLotteryPrize(luckyOffsetWeights)
             local offset = Numerical.luckyForgeMinQualityOffset + index - 1
-            -- GM 在初级锻炉可从冲档起点触发，零偏移也至少完成一次普通升品。
+            -- 锻造等级较低时 GM 可从冲档起点触发，零偏移也至少完成一次普通升品。
             data.Quality = math.max(data.Quality + 1, Rules.GetForgeThreshold(data) + offset)
         else
             data.Quality += Rules.GetForgeGain(data, roll, luckyPercent)
@@ -97,7 +97,7 @@ local function ResolveStrikeOutcome(data, probabilities, luckyPercent, roll)
         data.Finished = data.Quality >= Rules.GetForgeQualityCap(data.forgeLevel)
     elseif roll < probabilities.success + probabilities.unchanged then
         data.Outcome = "Unchanged"
-    -- 低级锻炉将彻底损坏转为保留品质的普通破损，不改变界面概率或其他抽样区间。
+    -- 锻造等级较低时将彻底损坏转为保留品质的普通破损，不改变界面概率或其他抽样区间。
     elseif data.forgeLevel >= 3 and roll < probabilities.success + probabilities.unchanged + probabilities.destroy then
         data.Outcome, data.Active, data.Finished = "Destroyed", false, true
         data.RecoveryId = HttpService:GenerateGUID(false)
@@ -107,7 +107,7 @@ local function ResolveStrikeOutcome(data, probabilities, luckyPercent, roll)
     end
 end
 
---- 只敲台上未完成的武器，品质达到本轮锻炉上限时自动出炉。
+--- 只敲台上未完成的武器，品质达到本轮锻造等级对应的上限时自动出炉。
 --- @return table? 本锤提交的武器快照；未敲击则不返回结果。
 function Comp:ResolveStrike()
     if os.clock() - self._lastForge < Settings.RequestCooldown then

@@ -2,6 +2,7 @@
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Text = FX.Text
@@ -30,6 +31,8 @@ local TranslationTexts = Text.Define("ForgeView", {
     Failed = "Hold a mold before striking.",
     StrikeButton = "F · Strike",
     GreatStrikeButton = "G · Finish Sword",
+    TouchStrike = "Strike",
+    TouchFinish = "Finish Sword",
     Destroyed = "The sword was destroyed. No finished sword was obtained.",
     RecoveryButton = "Restore · {value} Diamonds",
     Recovered = "Weapon restored. You can continue forging.",
@@ -168,6 +171,10 @@ local function CreateRecoveryButton(root, template)
     label.FontFace = template.FontFace
     label.TextColor3 = template.TextColor3
     label.TextSize = 16
+    label.TextScaled = true
+    local limit = Instance.new("UITextSizeConstraint")
+    limit.MaxTextSize = label.TextSize
+    limit.Parent = label
     label.TextWrapped = true
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.Parent = button
@@ -217,6 +224,23 @@ function View.New(root)
     self.GreatStrikeButton.Position = UDim2.fromOffset(0, 144)
     self.GreatStrikeButton.Size = UDim2.fromOffset(300, 50)
     self._hint = FXLoader:Here(self._controls, "Hint")
+    self._touch = UserInputService.TouchEnabled
+    if self._touch then
+        -- 并排放在剑的下方，左右留给摇杆和跳跃键。
+        self._hint.Visible = false
+        self._controls.AnchorPoint = Vector2.new(0.5, 1)
+        self._controls.Position = UDim2.new(0.5, 0, 1, -8)
+        self._controls.Size = UDim2.fromOffset(400, 64)
+        for index, button in ipairs({self.GreatStrikeButton, self.StrikeButton}) do
+            button.Position = UDim2.fromOffset((index - 1) * 206, 0)
+            button.Size = UDim2.fromOffset(194, 64)
+            button.TextScaled = true
+            local constraint = button:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+            constraint.MinTextSize = 8
+            constraint.MaxTextSize = 26
+            constraint.Parent = button
+        end
+    end
     self._tweens = {}
     self._count, self._stationId = 0, 0
     --- 开关变化时只刷新当前展示中的概率栏。
@@ -464,7 +488,12 @@ function View:RefreshText()
         self._labels.Result.Text = Text.Tr(resultKey)
     end
     self._labels.Result.TextColor3 = resultColor
-    self._labels.Result.TextSize = showGain and 32 or self._resultTextSize
+    local result = self._labels.Result
+    result.TextSize = showGain and 32 or self._resultTextSize
+    local limit = result:FindFirstChildOfClass("UITextSizeConstraint")
+    if limit then
+        limit.MaxTextSize = result.TextSize
+    end
     local probabilities
     if data and data.Active and not data.Finished then
         local forceLucky = Players.LocalPlayer:GetAttribute("GMLuckyForgeMode") ~= nil
@@ -487,8 +516,8 @@ function View:RefreshText()
         pip.BackgroundTransparency = index <= self._count and 0 or 0.6
     end
     self._hint.Text = if self._busy then "" else Text.Tr(TranslationTexts.Hint)
-    self.StrikeButton.Text = Text.Tr(TranslationTexts.StrikeButton)
-    self.GreatStrikeButton.Text = Text.Tr(TranslationTexts.GreatStrikeButton)
+    self.StrikeButton.Text = Text.Tr(self._touch and TranslationTexts.TouchStrike or TranslationTexts.StrikeButton)
+    self.GreatStrikeButton.Text = Text.Tr(self._touch and TranslationTexts.TouchFinish or TranslationTexts.GreatStrikeButton)
 end
 
 --- 仅在当前展示轮次收到已结算的升品质结果时滚动收益。
@@ -512,9 +541,13 @@ function View:SetForgeData(data)
     self:RefreshText()
 end
 
---- 根据视口短边缩放右侧敲击与出炉操作区，手机保留可点击尺寸。
+--- 触屏按安全区宽度给底部操作留边，桌面沿用右侧布局。
 --- @param viewportSize Vector2 当前相机视口的像素尺寸。
 function View:Resize(viewportSize)
+    if self._touch then
+        self._scale.Scale = math.min(self._root.AbsoluteSize.X / 640, math.clamp(viewportSize.Y / 480, 0.7, 1))
+        return
+    end
     self._scale.Scale = math.clamp(math.min(viewportSize.X, viewportSize.Y) / 720, 0.75, 1)
 end
 
