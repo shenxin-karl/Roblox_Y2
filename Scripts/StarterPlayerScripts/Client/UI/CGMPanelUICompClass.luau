@@ -8,7 +8,8 @@ local TranslationTexts = Text.Define("GMPanel", {
     ConfirmReset = "Reset your own save data?",
     ResetNotice = "Your currency, inventory, and gameplay progress will be reset. This cannot be undone.",
 })
--- GM 面板固定显示中文；服务端仍返回原有文案键，供其他入口继续使用。
+-- GM 面板统一显示中文指令反馈。
+local InvalidMoneyAmountMessage = "请输入非负整数（上限约 9e15）。"
 local CommandMessages = {
     ["GM.Forbidden"] = "只有开发者可以使用这些功能。",
     ["GM.Unknown"] = "操作失败，请重试。",
@@ -17,6 +18,8 @@ local CommandMessages = {
     ["GM.Success"] = "操作成功。",
     ["GM.InvalidGrant"] = "请检查所选类型、品质和数量。",
     ["GM.InvalidCartLevel"] = "请输入有效的矿车动力等级。",
+    ["GM.InvalidMoneyAmount"] = InvalidMoneyAmountMessage,
+    ["GM.MoneySet"] = "金币余额已更新。",
     ["GM.GrantFailed"] = "发放失败，请检查背包空间。",
     ["GM.NoNearbySword"] = "请靠近自己摆放的剑，再补足升级材料。",
     ["GM.NoActiveForge"] = "请先开始锻造，再测试锻造损毁。",
@@ -82,7 +85,8 @@ end
 --- View 拒绝不合法输入时，用通用提示说明格式。
 --- @param action string 未提交的表单动作。
 function Component:OnInvalidInput(action)
-    local message = if action == "GiveBlank"
+    local message = if action == "SetMoney" then InvalidMoneyAmountMessage
+        elseif action == "GiveBlank"
         then string.format("品质须为 1–%d 的整数，数量须为 1–100 的整数。", self.Config.blankQualityMax)
         elseif action == "GiveDiamonds" then "钻石数量须为 1–2,147,483,647 的整数。"
         elseif action == "SetCartPower" then string.format("矿车动力等级须为 1–%d 的整数。", self.Config.cartLevelMax)
@@ -141,7 +145,7 @@ function Component:SendCommand(action, payload)
     if not owner then
         return
     end
-    local message = "指令未完成，请重试。"
+    local message = if action == "SetMoney" then "金币余额设置失败，请重试。" else "指令未完成，请重试。"
     if ok and type(result) == "table" then
         if action == "ResetData" and result.success == true then
             message = "数据已重置并保存。"

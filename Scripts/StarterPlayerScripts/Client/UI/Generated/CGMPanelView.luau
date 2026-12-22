@@ -4,7 +4,7 @@ require(script.Parent.CUIView)
 【Config】oreOptions 为 {id, name} 数组；blankQualityMax、cartLevelMax 为显示等级上限。
 【State】freeUpgrades、guaranteedForge、resetPending、grantPending 为布尔值。luckyForgeMode 为当前分镜名或 Off。
 【动作】GiveBlank {quality, quantity}、GiveOre {id, quantity}、GiveDiamonds {quantity}、
-SetCartPower {level} 使用独立输入框；剑胚品质和矿石从选择器读取。SetLuckyForge 循环发送 {mode}，其他开关发送 {enabled}，其他按钮发送 {}。
+SetCartPower {level}、SetMoney {amount} 使用各自的输入框；剑胚品质和矿石从选择器读取。SetLuckyForge 循环发送 {mode}，其他开关发送 {enabled}，其他按钮发送 {}。
 接入层准备 Config/State，调用父 OnReady 后刷新，实现 OnUIAction 和输入错误提示。
 ]]
 local FX = _G.FX
@@ -17,10 +17,11 @@ local LuckyLabels = {
     Off = "关闭", Random = "随机", Rainbow = "彩虹", Thunder = "雷霆", Solar = "太阳", BlackHole = "黑洞",
 }
 local DiamondQuantityMax = 2147483647
+local MoneyAmountMax = 9007199254740991
 local Pages = {
     Grant = {"GiveBlank", "GiveOre", "GiveDiamonds", "GiveLevelOneSword"},
     Forge = {"SetFreeUpgrades", "SetGuaranteedForge", "SetLuckyForge", "GiveSword", "PrepareUpgrade", "BreakSword"},
-    Manage = {"SetCartPower", "RefreshAllOres", "ResetData"},
+    Manage = {"SetCartPower", "RefreshAllOres", "SetMoney", "ResetData"},
 }
 
 --- 读取必填的正整数，并限制在该字段的有效范围内。
@@ -31,6 +32,41 @@ local function ReadInteger(value, maximum)
     local number = tonumber(value:match("^%s*(%d+)%s*$"))
     if number and number >= 1 and number <= maximum then
         return number
+    end
+    return nil
+end
+
+--- 解析整数和科学计数法，先在十进制数字上检查精度，再转成 number。
+--- @param value string 金币输入框原文。
+--- @return number? 可精确表示的非负整数。
+local function ReadMoneyAmount(value)
+    local input = value:match("^%s*(.-)%s*$")
+    local mantissa, exponent = input:match("^([%d.]+)[eE]([+-]?%d+)$")
+    local whole, fraction = (mantissa or input):match("^(%d+)%.?(%d*)$")
+    if not whole then
+        return nil
+    end
+
+    local digits = (whole .. fraction):gsub("^0+", "")
+    if digits == "" then
+        return 0
+    end
+    local shift = (tonumber(exponent) or 0) - #fraction
+    local length = #digits + shift
+    if length < 1 or length > 16 then
+        return nil
+    end
+    if shift < 0 then
+        if digits:sub(length + 1):find("[1-9]") then
+            return nil
+        end
+        digits = digits:sub(1, length)
+    else
+        digits ..= string.rep("0", shift)
+    end
+    local amount = tonumber(digits)
+    if amount <= MoneyAmountMax then
+        return amount
     end
     return nil
 end
@@ -68,6 +104,13 @@ function View:OnReady()
     self._quantity = FXLoader:Here(pages.Grant, "Param2Input")
     self._diamonds = FXLoader:Here(pages.Grant, "Param1Input")
     self._cart = FXLoader:Here(pages.Manage, "Param3Input")
+    self._money = FXLoader:Here(pages.Manage, "MoneyAmountInput")
+    -- UIEditor 预览不支持此属性，真实输入框聚焦时保留已输入的内容。
+    if game then
+        for _, input in ipairs({self._quantity, self._diamonds, self._cart, self._money}) do
+            input.ClearTextOnFocus = false
+        end
+    end
     self._selection = {Blank = 1, Ore = 1}
     local config = self:GetUIConfig()
     for kind, maximum in pairs({Blank = config.blankQualityMax, Ore = #config.oreOptions}) do
@@ -143,6 +186,13 @@ function View:ExecuteCommand(action)
             self:OnInvalidInput(action)
             return
         end
+    elseif action == "SetMoney" then
+        local amount = ReadMoneyAmount(self._money.Text)
+        if not amount then
+            self:OnInvalidInput(action)
+            return
+        end
+        payload.amount = amount
     elseif action == "SetFreeUpgrades" then
         payload.enabled = not state.freeUpgrades
     elseif action == "SetGuaranteedForge" then

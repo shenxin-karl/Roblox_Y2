@@ -6,6 +6,7 @@ local Text = FX.Text
 local GameUtility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local SwordRules = FXLoader:RequireShared("Scripts.Game.Shared.SwordRules")
 local WorkshopRules = FXLoader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
+local ForgeCelebration = FXLoader:Require(script.Parent.Parent, "UI.CForgeCelebration")
 local Fields = _G.PlayerDataConfig
 local Comp = FX.Class("CBaseCompClass", "FCPlayerCompClass")
 local TranslationTexts = Text.Define("BaseInteraction", {
@@ -62,10 +63,15 @@ function Comp:Ctor(owner)
         self._prompts[prompt] = true
         self:RefreshPrompt(prompt)
     end
-    --- 进度同步后隐藏已购买展示台的提示，不使用客户端推测的购买结果。
-    self:WatchDataChanged(Fields.BaseData, function()
+    --- 服务端确认解锁后刷新展示台并播放彩纸，首次加载已有进度时只刷新。
+    --- @param data table 当前基地数据。
+    --- @param previous table? 同步前的基地数据。
+    self:WatchDataChanged(Fields.BaseData, function(data, previous)
         self:RefreshPrompts()
         self:RefreshSlots()
+        if previous and data.UnlockedSlotCount > previous.UnlockedSlotCount then
+            ForgeCelebration.Play()
+        end
     end)
     --- 等待分配与分配成功共用同一套提示显隐规则。
     self:WatchDataChanged(Fields.BaseId, function()

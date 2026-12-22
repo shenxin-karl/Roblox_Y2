@@ -9,6 +9,7 @@ local SmeltView = FX.Loader:Require(script.Parent.Parent, "UI.CSmeltView")
 local TranslationTexts = Text.Define("MiningInteraction", {
     Refreshed = "Ore has refreshed!",
     Drop = "Drop",
+    Zone = "Mine Zone {zone:int}",
 })
 local Comp = FX.Class("CMiningCompClass", "FCUICompClass")
 
@@ -16,6 +17,70 @@ local Comp = FX.Class("CMiningCompClass", "FCUICompClass")
 --- @return string 组件协作名。
 function Comp:GetCompName()
     return "CMiningComp"
+end
+
+--- 矿室地面比刷矿范围向铁轨多延伸 7 格，入口文字固定朝向轨道。
+--- @param floor BasePart 已流入的刷矿地面。
+--- @param levelId number 配置中的矿区编号。
+--- @return Part 由客户端维护的透明标牌。
+local function CreateZoneSign(floor, levelId)
+    local sign = Instance.new("Part")
+    sign.Name = "MineZoneSign" .. levelId
+    sign.Anchored = true
+    sign.CanCollide, sign.CanTouch, sign.CanQuery = false, false, false
+    sign.Transparency = 1
+    sign.Size = Vector3.new(0.1, 7, 44)
+    sign.Position = floor.Position + Vector3.new(-floor.Size.X / 2 - 7, 26, 0)
+
+    local surface = Instance.new("SurfaceGui")
+    surface.Face = Enum.NormalId.Left
+    surface.LightInfluence = 0
+    surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+    surface.PixelsPerStud = 24
+    surface.Parent = sign
+
+    local label = Instance.new("TextLabel")
+    label.AutoLocalize = false
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.fromScale(0.95, 0.9)
+    label.Position = UDim2.fromScale(0.025, 0.05)
+    label.Font = Enum.Font.GothamBlack
+    label.TextScaled = true
+    label.TextColor3 = Color3.fromRGB(255, 219, 86)
+    label.Text = Text.Tr(TranslationTexts.Zone, {zone = levelId})
+    local outline = Instance.new("UIStroke")
+    outline.Thickness = 7
+    outline.Parent = label
+    label.Parent = surface
+    sign.Parent = workspace
+    return sign
+end
+
+--- 跟随刷矿地面的流入和流出维护入口编号。
+function Comp:BindZoneSigns()
+    local signs = {}
+    self._zoneSigns = signs
+    --- @param floor BasePart 已加载的刷矿地面。
+    local function AddSign(floor)
+        for levelId, config in _G.GameConfig.MineLevelOreData do
+            if FX.Loader:FindFromWorkspace(config.ZonePath) == floor then
+                signs[floor] = {Part = CreateZoneSign(floor, levelId), LevelId = levelId}
+                return
+            end
+        end
+    end
+    --- @param floor BasePart 离开客户端的刷矿地面。
+    local function RemoveSign(floor)
+        if signs[floor] then
+            signs[floor].Part:Destroy()
+            signs[floor] = nil
+        end
+    end
+    self:TrackConnection(CollectionService:GetInstanceAddedSignal("MineOreFloor"):Connect(AddSign))
+    self:TrackConnection(CollectionService:GetInstanceRemovedSignal("MineOreFloor"):Connect(RemoveSign))
+    for index, floor in CollectionService:GetTagged("MineOreFloor") do
+        AddSign(floor)
+    end
 end
 
 --- 矿区进度和矿石换批共用快捷栏上方的彩色文字。
@@ -167,6 +232,7 @@ function Comp:OnReady()
     self._countdown = FX.Loader:PlayerGui("Main.HUD.Wallet.RefreshStat.Countdown")
     self:CreateRefreshNotice()
     self:CreateDropButton()
+    self:BindZoneSigns()
     self:TrackConnection(RunService.PreSimulation:Connect(UpdateOreOrbits))
     local rigs = {}
     --- 流式加载只为进入场景的守卫绑定一次骨骼。
@@ -190,6 +256,9 @@ function Comp:OnReady()
         self._effects:UpdateBelt()
     end))
     self:TrackConnection(FC.Localization.Changed:Connect(function()
+        for floor, sign in self._zoneSigns do
+            sign.Part.SurfaceGui.TextLabel.Text = Text.Tr(TranslationTexts.Zone, {zone = sign.LevelId})
+        end
         self._dropLabel.Text = Text.Tr(TranslationTexts.Drop)
         self._refreshNotice.Text = Text.Tr(self._progressText or TranslationTexts.Refreshed, self._progressArgs)
         self._effects:RefreshOreLanguage()
@@ -246,6 +315,9 @@ end
 
 --- 清理矿场提示、熔炼界面、特效及监听。
 function Comp:Dtor()
+    for floor, sign in self._zoneSigns or {} do
+        sign.Part:Destroy()
+    end
     if self._smeltView then
         self._smeltView:Destroy()
     end

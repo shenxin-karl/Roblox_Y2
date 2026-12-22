@@ -227,7 +227,7 @@
                       "scale": 0
                     },
                     "y": {
-                      "offset": 26,
+                      "offset": 18,
                       "scale": 0
                     }
                   },
@@ -235,7 +235,7 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 152,
+                      "offset": 248,
                       "scale": 0
                     },
                     "y": {
@@ -446,11 +446,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 400,
+                          "offset": 588,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 240,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -458,7 +458,7 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 196,
+                          "offset": 184,
                           "scale": 0
                         },
                         "y": {
@@ -667,11 +667,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 400,
+                          "offset": 196,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 60,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -679,7 +679,7 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 196,
+                          "offset": 184,
                           "scale": 0
                         },
                         "y": {
@@ -888,7 +888,7 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 400,
+                          "offset": 0,
                           "scale": 0
                         },
                         "y": {
@@ -900,7 +900,7 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 196,
+                          "offset": 184,
                           "scale": 0
                         },
                         "y": {
@@ -944,7 +944,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 0,
+                          "offset": 76,
                           "scale": 0
                         }
                       },
@@ -993,7 +993,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 0,
+                          "offset": 76,
                           "scale": 0
                         }
                       },
@@ -1211,7 +1211,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 0,
+                          "offset": 76,
                           "scale": 0
                         }
                       },
@@ -1432,7 +1432,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 0,
+                          "offset": 76,
                           "scale": 0
                         }
                       },
@@ -1484,7 +1484,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 60,
+                          "offset": 136,
                           "scale": 0
                         }
                       },
@@ -1533,7 +1533,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 60,
+                          "offset": 136,
                           "scale": 0
                         }
                       },
@@ -1751,7 +1751,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 60,
+                          "offset": 136,
                           "scale": 0
                         }
                       },
@@ -1972,7 +1972,7 @@
                           "scale": 0
                         },
                         "y": {
-                          "offset": 60,
+                          "offset": 136,
                           "scale": 0
                         }
                       },
@@ -2034,18 +2034,18 @@
                       "PlaceholderText": "剑胚 / 矿石数量（默认 10）",
                       "Position": {
                         "x": {
-                          "offset": 0,
+                          "offset": 400,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 120,
+                          "offset": 76,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 384,
+                          "offset": 372,
                           "scale": 0
                         },
                         "y": {
@@ -2097,18 +2097,18 @@
                       "PlaceholderText": "钻石数量（默认 100）",
                       "Position": {
                         "x": {
-                          "offset": 0,
+                          "offset": 400,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 180,
+                          "offset": 136,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 384,
+                          "offset": 372,
                           "scale": 0
                         },
                         "y": {
@@ -2315,11 +2315,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 400,
+                          "offset": 392,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 180,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -2327,7 +2327,7 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 196,
+                          "offset": 184,
                           "scale": 0
                         },
                         "y": {
@@ -2365,22 +2365,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 200,
+                      "offset": 24,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 26,
+                      "offset": 86,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 596,
+                      "offset": 772,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 288,
+                      "offset": 228,
                       "scale": 0
                     }
                   },
@@ -2575,11 +2575,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 24,
+                      "offset": 286,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 86,
+                      "offset": 18,
                       "scale": 0
                     }
                   },
@@ -2587,7 +2587,7 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 152,
+                      "offset": 248,
                       "scale": 0
                     },
                     "y": {
@@ -4139,11 +4139,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 200,
+                      "offset": 112,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 26,
+                      "offset": 86,
                       "scale": 0
                     }
                   },
@@ -4154,7 +4154,7 @@
                       "scale": 0
                     },
                     "y": {
-                      "offset": 288,
+                      "offset": 228,
                       "scale": 0
                     }
                   },
@@ -4349,11 +4349,11 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 24,
+                      "offset": 548,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 146,
+                      "offset": 18,
                       "scale": 0
                     }
                   },
@@ -4361,7 +4361,7 @@
                   "ScaleType": "Tile",
                   "Size": {
                     "x": {
-                      "offset": 152,
+                      "offset": 248,
                       "scale": 0
                     },
                     "y": {
@@ -4417,18 +4417,18 @@
                       "PlaceholderText": "矿车动力等级",
                       "Position": {
                         "x": {
-                          "offset": 0,
+                          "offset": 392,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 0,
+                          "offset": 76,
                           "scale": 0
                         }
                       },
                       "Rotation": 0,
                       "Size": {
                         "x": {
-                          "offset": 304,
+                          "offset": 380,
                           "scale": 0
                         },
                         "y": {
@@ -4635,7 +4635,7 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 320,
+                          "offset": 196,
                           "scale": 0
                         },
                         "y": {
@@ -4647,7 +4647,7 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 276,
+                          "offset": 184,
                           "scale": 0
                         },
                         "y": {
@@ -4856,11 +4856,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 0,
+                          "offset": 392,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 60,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -4868,7 +4868,7 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 304,
+                          "offset": 184,
                           "scale": 0
                         },
                         "y": {
@@ -5077,11 +5077,11 @@
                       "LayoutOrder": 0,
                       "Position": {
                         "x": {
-                          "offset": 0,
+                          "offset": 588,
                           "scale": 0
                         },
                         "y": {
-                          "offset": 240,
+                          "offset": 0,
                           "scale": 0
                         }
                       },
@@ -5089,7 +5089,291 @@
                       "ScaleType": "Tile",
                       "Size": {
                         "x": {
-                          "offset": 196,
+                          "offset": 184,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 48,
+                          "scale": 0
+                        }
+                      },
+                      "TileSize": {
+                        "x": {
+                          "offset": 28,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 28,
+                          "scale": 0
+                        }
+                      },
+                      "Visible": true,
+                      "ZIndex": 3
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "86ad1835-9472-4db1-b15f-8a1a45c51416",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 6,
+                            "scale": 0
+                          }
+                        }
+                      }
+                    ],
+                    "className": "TextBox",
+                    "id": "4c1144d9-19f7-4eeb-ad5f-a5cb9224ac32",
+                    "name": "MoneyAmountInput",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#f1f3f2",
+                      "BackgroundTransparency": 0.12,
+                      "ClipsDescendants": false,
+                      "Font": "Gotham",
+                      "LayoutOrder": 0,
+                      "PlaceholderText": "输入金币金额",
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 76,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "Size": {
+                        "x": {
+                          "offset": 380,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 48,
+                          "scale": 0
+                        }
+                      },
+                      "Text": "",
+                      "TextColor3": "#182322",
+                      "TextScaled": false,
+                      "TextSize": 18,
+                      "TextTransparency": 0,
+                      "TextWrapped": false,
+                      "TextXAlignment": "Center",
+                      "TextYAlignment": "Center",
+                      "Visible": true,
+                      "ZIndex": 5
+                    }
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [],
+                        "className": "UICorner",
+                        "id": "b153f086-3191-4e91-b1d3-419144541a9b",
+                        "name": "UICorner",
+                        "properties": {
+                          "CornerRadius": {
+                            "offset": 6,
+                            "scale": 0
+                          }
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "UIStroke",
+                        "id": "a51e0ec1-984f-4b01-84e4-9ed738865bb1",
+                        "name": "UIStroke",
+                        "properties": {
+                          "Color": "#000000",
+                          "Enabled": true,
+                          "Thickness": 3,
+                          "Transparency": 0
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "Frame",
+                        "id": "b662d49d-8f10-4809-8d3c-da686e2b636a",
+                        "name": "TopHighlightImg",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 0.58,
+                          "ClipsDescendants": false,
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 0,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": 0,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 0,
+                              "scale": 1
+                            },
+                            "y": {
+                              "offset": 2,
+                              "scale": 0
+                            }
+                          },
+                          "Visible": true,
+                          "ZIndex": 4
+                        }
+                      },
+                      {
+                        "children": [],
+                        "className": "Frame",
+                        "id": "a126f57e-77af-403e-94a9-c50e906c5837",
+                        "name": "BottomEdgeImg",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#225a07",
+                          "BackgroundTransparency": 0.2,
+                          "ClipsDescendants": false,
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 0,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": -4,
+                              "scale": 1
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 0,
+                              "scale": 1
+                            },
+                            "y": {
+                              "offset": 4,
+                              "scale": 0
+                            }
+                          },
+                          "Visible": true,
+                          "ZIndex": 4
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "className": "UIStroke",
+                            "id": "faf29833-a355-4c5e-9725-f06a2557050b",
+                            "name": "TextStroke",
+                            "properties": {
+                              "Color": "#20231c",
+                              "Enabled": true,
+                              "Thickness": 2,
+                              "Transparency": 0
+                            }
+                          }
+                        ],
+                        "className": "TextLabel",
+                        "id": "4c129a33-e4ef-4c65-a00d-66c374103711",
+                        "name": "ButtonTxt",
+                        "properties": {
+                          "AnchorPoint": {
+                            "x": 0,
+                            "y": 0
+                          },
+                          "AutoLocalize": true,
+                          "BackgroundColor3": "#ffffff",
+                          "BackgroundTransparency": 1,
+                          "ClipsDescendants": false,
+                          "Font": "GothamBold",
+                          "LayoutOrder": 0,
+                          "Position": {
+                            "x": {
+                              "offset": 0,
+                              "scale": 0
+                            },
+                            "y": {
+                              "offset": -1,
+                              "scale": 0
+                            }
+                          },
+                          "Rotation": 0,
+                          "Size": {
+                            "x": {
+                              "offset": 0,
+                              "scale": 1
+                            },
+                            "y": {
+                              "offset": 0,
+                              "scale": 1
+                            }
+                          },
+                          "Text": "设置金币余额",
+                          "TextColor3": "#ffffff",
+                          "TextScaled": false,
+                          "TextSize": 19,
+                          "TextTransparency": 0,
+                          "TextWrapped": true,
+                          "TextXAlignment": "Center",
+                          "TextYAlignment": "Center",
+                          "Visible": true,
+                          "ZIndex": 5
+                        }
+                      }
+                    ],
+                    "className": "ImageButton",
+                    "id": "6b92f91e-10cb-47dd-9f52-87d0be9ff27d",
+                    "name": "SetMoneyBtn",
+                    "properties": {
+                      "AnchorPoint": {
+                        "x": 0,
+                        "y": 0
+                      },
+                      "AutoLocalize": true,
+                      "BackgroundColor3": "#67ed14",
+                      "BackgroundTransparency": 0,
+                      "ClipsDescendants": false,
+                      "Image": "rbxassetid://82793028306773",
+                      "ImageColor3": "#ffffff",
+                      "ImageTransparency": 0,
+                      "LayoutOrder": 0,
+                      "Position": {
+                        "x": {
+                          "offset": 0,
+                          "scale": 0
+                        },
+                        "y": {
+                          "offset": 0,
+                          "scale": 0
+                        }
+                      },
+                      "Rotation": 0,
+                      "ScaleType": "Tile",
+                      "Size": {
+                        "x": {
+                          "offset": 184,
                           "scale": 0
                         },
                         "y": {
@@ -5127,22 +5411,22 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 200,
+                      "offset": 24,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 26,
+                      "offset": 86,
                       "scale": 0
                     }
                   },
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 596,
+                      "offset": 772,
                       "scale": 0
                     },
                     "y": {
-                      "offset": 288,
+                      "offset": 228,
                       "scale": 0
                     }
                   },

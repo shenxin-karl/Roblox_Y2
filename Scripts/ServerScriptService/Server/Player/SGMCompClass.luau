@@ -10,6 +10,8 @@ local TranslationTexts = Text.Define("GM", {
     Success = "Operation completed.",
     InvalidGrant = "Check the item selection, quality, and quantity.",
     InvalidCartLevel = "Enter a valid cart power level.",
+    InvalidMoneyAmount = "Enter a whole number from 0 to 9,007,199,254,740,991.",
+    MoneySet = "Cash balance updated.",
     GrantFailed = "Could not grant the item. Check your backpack space.",
     NoNearbySword = "Stand near one of your placed swords to top up its upgrade cost.",
     NoActiveForge = "Start forging a sword before testing breakage.",
@@ -18,6 +20,7 @@ local Fields = _G.PlayerDataConfig
 local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local WorkshopRules = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local GameConfig = _G.GameConfig
+local MoneyAmountMax = 9007199254740991
 local SwitchAttributes = {
     SetFreeUpgrades = "GMFreeUpgrades",
     SetGuaranteedForge = "GMGuaranteedForge",
@@ -152,6 +155,14 @@ function Component:RequestGameplay(action, payload)
         end
         local success = self:SetTableFields(Fields.UpgradeWorkshop, {strength = payload.level - 1})
         return {success = success, key = success and TranslationTexts.Success or TranslationTexts.Unknown}
+    end
+    if action == "SetMoney" then
+        local amount = payload.amount
+        if amount ~= 0 and not IsPositiveInteger(amount, MoneyAmountMax) then
+            return {success = false, key = TranslationTexts.InvalidMoneyAmount}
+        end
+        local success = self:SetNumber(Fields.Money, amount)
+        return {success = success, key = success and TranslationTexts.MoneySet or TranslationTexts.Unknown}
     end
     if action == "PrepareUpgrade" then
         local cost = self:RequireComponent("SSlotSwordComp"):GetNearbyUpgradePrice()

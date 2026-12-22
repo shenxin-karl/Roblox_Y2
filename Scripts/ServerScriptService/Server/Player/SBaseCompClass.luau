@@ -576,67 +576,68 @@ local function PlayAscentSound(root)
     end)
 end
 
---- 连续站稳后传送，仅从一楼升至二楼时播放上行音效。
+--- 连续站稳后在圆环所属基地内传送，仅从一楼升至二楼时播放上行音效。
 function Comp:UpdateRingTeleport()
-    local base = self._base
     local now = os.clock()
-    if not self._active or not base or base.FloorCount < 2 or now - self._lastTeleport < 1.5 then
-        self._ringFloor = nil
+    if not self._active or now - self._lastTeleport < 1.5 then
+        self._ringTrigger = nil
         return
     end
     local character = self:GetPlayerNode().Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = humanoid and humanoid.RootPart
     if not root or humanoid.Health <= 0 or humanoid.Sit or humanoid.FloorMaterial == Enum.Material.Air then
-        self._ringFloor = nil
+        self._ringTrigger = nil
         return
     end
-    for floorIndex, floor in ipairs(base.Floors) do
-        local trigger = floor.Trigger
-        local position = trigger.CFrame:PointToObjectSpace(root.Position)
-        if math.abs(position.X) <= trigger.Size.X / 2 and math.abs(position.Z) <= trigger.Size.Z / 2
-            and math.abs(position.Y) <= 5 then
-            if self._ringFloor ~= floor or self._ringRoot ~= root then
-                self._ringFloor, self._ringRoot, self._ringEnteredAt = floor, root, now
-            elseif now - self._ringEnteredAt >= RingStandTime then
-                local target = base.Floors[floorIndex % base.FloorCount + 1]
-                self._ringFloor = nil
-                self._lastTeleport = now
-                character:PivotTo(target.Arrival)
-                if floorIndex == 1 then
-                    PlayAscentSound(root)
-                end
-                root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
-                local burst = Instance.new("ParticleEmitter")
-                burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-                burst.Color = ColorSequence.new(target.Ring.CyanSegment_0.Color, Color3.new(1, 1, 1))
-                burst.LightEmission = 0.5
-                burst.Brightness = 2.5
-                burst.LockedToPart = true
-                burst.Lifetime = NumberRange.new(0.6, 0.85)
-                burst.Speed = NumberRange.new(2, 4)
-                burst.SpreadAngle = Vector2.new(180, 180)
-                burst.Size = NumberSequence.new({
-                    NumberSequenceKeypoint.new(0, 2),
-                    NumberSequenceKeypoint.new(0.5, 1.8),
-                    NumberSequenceKeypoint.new(1, 0),
-                })
-                burst.Transparency = NumberSequence.new({
-                    NumberSequenceKeypoint.new(0, 0),
-                    NumberSequenceKeypoint.new(0.5, 0),
-                    NumberSequenceKeypoint.new(1, 1),
-                })
-                burst.Rate = 180
-                burst.Parent = root
-                FX.Task:Delay(0.35, function()
-                    burst.Enabled = false
-                end)
-                Debris:AddItem(burst, 1.3)
-            end
-            return
-        end
+
+    local base, floorIndex = self._manager:FindRingAtPosition(root.Position)
+    if not base then
+        self._ringTrigger = nil
+        return
     end
-    self._ringFloor = nil
+    local trigger = base.Floors[floorIndex].Trigger
+    if self._ringTrigger ~= trigger or self._ringRoot ~= root then
+        self._ringTrigger, self._ringRoot, self._ringEnteredAt = trigger, root, now
+        return
+    end
+    if now - self._ringEnteredAt < RingStandTime then
+        return
+    end
+
+    local target = base.Floors[floorIndex % base.FloorCount + 1]
+    self._ringTrigger = nil
+    self._lastTeleport = now
+    character:PivotTo(target.Arrival)
+    if floorIndex == 1 then
+        PlayAscentSound(root)
+    end
+    root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+    local burst = Instance.new("ParticleEmitter")
+    burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    burst.Color = ColorSequence.new(target.Ring.CyanSegment_0.Color, Color3.new(1, 1, 1))
+    burst.LightEmission = 0.5
+    burst.Brightness = 2.5
+    burst.LockedToPart = true
+    burst.Lifetime = NumberRange.new(0.6, 0.85)
+    burst.Speed = NumberRange.new(2, 4)
+    burst.SpreadAngle = Vector2.new(180, 180)
+    burst.Size = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 2),
+        NumberSequenceKeypoint.new(0.5, 1.8),
+        NumberSequenceKeypoint.new(1, 0),
+    })
+    burst.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0),
+        NumberSequenceKeypoint.new(0.5, 0),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    burst.Rate = 180
+    burst.Parent = root
+    FX.Task:Delay(0.35, function()
+        burst.Enabled = false
+    end)
+    Debris:AddItem(burst, 1.3)
 end
 
 --- 按已解锁总数回查最近的皮肤档位，允许同层内任意顺序解锁。

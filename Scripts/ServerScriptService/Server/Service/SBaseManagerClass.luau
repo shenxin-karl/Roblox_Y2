@@ -135,6 +135,26 @@ function Manager:Allocate(userId)
     return available
 end
 
+--- 查找角色站立位置所在的圆环，只检查已经开放楼层传送的基地。
+--- @param worldPosition Vector3 角色根节点的当前位置。
+--- @return table?, number? 命中的场景基地及楼层编号，未命中时返回 nil。
+function Manager:FindRingAtPosition(worldPosition)
+    for baseId, base in pairs(self._bases) do
+        if base.FloorCount < 2 then
+            continue
+        end
+        for floorIndex, floor in ipairs(base.Floors) do
+            local trigger = floor.Trigger
+            local position = trigger.CFrame:PointToObjectSpace(worldPosition)
+            if math.abs(position.X) <= trigger.Size.X / 2 and math.abs(position.Z) <= trigger.Size.Z / 2
+                and math.abs(position.Y) <= 5 then
+                return base, floorIndex
+            end
+        end
+    end
+    return nil, nil
+end
+
 --- 服务端按底层地板坐标和模板层高克隆上层。
 --- @param base table 已分配的场景基地。
 --- @param floorIndex number 需要生成的实际楼层，范围为 2 到配置上限。

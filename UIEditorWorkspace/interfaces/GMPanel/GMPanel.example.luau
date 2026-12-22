@@ -26,6 +26,7 @@ end
 --- 节点绑定后显示面板。
 function Preview:OnReady()
     Preview.Super.OnReady(self)
+    self._money.Text = "9e15"
     self:BindUIData()
     self:Show()
 end
@@ -45,6 +46,8 @@ function Preview:OnUIAction(action, payload)
         print(string.format("GM action: %s, quantity: %d", action, payload.quantity))
     elseif action == "SetCartPower" then
         print("GM cart level:", payload.level)
+    elseif action == "SetMoney" then
+        print("GM money balance:", payload.amount)
     else
         print("GM action: " .. action)
     end
