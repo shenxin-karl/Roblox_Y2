@@ -3,6 +3,7 @@ local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local FX = _G.FX
 local FXLoader = FX.Loader
 local Text = FX.Text
@@ -226,14 +227,14 @@ function View.New(root)
     self._hint = FXLoader:Here(self._controls, "Hint")
     self._touch = UserInputService.TouchEnabled
     if self._touch then
-        -- 并排放在剑的下方，左右留给摇杆和跳跃键。
+        -- 右手拇指常用的敲击键放在下方，出炉键在上方。
         self._hint.Visible = false
-        self._controls.AnchorPoint = Vector2.new(0.5, 1)
-        self._controls.Position = UDim2.new(0.5, 0, 1, -8)
-        self._controls.Size = UDim2.fromOffset(400, 64)
+        self._controls.AnchorPoint = Vector2.new(1, 0.5)
+        self._controls.Position = UDim2.new(1, -16, 0.66, 0)
+        self._controls.Size = UDim2.fromOffset(168, 140)
         for index, button in ipairs({self.GreatStrikeButton, self.StrikeButton}) do
-            button.Position = UDim2.fromOffset((index - 1) * 206, 0)
-            button.Size = UDim2.fromOffset(194, 64)
+            button.Position = UDim2.fromOffset(0, (index - 1) * 76)
+            button.Size = UDim2.fromOffset(168, 64)
             button.TextScaled = true
             local constraint = button:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
             constraint.MinTextSize = 8
@@ -259,6 +260,10 @@ end
 --- @param stationId number 服务端同步的台位编号。
 function View:Open(panel, stationId)
     self:Close()
+    if self._touch then
+        self._savedTouchControls = GuiService.TouchControlsEnabled
+        GuiService.TouchControlsEnabled = false
+    end
     self._stationId, self._count, self._powerful, self._busy = stationId, 0, nil, nil
     self._failed = false
     self._forgeData = nil
@@ -283,6 +288,10 @@ end
 
 --- 退出时清理残留闪屏与木板引用，不销毁 Studio 模板副本。
 function View:Close()
+    if self._savedTouchControls ~= nil then
+        GuiService.TouchControlsEnabled = self._savedTouchControls
+        self._savedTouchControls = nil
+    end
     self:CancelTweens()
     self:StopIncomeRoll()
     self._strikeGain, self._multiGain = nil, nil

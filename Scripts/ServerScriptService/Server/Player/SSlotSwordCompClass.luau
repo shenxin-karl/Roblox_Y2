@@ -282,19 +282,38 @@ function Comp:RefreshSlots()
     self:Publish()
 end
 
---- 服务端按本人槽位和距离裁定转移，完成后提示武器去向。
+--- 空槽摆放只要求角色存活，避免长按结束时的位置同步误差导致摆放失败。
+--- @param comp table 本人的武器槽位组件。
+--- @return BasePart? 当前活动角色的根节点。
+local function GetLivingRoot(comp)
+    local player = comp:GetPlayerNode()
+    local character = player and player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not comp._active or not humanoid or humanoid.Health <= 0 then
+        return nil
+    end
+    return humanoid.RootPart
+end
+
+--- 本人空槽摆放不复查距离，收回和替换仍须靠近剑台。
 --- @param slotId number 本人基地的目标槽位。
 --- @param hadSword boolean 玩家执行操作时目标槽位是否已有武器。
 --- @param placementId string? 玩家看到的入槽标识，空槽时为 nil。
 --- @param heldId string? 仅替换时传入点击时的手持武器标识。
 function Comp:Transfer(slotId, hadSword, placementId, heldId)
     local entry = self._prompts[slotId]
-    if not entry or not self:IsNear(entry.Anchor, 6, entry.Prompt.MaxActivationDistance)
-        or os.clock() - self._lastTransfer < 0.5 then
+    if not entry or os.clock() - self._lastTransfer < 0.5 then
         return
     end
     local sword = self:GetSword(slotId)
     if (sword ~= nil) ~= hadSword or (sword and sword.PlacementId or nil) ~= placementId then
+        return
+    end
+    if sword then
+        if not self:IsNear(entry.Anchor, 6, entry.Prompt.MaxActivationDistance) then
+            return
+        end
+    elseif not GetLivingRoot(self) then
         return
     end
     self._lastTransfer = os.clock()
@@ -368,11 +387,8 @@ end
 --- @param radius number? 场景交互额外要求的球形距离。
 --- @return boolean 本人存活角色是否靠近该面。
 function Comp:IsNear(part, horizontalMargin, radius)
-    local player = self:GetPlayerNode()
-    local character = player and player.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local root = humanoid and humanoid.RootPart
-    if not self._active or not part or not root or humanoid.Health <= 0 then
+    local root = GetLivingRoot(self)
+    if not part or not root then
         return false
     end
     local offset = part.CFrame:PointToObjectSpace(root.Position)
