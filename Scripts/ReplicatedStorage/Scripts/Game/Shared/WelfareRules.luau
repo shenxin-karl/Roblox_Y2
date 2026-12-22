@@ -1,6 +1,5 @@
 -- Y2 签到、在线奖励与每日任务。
 local FX = _G.FX
-local Numerical = FX.Loader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local Activity = FX.Loader:RequireShared("Scripts.Game.Configs.ActivityConfig")
 local Workshop = FX.Loader:RequireFromParent(script, "UpgradeWorkshopRules")
 local Mining = FX.Loader:RequireFromParent(script, "MiningSettings")
@@ -37,7 +36,7 @@ table.sort(passIds)
 local Rules = {
     GroupId = Activity.CommonConfig.RewardGroupId,
     GroupReward = Activity.CommonConfig.GroupRewardChestReward,
-    DailyAmount = Numerical.dailyDiamondReward,
+    DailyAmount = Activity.CommonConfig.DailyDiamondReward,
     PassIds = passIds,
     SignInItems = SignInItems,
     Groups = {

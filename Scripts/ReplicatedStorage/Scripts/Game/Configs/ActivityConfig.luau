@@ -170,6 +170,7 @@ return {
             Type = [[Money]],
             Id = [[Diamonds]],
             Count = 30
-        }
+        },
+        DailyDiamondReward = 5
     }
 }
