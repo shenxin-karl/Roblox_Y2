@@ -234,22 +234,15 @@ function Comp:_SubmitMutation(weapon, stone)
     if ok and result then
         state.error = nil
         local display = _G.GameConfig.WeaponData[result.quality]
-        local beforeMutationIcon, afterMutation
-        for grade, mutation in pairs(_G.GameConfig.MiningRockData) do
-            if mutation.MutationName == result.beforeMutationName then
-                beforeMutationIcon = mutation.IconId
-            end
-            if mutation.MutationName == result.afterMutationName then
-                afterMutation = mutation
-            end
-        end
+        local beforeMutation = Rules.GetMutation(result.beforeMutationId)
+        local afterMutation = Rules.GetMutation(result.afterMutationId)
         state.result = {
             weapon = {id = weapon.id, name = display.Name, icon = display.IconId},
-            beforeMutationName = result.beforeMutationName,
-            afterMutationName = result.afterMutationName,
-            beforeMutationIcon = beforeMutationIcon,
-            afterMutationIcon = afterMutation and afterMutation.IconId,
-            afterMutationId = afterMutation and afterMutation.MutationId,
+            beforeMutationName = beforeMutation.MutationName,
+            afterMutationName = afterMutation.MutationName,
+            beforeMutationIcon = beforeMutation.IconId,
+            afterMutationIcon = afterMutation.IconId,
+            afterMutationId = result.afterMutationId,
             beforeIncomePerSecond = Utility.NumberToText(result.beforeIncome),
             afterIncomePerSecond = Utility.NumberToText(result.afterIncome),
         }

@@ -998,7 +998,7 @@ return {
     input = {
       rounding = "none",
       min = 1,
-      max = 52,
+      max = 50,
     },
     formula = {
       kind = "BaseExp",

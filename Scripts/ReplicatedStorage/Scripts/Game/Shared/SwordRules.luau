@@ -72,13 +72,10 @@ function Rules.IsSafeSlot(slotId)
     return slotOnFloor == 9 or slotOnFloor == 10
 end
 
---- 从矿石配置查找武器变异，旧存档中的 Gold 按现行烈焰解析。
+--- 按变异 ID 精确查找矿石与武器共用的配置。
 --- @param mutationId string 武器词条中的变异 ID。
 --- @return table? 对应矿石配置；未知 ID 返回 nil。
 function Rules.GetMutation(mutationId)
-    if mutationId == "Gold" then
-        mutationId = "Flame"
-    end
     for grade, rockType in pairs(_G.GameConfig.MiningRockData) do
         if rockType.MutationId == mutationId then
             return rockType

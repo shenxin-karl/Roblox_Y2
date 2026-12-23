@@ -9,7 +9,6 @@ function COfflineIncomePreview:Ctor(owner)
         diamondCost = 10,
         claimMultiplier = 2,
         maxHours = 3,
-        incomePercent = 10,
     }
     self.State = {
         amount = 10800,

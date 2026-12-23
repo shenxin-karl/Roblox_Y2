@@ -45,8 +45,34 @@ function CSoundCompClass:PlayBGMByIndex(bgmIndex)
     CSoundCompClass.Super.PlayBGMByIndex(self, bgmIndex)
 end
 
---- 敲矿或拾矿进入守卫追击名单就预警，脱险后续播营地音乐。
+--- 演出期间保留当前音乐进度，结束后再按追击状态恢复音乐。
+--- @param paused boolean 是否由锻造演出接管音乐。
+function CSoundCompClass:SetForgeMusicPaused(paused)
+    if paused then
+        if self._forgePausedMusic then
+            return
+        end
+        self._forgePausedMusic = {}
+        for _, sound in ipairs({self._soundBGM, self._oreMusic}) do
+            if sound.Playing then
+                table.insert(self._forgePausedMusic, sound)
+                sound:Pause()
+            end
+        end
+    elseif self._forgePausedMusic then
+        for _, sound in ipairs(self._forgePausedMusic) do
+            sound:Resume()
+        end
+        self._forgePausedMusic = nil
+        self:RefreshOreMusic()
+    end
+end
+
+--- 敲矿或拾矿进入守卫追击名单就预警；锻造演出结束后才更新音乐。
 function CSoundCompClass:RefreshOreMusic()
+    if self._forgePausedMusic then
+        return
+    end
     local oreMusic = self._oreMusic
     local character = self:GetPlayerNode().Character
     if character and character:GetAttribute("MineGuardTarget") then

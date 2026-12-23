@@ -7,6 +7,7 @@ local SwordRules = FX.Loader:RequireShared("Scripts.Game.Shared.SwordRules")
 local Workshop = FX.Loader:RequireShared("Scripts.Game.Shared.UpgradeWorkshopRules")
 local Component = FX.Class("SWelfareCompClass", "FSPlayerCompClass")
 local GroupService = game:GetService("GroupService")
+local Players = game:GetService("Players")
 
 --- @return string 玩家福利组件协作名。
 function Component:GetCompName()
@@ -20,6 +21,48 @@ function Component:AdvanceTask(id)
     local data = Rules.AdvanceTask(self:GetTable(Fields.WelfareTasks), day, id)
     if data then
         self:SetTable(Fields.WelfareTasks, data)
+    end
+end
+
+--- 登录和跨日时已有的同服玩家各算一次，之后每次进服单独记录。
+--- @param day number 当前 UTC 日序号。
+function Component:ResetFriendEntries(day)
+    self._friendDay = day
+    self._friendEntries = {}
+    for index, player in ipairs(Players:GetPlayers()) do
+        if player.UserId ~= self:GetPlayerId() then
+            table.insert(self._friendEntries, player.UserId)
+        end
+    end
+end
+
+--- 好友缓存未就绪时保留进服记录，同一好友重进可累计，持续同服不重复计数。
+--- @param day number 当前 UTC 日序号。
+function Component:UpdateFriendTask(day)
+    if self._friendDay ~= day then
+        self:ResetFriendEntries(day)
+    end
+    local entries = self._friendEntries
+    if #entries == 0 then
+        return
+    end
+    local userId = self:GetPlayerId()
+    local tasks
+    for index, otherId in ipairs(entries) do
+        local isFriend = FS.FriendService:IsFriend(userId, otherId)
+        if isFriend == nil then
+            return
+        end
+        if isFriend then
+            local updated = Rules.AdvanceTask(tasks or self:GetTable(Fields.WelfareTasks), day, "invite")
+            if not updated then
+                break
+            end
+            tasks = updated
+        end
+    end
+    if not tasks or self:SetTable(Fields.WelfareTasks, tasks) then
+        table.clear(entries)
     end
 end
 
@@ -50,10 +93,22 @@ function Component:ResolveReward(reward)
     return {Type = "Money", Currency = reward.id, Count = reward.amount}
 end
 
---- 登录日起算在服时间，离线不累计。
+--- 登录时同步已在服的好友，并开始累计在线时间。
 function Component:OnPlayerLogin()
     self._lastUpdate = os.time()
     self:UpdateClock(self._lastUpdate)
+    local day = Rules.GetDay(self._lastUpdate)
+    self:ResetFriendEntries(day)
+    self:TrackConnection(Players.PlayerAdded:Connect(function(player)
+        local joinedDay = Rules.GetDay(os.time())
+        if joinedDay ~= self._friendDay then
+            -- 新一天的首个进服事件已在当前玩家列表中。
+            self:ResetFriendEntries(joinedDay)
+        elseif player.UserId ~= self:GetPlayerId() then
+            table.insert(self._friendEntries, player.UserId)
+        end
+    end))
+    self:UpdateFriendTask(day)
 end
 
 --- 日福利和月榜共用实际在服时钟；跨月的一次计时按 UTC 月初拆分。
@@ -88,11 +143,15 @@ function Component:UpdateClock(now)
     self:SetTable(Fields.WelfareData, data)
 end
 
---- 在线计时每五秒同步一次，领取前会补齐尾数。
+--- 好友状态按秒检查，在线计时每五秒同步一次。
 --- @param serverTime number 框架更新时戳；日切使用 Unix 时间。
 function Component:OnUpdate(serverTime)
     local now = os.time()
-    if self._lastUpdate and now - self._lastUpdate >= 5 then
+    if not self._lastUpdate then
+        return
+    end
+    self:UpdateFriendTask(Rules.GetDay(now))
+    if now - self._lastUpdate >= 5 then
         self:UpdateClock(now)
     end
 end

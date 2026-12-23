@@ -409,7 +409,6 @@ function Comp:MutateWeapon(weaponGrid, stoneGrid, weaponTool, stoneTool)
         return nil, "SameMutation"
     end
 
-    local beforeName = current.MutationName
     local beforeIncome = SwordRules.GetIncome(traits)
     traits.MutationId = target.MutationId
     if not SwordRules.IsValid(traits) then
@@ -426,8 +425,8 @@ function Comp:MutateWeapon(weaponGrid, stoneGrid, weaponTool, stoneTool)
     end
     return {
         quality = traits.Quality,
-        beforeMutationName = beforeName,
-        afterMutationName = target.MutationName,
+        beforeMutationId = current.MutationId,
+        afterMutationId = target.MutationId,
         beforeIncome = beforeIncome,
         afterIncome = afterIncome,
     }

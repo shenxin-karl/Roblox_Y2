@@ -288,12 +288,25 @@ function Comp:Refresh()
             self._effects:UpdateDropHud(drop, math.max(0, math.ceil(expiresAt - serverTime)))
         end
     end
-    local deadline = workspace:GetAttribute(Settings.MineLevelRefreshAttribute)
-    if deadline and self._miningDeadline and deadline > self._miningDeadline then
+    local character = self:GetPlayerNode().Character
+    local root = character and character.PrimaryPart
+    local levelId = 1
+    if root then
+        for floor, sign in pairs(self._zoneSigns) do
+            if Settings.IsInMineZone(floor, root.Position) then
+                levelId = sign.LevelId
+                break
+            end
+        end
+    end
+    local deadline = workspace:GetAttribute(Settings.MineLevelRefreshAttribute .. levelId)
+    if self._miningLevelId ~= levelId then
+        self._refreshNoticeUntil = nil
+    elseif deadline and self._miningDeadline and deadline > self._miningDeadline then
         self._refreshNoticeUntil = now + 4
     end
+    self._miningLevelId = levelId
     self._miningDeadline = deadline
-    local character = self:GetPlayerNode().Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     self._dropArea.Visible = not self._smeltView:IsOpen() and humanoid ~= nil
         and character:FindFirstChild("CarriedOre") ~= nil

@@ -149,7 +149,7 @@
             }
           },
           "Rotation": 0,
-          "ScaleType": "Fit",
+          "ScaleType": "Crop",
           "Size": {
             "x": {
               "offset": 0,

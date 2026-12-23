@@ -347,7 +347,7 @@ function Comp:Refresh()
     end
 end
 
---- 打开近景时固定取景中心，手机上抬视线为木牌顶部和系统按钮留空。
+--- 手机镜头后移并抬高，减轻剑身近大远小的透视，同时保留木牌上沿。
 --- @param stationId number 服务端同步的当前台位编号。
 function Comp:TryOpenView(stationId)
     local workshop = Settings.FindPersonalWorkshop(stationId - Settings.PersonalStationOffset)
@@ -381,10 +381,11 @@ function Comp:TryOpenView(stationId)
         CFrame = camera.CFrame, Focus = camera.Focus, FieldOfView = camera.FieldOfView,
     }
     local base = desktop.CFrame
-    local position = base:PointToWorldSpace(Vector3.new(-1.3, 5.5, -8.7))
     self._touchCamera = UserInputService.TouchEnabled
-    local targetHeight = if self._touchCamera then 3.8 else 2.5
-    local target = base:PointToWorldSpace(Vector3.new(-1.3, targetHeight, 1))
+    local position = base:PointToWorldSpace(if self._touchCamera then Vector3.new(-1.3, 7.5, -10)
+        else Vector3.new(-1.3, 5.5, -8.7))
+    local target = base:PointToWorldSpace(if self._touchCamera then Vector3.new(-1.3, 4.15, 1)
+        else Vector3.new(-1.3, 2.5, 1))
     self._cameraFrame = CFrame.lookAt(position, target)
     self._cameraFocus = CFrame.new(target)
     self._savedHUDVisible = self._mainHUD.Visible
@@ -442,7 +443,7 @@ function Comp:FinishSword(recoveryId)
     end
 end
 
---- 命中后等待回执和对应锤序同步，避免连锤使用上一锤的数据。
+--- 命中后等待回执和对应锤序同步，幸运演出开始时暂停背景音乐。
 function Comp:RevealStrike()
     local strike = self._pendingStrike
     if not strike or not strike.impacted then
@@ -455,6 +456,7 @@ function Comp:RevealStrike()
         self._filmHammerCount = data.HammerCount
         self._luckyFilm = film.New(self._station, self._effects, self:RequireComponent("CSoundComp"),
             strike.before, data)
+        self:RequireComponent("CSoundComp"):SetForgeMusicPaused(true)
         self._view:SetFilmPlaying(true)
         self._strikeCount += 1
         return
@@ -532,10 +534,11 @@ function Comp:RequestLeave()
     FX.Network:SendMsgToServer("C2S_LeaveForge")
 end
 
---- 收回演出占用的锻造物件和输入，恢复时以当前服务端快照为准。
+--- 收回演出占用的物件和输入并续播音乐，恢复时以当前服务端快照为准。
 function Comp:EndLuckyFilm()
     self._luckyFilm:Destroy()
     self._luckyFilm, self._filmHammerCount = nil, nil
+    self:RequireComponent("CSoundComp"):SetForgeMusicPaused(false)
     self._queuedStrikeRound = nil
     self._view:SetFilmPlaying(false)
 end
@@ -594,13 +597,17 @@ function Comp:UpdateView(deltaTime)
     self:RequireComponent("CForgeResultComp"):SetRecoveryAvailable(not busy)
     local size = camera.ViewportSize
     local aspect = size.X / math.max(1, size.Y)
-    local fieldOfView = math.deg(2 * math.atan(12.8 / (2 * 9 * aspect)))
-    -- 手机横屏按竖直视野容纳放大后的木牌、抬锤和剑，窄屏仍需保住横向宽度。
-    camera.FieldOfView = math.clamp(fieldOfView, if self._touchCamera then 47 else 44, 95)
+    -- 手机为木牌和锤子留出横向空间，桌面端保持原构图。
+    local halfWidth = if self._touchCamera then 8.5 else 6.4
+    local depth = if self._touchCamera then 12 else 9
+    local fieldOfView = math.deg(2 * math.atan(halfWidth / (depth * aspect)))
+    camera.FieldOfView = math.clamp(fieldOfView, if self._touchCamera then 45 else 44, 95)
     local frame = self._cameraFrame
-    if fieldOfView > 95 then
-        -- 窄竖屏达到视角上限后沿视线后退，保留完整锤子而不是继续拉伸视角。
-        local retreat = 12.8 / (2 * aspect * math.tan(math.rad(95) / 2)) - 9
+    local retreat = halfWidth / (aspect * math.tan(math.rad(95) / 2)) - depth
+    if self._touchCamera then
+        retreat = math.max(retreat, self._effects:GetSwordCameraRetreat())
+    end
+    if retreat > 0 then
         frame *= CFrame.new(0, 0, retreat)
     end
     camera.CameraType = Enum.CameraType.Scriptable

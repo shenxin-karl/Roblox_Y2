@@ -1310,7 +1310,7 @@
       "valueType": "number",
       "rounding": "none",
       "min": 1,
-      "max": 52
+      "max": 50
     },
     "formula": {
       "kind": "BaseExp",
@@ -1334,7 +1334,7 @@
         "yLabel": "金币/秒",
         "sampleRange": {
           "min": 1,
-          "max": 52,
+          "max": 50,
           "step": 1
         }
       }
@@ -1344,7 +1344,7 @@
     "kind": "number",
     "value": 35,
     "editor": {
-      "displayName": "新手赠送钻石",
+      "displayName": "首次领取自制武器收益奖励钻石",
       "folder": "钻石与付费倍率",
       "display": {
         "kind": "number",
@@ -1391,7 +1391,7 @@
     "kind": "number",
     "value": 18,
     "editor": {
-      "displayName": "每日赠送钻石",
+      "displayName": "每日常规钻石总收入（全部完成）",
       "folder": "钻石与付费倍率",
       "display": {
         "kind": "number",

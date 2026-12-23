@@ -7,23 +7,23 @@ local Weapons = {
     {id = "greatsword", name = "Greatsword", icon = "rbxassetid://114045323972770", badgeIcon = "rbxassetid://131760910444430"},
 }
 local Stones = {
-    {id = "silver", name = "Silver Mutation Stone", icon = "rbxassetid://85648539250241", count = 2, details = "Applies the Silver mutation."},
-    {id = "gold", name = "Gold Mutation Stone", icon = "rbxassetid://131845221291707", count = 3, details = "Applies the Gold mutation."},
-    {id = "frost", name = "Frost Mutation Stone", icon = "rbxassetid://89620960090242", details = "Applies the Frost mutation."},
+    {id = "poison", name = "Poison Mutation Stone", icon = "rbxassetid://85648539250241", count = 2, details = "Applies the Poison mutation."},
+    {id = "flame", name = "Flame Mutation Stone", icon = "rbxassetid://131845221291707", count = 3, details = "Applies the Flame mutation."},
+    {id = "frostbite", name = "Frostbite Mutation Stone", icon = "rbxassetid://89620960090242", details = "Applies the Frostbite mutation."},
 }
 local IncomeByWeapon = {iron = 120, steel = 200, greatsword = 350}
-local MutationMultiplier = {Normal = 1, Silver = 1.2, Inferno = 1.8}
-local MutationByWeapon = {iron = "Normal", steel = "Silver", greatsword = "Inferno"}
+local MutationMultiplier = {Normal = 1, Poison = 1.5, Thunderstorm = 5}
+local MutationByWeapon = {iron = "Normal", steel = "Poison", greatsword = "Thunderstorm"}
 local MutationIcons = {
-    Silver = "rbxassetid://73943238782407",
-    Gold = "rbxassetid://77978837493631",
-    Frost = "rbxassetid://106224256982724",
-    Inferno = "rbxassetid://131760910444430",
+    Poison = "rbxassetid://73943238782407",
+    Flame = "rbxassetid://77978837493631",
+    Frostbite = "rbxassetid://106224256982724",
+    Thunderstorm = "rbxassetid://131760910444430",
 }
 local Effects = {
-    silver = {name = "Silver", bonusPercent = 20},
-    gold = {name = "Gold", bonusPercent = 40},
-    frost = {name = "Frost", bonusPercent = 60},
+    poison = {name = "Poison", bonusPercent = 50},
+    flame = {name = "Flame", bonusPercent = 100},
+    frostbite = {name = "Frostbite", bonusPercent = 200},
 }
 
 function CWeaponMutationPreview:Ctor(owner)

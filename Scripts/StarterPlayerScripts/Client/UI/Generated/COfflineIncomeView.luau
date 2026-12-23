@@ -9,7 +9,6 @@ require(script.Parent.CUIView)
 
 Config（完整对象）：
   maxHours: number，每次离线计入收益的最大小时数。
-  incomePercent: number，离线收益占基地秒收益的百分比。
   diamondCost: number，必填，无默认值；加倍领取的非负整数钻石价格。
   claimMultiplier: number，付费领取倍率，服务端独立校验，不接受客户端提供倍率或奖励金额。
 
@@ -65,7 +64,6 @@ State（完整快照，不合并增量）：
       diamondCost = 10,
       claimMultiplier = 2,
       maxHours = 3,
-      incomePercent = 10,
   }
   self.State = {
       amount = 10800,
@@ -81,7 +79,7 @@ local COfflineIncomeView = FX.Class("COfflineIncomeView", "CUIView")
 
 local TranslationTexts = Text.Define("OfflineIncome", {
     Amount = "${value}",
-    Limit = "Each time you leave, earn {percent}% of base income for up to {hours} hours.",
+    Limit = "Earn offline rewards for up to {hours} hours.",
     EarnedTime = "Total Time Credited",
     Duration = "{hours:int}h {minutes:int}m {seconds:int}s",
     DurationWithDays = "{days:int}d {hours:int}h {minutes:int}m {seconds:int}s",
@@ -157,7 +155,6 @@ end
 function COfflineIncomeView:Render(state)
     local config = self:GetUIConfig()
     self._limitTxt.Text = config and Text.Tr(TranslationTexts.Limit, {
-        percent = tostring(config.incomePercent),
         hours = tostring(config.maxHours),
     }) or ""
     if self._earnedTimeTxt then

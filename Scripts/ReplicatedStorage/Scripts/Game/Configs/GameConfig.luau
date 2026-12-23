@@ -147,7 +147,7 @@ return {
     MiningRockData = {
         [1] = {
             Id = 1,
-            Name = [[Gray]],
+            Name = [[Normal]],
             ModelScale = 0.4375,
             MutationId = [[Normal]],
             MutationName = [[Normal]],
@@ -162,9 +162,9 @@ return {
         },
         [2] = {
             Id = 2,
-            Name = [[Silver]],
+            Name = [[Poison]],
             ModelScale = 0.4375,
-            MutationId = [[Silver]],
+            MutationId = [[Poison]],
             MutationName = [[Poison]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
@@ -177,7 +177,7 @@ return {
         },
         [3] = {
             Id = 3,
-            Name = [[Gold]],
+            Name = [[Flame]],
             ModelScale = 0.4375,
             MutationId = [[Flame]],
             MutationName = [[Flame]],
@@ -192,9 +192,9 @@ return {
         },
         [4] = {
             Id = 4,
-            Name = [[Blue]],
+            Name = [[Frostbite]],
             ModelScale = 0.4375,
-            MutationId = [[Frost]],
+            MutationId = [[Frostbite]],
             MutationName = [[Frostbite]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
@@ -207,9 +207,9 @@ return {
         },
         [5] = {
             Id = 5,
-            Name = [[Red]],
+            Name = [[Thunderstorm]],
             ModelScale = 0.4375,
-            MutationId = [[Inferno]],
+            MutationId = [[Thunderstorm]],
             MutationName = [[Thunderstorm]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
@@ -222,9 +222,9 @@ return {
         },
         [6] = {
             Id = 6,
-            Name = [[Astral]],
+            Name = [[Rainbow]],
             ModelScale = 0.4375,
-            MutationId = [[Astral]],
+            MutationId = [[Rainbow]],
             MutationName = [[Rainbow]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
@@ -237,9 +237,9 @@ return {
         },
         [7] = {
             Id = 7,
-            Name = [[Diamond]],
+            Name = [[Starlight]],
             ModelScale = 0.4375,
-            MutationId = [[Diamond]],
+            MutationId = [[Starlight]],
             MutationName = [[Starlight]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
@@ -252,9 +252,9 @@ return {
         },
         [8] = {
             Id = 8,
-            Name = [[Rainbow]],
+            Name = [[Dark Corrosion]],
             ModelScale = 0.4375,
-            MutationId = [[Rainbow]],
+            MutationId = [[DarkCorrosion]],
             MutationName = [[Dark Corrosion]],
             OreCountMultiplier = 1,
             HitsMultiplier = 1,
@@ -263,21 +263,6 @@ return {
             OreEffectPath = [[Assets.Decorations.OreMutationEffects.DarkCorrosion]],
             OreMutationName = [[Dark Corrosion]],
             OreIconId = [[rbxassetid://118182815368293]],
-            MinSpawnCount = 0
-        },
-        [10] = {
-            Id = 10,
-            Name = [[Orange]],
-            ModelScale = 0.4375,
-            MutationId = [[Storm]],
-            MutationName = [[Storm]],
-            OreCountMultiplier = 1,
-            HitsMultiplier = 1,
-            IconId = [[rbxassetid://120733919890929]],
-            mutationMultiplier = 1,
-            OreEffectPath = nil,
-            OreMutationName = [[Storm]],
-            OreIconId = nil,
             MinSpawnCount = 0
         }
     },
@@ -681,22 +666,6 @@ return {
             IconId = [[rbxassetid://126093643550265]],
             BlankIconId = [[rbxassetid://75766964265120]],
             CollectionCashReward = 50
-        },
-        [51] = {
-            Quality = 51,
-            Name = [[Rift Crystal Blade]],
-            ModelPath = [[Assets.Decorations.PurchasedSwordPack.P32]],
-            IconId = [[rbxassetid://80881898048856]],
-            BlankIconId = [[rbxassetid://75766964265120]],
-            CollectionCashReward = 51
-        },
-        [52] = {
-            Quality = 52,
-            Name = [[Suncrest Greatsword]],
-            ModelPath = [[Assets.Decorations.PurchasedSwordPack.P31]],
-            IconId = [[rbxassetid://111661461356073]],
-            BlankIconId = [[rbxassetid://75766964265120]],
-            CollectionCashReward = 52
         }
     },
     MineLevelOreData = {

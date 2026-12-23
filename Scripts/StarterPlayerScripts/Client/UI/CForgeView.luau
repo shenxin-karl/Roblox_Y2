@@ -228,6 +228,17 @@ function View.New(root)
     self._hint = FXLoader:Here(self._controls, "Hint")
     self._touch = UserInputService.TouchEnabled
     if self._touch then
+        -- 提高短文案的字号上限，长译文仍由 TextScaled 按可用空间收缩。
+        for name, size in pairs({Title = 54, Quality = 58, Count = 30, CountCaption = 25}) do
+            self._labels[name]:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = size
+        end
+        for name, size in pairs({CurrentCaption = 30, NextCaption = 30, CurrentValue = 54, NextValue = 57, Growth = 25}) do
+            self._incomeLabels[name]:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = size
+        end
+        for index, name in ipairs(OutcomeNames) do
+            self._outcomes[name]:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = 30
+            self._values[name]:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = 40
+        end
         -- 右手拇指常用的敲击键放在下方，出炉键在上方。
         self._hint.Visible = false
         self._controls.AnchorPoint = Vector2.new(1, 0.5)
@@ -505,7 +516,7 @@ function View:RefreshText()
     end
     self._labels.Result.TextColor3 = resultColor
     local result = self._labels.Result
-    result.TextSize = showGain and 32 or self._resultTextSize
+    result.TextSize = if self._touch then 40 elseif showGain then 32 else self._resultTextSize
     local limit = result:FindFirstChildOfClass("UITextSizeConstraint")
     if limit then
         limit.MaxTextSize = result.TextSize

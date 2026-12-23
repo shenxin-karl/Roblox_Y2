@@ -48,7 +48,7 @@ return {
             HeldHandler = [[Image]],
             NumberArray = nil,
             KVTable = {
-                MutationId = [[Silver]]
+                MutationId = [[Poison]]
             }
         },
         [1302] = {
@@ -70,7 +70,7 @@ return {
             HeldHandler = [[Image]],
             NumberArray = nil,
             KVTable = {
-                MutationId = [[Frost]]
+                MutationId = [[Frostbite]]
             }
         },
         [1304] = {
@@ -81,7 +81,7 @@ return {
             HeldHandler = [[Image]],
             NumberArray = nil,
             KVTable = {
-                MutationId = [[Inferno]]
+                MutationId = [[Thunderstorm]]
             }
         },
         [1305] = {
@@ -92,7 +92,7 @@ return {
             HeldHandler = [[Image]],
             NumberArray = nil,
             KVTable = {
-                MutationId = [[Astral]]
+                MutationId = [[Rainbow]]
             }
         },
         [1306] = {
@@ -103,7 +103,7 @@ return {
             HeldHandler = [[Image]],
             NumberArray = nil,
             KVTable = {
-                MutationId = [[Diamond]]
+                MutationId = [[Starlight]]
             }
         },
         [1307] = {
@@ -114,7 +114,7 @@ return {
             HeldHandler = [[Image]],
             NumberArray = nil,
             KVTable = {
-                MutationId = [[Rainbow]]
+                MutationId = [[DarkCorrosion]]
             }
         },
         [20010] = {

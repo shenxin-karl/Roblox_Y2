@@ -448,7 +448,7 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
     end
 end
 
---- 每个矿区独立抽取变异和结算档位，统一刷矿并同步下次刷新时间。
+--- 相同周期的矿区同时刷矿，按矿区同步下次刷新时间。
 function Service.Init()
     local pickaxe = FXLoader:Shared("Assets.Decorations.MiningPickaxe")
     local root = Instance.new("Folder")
@@ -458,8 +458,7 @@ function Service.Init()
     local guards = Instance.new("Folder")
     guards.Name = "MineGuards"
     guards.Parent = decorations
-    local refreshByZone = {}
-    local refreshSeconds = GameConfig.MineLevelOreData[1].RefreshSeconds
+    local refreshGroups = {}
     local rocksByLevel = {}
     for levelId, config in pairs(GameConfig.MineLevelOreData) do
         local zone = FXLoader:FindFromWorkspace(config.ZonePath)
@@ -467,6 +466,7 @@ function Service.Init()
             warn("Missing ore spawn zone: " .. config.ZonePath)
             continue
         end
+        local refreshSeconds = config.RefreshSeconds
         assert(refreshSeconds > 0 and config.SpawnCount > 0 and config.SpawnCount % 1 == 0,
             "Invalid ore refresh settings for " .. config.ZonePath)
         local rocks, weights = {}, {}
@@ -530,30 +530,34 @@ function Service.Init()
                 DropOre(if spots[1] then spots[1].Position else floor, folder, ore.Grade, rock, ore.Remaining)
             end
         end)
-        refreshByZone[zone] = function()
+        local group = refreshGroups[refreshSeconds] or {}
+        refreshGroups[refreshSeconds] = group
+        group[levelId] = function()
             if zone:IsDescendantOf(workspace) then
                 RefreshZone(zone, folder, config, rocks, lottery, diameter)
             else
                 folder:Destroy()
-                refreshByZone[zone] = nil
+                group[levelId] = nil
+                workspace:SetAttribute(Settings.MineLevelRefreshAttribute .. levelId, nil)
             end
         end
     end
 
-    -- 全矿区共用第一区的刷新周期，每轮统一触发。
-    task.spawn(function()
-        if #Players:GetPlayers() == 0 then
-            Players.PlayerAdded:Wait()
-        end
-        while next(refreshByZone) do
-            for _, refresh in pairs(refreshByZone) do
-                task.spawn(refresh)
+    for seconds, group in pairs(refreshGroups) do
+        task.spawn(function()
+            if #Players:GetPlayers() == 0 then
+                Players.PlayerAdded:Wait()
             end
-            workspace:SetAttribute(Settings.MineLevelRefreshAttribute, workspace:GetServerTimeNow() + refreshSeconds)
-            task.wait(refreshSeconds)
-        end
-        workspace:SetAttribute(Settings.MineLevelRefreshAttribute, nil)
-    end)
+            while next(group) do
+                local deadline = workspace:GetServerTimeNow() + seconds
+                for levelId, refresh in pairs(group) do
+                    workspace:SetAttribute(Settings.MineLevelRefreshAttribute .. levelId, deadline)
+                    task.spawn(refresh)
+                end
+                task.wait(math.max(0, deadline - workspace:GetServerTimeNow()))
+            end
+        end)
+    end
 
     --- 手动放下沿用拾取时的剩余时间，防止反复拾取重置倒计时。
     --- @param userId number 网络层认证的玩家编号。

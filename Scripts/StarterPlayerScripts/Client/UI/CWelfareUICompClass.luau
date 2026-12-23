@@ -14,7 +14,7 @@ Loader:RequireFromParent(script, "Generated.CWelfareView")
 local Component = FX.Class("CWelfareUICompClass", "CWelfareView")
 local Text = FX.Text
 local TranslationTexts = Text.Define("Y2Welfare", {
-    OreReward = "{item} Ore ×{amount}",
+    OreReward = "Q{level:int} {item} Ore ×{amount}",
     ClaimFailed = "A reward could not be claimed. Please try again.",
     GroupClaimed = "Group gift claimed! +{amount} Diamonds",
     ClaimGroup = "CLAIM {amount} DIAMONDS",
@@ -252,7 +252,7 @@ function Component:OnUpdate(serverTime)
     end
 end
 
---- 按实际发放的道具编号查询名称和图标。
+--- 按实际发放的道具编号查询矿石等级、名称和图标。
 --- @param reward table 福利规则中定义的奖励。
 --- @return table View 所需的名称、图标类别和可选道具图。
 function Component:GetRewardDisplay(reward)
@@ -264,6 +264,7 @@ function Component:GetRewardDisplay(reward)
         local item = _G.ItemConfig.Display[itemId]
         if reward.type == "Ore" then
             local name = table.clone(TranslationTexts.OreReward)
+            name.level = _G.ItemConfig.Data[itemId].KVTable.LevelId
             name.itemSource = item.Name
             return {name = name, icon = "Egg", image = item.IconId}
         end
@@ -272,7 +273,7 @@ function Component:GetRewardDisplay(reward)
     return {name = reward.id, icon = reward.id == "Money" and "Coin" or "Gem"}
 end
 
---- 矿名按配置原文翻译，品类与数量由完整模板决定语序。
+--- 矿名按配置原文翻译，等级使用封顶后的实际矿石等级。
 --- @param name string | table 道具原文或附带矿名的奖励定义。
 --- @param amount number 奖励数量。
 --- @return string 当前语言的奖励文案。
@@ -280,7 +281,7 @@ function Component:FormatReward(name, amount)
     if type(name) ~= "table" or name.Key ~= TranslationTexts.OreReward.Key then
         return Component.Super.FormatReward(self, name, amount)
     end
-    return Text.Tr(name, {itemSource = name.itemSource, amount = self:FormatNumber(amount)})
+    return Text.Tr(name, {level = name.level, itemSource = name.itemSource, amount = self:FormatNumber(amount)})
 end
 
 --- @param amount number 原始奖励数量。

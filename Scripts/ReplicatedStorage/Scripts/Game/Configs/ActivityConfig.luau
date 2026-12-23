@@ -162,6 +162,18 @@ return {
                 Id = [[Diamonds]],
                 Count = 5
             }
+        },
+        [4] = {
+            Index = 4,
+            Id = [[invite]],
+            Title = [[Play with Friends]],
+            Target = 2,
+            Reward = {
+                Type = [[Ore]],
+                Id = 20010,
+                Count = 1,
+                LevelOffset = 2
+            }
         }
     },
     CommonConfig = {

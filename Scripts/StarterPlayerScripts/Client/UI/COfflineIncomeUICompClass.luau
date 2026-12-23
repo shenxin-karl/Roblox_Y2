@@ -3,7 +3,6 @@ local FX = _G.FX
 local FXLoader = FX.Loader
 local Fields = _G.PlayerDataConfig
 local Common = _G.GameConfig.CommonConfig
-local Numerical = FXLoader:RequireShared("Scripts.Game.Configs.NumericalConfig")
 local Utility = FXLoader:RequireShared("Scripts.Game.Shared.GameUtility")
 local DiamondPurchase = FXLoader:RequireFromParent(script, "CDiamondPurchase")
 local MoneyRain = FXLoader:RequireFromParent(script, "CMoneyRain")
@@ -28,7 +27,6 @@ function Component:Ctor(owner)
         diamondCost = Common.OfflineDoubleClaimDiamondCost,
         claimMultiplier = Common.OfflineClaimMultiplier,
         maxHours = Common.OfflineMaxSeconds / 3600,
-        incomePercent = Numerical.offlineIncomeRate * 100,
     }
     self._requestId, self._settledThrough = 0, 0
     self._failed, self._autoOpened = false, false

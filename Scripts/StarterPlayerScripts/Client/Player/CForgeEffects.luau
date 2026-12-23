@@ -546,6 +546,15 @@ function Effects:GetBoardPanel()
     return self._boardPanel
 end
 
+--- 剑平放时局部 X 轴朝向镜头，宽剑的近端超出训练剑时沿视线退让。
+--- @return number 手机近景需要额外后退的距离。
+function Effects:GetSwordCameraRetreat()
+    if not self._sword then
+        return 0
+    end
+    return math.max(0, (self._sword.Size.X * 0.5 - 1.06) * 1.25)
+end
+
 --- 太阳落入当前锤头，跟随实际握柄旋转与位移。
 --- @return Vector3 动画锤头的世界坐标。
 function Effects:GetHammerPosition()

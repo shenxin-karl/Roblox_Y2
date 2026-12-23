@@ -21,21 +21,21 @@ local PressedUpgradeTenColors = ColorSequence.new(Color3.fromRGB(206, 52, 190), 
 local UnavailableColors = ColorSequence.new(Color3.fromRGB(174, 174, 174), Color3.fromRGB(103, 103, 103))
 local CollectColors = ColorSequence.new(Color3.fromRGB(146, 255, 210), Color3.fromRGB(1, 242, 83))
 local Ink = Color3.fromRGB(18, 10, 27)
--- 按矿石配置的实际变异效果配色，历史 ID Astral 对应彩虹，Rainbow 对应暗蚀。
+-- 与矿石和变异石共用同一组变异 ID。
 local MutationColors = {
-    Silver = ColorSequence.new(Color3.fromHex("E1FF56"), Color3.fromHex("28E876")), -- 剧毒
+    Poison = ColorSequence.new(Color3.fromHex("E1FF56"), Color3.fromHex("28E876")), -- 剧毒
     Flame = ColorSequence.new(Color3.fromHex("FFE96B"), Color3.fromHex("FF441B")), -- 烈焰
-    Frost = ColorSequence.new(Color3.fromHex("EBFFFF"), Color3.fromHex("26BDFF")), -- 冰蚀
-    Inferno = ColorSequence.new(Color3.fromHex("ACECFF"), Color3.fromHex("7461FF")), -- 雷暴
-    Astral = ColorSequence.new({
+    Frostbite = ColorSequence.new(Color3.fromHex("EBFFFF"), Color3.fromHex("26BDFF")), -- 冰霜
+    Thunderstorm = ColorSequence.new(Color3.fromHex("ACECFF"), Color3.fromHex("7461FF")), -- 雷暴
+    Rainbow = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromHex("FF5376")),
         ColorSequenceKeypoint.new(0.25, Color3.fromHex("FFDF46")),
         ColorSequenceKeypoint.new(0.5, Color3.fromHex("50FF93")),
         ColorSequenceKeypoint.new(0.75, Color3.fromHex("48CEFF")),
         ColorSequenceKeypoint.new(1, Color3.fromHex("E77BFF")),
     }),
-    Diamond = ColorSequence.new(Color3.fromHex("FFFDD6"), Color3.fromHex("FFAD18")), -- 星辉
-    Rainbow = ColorSequence.new(Color3.fromHex("FF78F6"), Color3.fromHex("AC45FF")), -- 暗蚀
+    Starlight = ColorSequence.new(Color3.fromHex("FFFDD6"), Color3.fromHex("FFAD18")), -- 星辉
+    DarkCorrosion = ColorSequence.new(Color3.fromHex("FF78F6"), Color3.fromHex("AC45FF")), -- 暗蚀
     Storm = ColorSequence.new(Color3.fromHex("DDE5FF"), Color3.fromHex("829AFF")),
 }
 local TranslationTexts = Text.Define("SlotSword", {
