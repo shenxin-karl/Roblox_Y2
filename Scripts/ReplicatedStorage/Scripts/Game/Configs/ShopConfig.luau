@@ -43,7 +43,7 @@ return {
             GemGoodsId = 205,
             NameTxt = [[Money Multiplier ×{rate}]],
             DescTxt = nil,
-            IconId = nil,
+            IconId = [[rbxassetid://88523199655864]],
             UnlockedDesc = nil,
             ConfirmDesc = [[Permanently increase cash from displayed swords, including offline income.]],
             GiftDesc = [[The creator gave you {amount} diamonds! Use them to upgrade your money multiplier.]]
