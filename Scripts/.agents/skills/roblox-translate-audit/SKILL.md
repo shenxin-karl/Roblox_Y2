@@ -10,7 +10,7 @@ description: 仅在用户显式调用时检查 Roblox 游戏代码中玩家可�
 ## 只读查漏
 
 1. 读 [工作区指南](../../../AGENTS.md)、[本地化](../roblox-localization/SKILL.md)、[外部工具协作](../roblox-external-tools/SKILL.md) 和 [XLSX 游戏配置](../roblox-external-tools/references/game-config.md)。从 Scripts 确认 Git 根目录，核对配置 MCP 绑定的是同一项目。
-2. 按工具指南用 `sgtk.docs.read` 读取 `AGENTS.md` 和 `skills/translation/SKILL.md`。调用 `sgtk.translation.execute_script`，传入 `code` 为 `return {selected: translation.getRules(), catalog: translation.getCatalog()};`。后续每次调用都将首次返回的 `projectId` 与 `code` 并列传入。将 `result.selected.rules` 展开为（相对工作簿路径、配置 Key、字段 Key）集合，合并重复选择，区分数字和字符串。核对工程 ID 和 `result.catalog.diagnostics`，列出需要进一步核实的工作簿。
+2. 按工具指南用 `sgtk.docs.read` 读取 `AGENTS.md`、`skills/roblox-dev/SKILL.md` 和 `skills/roblox-dev/references/translation.md`。调用 `sgtk.roblox_dev.execute_script`，传入 `code` 为 `return {selected: translation.getRules(), catalog: translation.getCatalog()};`。后续每次调用都将首次返回的 `projectId` 与 `code` 并列传入。将 `result.selected.rules` 展开为（相对工作簿路径、配置 Key、字段 Key）集合，合并重复选择，区分数字和字符串。核对工程 ID 和 `result.catalog.diagnostics`，列出需要进一步核实的工作簿。
 3. 从 Scripts 中的配置读取和玩家展示位置双向追踪。检查 `Text.TrSource`、封装函数、UI 文本赋值、提示和格式化参数，沿别名、跨模块传值和动态索引回溯实际字段。也检查直接显示配置原文的路径。排除仅用于内部 ID、资源路径、枚举、日志的值，以及由脚本常量或静态节点提供的文案。
 4. 用配置 MCP 核实源工作簿、Meta 配置 Key、字段类型和实际样例。只考虑收集器支持的 `string`、`string_option`，结构表取列 Key，键值表取行 Key。以 Meta 中的配置 Key 定位数据，用实际展示代码确认字段用途。按字段比对已选集合，即使样例文本相同也要分别核查。
 
@@ -24,7 +24,7 @@ description: 仅在用户显式调用时检查 Roblox 游戏代码中玩家可�
 
 重新调用 `translation.getRules()` 核对最新选择。跳过已选字段，变化影响确认范围时重新对齐。将用户已确认且仍缺少的字段组成增量规则数组。沿用目录中的相对工作簿路径、配置 Key 和字段 Key，保留数字或字符串类型。
 
-以下均为 `sgtk.translation.execute_script` 的请求参数。将占位符替换为首次查询返回的工程 ID。假设已有 Name，用户只确认补选 Desc，则只传 Desc。
+以下均为 `sgtk.roblox_dev.execute_script` 的请求参数。将占位符替换为首次查询返回的工程 ID。假设已有 Name，用户只确认补选 Desc，则只传 Desc。
 
 ```json
 {
