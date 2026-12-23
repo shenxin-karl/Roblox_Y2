@@ -21,22 +21,22 @@ local TranslationTexts = Text.Define("WeaponStealResult", {
 })
 
 local tiers = _G.GameConfig.WeaponStealData
-assert(type(tiers) == "table" and tiers[1], "WeaponStealData requires MinLevel 1")
-for minLevel, tier in pairs(tiers) do
-    assert(type(minLevel) == "number" and minLevel >= 1 and minLevel % 1 == 0
-        and type(tier) == "table" and tier.MinLevel == minLevel,
-        "Invalid WeaponStealData.MinLevel at key " .. tostring(minLevel))
+assert(type(tiers) == "table" and tiers[1], "WeaponStealData requires MinQuality 1")
+for minQuality, tier in pairs(tiers) do
+    assert(type(minQuality) == "number" and minQuality >= 1 and minQuality % 1 == 0
+        and type(tier) == "table" and tier.MinQuality == minQuality,
+        "Invalid WeaponStealData.MinQuality at key " .. tostring(minQuality))
     assert(type(tier.Price) == "number" and tier.Price > 0 and tier.Price % 1 == 0,
-        "Invalid WeaponStealData.Price at MinLevel " .. tostring(minLevel))
+        "Invalid WeaponStealData.Price at MinQuality " .. tostring(minQuality))
 end
 
---- 按成品武器自身等级计算正式偷取价格。
---- @param level number 已校验的武器等级。
+--- 按成品武器自身品质计算正式偷取价格。
+--- @param quality number 已校验的武器品质。
 --- @return number 单次钻石价格。
-local function Price(level)
+local function Price(quality)
     local best = tiers[1]
-    for minLevel, tier in pairs(tiers) do
-        if minLevel <= level and minLevel > best.MinLevel then
+    for minQuality, tier in pairs(tiers) do
+        if minQuality <= quality and minQuality > best.MinQuality then
             best = tier
         end
     end
@@ -135,7 +135,7 @@ function Transfer.Quote(buyer, ownerId, slotId, placementId)
     if not owner then
         return "Unavailable"
     end
-    local offer = {Token = HttpService:GenerateGUID(false), Price = Price(sword.Level),
+    local offer = {Token = HttpService:GenerateGUID(false), Price = Price(sword.Quality),
         Owner = owner, OwnerId = ownerId, OwnerSession = session, SlotId = slotId,
         PlacementId = placementId, Expires = os.time() + 30}
     quotes[buyer] = offer
@@ -170,7 +170,7 @@ function Transfer.Confirm(buyer, token)
     local sword = Revalidate()
     if not sword then
         return "Unavailable"
-    elseif Price(sword.Level) ~= offer.Price then
+    elseif Price(sword.Quality) ~= offer.Price then
         return Transfer.Quote(buyer, ownerId, offer.SlotId, offer.PlacementId)
     elseif buyer:GetNumber(Fields.Diamonds) < offer.Price then
         return "InsufficientDiamonds"
@@ -191,7 +191,7 @@ function Transfer.Confirm(buyer, token)
     local outcome
     if not sword then
         outcome = "Unavailable"
-    elseif Price(sword.Level) ~= offer.Price then
+    elseif Price(sword.Quality) ~= offer.Price then
         outcome = "Requote"
     elseif buyer:GetNumber(Fields.Diamonds) < offer.Price then
         outcome = "InsufficientDiamonds"

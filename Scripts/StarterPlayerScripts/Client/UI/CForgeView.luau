@@ -189,6 +189,7 @@ end
 function View.New(root)
     local self = setmetatable({}, View)
     self._root = root
+    self._hotbar = FXLoader:PlayerGui("SvnHotbar")
     -- 锻造仍留在屏幕上；缺钻时让货币商店（30）盖在锻造操作之上。
     root.DisplayOrder = 25
     self._surface = FXLoader:Here(root, "BoardSurface")
@@ -231,14 +232,14 @@ function View.New(root)
         self._hint.Visible = false
         self._controls.AnchorPoint = Vector2.new(1, 0.5)
         self._controls.Position = UDim2.new(1, -16, 0.66, 0)
-        self._controls.Size = UDim2.fromOffset(168, 140)
+        self._controls.Size = UDim2.fromOffset(140, 124)
         for index, button in ipairs({self.GreatStrikeButton, self.StrikeButton}) do
-            button.Position = UDim2.fromOffset(0, (index - 1) * 76)
-            button.Size = UDim2.fromOffset(168, 64)
+            button.Position = UDim2.fromOffset(0, (index - 1) * 68)
+            button.Size = UDim2.fromOffset(140, 56)
             button.TextScaled = true
             local constraint = button:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
             constraint.MinTextSize = 8
-            constraint.MaxTextSize = 26
+            constraint.MaxTextSize = 23
             constraint.Parent = button
         end
     end
@@ -260,6 +261,8 @@ end
 --- @param stationId number 服务端同步的台位编号。
 function View:Open(panel, stationId)
     self:Close()
+    self._savedHotbarEnabled = self._hotbar.Enabled
+    self._hotbar.Enabled = false
     if self._touch then
         self._savedTouchControls = GuiService.TouchControlsEnabled
         GuiService.TouchControlsEnabled = false
@@ -288,6 +291,10 @@ end
 
 --- 退出时清理残留闪屏与木板引用，不销毁 Studio 模板副本。
 function View:Close()
+    if self._savedHotbarEnabled ~= nil then
+        self._hotbar.Enabled = self._savedHotbarEnabled
+        self._savedHotbarEnabled = nil
+    end
     if self._savedTouchControls ~= nil then
         GuiService.TouchControlsEnabled = self._savedTouchControls
         self._savedTouchControls = nil

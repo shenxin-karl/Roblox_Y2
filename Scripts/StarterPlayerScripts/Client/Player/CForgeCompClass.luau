@@ -383,7 +383,7 @@ function Comp:TryOpenView(stationId)
     local base = desktop.CFrame
     local position = base:PointToWorldSpace(Vector3.new(-1.3, 5.5, -8.7))
     self._touchCamera = UserInputService.TouchEnabled
-    local targetHeight = if self._touchCamera then 3.65 else 2.5
+    local targetHeight = if self._touchCamera then 3.8 else 2.5
     local target = base:PointToWorldSpace(Vector3.new(-1.3, targetHeight, 1))
     self._cameraFrame = CFrame.lookAt(position, target)
     self._cameraFocus = CFrame.new(target)
@@ -596,7 +596,7 @@ function Comp:UpdateView(deltaTime)
     local aspect = size.X / math.max(1, size.Y)
     local fieldOfView = math.deg(2 * math.atan(12.8 / (2 * 9 * aspect)))
     -- 手机横屏按竖直视野容纳放大后的木牌、抬锤和剑，窄屏仍需保住横向宽度。
-    camera.FieldOfView = math.clamp(fieldOfView, if self._touchCamera then 54 else 44, 95)
+    camera.FieldOfView = math.clamp(fieldOfView, if self._touchCamera then 47 else 44, 95)
     local frame = self._cameraFrame
     if fieldOfView > 95 then
         -- 窄竖屏达到视角上限后沿视线后退，保留完整锤子而不是继续拉伸视角。

@@ -1862,27 +1862,27 @@ return {
     },
     WeaponStealData = {
         [1] = {
-            MinLevel = 1,
+            MinQuality = 1,
             Price = 20
         },
-        [5] = {
-            MinLevel = 5,
+        [9] = {
+            MinQuality = 9,
             Price = 180
         },
-        [10] = {
-            MinLevel = 10,
+        [17] = {
+            MinQuality = 17,
             Price = 680
         },
-        [15] = {
-            MinLevel = 15,
+        [25] = {
+            MinQuality = 25,
             Price = 1680
         },
-        [20] = {
-            MinLevel = 20,
+        [33] = {
+            MinQuality = 33,
             Price = 3880
         },
-        [32] = {
-            MinLevel = 32,
+        [41] = {
+            MinQuality = 41,
             Price = 6888
         }
     },
