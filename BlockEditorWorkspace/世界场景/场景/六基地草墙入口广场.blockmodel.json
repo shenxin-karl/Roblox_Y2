@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 1,
   "guid": "2eecfd52-4ff8-4c64-bc1a-1ae015f25cb5",
   "rootNodeId": "studio-block-models-root",
   "nodes": [
@@ -79,9 +79,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -175,
+          -87.5,
           0,
-          70
+          35
         ],
         "rotation": [
           0,
@@ -106,9 +106,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -105,
+          -52.5,
           0,
-          70
+          35
         ],
         "rotation": [
           0,
@@ -133,9 +133,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -35,
+          -17.5,
           0,
-          70
+          35
         ],
         "rotation": [
           0,
@@ -160,9 +160,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          35,
+          17.5,
           0,
-          70
+          35
         ],
         "rotation": [
           0,
@@ -187,9 +187,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          105,
+          52.5,
           0,
-          70
+          35
         ],
         "rotation": [
           0,
@@ -214,9 +214,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          175,
+          87.5,
           0,
-          70
+          35
         ],
         "rotation": [
           0,
@@ -241,9 +241,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -124,
+          -62,
           0,
-          -52
+          -26
         ],
         "rotation": [
           0,
@@ -268,9 +268,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -166,
+          -83,
           0,
-          -52
+          -26
         ],
         "rotation": [
           0,
@@ -295,9 +295,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -82,
+          -41,
           0,
-          -52
+          -26
         ],
         "rotation": [
           0,

@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 1,
   "guid": "d0f63022-d9c4-4817-ac56-89804b77cf42",
   "rootNodeId": "studio-block-models-root",
   "nodes": [
@@ -33,9 +33,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -93,
-          0.04,
-          125
+          -46.5,
+          0.02,
+          62.5
         ],
         "rotation": [
           0,
@@ -61,7 +61,7 @@
       "transform": {
         "position": [
           0,
-          0.06,
+          0.03,
           0
         ],
         "rotation": [
@@ -87,9 +87,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -22,
-          0.06,
-          -12
+          -11,
+          0.03,
+          -6
         ],
         "rotation": [
           0,
@@ -114,8 +114,8 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -200,
-          0.04,
+          -100,
+          0.02,
           0
         ],
         "rotation": [
@@ -237,9 +237,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -31,
-          0.04,
-          125
+          -15.5,
+          0.02,
+          62.5
         ],
         "rotation": [
           0,
@@ -264,9 +264,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          31,
-          0.04,
-          125
+          15.5,
+          0.02,
+          62.5
         ],
         "rotation": [
           0,
@@ -291,9 +291,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          93,
-          0.04,
-          125
+          46.5,
+          0.02,
+          62.5
         ],
         "rotation": [
           0,
@@ -318,9 +318,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -93,
-          0.04,
-          -125
+          -46.5,
+          0.02,
+          -62.5
         ],
         "rotation": [
           0,
@@ -345,9 +345,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -31,
-          0.04,
-          -125
+          -15.5,
+          0.02,
+          -62.5
         ],
         "rotation": [
           0,
@@ -372,9 +372,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          31,
-          0.04,
-          -125
+          15.5,
+          0.02,
+          -62.5
         ],
         "rotation": [
           0,
@@ -399,9 +399,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          93,
-          0.04,
-          -125
+          46.5,
+          0.02,
+          -62.5
         ],
         "rotation": [
           0,
@@ -426,9 +426,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          20,
-          0.06,
-          16
+          10,
+          0.03,
+          8
         ],
         "rotation": [
           0,
@@ -453,9 +453,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          14,
-          0.06,
-          -21
+          7,
+          0.03,
+          -10.5
         ],
         "rotation": [
           0,
