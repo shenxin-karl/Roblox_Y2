@@ -273,7 +273,7 @@
                 "id": "56cf597f-29c9-4f7f-ab27-464351a2b2d1",
                 "name": "TextSizeConstraint",
                 "properties": {
-                  "MaxTextSize": 24,
+                  "MaxTextSize": 28,
                   "MinTextSize": 1
                 }
               }
@@ -316,7 +316,7 @@
               "Text": "Your weapons earned while you were away",
               "TextColor3": "#d6ddda",
               "TextScaled": true,
-              "TextSize": 24,
+              "TextSize": 28,
               "TextTransparency": 0,
               "TextWrapped": true,
               "TextXAlignment": "Center",
@@ -405,7 +405,7 @@
                 "id": "f1cf7112-5151-4e1f-8650-c9f039e1896d",
                 "name": "TextSizeConstraint",
                 "properties": {
-                  "MaxTextSize": 16,
+                  "MaxTextSize": 20,
                   "MinTextSize": 1
                 }
               }
@@ -441,14 +441,14 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 22,
+                  "offset": 24,
                   "scale": 0
                 }
               },
               "Text": "",
               "TextColor3": "#d6ddda",
               "TextScaled": true,
-              "TextSize": 16,
+              "TextSize": 20,
               "TextTransparency": 0,
               "TextWrapped": true,
               "TextXAlignment": "Center",
@@ -465,7 +465,7 @@
                 "id": "b5ea45c3-1886-4763-b882-765111ce178c",
                 "name": "TextSizeConstraint",
                 "properties": {
-                  "MaxTextSize": 18,
+                  "MaxTextSize": 22,
                   "MinTextSize": 1
                 }
               }
@@ -490,7 +490,7 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 258,
+                  "offset": 254,
                   "scale": 0
                 }
               },
@@ -501,14 +501,14 @@
                   "scale": 0
                 },
                 "y": {
-                  "offset": 25,
+                  "offset": 27,
                   "scale": 0
                 }
               },
               "Text": "",
               "TextColor3": "#d6ddda",
               "TextScaled": true,
-              "TextSize": 18,
+              "TextSize": 22,
               "TextTransparency": 0,
               "TextWrapped": true,
               "TextXAlignment": "Center",

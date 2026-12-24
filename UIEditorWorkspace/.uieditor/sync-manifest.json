@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "mode": "roblox",
+  "files": {
+    "AGENTS.md": "52d6de1e955c88b9f72fd285ec146d873a51001a46e0a470144a0d5d4a0cf424",
+    "Docs/Roblox.md": "acf2ec2b9ff2bc04ad47aa401f7e868092292c1e2a2e089bc2cb3d63f1ac20a6",
+    ".agents/skills/roblox-localization/references/audit-text.md": "95f0cf2335c1c2cbb387ad379803e50bd265c32920541c116d13d3f1c2710aa1",
+    ".agents/skills/roblox-localization/references/text-localization.md": "81a41278f524c41a2a9beaf2ae8e3f74ca029a573e22e3a7b1675ac94ba85b36",
+    ".agents/skills/roblox-luau-standards/references/coding-standards.md": "e2998d7fc5f5f45dcd4299e69d95607e6a8acab192550f660bf2b573b37d337f",
+    ".agents/skills/roblox-ui-authoring/references/editor-api.md": "120e732761da7f7f3405ef7b183edace1db6f4db7667aaedf56cbaf3214d5250",
+    ".agents/skills/roblox-ui-authoring/references/presentation-contract.md": "10011511e815a963d1e96a3cc26c8520293c256a9a9e211a912f2ce86043cecb",
+    ".agents/skills/roblox-ui-authoring/references/runtime-api.md": "de52a41184245aa72bd70c95e43909782b8186f0f82d7d2d4446ef1dd5684781",
+    ".agents/skills/roblox-ui-authoring/references/script-contract-example.md": "03767375e72b4699ddf79ec5c264552d97febd09768a0eb217586c6e423f96c7"
+  }
+}

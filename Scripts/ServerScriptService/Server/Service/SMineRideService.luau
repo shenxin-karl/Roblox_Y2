@@ -866,7 +866,7 @@ local function DestroyRide(ride)
     ride.seat.Parent:Destroy()
 end
 
---- 离座后由服务端同步落点，交还控制权前检查原乘客是否又被同步到下车点。
+--- 离座后由服务端同步落点，交还控制权后仍检查客户端首轮物理同步。
 --- @param ride table 已解除座位连接的矿车。
 --- @param root BasePart 原乘客当前角色的根节点。
 --- @param stationExit Vector3? 自动回家时的下车位置，炸弹送回安全区时不校正。
@@ -881,15 +881,32 @@ local function HoldReturnOwnership(ride, root, stationExit)
             or not root:IsDescendantOf(workspace) or not root:CanSetNetworkOwnership() then
             return
         end
-        -- 只纠正退回原车位的角色，不重复交矿、装备或推进教程。
-        if stationExit and rider.Health > 0 and not rider.Sit
-            and (root.Position - stationExit).Magnitude <= ride.cartLength / 2 + Mine.MineStopTolerance
-            and _G.SPlayerObjectManager:GetPlayerObject(player.UserId) == ride.riderPlayer then
-            ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character)
-        end
         if held then
             root:SetNetworkOwnershipAuto()
         end
+        if not stationExit or player.Parent ~= Players then
+            return
+        end
+
+        -- 自动分配可能晚于调用帧。覆盖所有权交接和往返同步，期间不锁定玩家移动。
+        local deadline = os.clock() + 2 * (RETURN_OWNERSHIP_SECONDS + player:GetNetworkPing())
+        local exitRadius = ride.cartLength / 2 + Mine.MineStopTolerance
+        repeat
+            if player.Parent ~= Players or player.Character ~= character or rider.RootPart ~= root
+                or rider.Health <= 0 or rider.Sit or rider.SeatPart or root.Anchored
+                or not root:IsDescendantOf(workspace) then
+                return
+            end
+            if (root.Position - stationExit).Magnitude <= exitRadius then
+                if _G.SPlayerObjectManager:GetPlayerObject(player.UserId) == ride.riderPlayer then
+                    -- 只重新定位一次，不重复交矿、装备、推进教程或再次启动落点检查。
+                    HoldReturnOwnership(ride, root, nil)
+                    ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character)
+                end
+                return
+            end
+            RunService.Heartbeat:Wait()
+        until os.clock() >= deadline
     end)
 end
 
