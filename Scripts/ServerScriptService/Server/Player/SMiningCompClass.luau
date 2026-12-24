@@ -266,7 +266,7 @@ function Comp:MaxSmeltSize(roundId, token)
         if blank.BlankId == delivery.BlankId and blank.SizePercent < SmeltRules.MaxSizePercent then
             if self:GetNumber(Fields.Diamonds) < cost then
                 insufficientDiamonds = true
-            elseif player:RunDataTransaction(function()
+            elseif player:RunDiamondTransaction("ContextualPurchase", "MaxSmeltSize", function()
                 return player:RequireComponent("FSRewardComp"):ConsumeRewards({
                     {Type = "Money", Currency = "Diamonds", Count = cost},
                 }) and self:SetTableFields(Fields.PendingSmelt, {SizePercent = SmeltRules.MaxSizePercent})

@@ -130,7 +130,7 @@ function Comp:ClaimOffline(boosted)
         end
         amount *= Config.OfflineClaimMultiplier
     end
-    local success = self:GetPlayerObject():RunDataTransaction(function()
+    local success = self:GetPlayerObject():RunDiamondTransaction("ContextualPurchase", "OfflineBoost", function()
         return self:ClearOfflineIncome(data)
             and self:RequireComponent("FSRewardComp"):ExchangeRewards(costs,
                 {{Type = "Money", Currency = "Money", Count = amount}})
@@ -273,7 +273,7 @@ function Comp:ReplyGift(token, accepted)
     local received = receiverPlayer:RunDataTransaction(function()
         return reward:AddRewards(rewards)
     end)
-    local sent = received and senderPlayer:RunDataTransaction(function()
+    local sent = received and senderPlayer:RunDiamondTransaction("Gameplay", "OreGift", function()
         return inventory:RemoveItemFromGridId(offer.Grid, 1)
             and (not progress or sender:SetTable(Fields.WelfareTasks, progress))
             and (cost == 0 or sender:RequireComponent("FSRewardComp"):ConsumeRewards({

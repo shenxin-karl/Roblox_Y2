@@ -416,7 +416,7 @@ function Comp:Collect(slotId)
     if Tutorial.IsSelfMade(sword, self:GetPlayerId()) and not self:GetTableView(Fields.TutorialProgress).Reached["8"] then
         rewards[1].WelcomeDiamonds = Numerical.initialDiamonds
         table.insert(rewards, {Type = "Money", Currency = "Diamonds", Count = Numerical.initialDiamonds})
-        success = self:GetPlayerObject():RunDataTransaction(function()
+        success = self:GetPlayerObject():RunDiamondTransaction("Onboarding", "FirstCollection", function()
             return reward:AddRewards(rewards)
         end)
     else

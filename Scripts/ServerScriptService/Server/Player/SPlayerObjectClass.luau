@@ -28,6 +28,24 @@ function Player:OnPlayerLogin()
     Player.Super.OnPlayerLogin(self)
 end
 
+--- 以成功事务前后的实际差额统计钻石，忽略回滚和未动用钻石的奖励。
+--- @param transaction string 平台经济交易类型。
+--- @param sku string 稳定的商品或玩法名称。
+--- @param callback function 原有不让出执行权的结算回调。
+--- @return boolean 仅返回业务事务的提交结果。
+function Player:RunDiamondTransaction(transaction, sku, callback)
+    local field = _G.PlayerDataConfig.Diamonds
+    local before = self:GetNumber(field)
+    if not self:RunDataTransaction(callback) then
+        return false
+    end
+    local balance = self:GetNumber(field)
+    if balance ~= before then
+        self:RequireComponent("SAnalyticsComp"):DiamondsChanged(balance - before, balance, transaction, sku)
+    end
+    return true
+end
+
 --- 框架登录时要求实现此回调，当前无需迁移存档。
 function Player:MigrateData(_version)
 end

@@ -23,7 +23,7 @@ function MoneyMultiplier.Buy(player, expectedTier)
 
     local slots = player:RequireComponent("SSlotSwordComp")
     slots:Accrue()
-    local success = player:RunDataTransaction(function()
+    local success = player:RunDiamondTransaction("Shop", "MoneyMultiplier", function()
         return player:RequireComponent("FSRewardComp"):ExchangeRewards({
             {Type = "Money", Currency = "Diamonds", Count = price},
         }, {}) and player:SetNumber(Fields.PaidMultiplierTier, tier + 1)

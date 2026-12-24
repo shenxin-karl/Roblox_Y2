@@ -189,7 +189,7 @@ function Comp:RecoverSword(failureId)
         return
     end
     local rewards = self:RequireComponent("FSRewardComp")
-    self:GetPlayerObject():RunDataTransaction(function()
+    self:GetPlayerObject():RunDiamondTransaction("ContextualPurchase", "ForgeRecovery", function()
         if not rewards:ConsumeRewards({{Type = "Money", Currency = "Diamonds", Count = Settings.RecoveryDiamondCost}}) then
             return false
         end
@@ -260,7 +260,7 @@ local function DeliverSword(self, data, showResult)
     if success then
         guideFeedback = analytics:ForgeDelivered(data)
     elseif firstAttempt then
-        analytics:Record("WeaponPending", nil, data.RoundId)
+        analytics:Record("WeaponPending", nil, data.FinishMode)
     end
     if showResult and not success then
         analytics:OnUpdate(os.time())

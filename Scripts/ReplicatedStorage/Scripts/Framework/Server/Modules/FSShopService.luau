@@ -64,6 +64,13 @@ function Shop:ProcessReceipt(receipt)
     self._busy[id] = true
     local ok, decision = pcall(function()
         if not storage:HasPurchaseReceipt(id, session, receipt.PurchaseId) then
+            -- 发奖前仅传递凭证标识。统计失败或让出执行权均不影响结算与重试。
+            if self.OnReceiptAnalyticsReceived then
+                Immediate(function()
+                    self.OnReceiptAnalyticsReceived(player, receipt.PurchaseId, receipt.ProductId)
+                    return true
+                end)
+            end
             local context = FX.BuyContextClass.New(player, receipt.ProductId, 1)
             if not Immediate(function()
                 return context:CanBuy()
@@ -77,7 +84,7 @@ function Shop:ProcessReceipt(receipt)
                 if context:Buy() ~= true then
                     return false
                 end
-                -- 项目回调只取得收据副本，异常或 yield 不改变已完成的发奖。
+                -- 项目可在本次事务内登记待报记录，不在这里发送平台事件。
                 local metadata
                 if self.CaptureReceiptAnalytics then
                     Immediate(function()
@@ -85,7 +92,7 @@ function Shop:ProcessReceipt(receipt)
                         return true
                     end)
                 end
-                -- 档案只保留最小去重标记，分析元数据保留在当前会话。
+                -- 框架收据表只保留永久去重标记，回调参数留在当前会话。
                 record = {analytics = metadata}
                 return storage:RecordPurchaseReceipt(id, session, receipt.PurchaseId, true)
             end) then
@@ -105,7 +112,7 @@ function Shop:ProcessReceipt(receipt)
         end
 
         -- 首次保存失败后保留内存快照，重试保存成功才消费；历史记录不会进入 pending。
-        -- 持久标记先于分析副作用，崩溃或平台失败允许漏报，不为分析重试支付。
+        -- 跨会话补报由项目读取待报记录，不为分析重试支付。
         local pending = self._pendingAnalytics[player]
         local record = pending and pending[receipt.PurchaseId]
         if record then

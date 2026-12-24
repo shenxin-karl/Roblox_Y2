@@ -89,7 +89,7 @@ function CollectAllIncome:Collect(player, purchase, price)
         return "Empty"
     end
     local reward = player:RequireComponent("FSRewardComp")
-    local success = player:RunDataTransaction(function()
+    local success = player:RunDiamondTransaction("Shop", "CollectAllIncome", function()
         if purchase then
             return reward:ExchangeRewards({{Type = "Money", Currency = "Diamonds", Count = price}}, rewards)
                 and player:SetFlag(Fields.CollectAllIncomeUnlocked, true)
@@ -143,7 +143,7 @@ function WeaponLock:Execute(player, action, slotId, placementId, token)
     end
     local base = player:GetTable(Fields.BaseData)
     base.SlotData[tostring(slotId)].Locked = lock or nil
-    local success = player:RunDataTransaction(function()
+    local success = player:RunDiamondTransaction("Shop", "WeaponLock", function()
         return (not lock or player:RequireComponent("FSRewardComp"):ConsumeRewards({
             {Type = "Money", Currency = "Diamonds", Count = WeaponLockPrice},
         })) and player:SetTable(Fields.BaseData, base)

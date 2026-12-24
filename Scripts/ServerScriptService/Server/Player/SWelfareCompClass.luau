@@ -164,6 +164,23 @@ function Component:OnPlayerLogout()
     end
 end
 
+--- 福利矿石直接入包，在奖励事务内记录来源，保留玩家实际采矿的独立标记。
+--- @param reward table 已解析的奖励条目。
+--- @param source string 服务端已校验的福利类型。
+--- @return boolean 奖励和首次入包时间是否均已写入。
+function Component:GrantWelfareReward(reward, source)
+    if not self:RequireComponent("FSRewardComp"):AddRewards({reward}) then
+        return false
+    end
+    if reward.Type == "Item" and Rules.GetGiftOre(reward.ItemId) then
+        local progress = self:GetTableView(Fields.TutorialProgress)
+        if not progress.FirstGiftOreAt and not progress.Reached["3"] and not progress.Reached["11"] then
+            return self:SetTableFields(Fields.TutorialProgress, {FirstGiftOreAt = os.time(), FirstOreSource = source})
+        end
+    end
+    return true
+end
+
 --- 校验当天唯一可领的格子，将奖励与进度一起提交。
 --- @param id string 客户端请求的签到格 ID。
 --- @param day number 服务端计算的 UTC 日序号。
@@ -178,8 +195,8 @@ function Component:ClaimSignIn(id, day)
     local reward = self:ResolveReward(item.reward)
     data.ClaimedCount = item.day
     data.LastClaimDay = day
-    return self:GetPlayerObject():RunDataTransaction(function()
-        return self:RequireComponent("FSRewardComp"):AddRewards({reward})
+    return self:GetPlayerObject():RunDiamondTransaction("TimedReward", "SignIn", function()
+        return self:GrantWelfareReward(reward, "signin")
             and self:SetTable(Fields.SevenDaySignIn, data)
     end)
 end
@@ -212,8 +229,8 @@ function Component:ClaimGroupReward()
             data.GroupClaimed = true
             local config = Rules.GroupReward
             local reward = {Type = config.Type, Currency = config.Id, Count = config.Count}
-            return player:RunDataTransaction(function()
-                return self:RequireComponent("FSRewardComp"):AddRewards({reward}) and self:SetTable(Fields.WelfareData, data)
+            return player:RunDiamondTransaction("Gameplay", "GroupReward", function()
+                return self:GrantWelfareReward(reward, "group") and self:SetTable(Fields.WelfareData, data)
             end)
         end
     end
@@ -283,8 +300,9 @@ function Component:Claim(kind, id)
     if kind == "task" then
         field, snapshot = Fields.WelfareTasks, tasks
     end
-    return player:RunDataTransaction(function()
-        return self:RequireComponent("FSRewardComp"):AddRewards({reward}) and self:SetTable(field, snapshot)
+    local transaction = kind == "task" and "Gameplay" or "TimedReward"
+    return player:RunDiamondTransaction(transaction, "Welfare_" .. kind, function()
+        return self:GrantWelfareReward(reward, kind) and self:SetTable(field, snapshot)
     end)
 end
 

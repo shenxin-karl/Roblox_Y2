@@ -1966,7 +1966,7 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 55,
+                      "offset": 139,
                       "scale": 0
                     },
                     "y": {
@@ -1977,7 +1977,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 250,
+                      "offset": 165,
                       "scale": 0
                     },
                     "y": {
@@ -2038,7 +2038,7 @@
                   "LayoutOrder": 0,
                   "Position": {
                     "x": {
-                      "offset": 39,
+                      "offset": 139,
                       "scale": 0
                     },
                     "y": {
@@ -2049,7 +2049,7 @@
                   "Rotation": 0,
                   "Size": {
                     "x": {
-                      "offset": 281,
+                      "offset": 165,
                       "scale": 0
                     },
                     "y": {
@@ -3903,6 +3903,61 @@
                   },
                   "Visible": true,
                   "ZIndex": 6
+                }
+              },
+              {
+                "children": [],
+                "className": "ImageLabel",
+                "id": "ef49869a-8aaf-483d-96ca-7b6f061d62fd",
+                "imageAssetId": "c9dc7cb60bf741c49535a5ad318f21c8",
+                "name": "DailyDiamondImg",
+                "properties": {
+                  "AnchorPoint": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "AutoLocalize": true,
+                  "BackgroundColor3": "#ffffff",
+                  "BackgroundTransparency": 1,
+                  "ClipsDescendants": false,
+                  "Image": "rbxassetid://123110249883616",
+                  "ImageColor3": "#ffffff",
+                  "ImageTransparency": 0,
+                  "LayoutOrder": 0,
+                  "Position": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 22,
+                      "scale": 0
+                    }
+                  },
+                  "Rotation": 0,
+                  "ScaleType": "Fit",
+                  "Size": {
+                    "x": {
+                      "offset": 150,
+                      "scale": 0
+                    },
+                    "y": {
+                      "offset": 150,
+                      "scale": 0
+                    }
+                  },
+                  "TileSize": {
+                    "x": {
+                      "offset": 0,
+                      "scale": 1
+                    },
+                    "y": {
+                      "offset": 0,
+                      "scale": 1
+                    }
+                  },
+                  "Visible": true,
+                  "ZIndex": 8
                 }
               }
             ],

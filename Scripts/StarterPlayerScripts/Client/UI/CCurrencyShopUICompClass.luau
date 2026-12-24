@@ -38,6 +38,8 @@ function Component:OnReady()
     self.State = {tab = "Robux", open = false}
     self._collectAllRequestId = 0
     self._collectAllReceivedThrough = 0
+    self._shopVisit = 1
+    self._seenProducts = {}
     self:Hide()
     self._stall = MarketStall.Bind(self, "ShopStallPrompt", TranslationTexts.Open, function()
         self:OpenTab("Diamond")
@@ -56,14 +58,12 @@ function Component:OnReady()
     end))
     self:TrackConnection(MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, purchased)
         if userId == self:GetPlayerNode().UserId and productId == self._promptProductId then
-            if not purchased then
-                FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Canceled", productId, "CurrencyShop")
-                self._seenProducts[productId] = nil
-            end
+            FX.Network:SendMsgToServer("C2S_CommerceAnalytics", purchased and "Confirmed" or "Canceled",
+                productId, "CurrencyShop", self._promptVisit)
             self._promptProductId = nil
+            self._promptVisit = nil
         end
     end))
-    self._seenProducts = {}
     local elapsed = 0
     --- 每次打开期间只记录实际进入可见列表的报价。
     --- @param dt number 距上一帧的秒数。
@@ -89,9 +89,17 @@ function Component:ObserveQuotes()
         if product.currency == "Robux" and not product.unavailable and card and not self._seenProducts[id]
             and card.button.AbsolutePosition.Y < bottom
             and card.button.AbsolutePosition.Y + card.button.AbsoluteSize.Y > top then
-            self._seenProducts[id] = true
-            FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Seen", id, "CurrencyShop")
+            self:MarkQuoteSeen(id)
         end
+    end
+end
+
+--- 同一次打开商店只记一次曝光，提前点击时补记尚未扫描到的商品。
+--- @param productId number 平台商品编号。
+function Component:MarkQuoteSeen(productId)
+    if not self._seenProducts[productId] then
+        self._seenProducts[productId] = true
+        FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Seen", productId, "CurrencyShop", self._shopVisit)
     end
 end
 
@@ -226,6 +234,7 @@ end
 function Component:OnHide()
     self.State.open = false
     self:_CancelPreflight()
+    self._shopVisit += 1
     self._seenProducts = {}
 end
 
@@ -309,19 +318,19 @@ function Component:OnUIAction(action, payload)
         end
         local commonUI = self:GetOwner():RequireComponent("CCommonUICompClass")
         local productId = product.productId
-        FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Seen", productId, "CurrencyShop")
+        self:MarkQuoteSeen(productId)
+        local visit = self._shopVisit
         self._robuxPreflight = task.defer(function()
             local ok, prompted = pcall(commonUI.ShowDeveloperBuyUI, commonUI, productId)
             self._robuxPreflight = nil
             if ok and prompted then
                 self._promptProductId = productId
-                FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Request", productId, "CurrencyShop")
+                self._promptVisit = visit
+                FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "Request", productId, "CurrencyShop", visit)
                 return
             end
-            if not ok then
-                FX.Network:SendMsgToServer("C2S_CommerceAnalytics", "CallFailed", productId, "CurrencyShop")
-            end
-            self._seenProducts[productId] = nil
+            FX.Network:SendMsgToServer("C2S_CommerceAnalytics", ok and "PreflightRejected" or "CallFailed",
+                productId, "CurrencyShop", visit)
             commonUI:ShowLocalizedTips(self.BaseViewTranslationTexts.Unavailable)
         end)
         return

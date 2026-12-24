@@ -21,6 +21,11 @@ return {
         Type = "number", Key = "Diamonds", DefVal = 0,
         KVTable = PlayerKVEnum.ePlayerData, Sync = true,
     },
+    -- 仅保留尚未完成统计的付款快照，独立于永久收据去重标记。
+    PendingReceiptAnalytics = {
+        Type = "table", Key = "PendingReceiptAnalytics", DefVal = {},
+        KVTable = PlayerKVEnum.ePlayerData, Sync = false,
+    },
     -- 仅在本服区分单槽领取和其他金币到账，不写入存档。
     SlotCollection = {
         Type = "table", Key = "SlotCollection", DefVal = {Sequence = 0}, Sync = true,

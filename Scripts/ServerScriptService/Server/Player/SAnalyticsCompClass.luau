@@ -21,6 +21,7 @@ end
 --- 开始本次统计会话，首次到访创建贯穿两轮的漏斗标识。
 function Comp:StartSession()
     self._session = HttpService:GenerateGUID(false)
+    self:ReportSavedReceipts()
     local progress = self:GetTable(Fields.TutorialProgress)
     if not progress.FirstAt then
         progress.FirstAt = os.time()
@@ -28,7 +29,7 @@ function Comp:StartSession()
         progress.FunnelVersion = Tutorial.Version
         progress.Reached["1"] = progress.FirstAt
         self:SetTable(Fields.TutorialProgress, progress)
-        self:Event("FirstJoin", progress.FirstAt)
+        self:Event("FirstJoin")
     end
     self._tutorialSession = progress.FirstSession
     self:SendTutorialFunnels(progress, os.time())
@@ -113,24 +114,81 @@ function Comp:RestartTutorial()
     self:OnUpdate(now)
 end
 
---- 原始事件携带本次会话与版本；数值默认是发生时间。
+--- 仅使用可分组的维度，普通行为每次计一。
 --- @param name string 稳定的事件名。
---- @param value number? 发生时间或事件值。
---- @param detail string? 具体结果或业务关联标识。
+--- @param value number? 金额、等级或耗时等业务量。
+--- @param detail string? 稳定的结果、商品或入口。
+--- @return boolean 本地上报调用是否成功。
 function Comp:Event(name, value, detail)
     local player = self:GetPlayerNode()
     if self._session and player and player.Parent then
-        FS.AnalyticsManager:Custom(player, "Y2_" .. name, value or os.time(),
-            {Tutorial.Version .. "/" .. Version, self._session, detail or "Success"})
+        return FS.AnalyticsManager:Custom(player, "Y2_" .. name, value or 1,
+            {Tutorial.Version, Version, detail or "Success"})
     end
+    return false
+end
+
+--- 只统计已提交的钻石变动，付费发放使用到账时的余额快照。
+--- @param delta number 带方向的实际变动量。
+--- @param balance number 该笔交易后的钻石余额。
+--- @param transaction string 平台交易类型。
+--- @param sku string 稳定商品或玩法标识。
+--- @return boolean 本地上报调用是否成功。
+function Comp:DiamondsChanged(delta, balance, transaction, sku)
+    local player = self:GetPlayerNode()
+    if player and delta ~= 0 then
+        local flow = Enum.AnalyticsEconomyFlowType
+        return FS.AnalyticsManager:Economy(player, delta > 0 and flow.Source or flow.Sink,
+            "Diamonds", math.abs(delta), balance, transaction, sku)
+    end
+    return false
+end
+
+--- 登录时补报上次已存档的记录；在线回调只处理刚保存的那一笔，绝不重放发奖。
+--- @param purchaseId string? 在线保存成功的收据号，登录时省略。
+function Comp:ReportSavedReceipts(purchaseId)
+    local field = Fields.PendingReceiptAnalytics
+    local pending = self:GetTable(field)
+    local changed = false
+    for id, record in pairs(pending) do
+        if purchaseId and id ~= purchaseId then
+            continue
+        end
+        local product = tostring(record.Product)
+        if not record.Fulfilled and self:NamedFunnel("Y2_RobuxFulfillment", id, 2, "发货保存成功", product) then
+            record.Fulfilled, changed = true, true
+        end
+        if record.Diamonds and self:DiamondsChanged(record.Diamonds, record.Balance, "IAP", product) then
+            record.Diamonds, changed = nil, true
+        end
+        if not record.Delivered and self:Event("RobuxDeliverySaved", nil, product .. "/Unattributed") then
+            record.Delivered, changed = true, true
+        end
+        if record.Fulfilled and not record.Diamonds and record.Delivered then
+            pending[id] = nil
+        end
+    end
+    if not changed or not self:SetTable(field, pending) then
+        return
+    end
+    -- 尽快保存各项回执，避免等待周期存档；不阻塞平台购买确认。
+    local storage = FS.PlayerKVDataManager
+    local userId = self:GetPlayerId()
+    local session = storage:GetSessionToken(userId)
+    task.defer(function()
+        if storage:IsSessionActive(userId, session) then
+            storage:Save(userId, session)
+        end
+    end)
 end
 
 --- 按实际发生时刻记录事件，并保存首次满足的里程碑。
 --- @param name string 稳定的事件名。
 --- @param step (number|string)? 已完成的引导里程碑。
 --- @param detail string? 具体结果。
-function Comp:Record(name, step, detail)
-    self:Event(name, nil, detail)
+--- @param value number? 事件业务量。
+function Comp:Record(name, step, detail, value)
+    self:Event(name, value, detail)
     if step then
         local progress = self:GetTable(Fields.TutorialProgress)
         local key = tostring(step)
@@ -152,7 +210,12 @@ function Comp:MiningAction(action)
     local key = if action == "Ore" then (if follow then "FollowUpOre" else "3")
         else (if follow then "FollowUp" else "First") .. action
     if not reached[key] then
-        self:Record("Mine" .. action, key)
+        local source
+        if key == "FirstSmelt" then
+            local progress = self:GetTableView(Fields.TutorialProgress)
+            source = progress.FirstOreSource or (progress.FirstGiftOreAt and "Gift" or "Mining")
+        end
+        self:Record("Mine" .. action, key, source)
     end
 end
 
@@ -166,7 +229,7 @@ end
 --- @param blank table 实际入包的模具。
 --- @return boolean 本次交付是否有引导反馈。
 function Comp:MoldDelivered(blank)
-    self:Event("BlankSmelted", nil, blank.BlankId)
+    self:Event("BlankSmelted", blank.SizePercent)
     local progress = self:GetTable(Fields.TutorialProgress)
     if progress.Reached.SecondMold or progress.Reached["18"] then
         return false
@@ -187,9 +250,9 @@ function Comp:ForgeStarted(data)
         local crafted = self:GetTableView(Fields.TutorialProgress).Crafted
         step = if crafted == 0 then 5 elseif GameEnum.FollowUpTutorialEnabled and crafted == 1 then "SecondForge" else nil
     end
-    self:Record("ForgeStarted", step, (data.BlankId or "Gift") .. "/" .. data.RoundId)
+    self:Record("ForgeStarted", step, data.MakerUserId == self:GetPlayerId() and "SelfMade" or "Gift")
     if GameEnum.FollowUpTutorialEnabled and data.AfterTutorial then
-        self:Event("PostTutorialForgeStarted", nil, data.RoundId)
+        self:Event("PostTutorialForgeStarted")
         self:AdvancePostTutorial(2, "开始新一轮锻造", data.RoundId)
     end
     self:AdvanceOffline("再次开始锻造", 4)
@@ -199,9 +262,9 @@ end
 --- @param data table 刚刚交付的锻造状态。
 --- @return boolean? 本次交付是否有引导反馈。
 function Comp:ForgeDelivered(data)
-    self:Event("WeaponDelivered", nil, data.RoundId .. "/" .. data.FinishMode)
+    self:Event("WeaponDelivered", data.HammerCount, data.FinishMode)
     if GameEnum.FollowUpTutorialEnabled and data.AfterTutorial then
-        self:Event("PostTutorialWeaponDelivered", nil, data.RoundId)
+        self:Event("PostTutorialWeaponDelivered")
         self:AdvancePostTutorial(3, "获得新武器", data.RoundId)
     end
     if data.MakerUserId ~= self:GetPlayerId() then
@@ -233,7 +296,7 @@ end
 --- @param count number 本次购买的等级数。
 function Comp:WorkshopUpgraded(id, level, count)
     local milestone = if id == "income" then "IncomeUpgrade" elseif id == "forge" then "ForgeUpgrade" else nil
-    self:Record("WorkshopUpgrade", milestone, id .. "/" .. level .. "/" .. (level + count))
+    self:Record("WorkshopUpgrade", milestone, id, level + count)
     if self:IsComplete() then
         self:FirstPostUpgrade(id)
     end
@@ -258,26 +321,24 @@ function Comp:ObserveSlotResults(current, previous)
     if current.LastPlacement and (current.Placements or 0) > (previous.Placements or 0) then
         local result = current.LastPlacement
         local afterTutorial = GameEnum.FollowUpTutorialEnabled and result.AfterTutorial
-        self:Event(afterTutorial and "PostTutorialWeaponPlaced" or "WeaponPlaced", result.At,
-            result.Round .. "/" .. result.Slot)
+        self:Event(afterTutorial and "PostTutorialWeaponPlaced" or "WeaponPlaced", nil, tostring(result.Slot))
         if afterTutorial then
             self:AdvancePostTutorial(4, "放置新武器", result.Round)
         end
     end
     if current.FirstCollection and not previous.FirstCollection then
         local result = current.FirstCollection
-        self:Event("FirstHomemadeCollection", current.Reached["8"],
-            result.Round .. "/" .. result.Slot .. "/" .. result.Amount)
+        self:Event("FirstHomemadeCollection", result.Amount, tostring(result.Slot))
     end
     if current.LastUpgrade and (current.WeaponUpgrades or 0) > (previous.WeaponUpgrades or 0) then
         local result = current.LastUpgrade
-        self:Event("WeaponUpgrade", result.At, (result.Round or "Gift") .. "/" .. result.From .. "/" .. result.To)
+        self:Event("WeaponUpgrade", result.To, result.SelfMade and "SelfMade" or "Gift")
         if GameEnum.FollowUpTutorialEnabled and previous.Reached["18"] then
             self:FirstPostUpgrade("weapon")
         end
     end
     if current.LastUnlock and (current.Unlocks or 0) > (previous.Unlocks or 0) then
-        self:Event("SlotUnlocked", current.LastUnlock.At, tostring(current.LastUnlock.Slot))
+        self:Event("SlotUnlocked", nil, tostring(current.LastUnlock.Slot))
     end
 end
 
@@ -305,8 +366,14 @@ end
 --- @return number? 已有记录能够证明达标的时间，未达标返回 nil。
 local function GetFunnelTime(progress, key)
     local hit = progress.Reached
-    if (key == "FirstPickup" or key == "3") and progress.FirstGiftOreAt then
-        return math.min(hit[key] or math.huge, progress.FirstGiftOreAt)
+    if key == "FirstPickup" or key == "3" then
+        -- 旧档缺少福利领取时间时，首次通过熔炉背包校验可证明已经取得矿石。
+        local acquired = math.min(hit[key] or math.huge, progress.FirstGiftOreAt or math.huge,
+            hit.FirstSmelt or math.huge)
+        return acquired < math.huge and acquired or nil
+    elseif key == "FirstStrike" then
+        -- 零锤出炉也结束了锻造阶段，仅推进漏斗，不伪造实际敲击事件。
+        return hit.FirstStrike or hit["6"]
     elseif key == "7" and progress.PlacedSelfMade then
         return hit[key] or progress.PlacedSelfMadeAt or hit["11"]
     elseif key == "8" then
@@ -666,7 +733,7 @@ function Comp:OnUpdate(now)
     if not hit["2"] and self:GetNumber(Fields.BaseId) > 0 and humanoid and humanoid.RootPart
         and humanoid.Health > 0 and not humanoid.PlatformStand then
         hit["2"], changed = now, true
-        self:Event("ReadyToPlay", now)
+        self:Event("ReadyToPlay")
     end
     -- 旧档仅从实际持有的自制成品、有效槽位和收款凭据恢复，不补写旧漏斗事件。
     if not hit["11"] then
@@ -725,7 +792,7 @@ function Comp:OnUpdate(now)
     if not hit["11"] and hit["2"] and purchased and (hit["10"] or Tutorial.NeedsStrengthUpgrade(progress)) then
         hit["10"] = hit["10"] or now
         hit["11"], changed = now, true
-        self:Event("FirstRoundComplete", now, tostring(progress.FirstSlot))
+        self:Event("FirstRoundComplete", nil, tostring(progress.FirstSlot))
     end
     if GameEnum.FollowUpTutorialEnabled and hit["11"] then
         local count = self:CountPlacedWeapons(base)
@@ -741,7 +808,7 @@ function Comp:OnUpdate(now)
         if hit["13"] and not hit["18"] and count >= Tutorial.FollowUpWeaponGoal then
             hit["18"], changed = now, true
             progress.PostStep, progress.PostVariant = 1, progress.Hidden and "Hidden" or "Visible"
-            self:Event("TutorialComplete", now, progress.PostVariant)
+            self:Event("TutorialComplete", nil, progress.PostVariant)
             self:NamedFunnel("Y2_AfterTutorial", progress.FirstSession, 1, "完成新手引导", progress.PostVariant)
         end
     end

@@ -256,7 +256,7 @@ local function ResumeOnlineBuyer(buyer, session, purchase)
         else
             if not purchase.Sword then
                 purchase.Sword = state.Sword
-                if not buyer:RunDataTransaction(function()
+                if not buyer:RunDiamondTransaction("Shop", "WeaponSteal", function()
                     return reward:ConsumeRewards(costs) and buyer:SetTable(Fields.WeaponSteal, data)
                 end) then
                     return
@@ -285,7 +285,7 @@ local function ResumeOnlineBuyer(buyer, session, purchase)
     purchase = data.Purchase
     data.Purchase = nil
     local committed = state == "Committed"
-    local success = buyer:RunDataTransaction(function()
+    local success = buyer:RunDiamondTransaction("Shop", "WeaponStealRefund", function()
         if committed then
             return reward:AddRewards(Rewards(purchase.Sword)) and buyer:SetTable(Fields.WeaponSteal, data)
         end
