@@ -439,6 +439,7 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
             ride.riderPlayer = nil
             ride.upgrades = nil
             ride.returning = nil
+            ride.homeOnArrival = nil
             ride.tutorialReturn = nil
             ride.seat:SetAttribute("TutorialReturn", nil)
             UpdateRideFacing(ride)
@@ -559,7 +560,10 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
     if ride.manual then
         wantedDistance = ReadManualDistance(ride, rides, strength, maxSpeed)
     else
-        local rate = if targetSpeed == 0 then RETURN_BRAKING else RETURN_ACCELERATION
+        -- 自动返程的加速度与动力满速同比增长，保持各等级从静止到双倍满速的时间一致。
+        local rate = if targetSpeed == 0 then RETURN_BRAKING
+            elseif ride.returning then RETURN_ACCELERATION * ride.speedMultiplier
+            else RETURN_ACCELERATION
         local speedStep = rate * deltaTime
         ride.speed += math.clamp(targetSpeed - ride.speed, -speedStep, speedStep)
         wantedDistance = ride.distance + ride.speed * deltaTime
@@ -673,13 +677,17 @@ local function StepRide(ride, rides, tracks, deltaTime, now)
         SetManualDrive(ride, false)
         return
     end
-    local returningToStation = ride.returning or ride.arrivingAtStation
-    local reachedStation = if returningToStation then nextDistance == firstDistance else ride.arrivingAtMine
+    -- 接管时车身可能停在停车线前，沿用返站容差，仍需等实际车身进入站台。
+    local nearHome = ride.homeOnArrival and not ride.returning and not ride.switchTo
+        and nextDistance - firstDistance <= Mine.MineStopTolerance
+    local returningToStation = ride.returning or ride.arrivingAtStation or nearHome
+    local reachedStation = if returningToStation then nextDistance == firstDistance or nearHome else ride.arrivingAtMine
     if not reachedStation then
         return
     end
     -- 返站时车身可能受站台碰撞限制。仅在停车线附近已停稳且乘客能交矿时允许带偏差离座。
-    local offset = (ride.target - ride.seat.Position).Magnitude
+    local target = if nearHome then ride.lane.dock.Position + ride.direction * firstDistance else ride.target
+    local offset = (target - ride.seat.Position).Magnitude
     local root = ride.rider.RootPart
     if offset < 0.75 or (returningToStation and offset <= Mine.MineStopTolerance and not ride.switchTo
         and ride.seat.AssemblyLinearVelocity.Magnitude < 1 and root and _G.SMiningManager:IsInSafeZone(root.Position)) then
@@ -858,18 +866,28 @@ local function DestroyRide(ride)
     ride.seat.Parent:Destroy()
 end
 
---- 离座后短暂由服务端同步落点和速度，防止客户端残留的乘车位置覆盖传送。
+--- 离座后由服务端同步落点，交还控制权前检查原乘客是否又被同步到下车点。
 --- @param ride table 已解除座位连接的矿车。
 --- @param root BasePart 原乘客当前角色的根节点。
-local function HoldReturnOwnership(ride, root)
-    if not root:CanSetNetworkOwnership() then
-        return
+--- @param stationExit Vector3? 自动回家时的下车位置，炸弹送回安全区时不校正。
+local function HoldReturnOwnership(ride, root, stationExit)
+    local held = root:CanSetNetworkOwnership()
+    if held then
+        root:SetNetworkOwner(nil)
     end
     local player, character, rider = ride.owner, ride.riderCharacter, ride.rider
-    root:SetNetworkOwner(nil)
     task.delay(RETURN_OWNERSHIP_SECONDS, function()
-        if player.Character == character and rider.RootPart == root and not rider.SeatPart
-            and root:IsDescendantOf(workspace) and root:CanSetNetworkOwnership() then
+        if player.Character ~= character or rider.RootPart ~= root or rider.SeatPart
+            or not root:IsDescendantOf(workspace) or not root:CanSetNetworkOwnership() then
+            return
+        end
+        -- 只纠正退回原车位的角色，不重复交矿、装备或推进教程。
+        if stationExit and rider.Health > 0 and not rider.Sit
+            and (root.Position - stationExit).Magnitude <= ride.cartLength / 2 + Mine.MineStopTolerance
+            and _G.SPlayerObjectManager:GetPlayerObject(player.UserId) == ride.riderPlayer then
+            ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character)
+        end
+        if held then
             root:SetNetworkOwnershipAuto()
         end
     end)
@@ -885,7 +903,7 @@ local function FinishReturnHome(ride)
         or _G.SPlayerObjectManager:GetPlayerObject(player.UserId) ~= ride.riderPlayer then
         return
     end
-    HoldReturnOwnership(ride, root)
+    HoldReturnOwnership(ride, root, root.Position)
     local placed = ride.riderPlayer:RequireComponent("SBaseComp"):PlaceAtBase(character)
     if placed and ride.tutorialReturn and not ride.riderPlayer:GetTableView(Fields.TutorialProgress).ReturnedHome then
         ride.riderPlayer:SetTableFields(Fields.TutorialProgress, {ReturnedHome = true})
@@ -913,7 +931,7 @@ local function StepBombReturn(ride, character, now)
     DestroyRide(ride)
     local arrival = _G.SMiningManager:GetSafeZoneReturn()
     if arrival then
-        HoldReturnOwnership(ride, root)
+        HoldReturnOwnership(ride, root, nil)
         character:PivotTo(arrival)
         root.AssemblyLinearVelocity = Vector3.zero
         root.AssemblyAngularVelocity = Vector3.zero
@@ -1201,12 +1219,10 @@ function SMineRideService.Init()
         end)
     end
 
-    --- 中断时撤销接送和教程标记，恢复车头方向并停在当前轨道。
+    --- 接管驾驶只停掉自动驾驶，到站回家请求保留到本次离座。
     --- @param ride table 当前正在自动返程的矿车。
     local function CancelReturn(ride)
         ride.returning = nil
-        ride.tutorialReturn = nil
-        ride.seat:SetAttribute("TutorialReturn", nil)
         ride.seat:SetAttribute("AutoReturning", nil)
         UpdateRideFacing(ride)
         ride.speed = 0
@@ -1217,6 +1233,10 @@ function SMineRideService.Init()
     FX.Network:RegClientMsgCallback("C2S_ExitMineRide", function(userId)
         local ride = GetRiddenCart(rides, userId)
         if ride then
+            ride.returnOnBoard = nil
+            ride.homeOnArrival = nil
+            ride.tutorialReturn = nil
+            ride.seat:SetAttribute("TutorialReturn", nil)
             if ride.returning then
                 CancelReturn(ride)
             end
@@ -1286,6 +1306,7 @@ function SMineRideService.Init()
         if not ride or ride.returning or ride.waitingForBrakeRelease then
             return
         end
+        ride.homeOnArrival = true
         ride.returning = true
         SetManualDrive(ride, false)
         UpdateRideFacing(ride)
@@ -1323,7 +1344,7 @@ function SMineRideService.Init()
         end
     end
 
-    --- 自动返程按钮发起接送，非驾驶按键只能取消当前接送。
+    --- 自动返程按钮发起接送，非驾驶按键只中断自动驾驶。
     --- @param userId number 网络层已认证的请求者 ID。
     --- @param cancel boolean? 按键中断时为 true，点击自动返程时省略。
     FX.Network:RegClientMsgCallback("C2S_ReturnMineRide", function(userId, cancel)
@@ -1348,14 +1369,14 @@ function SMineRideService.Init()
             elseif ride.owner.Parent ~= Players or (not ride.seat.Occupant and (ride.returned or not root
                 or (ride.wasRidden and _G.SMiningManager:IsInSafeZone(root.Position)))) then
                 -- 除停车线到站外，自动返程也可能在安全区内先收到离座事件。
-                local arrived = (ride.returned or ride.returning) and ride.owner.Parent == Players
+                local arrived = (ride.returned or ride.homeOnArrival) and ride.owner.Parent == Players
                     and root and character == ride.riderCharacter and ride.rider.Health > 0
                 if arrived and ride.rider.SeatPart == ride.seat then
                     continue
                 end
                 table.remove(rides, index)
                 DestroyRide(ride)
-                if arrived and ride.returning then
+                if arrived and ride.homeOnArrival then
                     RunService.PostSimulation:Once(function()
                         FinishReturnHome(ride)
                     end)

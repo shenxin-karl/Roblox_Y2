@@ -195,7 +195,7 @@ function Effects.New(station)
         core.Name = "SparkCore" .. index
         core.Attachment0, core.Attachment1 = tail, tip
         core.FaceCamera, core.Enabled = true, false
-        core.LightEmission, core.LightInfluence, core.Brightness = 0.65, 0, 1.4
+        core.LightEmission, core.LightInfluence, core.Brightness = 0.8, 0, 2
         core.Segments = 3
         core.Width0, core.Width1 = 0.025, 0
         core.Parent = anchor
@@ -203,8 +203,8 @@ function Effects.New(station)
         glow.Name = "SparkGlow" .. index
         glow.Width0 = 0.07
         glow.LightEmission = 1
-        glow.Brightness = 0.8
-        glow.Transparency = NumberSequence.new(0.8)
+        glow.Brightness = 1.2
+        glow.Transparency = NumberSequence.new(0.55)
         glow.Parent = anchor
         self._streaks[index] = {Tail = tail, Tip = tip, Core = core, Glow = glow}
     end
@@ -214,6 +214,32 @@ function Effects.New(station)
     self._light.Range = 5
     self._light.Parent = anchor
     self._impactBurst = WorkshopVisuals.CreateBurst(anchor)
+    -- 独立于高阶台位的烟雾、光环，所有档位都能看到碎火星和冷却中的铁屑。
+    local flecks = WorkshopVisuals.CreateBurst(anchor)
+    flecks.Name = "ForgeFlecks"
+    flecks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    flecks.LightEmission, flecks.Brightness = 1, 2.5
+    flecks.SpreadAngle = Vector2.new(85, 85)
+    flecks.Lifetime = NumberRange.new(0.16, 0.36)
+    flecks.Size = NumberSequence.new(0.24, 0.04)
+    flecks.Acceleration = Vector3.new(0, -36, 0)
+    self._flecks = flecks
+
+    local embers = flecks:Clone()
+    embers.Name = "ForgeEmbers"
+    embers.Lifetime = NumberRange.new(0.46, 0.72)
+    embers.SpreadAngle = Vector2.new(62, 62)
+    embers.Size = NumberSequence.new(0.38, 0.12)
+    embers.Squash = NumberSequence.new(0.65, 0.1)
+    embers.Rotation = NumberRange.new(0, 360)
+    embers.RotSpeed = NumberRange.new(-420, 420)
+    embers.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0),
+        NumberSequenceKeypoint.new(0.55, 0.1),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    embers.Parent = anchor
+    self._embers = embers
     self:RefreshImpactStyle()
     self._bloom = Instance.new("BloomEffect")
     self._bloom.Name = "ForgeContactBloom"
@@ -601,23 +627,34 @@ function Effects:RefreshImpactStyle()
     self._visualTier = tier
     local style = WorkshopVisuals.GetStyle(tier)
     WorkshopVisuals.ApplyColors(self._hammer, tier, "Forge")
-    self._light.Color = style.Color
+    self._light.Color = style.Color:Lerp(SteelWhite, 0.65)
     self._impactBurstCount = WorkshopVisuals.SetBurstStyle(self._impactBurst, tier)
-    local core = ColorSequence.new(style.Color, style.Accent)
+    self._flecks.Color = ColorSequence.new(SteelWhite, style.Accent)
+    self._embers.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, SteelWhite),
+        ColorSequenceKeypoint.new(0.3, style.Accent),
+        ColorSequenceKeypoint.new(0.6, style.Color),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(235, 60, 12)),
+    })
+    local core = ColorSequence.new(style.Color, style.Accent:Lerp(SteelWhite, 0.55))
     local glow = ColorSequence.new(style.Color)
     for index, streak in ipairs(self._streaks) do
         streak.Core.Color, streak.Glow.Color = core, glow
     end
 end
 
---- 落锤沿用现有火星池，叠加当前档位的短粒子反馈。
+--- 重击增加飞溅距离和碎屑数量，保留各档台位原有的附加特效。
 function Effects:EmitImpact()
-    self._suspendSparks = false
+    self._flecks.TimeScale, self._embers.TimeScale = 1, 1
     self:RefreshImpactStyle()
     self._heat = 1
     self._pulseAge = 0
     self._sparkAge = 0
-    self._activeSparks = self._powerful and 40 or 22
+    self._activeSparks = self._powerful and 40 or 24
+    self._flecks.Speed = self._powerful and NumberRange.new(13, 29) or NumberRange.new(8, 19)
+    self._embers.Speed = self._powerful and NumberRange.new(11, 17) or NumberRange.new(7, 12)
+    self._flecks:Emit(self._powerful and 48 or 26)
+    self._embers:Emit(self._powerful and 10 or 5)
     if self._visualTier >= 4 then
         self._impactBurst:Emit(self._impactBurstCount)
     end
@@ -626,15 +663,16 @@ function Effects:EmitImpact()
         streak.Core.Enabled, streak.Glow.Enabled = active, active
         if active then
             local angle = self._random:NextNumber(0, math.pi * 2)
-            local speed = self._random:NextNumber(14, self._powerful and 38 or 26)
+            local speed = self._random:NextNumber(14, self._powerful and 42 or 26)
             streak.Velocity = Vector3.new(math.cos(angle) * speed,
                 (math.sin(angle) * 0.8 + 0.25) * speed, self._random:NextNumber(-14, -5))
             streak.Lifetime = self._random:NextNumber(0.17, self._powerful and 0.42 or 0.31)
-            local longStreak = self._random:NextNumber() < 0.2
+            local longStreak = self._random:NextNumber() < (self._powerful and 0.45 or 0.3)
             streak.TailTime = longStreak
-                and self._random:NextNumber(0.025, self._powerful and 0.045 or 0.035)
+                and self._random:NextNumber(0.035, self._powerful and 0.065 or 0.048)
                 or self._random:NextNumber(0.006, 0.018)
-            streak.Width = self._random:NextNumber(0.018, 0.033)
+            streak.Width = longStreak and self._random:NextNumber(0.052, 0.078)
+                or self._random:NextNumber(0.028, 0.045)
             streak.Tail.Position, streak.Tip.Position = Vector3.zero, Vector3.zero
         end
     end
@@ -660,13 +698,14 @@ function Effects:UpdateSparks(deltaTime)
             streak.Tail.Position = origin + streak.Velocity * tailAge + SparkGravity * (tailAge * tailAge / 2)
             local progress = age / streak.Lifetime
             local fade = math.clamp((progress - 0.45) / 0.55, 0, 1)
-            streak.Core.Width0 = streak.Width * (1 - progress * 0.55)
-            streak.Glow.Width0 = streak.Core.Width0 * 2.5
+            local width = streak.Width * (1 - progress * 0.55)
+            streak.Core.Width0, streak.Core.Width1 = width * 0.35, width
+            streak.Glow.Width0, streak.Glow.Width1 = width, width * 2.6
             streak.Core.Transparency = NumberSequence.new({
                 NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, fade),
                 NumberSequenceKeypoint.new(1, fade),
             })
-            streak.Glow.Transparency = NumberSequence.new(0.8 + fade * 0.2)
+            streak.Glow.Transparency = NumberSequence.new(0.55 + fade * 0.45)
         end
     end
     if age >= 0.42 then
@@ -722,10 +761,10 @@ function Effects:Update(deltaTime)
         end
     end
     -- 多重锻造蓄力时让首锤火星悬停，追加落锤后恢复正常速度。
-    self:UpdateSparks(if self._suspendSparks then sparkDelta * 0.12 else sparkDelta)
+    self:UpdateSparks(sparkDelta * self._flecks.TimeScale)
     local flash = math.max(0, 1 - math.max(0, self._pulseAge - 0.025) / (self._powerful and 0.14 or 0.1))
     self:UpdateWeapon(deltaTime)
-    self._light.Brightness = flash * flash * (self._powerful and 3.5 or 2)
+    self._light.Brightness = flash * flash * (self._powerful and 6 or 3.5)
     self._bloom.Intensity = flash * (self._powerful and 0.28 or 0.18)
 end
 
@@ -738,7 +777,8 @@ function Effects:SetMultiFilm(playing)
         self._fadingSword:Destroy()
         self._fadingSword = nil
     end
-    self._suspendSparks = playing
+    self._flecks.TimeScale = playing and 0.12 or 1
+    self._embers.TimeScale = self._flecks.TimeScale
     local parent = if playing then nil else self._root
     self._hammer.Parent, self._localBoard.Parent = parent, parent
     return self._impactAnchor.CFrame * CFrame.Angles(0, math.pi, 0)

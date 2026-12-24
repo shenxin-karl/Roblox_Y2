@@ -515,12 +515,13 @@ function Service.Init()
         --- 在命中层就近散落原矿种，地面没有空位时仍保留脚下的掉落物。
         --- @param humanoid Humanoid 被守卫命中的角色控制器。
         --- @param origin Vector3 击飞前的角色位置。
+        --- @return boolean 是否击落矿石并结束本次追击。
         Guard.Start(zone, guards, levelId, function(humanoid, origin)
             local node = Players:GetPlayerFromCharacter(humanoid.Parent)
             local player = node and _G.SPlayerObjectManager:GetPlayerObject(node.UserId)
             local ores = player and player:RequireComponent("SMiningComp"):TakeGuardDrops(humanoid)
             if not ores then
-                return
+                return false
             end
             local point = zone.CFrame:PointToObjectSpace(origin)
             local floor = zone.CFrame:PointToWorldSpace(Vector3.new(point.X, zone.Size.Y / 2, point.Z))
@@ -529,6 +530,7 @@ function Service.Init()
                 local spots = FindDropSpots(zone, folder, origin, rock.DropDiameter)
                 DropOre(if spots[1] then spots[1].Position else floor, folder, ore.Grade, rock, ore.Remaining)
             end
+            return true
         end)
         local group = refreshGroups[refreshSeconds] or {}
         refreshGroups[refreshSeconds] = group

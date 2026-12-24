@@ -16,7 +16,7 @@ local FlightHeight = Mine.GuardFlightHeight
 local miners = setmetatable({}, {__mode = "k"})
 local protectedUntil = setmetatable({}, {__mode = "k"})
 
---- 携矿检查会重复调用，同层只登记一次，离区后可再次触发。
+--- 击落矿石只结束当前追击，再次敲矿或拾矿时重新登记。
 --- @param zone BasePart 玩家当前所在的刷矿地面。
 --- @param humanoid Humanoid 服务端确认敲矿、拾矿或携矿的角色。
 function Guard.RegisterTarget(zone, humanoid)
@@ -93,7 +93,7 @@ end
 --- @param zone BasePart 当前矿层使用的刷矿地面。
 --- @param folder Folder 守卫运行时容器。
 --- @param levelId number 矿层配置 ID。
---- @param onHit function 确认命中后，在击飞前处理目标携带的矿石。
+--- @param onHit function 在击飞前处理矿石，返回是否击落了携带的矿石。
 function Guard.Start(zone, folder, levelId, onHit)
     local model = FXLoader:Shared("Assets.Decorations.MineGuards.Level" .. levelId):Clone()
     model.Name = "MineGuard_Level" .. levelId
@@ -205,8 +205,13 @@ function Guard.Start(zone, folder, levelId, onHit)
                     local delta = nearestTarget.Position - hitOrigin
                     local outward = Vector3.new(delta.X, 0, delta.Z)
                     local direction = if outward.Magnitude > 0.001 then outward.Unit else forward
-                    onHit(chasing, nearestTarget.Position)
+                    local droppedOre = onHit(chasing, nearestTarget.Position)
                     Launch(chasing, nearestTarget, direction)
+                    if droppedOre then
+                        miners[chasing] = nil
+                        chasing.Parent:SetAttribute("MineGuardTarget", nil)
+                        chasing = nil
+                    end
                 end
                 swingTarget = nil
                 swing = 1.6
