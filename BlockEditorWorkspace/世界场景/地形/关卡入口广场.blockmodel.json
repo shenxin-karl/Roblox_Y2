@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 11,
   "guid": "93545818-45d5-440e-94e9-ff551ca3db6b",
   "rootNodeId": "asset-root",
   "nodes": [
@@ -50,29 +50,6 @@
       }
     },
     {
-      "id": "ai-node-3",
-      "name": "后场草台",
-      "parentId": "ai-node-1",
-      "type": "Group",
-      "transform": {
-        "position": [
-          0,
-          0,
-          0
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      }
-    },
-    {
       "id": "ai-node-4",
       "name": "营地草坪",
       "parentId": "ai-node-1",
@@ -80,7 +57,7 @@
       "transform": {
         "position": [
           0,
-          -2,
+          -1,
           0
         ],
         "rotation": [
@@ -97,42 +74,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          480,
-          4,
-          300
+          240,
+          2,
+          150
         ],
         "color": "#8acb50",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
+        "checker": true,
+        "studs": false
       }
     },
     {
       "id": "ai-node-5",
       "name": "后场红土",
-      "parentId": "ai-node-3",
+      "parentId": "ai-node-27",
       "type": "Geometry",
       "transform": {
         "position": [
           0,
-          3.25,
-          -112
+          1.625,
+          -56
         ],
         "rotation": [
           0,
@@ -148,42 +108,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          480,
-          6.5,
-          76
+          240,
+          3.25,
+          38
         ],
         "color": "#af7851",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "solid",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "checker"
-          }
-        }
+        "checker": true,
+        "studs": false
       }
     },
     {
       "id": "ai-node-6",
       "name": "后场草皮",
-      "parentId": "ai-node-3",
+      "parentId": "ai-node-27",
       "type": "Geometry",
       "transform": {
         "position": [
           0,
-          7,
-          -112
+          3.5,
+          -56
         ],
         "rotation": [
           0,
@@ -199,195 +142,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          480,
-          1,
-          76
+          240,
+          0.5,
+          38
         ],
         "color": "#88ca4f",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "checker",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
+        "checker": true,
+        "studs": false
       }
     },
     {
       "id": "ai-node-7",
       "name": "中央石阶1",
-      "parentId": "ai-node-3",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          3.3000000000000003,
-          -72.5
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          24,
-          6.6000000000000005,
-          3
-        ],
-        "color": "#ceb28a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "solid",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-8",
-      "name": "中央石阶2",
-      "parentId": "ai-node-3",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          2.75,
-          -69.5
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          24,
-          5.5,
-          3
-        ],
-        "color": "#ceb28a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "solid",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-9",
-      "name": "中央石阶3",
-      "parentId": "ai-node-3",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          2.2,
-          -66.5
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          24,
-          4.4,
-          3
-        ],
-        "color": "#ceb28a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "solid",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-10",
-      "name": "中央石阶4",
-      "parentId": "ai-node-3",
+      "parentId": "ai-node-27",
       "type": "Geometry",
       "transform": {
         "position": [
           0,
           1.6500000000000001,
-          -63.5
+          -36.25
         ],
         "rotation": [
           0,
@@ -403,93 +176,127 @@
       "geometry": {
         "type": "Box",
         "size": [
-          24,
+          12,
           3.3000000000000003,
-          3
+          1.5
         ],
         "color": "#ceb28a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "solid",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
+        "checker": false,
+        "studs": false
+      }
+    },
+    {
+      "id": "ai-node-8",
+      "name": "中央石阶2",
+      "parentId": "ai-node-27",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          0,
+          1.375,
+          -34.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          12,
+          2.75,
+          1.5
+        ],
+        "color": "#ceb28a",
+        "checker": false,
+        "studs": false
+      }
+    },
+    {
+      "id": "ai-node-9",
+      "name": "中央石阶3",
+      "parentId": "ai-node-27",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          0,
+          1.1,
+          -33.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          12,
+          2.2,
+          1.5
+        ],
+        "color": "#ceb28a",
+        "checker": false,
+        "studs": false
+      }
+    },
+    {
+      "id": "ai-node-10",
+      "name": "中央石阶4",
+      "parentId": "ai-node-27",
+      "type": "Geometry",
+      "transform": {
+        "position": [
+          0,
+          0.8250000000000001,
+          -31.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          12,
+          1.6500000000000001,
+          1.5
+        ],
+        "color": "#ceb28a",
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-11",
       "name": "中央石阶5",
-      "parentId": "ai-node-3",
-      "type": "Geometry",
-      "transform": {
-        "position": [
-          0,
-          1.1,
-          -60.5
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      },
-      "geometry": {
-        "type": "Box",
-        "size": [
-          24,
-          2.2,
-          3
-        ],
-        "color": "#ceb28a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "solid",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
-      }
-    },
-    {
-      "id": "ai-node-12",
-      "name": "中央石阶6",
-      "parentId": "ai-node-3",
+      "parentId": "ai-node-27",
       "type": "Geometry",
       "transform": {
         "position": [
           0,
           0.55,
-          -57.5
+          -30.25
         ],
         "rotation": [
           0,
@@ -505,42 +312,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          24,
+          12,
           1.1,
-          3
+          1.5
         ],
         "color": "#ceb28a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          },
-          "faceTextures": {
-            "top": "solid",
-            "bottom": "solid",
-            "left": "solid",
-            "right": "solid",
-            "front": "solid",
-            "back": "solid"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
-      "id": "ai-node-2",
-      "name": "关卡入口两侧高墙",
-      "parentId": "ai-node-1",
-      "type": "Group",
+      "id": "ai-node-12",
+      "name": "中央石阶6",
+      "parentId": "ai-node-27",
+      "type": "Geometry",
       "transform": {
         "position": [
           0,
-          0,
-          0
+          0.275,
+          -28.75
         ],
         "rotation": [
           0,
@@ -552,18 +342,29 @@
           1,
           1
         ]
+      },
+      "geometry": {
+        "type": "Box",
+        "size": [
+          12,
+          0.55,
+          1.5
+        ],
+        "color": "#ceb28a",
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-13",
       "name": "左墙体",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          -126,
-          14,
-          -77
+          -63,
+          7,
+          -38.5
         ],
         "rotation": [
           0,
@@ -579,34 +380,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          228,
-          13,
-          6
+          114,
+          6.5,
+          3
         ],
         "color": "#a77953",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-14",
       "name": "左墙顶",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          -126,
-          21.25,
-          -77
+          -63,
+          10.625,
+          -38.5
         ],
         "rotation": [
           0,
@@ -622,34 +414,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          228,
-          1.5,
-          6
+          114,
+          0.75,
+          3
         ],
         "color": "#d5b38a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-15",
       "name": "左墙柱0",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          -14,
-          15,
-          -77
+          -7,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -665,34 +448,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-16",
       "name": "左墙柱1",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          -70,
-          15,
-          -77
+          -35,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -708,34 +482,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-17",
       "name": "左墙柱2",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          -126,
-          15,
-          -77
+          -63,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -751,34 +516,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-18",
       "name": "左墙柱3",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          -182,
-          15,
-          -77
+          -91,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -794,34 +550,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-19",
       "name": "左墙柱4",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          -238,
-          15,
-          -77
+          -119,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -837,34 +584,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-20",
       "name": "右墙体",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          126,
-          14,
-          -77
+          63,
+          7,
+          -38.5
         ],
         "rotation": [
           0,
@@ -880,34 +618,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          228,
-          13,
-          6
+          114,
+          6.5,
+          3
         ],
         "color": "#a77953",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-21",
       "name": "右墙顶",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          126,
-          21.25,
-          -77
+          63,
+          10.625,
+          -38.5
         ],
         "rotation": [
           0,
@@ -923,34 +652,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          228,
-          1.5,
-          6
+          114,
+          0.75,
+          3
         ],
         "color": "#d5b38a",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-22",
       "name": "右墙柱0",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          14,
-          15,
-          -77
+          7,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -966,34 +686,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-23",
       "name": "右墙柱1",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          70,
-          15,
-          -77
+          35,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -1009,34 +720,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-24",
       "name": "右墙柱2",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          126,
-          15,
-          -77
+          63,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -1052,34 +754,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-25",
       "name": "右墙柱3",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          182,
-          15,
-          -77
+          91,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -1095,34 +788,25 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
       }
     },
     {
       "id": "ai-node-26",
       "name": "右墙柱4",
-      "parentId": "ai-node-2",
+      "parentId": "ai-node-28",
       "type": "Geometry",
       "transform": {
         "position": [
-          238,
-          15,
-          -77
+          119,
+          7.5,
+          -38.5
         ],
         "rotation": [
           0,
@@ -1138,22 +822,59 @@
       "geometry": {
         "type": "Box",
         "size": [
-          4,
-          15,
-          6.5
+          2,
+          7.5,
+          3.25
         ],
         "color": "#916443",
-        "texturePattern": "solid",
-        "roblox": {
-          "surfaces": {
-            "top": "Smooth",
-            "bottom": "Smooth",
-            "left": "Smooth",
-            "right": "Smooth",
-            "front": "Smooth",
-            "back": "Smooth"
-          }
-        }
+        "checker": false,
+        "studs": false
+      }
+    },
+    {
+      "id": "ai-node-27",
+      "name": "后场草台",
+      "parentId": "ai-node-1",
+      "type": "Transform",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ai-node-28",
+      "name": "关卡入口两侧高墙",
+      "parentId": "ai-node-1",
+      "type": "Transform",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
       }
     }
   ],
