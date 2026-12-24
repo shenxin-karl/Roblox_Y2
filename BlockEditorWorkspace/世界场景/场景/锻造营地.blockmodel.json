@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 1,
   "guid": "48f5425a-a460-49ab-9ac4-0bcb31c236c7",
   "rootNodeId": "studio-block-models-root",
   "nodes": [
@@ -33,9 +33,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -78,
-          0.04,
-          114
+          -39,
+          0.02,
+          57
         ],
         "rotation": [
           0,
@@ -61,7 +61,7 @@
       "transform": {
         "position": [
           0,
-          0.06,
+          0.03,
           0
         ],
         "rotation": [
@@ -87,9 +87,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -22,
-          0.06,
-          -12
+          -11,
+          0.03,
+          -6
         ],
         "rotation": [
           0,
@@ -114,8 +114,8 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          226,
-          0.04,
+          113,
+          0.02,
           0
         ],
         "rotation": [
@@ -141,9 +141,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          150,
-          0.04,
-          -22
+          75,
+          0.02,
+          -11
         ],
         "rotation": [
           0,
@@ -168,8 +168,8 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -200,
-          0.04,
+          -100,
+          0.02,
           0
         ],
         "rotation": [
@@ -195,9 +195,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -114,
+          -57,
           0,
-          -156
+          -78
         ],
         "rotation": [
           0,
@@ -222,9 +222,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -126,
+          -63,
           0,
-          156
+          78
         ],
         "rotation": [
           0,
@@ -249,9 +249,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -140,
+          -70,
           0,
-          -158
+          -79
         ],
         "rotation": [
           0,
@@ -276,9 +276,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -148,
+          -74,
           0,
-          151
+          75.5
         ],
         "rotation": [
           0,
@@ -445,9 +445,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -26,
-          0.04,
-          114
+          -13,
+          0.02,
+          57
         ],
         "rotation": [
           0,
@@ -472,9 +472,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          26,
-          0.04,
-          114
+          13,
+          0.02,
+          57
         ],
         "rotation": [
           0,
@@ -499,9 +499,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          78,
-          0.04,
-          114
+          39,
+          0.02,
+          57
         ],
         "rotation": [
           0,
@@ -526,9 +526,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -78,
-          0.04,
-          -114
+          -39,
+          0.02,
+          -57
         ],
         "rotation": [
           0,
@@ -553,9 +553,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -26,
-          0.04,
-          -114
+          -13,
+          0.02,
+          -57
         ],
         "rotation": [
           0,
@@ -580,9 +580,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          26,
-          0.04,
-          -114
+          13,
+          0.02,
+          -57
         ],
         "rotation": [
           0,
@@ -607,9 +607,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          78,
-          0.04,
-          -114
+          39,
+          0.02,
+          -57
         ],
         "rotation": [
           0,
@@ -634,9 +634,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          20,
-          0.06,
-          16
+          10,
+          0.03,
+          8
         ],
         "rotation": [
           0,
@@ -661,9 +661,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          14,
-          0.06,
-          -21
+          7,
+          0.03,
+          -10.5
         ],
         "rotation": [
           0,
@@ -688,9 +688,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          164,
-          0.04,
-          -22
+          82,
+          0.02,
+          -11
         ],
         "rotation": [
           0,
@@ -715,9 +715,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          178,
-          0.04,
-          -22
+          89,
+          0.02,
+          -11
         ],
         "rotation": [
           0,
@@ -742,9 +742,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          192,
-          0.04,
-          -22
+          96,
+          0.02,
+          -11
         ],
         "rotation": [
           0,
@@ -769,9 +769,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          150,
-          0.04,
-          22
+          75,
+          0.02,
+          11
         ],
         "rotation": [
           0,
@@ -796,9 +796,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          164,
-          0.04,
-          22
+          82,
+          0.02,
+          11
         ],
         "rotation": [
           0,
@@ -823,9 +823,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          178,
-          0.04,
-          22
+          89,
+          0.02,
+          11
         ],
         "rotation": [
           0,
@@ -850,9 +850,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          192,
-          0.04,
-          22
+          96,
+          0.02,
+          11
         ],
         "rotation": [
           0,
@@ -877,9 +877,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -102,
+          -51,
           0,
-          -162
+          -81
         ],
         "rotation": [
           0,
@@ -904,9 +904,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -48,
+          -24,
           0,
-          -160
+          -80
         ],
         "rotation": [
           0,
@@ -931,9 +931,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -37,
+          -18.5,
           0,
-          -154
+          -77
         ],
         "rotation": [
           0,
@@ -958,9 +958,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          26,
+          13,
           0,
-          -161
+          -80.5
         ],
         "rotation": [
           0,
@@ -985,9 +985,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          39,
+          19.5,
           0,
-          -156
+          -78
         ],
         "rotation": [
           0,
@@ -1012,9 +1012,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          112,
+          56,
           0,
-          -157
+          -78.5
         ],
         "rotation": [
           0,
@@ -1039,9 +1039,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          124,
+          62,
           0,
-          -161
+          -80.5
         ],
         "rotation": [
           0,
@@ -1066,9 +1066,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -173,
+          -86.5,
           0,
-          -115
+          -57.5
         ],
         "rotation": [
           0,
@@ -1093,9 +1093,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -181,
+          -90.5,
           0,
-          -125
+          -62.5
         ],
         "rotation": [
           0,
@@ -1120,9 +1120,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          172,
+          86,
           0,
-          -119
+          -59.5
         ],
         "rotation": [
           0,
@@ -1147,9 +1147,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          185,
+          92.5,
           0,
-          -110
+          -55
         ],
         "rotation": [
           0,
@@ -1174,9 +1174,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -241,
+          -120.5,
           0,
-          -63
+          -31.5
         ],
         "rotation": [
           0,
@@ -1201,9 +1201,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -247,
+          -123.5,
           0,
-          -51
+          -25.5
         ],
         "rotation": [
           0,
@@ -1228,9 +1228,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -244,
+          -122,
           0,
-          75
+          37.5
         ],
         "rotation": [
           0,
@@ -1255,9 +1255,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -235,
+          -117.5,
           0,
-          85
+          42.5
         ],
         "rotation": [
           0,
@@ -1282,9 +1282,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          244,
+          122,
           0,
-          -72
+          -36
         ],
         "rotation": [
           0,
@@ -1309,9 +1309,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          250,
+          125,
           0,
-          -60
+          -30
         ],
         "rotation": [
           0,
@@ -1336,9 +1336,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          247,
+          123.5,
           0,
-          76
+          38
         ],
         "rotation": [
           0,
@@ -1363,9 +1363,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          238,
+          119,
           0,
-          88
+          44
         ],
         "rotation": [
           0,
@@ -1390,9 +1390,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -114,
+          -57,
           0,
-          163
+          81.5
         ],
         "rotation": [
           0,
@@ -1417,9 +1417,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -52,
+          -26,
           0,
-          160
+          80
         ],
         "rotation": [
           0,
@@ -1444,9 +1444,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          38,
+          19,
           0,
-          158
+          79
         ],
         "rotation": [
           0,
@@ -1471,9 +1471,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          116,
+          58,
           0,
-          160
+          80
         ],
         "rotation": [
           0,
@@ -1498,9 +1498,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          129,
+          64.5,
           0,
-          153
+          76.5
         ],
         "rotation": [
           0,
@@ -1525,9 +1525,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -175,
+          -87.5,
           0,
-          112
+          56
         ],
         "rotation": [
           0,
@@ -1552,9 +1552,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -190,
+          -95,
           0,
-          103
+          51.5
         ],
         "rotation": [
           0,
@@ -1579,9 +1579,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          178,
+          89,
           0,
-          117
+          58.5
         ],
         "rotation": [
           0,
@@ -1606,9 +1606,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          190,
+          95,
           0,
-          108
+          54
         ],
         "rotation": [
           0,
@@ -1633,9 +1633,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -240,
+          -120,
           0,
-          38
+          19
         ],
         "rotation": [
           0,
@@ -1660,9 +1660,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          242,
+          121,
           0,
-          33
+          16.5
         ],
         "rotation": [
           0,
@@ -1687,9 +1687,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -12,
+          -6,
           0,
-          -162
+          -81
         ],
         "rotation": [
           0,
@@ -1714,9 +1714,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          76,
+          38,
           0,
-          -162
+          -81
         ],
         "rotation": [
           0,
@@ -1741,9 +1741,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          149,
+          74.5,
           0,
-          -147
+          -73.5
         ],
         "rotation": [
           0,
@@ -1768,9 +1768,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -207,
+          -103.5,
           0,
-          -112
+          -56
         ],
         "rotation": [
           0,
@@ -1795,9 +1795,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -245,
+          -122.5,
           0,
-          -87
+          -43.5
         ],
         "rotation": [
           0,
@@ -1822,9 +1822,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          246,
+          123,
           0,
-          -96
+          -48
         ],
         "rotation": [
           0,
@@ -1849,9 +1849,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          247,
+          123.5,
           0,
-          112
+          56
         ],
         "rotation": [
           0,
@@ -1876,9 +1876,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -241,
+          -120.5,
           0,
-          116
+          58
         ],
         "rotation": [
           0,
@@ -1903,9 +1903,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -92,
+          -46,
           0,
-          157
+          78.5
         ],
         "rotation": [
           0,
@@ -1930,9 +1930,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -20,
+          -10,
           0,
-          161
+          80.5
         ],
         "rotation": [
           0,
@@ -1957,9 +1957,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          80,
+          40,
           0,
-          160
+          80
         ],
         "rotation": [
           0,
@@ -1984,9 +1984,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          148,
+          74,
           0,
-          150
+          75
         ],
         "rotation": [
           0,
@@ -2011,9 +2011,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -234,
+          -117,
           0,
-          62
+          31
         ],
         "rotation": [
           0,
@@ -2038,9 +2038,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          234,
+          117,
           0,
-          56
+          28
         ],
         "rotation": [
           0,
@@ -2065,9 +2065,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -225,
+          -112.5,
           0,
-          -96
+          -48
         ],
         "rotation": [
           0,
@@ -2092,9 +2092,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          225,
+          112.5,
           0,
-          -105
+          -52.5
         ],
         "rotation": [
           0,
@@ -2119,9 +2119,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -165,
+          -82.5,
           0,
-          -151
+          -75.5
         ],
         "rotation": [
           0,
@@ -2146,9 +2146,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          159,
+          79.5,
           0,
-          -151
+          -75.5
         ],
         "rotation": [
           0,
@@ -2173,9 +2173,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -216,
+          -108,
           0,
-          22
+          11
         ],
         "rotation": [
           0,
@@ -2200,9 +2200,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          -215,
+          -107.5,
           0,
-          -23
+          -11.5
         ],
         "rotation": [
           0,
@@ -2227,9 +2227,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          225,
+          112.5,
           0,
-          28
+          14
         ],
         "rotation": [
           0,
@@ -2254,9 +2254,9 @@
       "type": "PrefabReference",
       "transform": {
         "position": [
-          225,
+          112.5,
           0,
-          -28
+          -14
         ],
         "rotation": [
           0,
