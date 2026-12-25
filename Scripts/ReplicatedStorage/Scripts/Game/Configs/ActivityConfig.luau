@@ -181,7 +181,7 @@ return {
         GroupRewardChestReward = {
             Type = [[Money]],
             Id = [[Diamonds]],
-            Count = 30
+            Count = 15
         },
         DailyDiamondReward = 5
     }

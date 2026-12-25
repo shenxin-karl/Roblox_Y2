@@ -127,12 +127,12 @@ function Comp:FinishFusion(token, at)
     end
     self._fusion = nil
     local now = workspace:GetServerTimeNow()
-    -- 以单程延迟估计显示帧，抖动余量不超过半个中心区的通过时间。
-    local rows = _G.GameConfig.OreFusionData
-    local jitter = Settings.FusionDuration * rows[#rows].Radius / 100
-    local ping = math.min(self:GetPlayerNode():GetNetworkPing(), 0.5)
-    if not (type(at) == "number" and at >= round.start and at <= now + 0.03
-        and math.abs(now - at - ping) <= jitter and self:GetSmeltingHumanoid() == round.humanoid
+    -- 沿用熔炼的延迟上限和时钟容差，避免掉帧或网络抖动导致有效定格被拒绝。
+    local ping = self:GetPlayerNode():GetNetworkPing()
+    local maxDelay = math.min(ping * 2 + SmeltJitterGraceSeconds, SmeltMaxDelaySeconds)
+    if not (type(at) == "number" and at >= math.max(round.start, now - maxDelay)
+        and at <= now + SmeltClockGraceSeconds
+        and self:GetSmeltingHumanoid() == round.humanoid
         and self:CanFitFusion(round.id)) then
         FX.Network:SendMsgToClient(self:GetPlayerId(), "S2C_FusionResult", token, false, false)
         return
