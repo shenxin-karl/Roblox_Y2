@@ -393,19 +393,32 @@ local function RollZoneBatch(rocks, lottery, count)
     return batch
 end
 
---- 在区域表面替换整批矿石，网格单元为矿石旋转和位置随机偏移留出空间。
+--- 按水平包围圆避开尚未拾取的掉落物。
+--- @param drops table 当前矿区的掉落物占地。
+--- @param point Vector2 网格内的候选中心。
+--- @param diameter number 待生成矿石的水平直径。
+--- @return boolean 落点是否可用。
+local function IsSpawnClear(drops, point, diameter)
+    for index, drop in ipairs(drops) do
+        if (point - drop.Center).Magnitude < (diameter + drop.Diameter) / 2 + DropSpacing then
+            return false
+        end
+    end
+    return true
+end
+
+--- 只消耗本批成功生成的槽位，被占用的槽位等待掉落物移除后重试。
 --- @param zone BasePart 关卡的刷矿地面。
 --- @param folder Folder 当前关卡生成的矿石容器。
 --- @param config table 关卡的刷新配置。
---- @param rocks table 按矿池顺序排列的模板与尺寸。
---- @param lottery table 与模板顺序对应的抽取权重。
+--- @param batch table 按原网格编号保存的待生成矿石。
 --- @param diameter number 矿池内最大矿石的旋转占地直径。
-local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
+local function SpawnBatch(zone, folder, config, batch, diameter)
     local size = zone.Size
     local count = config.SpawnCount
     local maxColumns = math.floor(size.X / diameter)
     local maxRows = math.floor(size.Z / diameter)
-    assert(count <= maxColumns * maxRows, "Too many rocks for " .. config.ZonePath)
+    assert(count <= maxColumns * maxRows, "Too many rocks for " .. zone:GetFullName())
     local columns = math.clamp(math.ceil(math.sqrt(count * size.X / size.Z)),
         math.ceil(count / maxRows), math.min(count, maxColumns))
     local rows = math.ceil(count / columns)
@@ -413,17 +426,28 @@ local function RefreshZone(zone, folder, config, rocks, lottery, diameter)
     local jitterX, jitterZ = (cellWidth - diameter) / 2, (cellDepth - diameter) / 2
     local surface = zone.CFrame * CFrame.new(0, size.Y / 2, 0)
 
-    for _, child in folder:GetChildren() do
-        if not child:HasTag("TimedOreDrop") then
-            child:Destroy()
+    local drops = {}
+    for childIndex, child in ipairs(folder:GetChildren()) do
+        if child:HasTag("TimedOreDrop") then
+            local bounds, extents = child:GetBoundingBox()
+            local center = surface:PointToObjectSpace(bounds.Position)
+            table.insert(drops, {
+                Center = Vector2.new(center.X, center.Z),
+                Diameter = Vector2.new(extents.X, extents.Z).Magnitude,
+            })
         end
     end
-    for index, rock in ipairs(RollZoneBatch(rocks, lottery, count)) do
+    for index, rock in pairs(batch) do
+        local slotName = "Rock_" .. index
         local x = ((index - 1) % columns + 0.5) * cellWidth - size.X / 2 + random:NextNumber(-jitterX, jitterX)
         local z = (math.floor((index - 1) / columns) + 0.5) * cellDepth - size.Z / 2
             + random:NextNumber(-jitterZ, jitterZ)
+        if not IsSpawnClear(drops, Vector2.new(x, z), rock.Diameter) then
+            continue
+        end
+        batch[index] = nil
         local model = rock.Template:Clone()
-        model.Name = "Rock_" .. index
+        model.Name = slotName
         model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
         model:ScaleTo(model:GetScale() * rock.Config.ModelScale)
         model:PivotTo(surface * CFrame.new(x, rock.Height / 2, z)
@@ -460,6 +484,7 @@ function Service.Init()
     guards.Parent = decorations
     local refreshGroups = {}
     local rocksByLevel = {}
+    local foldersByZone = {}
     for levelId, config in pairs(GameConfig.MineLevelOreData) do
         local zone = FXLoader:FindFromWorkspace(config.ZonePath)
         if not zone or not zone:IsA("BasePart") then
@@ -470,6 +495,9 @@ function Service.Init()
         assert(refreshSeconds > 0 and config.SpawnCount > 0 and config.SpawnCount % 1 == 0,
             "Invalid ore refresh settings for " .. config.ZonePath)
         local rocks, weights = {}, {}
+        local threshold = config.RefillThreshold
+        assert(threshold >= 0 and threshold < config.SpawnCount and threshold % 1 == 0,
+            "Invalid refill threshold for " .. config.ZonePath)
         rocksByLevel[levelId] = {}
         local diameter = 0
         local template = FXLoader:Shared(config.OreModelPath)
@@ -477,6 +505,7 @@ function Service.Init()
         local bounds, size = template:GetBoundingBox()
         local boundsToPivot = bounds:ToObjectSpace(template:GetPivot())
         local minimumTotal = 0
+        local normalRock = nil
         for index, entry in ipairs(config.RockPool) do
             local rockConfig = assert(GameConfig.MiningRockData[entry.RockId], "Unknown mutation in " .. config.ZonePath)
             assert(index == 1 or entry.RockId > config.RockPool[index - 1].RockId,
@@ -493,12 +522,16 @@ function Service.Init()
                 Config = rockConfig,
                 Template = template,
                 Height = size.Y * scale,
+                Diameter = rockDiameter,
                 DropDiameter = rockDiameter * Settings.OreVisualScale,
                 BoundsToPivot = CFrame.new(boundsToPivot.Position * scale) * boundsToPivot.Rotation,
                 Hits = hits,
                 Count = count,
             }
             rocksByLevel[levelId][entry.RockId] = rocks[index]
+            if rockConfig.MutationId == "Normal" then
+                normalRock = rocks[index]
+            end
             weights[index] = entry.Weight
             diameter = math.max(diameter, rockDiameter)
         end
@@ -510,6 +543,7 @@ function Service.Init()
         local folder = Instance.new("Folder")
         folder.Name = "Level" .. levelId
         folder.Parent = root
+        foldersByZone[zone] = folder
         zone:AddTag("MineOreFloor")
         table.insert(zones, zone)
         --- 在命中层就近散落原矿种，地面没有空位时仍保留脚下的掉落物。
@@ -532,11 +566,50 @@ function Service.Init()
             end
             return true
         end)
+        assert(normalRock, "Missing normal rock for " .. config.ZonePath)
+        local pending = {}
+        local refreshing = false
+        --- 低余量时补普通矿，保留尚未生成的定时抽取结果。
+        --- @param child Instance 本次移出的矿石或掉落物。
+        folder.ChildRemoved:Connect(function(child)
+            if refreshing or not zone:IsDescendantOf(workspace) then
+                return
+            end
+            if child:GetAttribute("RemainingHits") ~= 0 then
+                if next(pending) then
+                    SpawnBatch(zone, folder, config, pending, diameter)
+                end
+                return
+            end
+            local remaining = 0
+            for index, node in ipairs(folder:GetChildren()) do
+                if not node:HasTag("TimedOreDrop") then
+                    remaining += 1
+                    if remaining > threshold then
+                        return
+                    end
+                end
+            end
+            for index = 1, config.SpawnCount do
+                if not folder:FindFirstChild("Rock_" .. index) and not pending[index] then
+                    pending[index] = normalRock
+                end
+            end
+            SpawnBatch(zone, folder, config, pending, diameter)
+        end)
         local group = refreshGroups[refreshSeconds] or {}
         refreshGroups[refreshSeconds] = group
         group[levelId] = function()
             if zone:IsDescendantOf(workspace) then
-                RefreshZone(zone, folder, config, rocks, lottery, diameter)
+                refreshing = true
+                for index, child in ipairs(folder:GetChildren()) do
+                    if not child:HasTag("TimedOreDrop") then
+                        child:Destroy()
+                    end
+                end
+                pending = RollZoneBatch(rocks, lottery, config.SpawnCount)
+                SpawnBatch(zone, folder, config, pending, diameter)
+                refreshing = false
             else
                 folder:Destroy()
                 group[levelId] = nil
@@ -571,7 +644,8 @@ function Service.Init()
         end
         local position, grade, rockId, remaining = player:RequireComponent("SMiningComp"):DropCarriedOre(visual)
         if position then
-            DropOre(position, root, grade, rocksByLevel[grade][rockId], remaining)
+            local zone = FindMineZone(position + Vector3.yAxis * DropHoverHeight)
+            DropOre(position, foldersByZone[zone] or root, grade, rocksByLevel[grade][rockId], remaining)
         end
     end)
     Players.PlayerRemoving:Connect(RemovePickaxe)

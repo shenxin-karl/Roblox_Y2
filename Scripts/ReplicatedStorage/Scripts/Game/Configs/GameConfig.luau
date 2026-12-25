@@ -709,7 +709,8 @@ return {
                 },
             },
             OreName = [[Quartz]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_01_Quartz]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_01_Quartz]],
+            RefillThreshold = 2
         },
         [2] = {
             LevelId = 2,
@@ -751,7 +752,8 @@ return {
                 },
             },
             OreName = [[Copper]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_02_Copper]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_02_Copper]],
+            RefillThreshold = 2
         },
         [3] = {
             LevelId = 3,
@@ -793,7 +795,8 @@ return {
                 },
             },
             OreName = [[Iron]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_03_Iron]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_03_Iron]],
+            RefillThreshold = 2
         },
         [4] = {
             LevelId = 4,
@@ -835,7 +838,8 @@ return {
                 },
             },
             OreName = [[Jade]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_04_Jade]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_04_Jade]],
+            RefillThreshold = 2
         },
         [5] = {
             LevelId = 5,
@@ -877,7 +881,8 @@ return {
                 },
             },
             OreName = [[Blue Crystal]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_05_BlueCrystal]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_05_BlueCrystal]],
+            RefillThreshold = 2
         },
         [6] = {
             LevelId = 6,
@@ -919,7 +924,8 @@ return {
                 },
             },
             OreName = [[Amethyst]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_06_Amethyst]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_06_Amethyst]],
+            RefillThreshold = 2
         },
         [7] = {
             LevelId = 7,
@@ -961,7 +967,8 @@ return {
                 },
             },
             OreName = [[Topaz]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_07_Topaz]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_07_Topaz]],
+            RefillThreshold = 2
         },
         [8] = {
             LevelId = 8,
@@ -1003,7 +1010,8 @@ return {
                 },
             },
             OreName = [[Rose Quartz]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_08_RoseQuartz]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_08_RoseQuartz]],
+            RefillThreshold = 2
         },
         [9] = {
             LevelId = 9,
@@ -1045,7 +1053,8 @@ return {
                 },
             },
             OreName = [[Obsidian]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_09_Obsidian]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_09_Obsidian]],
+            RefillThreshold = 2
         },
         [10] = {
             LevelId = 10,
@@ -1087,7 +1096,8 @@ return {
                 },
             },
             OreName = [[Silver]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_10_Silver]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_10_Silver]],
+            RefillThreshold = 2
         },
         [11] = {
             LevelId = 11,
@@ -1129,7 +1139,8 @@ return {
                 },
             },
             OreName = [[Gold]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_11_Gold]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_11_Gold]],
+            RefillThreshold = 2
         },
         [12] = {
             LevelId = 12,
@@ -1171,7 +1182,8 @@ return {
                 },
             },
             OreName = [[Diamond]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_12_Diamond]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_12_Diamond]],
+            RefillThreshold = 2
         },
         [13] = {
             LevelId = 13,
@@ -1213,7 +1225,8 @@ return {
                 },
             },
             OreName = [[Frost]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_13_Frost]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_13_Frost]],
+            RefillThreshold = 2
         },
         [14] = {
             LevelId = 14,
@@ -1255,7 +1268,8 @@ return {
                 },
             },
             OreName = [[Flame]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_14_Flame]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_14_Flame]],
+            RefillThreshold = 2
         },
         [15] = {
             LevelId = 15,
@@ -1297,7 +1311,8 @@ return {
                 },
             },
             OreName = [[Thunder]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_15_Thunder]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_15_Thunder]],
+            RefillThreshold = 2
         },
         [16] = {
             LevelId = 16,
@@ -1339,7 +1354,8 @@ return {
                 },
             },
             OreName = [[Starlight]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_16_Starlight]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_16_Starlight]],
+            RefillThreshold = 2
         },
         [17] = {
             LevelId = 17,
@@ -1381,7 +1397,8 @@ return {
                 },
             },
             OreName = [[Neon]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_17_Neon]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_17_Neon]],
+            RefillThreshold = 2
         },
         [18] = {
             LevelId = 18,
@@ -1423,7 +1440,8 @@ return {
                 },
             },
             OreName = [[Eclipse]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_18_Eclipse]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_18_Eclipse]],
+            RefillThreshold = 2
         },
         [19] = {
             LevelId = 19,
@@ -1465,7 +1483,8 @@ return {
                 },
             },
             OreName = [[Abyss]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_19_Abyss]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_19_Abyss]],
+            RefillThreshold = 2
         },
         [20] = {
             LevelId = 20,
@@ -1507,7 +1526,8 @@ return {
                 },
             },
             OreName = [[Rainbow]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_20_Rainbow]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_20_Rainbow]],
+            RefillThreshold = 2
         },
         [21] = {
             LevelId = 21,
@@ -1549,7 +1569,8 @@ return {
                 },
             },
             OreName = [[Astral]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_21_Astral]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_21_Astral]],
+            RefillThreshold = 2
         },
         [22] = {
             LevelId = 22,
@@ -1591,7 +1612,8 @@ return {
                 },
             },
             OreName = [[Divine]],
-            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_22_Divine]]
+            OreModelPath = [[Assets.Decorations.OreVisualBases.Ore_22_Divine]],
+            RefillThreshold = 2
         }
     },
     MineLevelData = {
