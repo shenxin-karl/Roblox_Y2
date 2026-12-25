@@ -973,6 +973,17 @@ function CMineRideControls.Init()
     FC.Localization.Changed:Connect(RefreshExitText)
     RefreshGateLevels()
     local player = Players.LocalPlayer
+    --- 仅移除本机上其他玩家的个人上车提示，公共站台仍可正常发车。
+    --- @param prompt ProximityPrompt 新复制或随场景流入的个人矿车提示。
+    local function FilterBoardPrompt(prompt)
+        if prompt:GetAttribute("OwnerUserId") ~= player.UserId then
+            prompt:Destroy()
+        end
+    end
+    CollectionService:GetInstanceAddedSignal("MineRideBoard"):Connect(FilterBoardPrompt)
+    for index, prompt in CollectionService:GetTagged("MineRideBoard") do
+        FilterBoardPrompt(prompt)
+    end
     CollectionService:GetInstanceAddedSignal("MineRideGate"):Connect(RefreshMineGate)
     for index, model in CollectionService:GetTagged("MineRideGate") do
         RefreshMineGate(model)

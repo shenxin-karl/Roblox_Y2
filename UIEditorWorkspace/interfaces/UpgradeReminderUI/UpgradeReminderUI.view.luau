@@ -66,7 +66,7 @@ function CUpgradeReminderView:SetRemaining(fraction)
     local size = panel.AbsoluteSize
     local height = size and size.Y or panel.Size.Y.Offset
     -- 横屏小视口给下移的导航留空，入场从屏幕上边缘外开始。
-    local top = math.max(rest.Y.Offset, 96)
+    local top = math.max(rest.Y.Offset, 64)
     local y = top - (top + height + 4) * slide * slide
     panel.Position = UDim2.new(rest.X.Scale, rest.X.Offset, 0, y)
     self._slidePosition = panel.Position
