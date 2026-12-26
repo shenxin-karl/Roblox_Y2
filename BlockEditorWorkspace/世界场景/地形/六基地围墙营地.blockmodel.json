@@ -27,32 +27,9 @@
       }
     },
     {
-      "id": "ai-node-1",
-      "name": "六基地营地地形",
-      "parentId": "asset-root",
-      "type": "Transform",
-      "transform": {
-        "position": [
-          0,
-          0,
-          0
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      }
-    },
-    {
       "id": "ai-node-4",
       "name": "营地草坪",
-      "parentId": "ai-node-1",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -86,7 +63,7 @@
     {
       "id": "ai-node-13",
       "name": "北左墙身",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -120,7 +97,7 @@
     {
       "id": "ai-node-14",
       "name": "北左压顶",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -154,7 +131,7 @@
     {
       "id": "ai-node-15",
       "name": "西墙身",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -188,7 +165,7 @@
     {
       "id": "ai-node-16",
       "name": "西压顶",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -222,7 +199,7 @@
     {
       "id": "ai-node-31",
       "name": "南墙身",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -256,7 +233,7 @@
     {
       "id": "ai-node-32",
       "name": "南压顶",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -290,7 +267,7 @@
     {
       "id": "ai-node-33",
       "name": "东墙身",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -324,7 +301,7 @@
     {
       "id": "ai-node-34",
       "name": "东压顶",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -8756,7 +8733,7 @@
     {
       "id": "ai-node-321",
       "name": "左土台",
-      "parentId": "ai-node-478",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -8790,7 +8767,7 @@
     {
       "id": "ai-node-322",
       "name": "左顶草",
-      "parentId": "ai-node-478",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -10524,7 +10501,7 @@
     {
       "id": "ai-node-381",
       "name": "右土台",
-      "parentId": "ai-node-478",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -10558,7 +10535,7 @@
     {
       "id": "ai-node-382",
       "name": "右顶草",
-      "parentId": "ai-node-478",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -12598,7 +12575,7 @@
     {
       "id": "ai-node-359",
       "name": "北右墙身",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -12632,7 +12609,7 @@
     {
       "id": "ai-node-360",
       "name": "北右压顶",
-      "parentId": "ai-node-477",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -14910,7 +14887,7 @@
     {
       "id": "ai-node-381-copy",
       "name": "右土台外侧保留段",
-      "parentId": "ai-node-478",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -14944,7 +14921,7 @@
     {
       "id": "ai-node-382-copy",
       "name": "右顶草外侧保留段",
-      "parentId": "ai-node-478",
+      "parentId": "asset-root",
       "type": "Geometry",
       "transform": {
         "position": [
@@ -16234,55 +16211,9 @@
       }
     },
     {
-      "id": "ai-node-477",
-      "name": "营地边墙",
-      "parentId": "ai-node-1",
-      "type": "Transform",
-      "transform": {
-        "position": [
-          0,
-          0,
-          0
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      }
-    },
-    {
-      "id": "ai-node-478",
-      "name": "后场草台",
-      "parentId": "ai-node-1",
-      "type": "Transform",
-      "transform": {
-        "position": [
-          0,
-          0,
-          0
-        ],
-        "rotation": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
-      }
-    },
-    {
       "id": "ai-node-2",
       "name": "草沿",
-      "parentId": "ai-node-1",
+      "parentId": "asset-root",
       "type": "Group",
       "transform": {
         "position": [
