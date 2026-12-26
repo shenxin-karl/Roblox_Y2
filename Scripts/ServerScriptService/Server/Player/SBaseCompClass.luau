@@ -336,6 +336,22 @@ function Comp:PlaceAtBase(character)
     return true
 end
 
+--- 登录或重开第一步时，从中轨站台前的平地正常步行约两秒。
+--- @param humanoid Humanoid 服务端已确认可行动的当前角色。
+--- @param revision number 本次引导版本，同一角色重置后也能重新开始。
+function Comp:StartFirstWalk(humanoid, revision)
+    local seat = FXLoader:FindFromWorkspace("Decorations.MineRailRide.Lanes.Lane2.Cart.Seat")
+    if not seat or not seat.Board.Enabled or humanoid.MoveDirection.Magnitude > 0 then
+        return
+    end
+    local character = humanoid.Parent
+    local root = humanoid.RootPart
+    local distance = humanoid.WalkSpeed * 2 + seat.Board.MaxActivationDistance - 2
+    character:PivotTo(seat.CFrame * CFrame.new(0, 0, distance))
+    root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+    character:SetAttribute("TutorialWalkToCart", revision)
+end
+
 --- 等待角色根节点后重新检查本次会话，防止旧角色或离服任务被传送。
 --- @param character Model 平台创建的玩家角色。
 function Comp:PositionCharacter(character)

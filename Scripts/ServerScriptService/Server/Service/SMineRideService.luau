@@ -858,13 +858,12 @@ local function HoldReturnOwnership(ride, root, stationExit)
     end)
 end
 
---- 等本帧物理模拟完成离座和车体回收，再定位原乘客，避免座位的最后一次位置更新覆盖落点。
+--- 车体已回收，直接定位本次返程的角色，不等待座位属性同步。
 --- @param ride table 已到达营地并回收的自动返程矿车。
 local function FinishReturnHome(ride)
     local player, character, rider = ride.owner, ride.riderCharacter, ride.rider
     local root = rider.RootPart
-    if player.Parent ~= Players or player.Character ~= character or rider.Parent ~= character
-        or not root or rider.Health <= 0 or rider.SeatPart
+    if player.Parent ~= Players or player.Character ~= character or not root
         or _G.SPlayerObjectManager:GetPlayerObject(player.UserId) ~= ride.riderPlayer then
         return
     end
@@ -1332,17 +1331,17 @@ function SMineRideService.Init()
                 if StepBombReturn(ride, character, now) then
                     table.remove(rides, index)
                 end
-            elseif ride.owner.Parent ~= Players or (not ride.seat.Occupant and (ride.returned or not root
+            elseif ride.owner.Parent ~= Players or (ride.returned and ride.homeOnArrival)
+                or (not ride.seat.Occupant and (ride.returned or not root
                 or (ride.wasRidden and _G.SMiningManager:IsInSafeZone(root.Position)))) then
-                -- 除停车线到站外，自动返程也可能在安全区内先收到离座事件。
-                local arrived = (ride.returned or ride.homeOnArrival) and ride.owner.Parent == Players
-                    and root and character == ride.riderCharacter and ride.rider.Health > 0
-                if arrived and ride.rider.SeatPart == ride.seat then
+                -- 自动返程到站即拆车，手动返站仍等待原乘客离座。
+                if ride.returned and not ride.homeOnArrival and ride.owner.Parent == Players
+                    and ride.rider.SeatPart == ride.seat then
                     continue
                 end
                 table.remove(rides, index)
                 DestroyRide(ride)
-                if arrived and ride.homeOnArrival then
+                if ride.homeOnArrival and ride.rider and ride.owner.Parent == Players then
                     RunService.PostSimulation:Once(function()
                         FinishReturnHome(ride)
                     end)

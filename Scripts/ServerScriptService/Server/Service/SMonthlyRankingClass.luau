@@ -3,6 +3,34 @@ local FX = _G.FX
 local Players = game:GetService("Players")
 local Ranking = FX.Class("SMonthlyRankingClass", "FSRankingClass")
 
+--- 正式服沿用 GM 权限名单，Studio 独立测试榜允许开发者参与。
+--- @param playerId number 榜单中的玩家 ID。
+--- @return boolean 是否排除该玩家。
+local function IsExcluded(playerId)
+    return not FX.IsDebugMode() and FX.IsDeveloper(playerId)
+end
+
+--- 清除获得 GM 权限前留下的排名，保持普通玩家顺序和名次连续。
+--- @param rows table 已排序的榜单缓存。
+local function FilterRanking(rows)
+    for index = #rows, 1, -1 do
+        if IsExcluded(rows[index].playerId) then
+            table.remove(rows, index)
+        end
+    end
+    for rankNo, row in ipairs(rows) do
+        row.rankNo = rankNo
+    end
+end
+
+--- 房间榜从存档重建，旧分数也须遵守当前 GM 名单。
+function Ranking:UpdateRoomRankData()
+    if self._roomRankingDataDirty then
+        Ranking.Super.UpdateRoomRankData(self)
+        FilterRanking(self._roomRankingData)
+    end
+end
+
 --- 让框架的自动恢复、房间查询和个人成绩都读取当月的本地键。
 --- @return string 包含月份的本地成绩键。
 function Ranking:GetBaseRankingName()
@@ -53,6 +81,7 @@ function Ranking:LoadRankingData()
     }, {__index = self})
     Ranking.Super.LoadRankingData(snapshot)
     if self._rankingName == snapshot._rankingName and snapshot._isDataLoaded then
+        FilterRanking(snapshot._rankingDataCache)
         self._rankingDataCache = snapshot._rankingDataCache
         self._isDataLoaded = true
     end
@@ -89,7 +118,7 @@ end
 --- @param score number 原始成绩。
 --- @return boolean 是否加入云榜写入队列。
 function Ranking:QueueScore(period, playerId, score)
-    if (not FX.IsDebugMode() and FX.IsDeveloper(playerId)) or score <= 0 or score >= math.huge or score ~= score then
+    if IsExcluded(playerId) or score <= 0 or score >= math.huge or score ~= score then
         return false
     end
     local oldScore = period:GetPlayerScore(playerId)

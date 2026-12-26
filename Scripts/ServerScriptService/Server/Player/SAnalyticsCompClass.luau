@@ -817,6 +817,16 @@ function Comp:OnUpdate(now)
     end
     self:SendTutorialFunnels(progress, now)
     local target = self:SelectTarget(progress, base)
+    -- 登录和 GM 重置各检查一次，等待基地与角色就绪。后续重生、返程不再拉回车站。
+    local revision = self._guideRevision or 0
+    if self._checkedWalkRevision ~= revision and target.type ~= "None" and humanoid and humanoid.RootPart
+        and humanoid.Health > 0 and not humanoid.PlatformStand then
+        self._checkedWalkRevision = revision
+        if target.type == "Mine" and target.step == 1 and not target.carrying
+            and not hit.FirstSeat and not hit["3"] and not humanoid.SeatPart then
+            self:RequireComponent("SBaseComp"):StartFirstWalk(humanoid, revision)
+        end
+    end
     target.strengthSubsidized = not purchased and Tutorial.NeedsStrengthUpgrade(progress)
     target.welcomeDiamonds = progress.WelcomeDiamonds
     local previous = self._target

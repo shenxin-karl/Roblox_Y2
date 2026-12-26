@@ -78,6 +78,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     MakeRoom = "Make room in your backpack before putting a weapon away.",
     NoSlot = "Unlock a weapon before putting it away.",
     Upgrade = "Use your earnings to upgrade a weapon and earn more every second!",
+    UpgradeSign = "👆 Tap the green sign to upgrade your weapon!",
     UpgradeShort = "Your weapon is earning cash. Save ${short} more to upgrade!",
     Collect = "Your first earnings are ready! Step on the green button.",
     Earning = "All set! Your weapon earns cash every second.",
@@ -282,7 +283,16 @@ function Guide:OnReady()
         elapsed += dt
         if elapsed >= 0.15 then
             elapsed = 0
-            if self._notice.Visible and os.clock() >= self._noticeUntil then
+            -- 升级操作借用现有彩色提示行，离开该步骤后继续展示里程碑。
+            local upgrading = self._guideTarget and self._guideTarget.type == "Upgrade"
+                and self._instruction.Visible and human and human.Health > 0 and not seat
+            if upgrading and not blocked and not danger then
+                if not self._notice.Visible or self._noticeText ~= TranslationTexts.UpgradeSign then
+                    self._noticeText, self._noticeParams = TranslationTexts.UpgradeSign, nil
+                    self._noticeUntil = math.huge
+                    TextPrompt.SetReminderText(self._notice, self._noticeEffect, Text.Tr(self._noticeText), false)
+                end
+            elseif self._notice.Visible and (self._noticeText == TranslationTexts.UpgradeSign or os.clock() >= self._noticeUntil) then
                 self._notice.Visible = false
             end
             if not blocked and not danger and not self._notice.Visible then
@@ -550,6 +560,41 @@ function Guide:IsBlockedByPopup(target)
     return ActionButton.IsBlockedByPopup(playerGui, allowedPopup)
 end
 
+--- 将 Front 面上的单次按钮四角投影到全屏遮罩，随视角和屏幕尺寸更新。
+--- @param sign BasePart 升级牌正面锚点。
+--- @return Vector2? 屏幕包围框左上角。
+--- @return Vector2? 屏幕包围框尺寸。
+function Guide:GetUpgradeFocus(sign)
+    local camera = workspace.CurrentCamera
+    local button = self:RequireComponent("CSlotSwordComp"):GetUpgradeButton(sign.Parent)
+    if not camera or not button then
+        return
+    end
+    local face = sign.CFrame * CFrame.new(0, 0, -sign.Size.Z / 2)
+    if (camera.CFrame.Position - face.Position):Dot(face.LookVector) <= 0 then
+        return
+    end
+    local canvas = button.Parent.CanvasSize
+    local low, high = camera.ViewportSize, Vector2.zero
+    for x = 0, 1 do
+        for y = 0, 1 do
+            local uv = (button.AbsolutePosition + button.AbsoluteSize * Vector2.new(x, y)) / canvas
+            local world = face:PointToWorldSpace(Vector3.new((0.5 - uv.X) * sign.Size.X, (0.5 - uv.Y) * sign.Size.Y, 0))
+            local point = camera:WorldToViewportPoint(world)
+            if point.Z <= 0 then
+                return
+            end
+            local pixel = Vector2.new(point.X, point.Y)
+            low, high = low:Min(pixel), high:Max(pixel)
+        end
+    end
+    local center = (low + high) / 2
+    if high.X > low.X and high.Y > low.Y and center.X > 0 and center.Y > 0
+        and center.X < camera.ViewportSize.X and center.Y < camera.ViewportSize.Y then
+        return low, high - low
+    end
+end
+
 --- 无关弹窗打开时收起引导和遮罩，底部里程碑提示不打断操作。
 function Guide:UpdateActionFocus()
     local target = self._guideTarget
@@ -580,16 +625,21 @@ function Guide:UpdateActionFocus()
     end
     local kind = target.type
     local collecting = kind == "Collect" or kind == "Earning"
-    local pointAtWorldTarget = kind == "Upgrade" or collecting
+    local pointAtWorldTarget = collecting
     -- 倍率购买和首次矿车动力升级都从主界面入口跟随到弹窗按钮。
-    local maskButton = kind == "BuyMultiplier" or kind == "Strength"
+    local maskButton = kind == "BuyMultiplier" or kind == "Strength" or kind == "Upgrade"
     local useMask = maskButton
         or (not pointAtWorldTarget and not button and self:UsesActionMask(target))
+    local position, size
     if not button and self._focusGuideTarget == target then
         local anchor = self._focusWorldTarget
         if anchor and anchor:IsDescendantOf(workspace) then
             -- 首轮遮罩跟随原生提示，后续用手指指向槽位。
-            if not useMask then
+            if kind == "Upgrade" then
+                if (root.Position - anchor.Position).Magnitude <= self._focusWorldDistance then
+                    position, size = self:GetUpgradeFocus(anchor)
+                end
+            elseif not useMask then
                 local camera = workspace.CurrentCamera
                 local position = anchor:GetPivot().Position
                 local inRange = if collecting then self:IsInsideBase(root)
@@ -605,7 +655,6 @@ function Guide:UpdateActionFocus()
             end
         end
     end
-    local position, size
     if button and button.Visible and button.AbsoluteSize.X > 0
         and (not button:IsA("GuiButton") or button.Interactable) then
         position = button.AbsolutePosition - self._actionCanvas.AbsolutePosition
@@ -689,6 +738,9 @@ end
 --- @param target table 框架传入的上一目标。
 function Guide:OnExitGuide(target)
     self._highlight.Adornee = nil
+    if self._noticeText == TranslationTexts.UpgradeSign then
+        self._notice.Visible = false
+    end
     if target.type ~= "Hidden" then
         self:HideGuideArrow()
     end
@@ -839,6 +891,37 @@ function Guide:GetMineRoute(root, seat)
     return point
 end
 
+--- 加载页收起且首个采矿目标就绪后，在默认控制器处理输入后补充空闲帧的移动。
+--- @param humanoid Humanoid 本轮开场角色。
+--- @param cart Seat 当前最近的可上车矿车。
+function Guide:StartFirstWalk(humanoid, cart)
+    local character = humanoid.Parent
+    local loading = self._gui.Parent:FindFirstChild("ForgeLoadingUI")
+    local revision = self._guideRevision or 0
+    if self._walkRevision == revision or character:GetAttribute("TutorialWalkToCart") ~= revision
+        or loading and loading.Enabled then
+        return
+    end
+    self._walkRevision = revision
+    RunService:UnbindFromRenderStep("TutorialWalkToCart")
+    local started = os.clock()
+    local target = self._guideTarget
+    RunService:BindToRenderStep("TutorialWalkToCart", Enum.RenderPriority.Input.Value + 1, function()
+        local root = humanoid.RootPart
+        if not root or character ~= self:GetPlayerCharacter() or humanoid.Health <= 0 or humanoid.SeatPart
+            or humanoid.MoveDirection.Magnitude > 0 or humanoid.Jump or self._guideTarget ~= target
+            or not cart:IsDescendantOf(workspace) or not cart.Board.Enabled or os.clock() - started > 3
+            or (root.Position - cart.Position).Magnitude <= cart.Board.MaxActivationDistance - 2 then
+            RunService:UnbindFromRenderStep("TutorialWalkToCart")
+            return
+        end
+        local delta = (cart.Position - root.Position) * Vector3.new(1, 0, 1)
+        if delta.Magnitude > 0 then
+            humanoid:Move(delta.Unit, false)
+        end
+    end)
+end
+
 --- 根据实际车位、所在矿层和掉落物选择操作，行车时优先显示本趟第三轨路线。
 --- @param target table 服务端同步的采矿目标。
 --- @param humanoid Humanoid 当前角色。
@@ -948,6 +1031,9 @@ function Guide:ShowMining(target, humanoid, root)
             end
         else
             anchor = cart
+            if cart and not seat and target.step == 1 and not carrying then
+                self:StartFirstWalk(humanoid, cart)
+            end
             key = if cart and cartDistance <= cart.Board.MaxActivationDistance then "Board"
                 elseif launches > 0 then "Retry" elseif blockedGate then "BackToMine" else "Mine"
         end
@@ -1274,6 +1360,7 @@ end
 
 --- 释放步骤说明层、驾驶提醒和里程碑扫光；箭头及引导订阅由基类释放。
 function Guide:Dtor()
+    RunService:UnbindFromRenderStep("TutorialWalkToCart")
     if self._rideHintArea then
         self._rideHintEffect:Destroy()
         self._rideHintArea:Destroy()

@@ -921,6 +921,15 @@ function Comp:Render(display)
     end
 end
 
+--- 给引导提供真实单次升级按钮，避免把连升区域也框入遮罩。
+--- @param display Model 槽位展示模型。
+--- @return TextButton? 已允许交互的单次升级按钮。
+function Comp:GetUpgradeButton(display)
+    local view = self._views[display]
+    local button = view and view.Upgrade
+    return if button and button.Interactable and button.Visible then button else nil
+end
+
 --- 基地释放或流出时清理本地动画与界面，恢复展示武器的原位。
 --- @param display Model 不再展示的槽位剑容器。
 function Comp:RemoveDisplay(display)
