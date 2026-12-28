@@ -144,12 +144,12 @@ function Rules.GetPrice(upgradeId, level)
     return FX.CurveSampler:SampleCurve(Rules.BasePrices[upgradeId], level + 1)
 end
 
---- 逐级累加同一项目的报价，首级力量补贴不延续到后续等级。
+--- 逐级累加报价，锻造免费和动力补贴都只影响首级。
 --- @param upgradeId string 工坊项目。
 --- @param level number 已购买次数。
 --- @param money number 可用余额。
 --- @param free boolean 是否免费升级。
---- @param subsidized boolean 首次力量升级是否有补贴。
+--- @param subsidized boolean? 当前项目是否已解锁教学优惠。
 --- @param limit number? 本次最多购买次数，默认到满级。
 --- @return number 可购买次数。
 --- @return number 合计费用。
@@ -164,7 +164,9 @@ function Rules.GetOffer(upgradeId, level, money, free, subsidized, limit)
         return count, 0, 0
     end
     local first = Rules.GetPrice(upgradeId, level)
-    if subsidized and upgradeId == "strength" and level == 0 then
+    if subsidized and upgradeId == "forge" and level == 0 then
+        first = 0
+    elseif subsidized and upgradeId == "strength" and level == 0 then
         first = math.min(first, money)
     end
     if first > money then

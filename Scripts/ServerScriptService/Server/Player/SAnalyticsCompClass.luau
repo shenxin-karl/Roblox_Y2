@@ -48,18 +48,15 @@ function Comp:StartSession()
                         if not previous.OwnedSelfMade and not previous.PlacedSelfMade
                             and current.Reached["6"] and not previous.Reached["6"] then
                             FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "6")
-                        elseif target.step == 5 and current.Collected and not previous.Collected and not previous.Reached["8"] then
-                            FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone",
-                                current.CollectedFirstWeapon and "FirstMadeIncome" or "8")
                         elseif target.step == 6 and not Tutorial.HasUpgraded(previous) and Tutorial.HasUpgraded(current) then
                             FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "9", current.IncomeBefore, current.IncomeAfter)
                         elseif target.step == 8 and current.Reached.Unlock and not previous.Reached.Unlock then
                             FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "Unlock")
                         end
-                        -- 只有正式动力教学交易会先写入 10。提前购买时只祝贺首轮完成。
+                        -- 锻造与动力共用第 7 步，仅动力引导收尾时提示矿车升级或破门。
                         if current.Reached["11"] then
                             local milestone = "FirstRoundComplete"
-                            if previous.Reached["10"] and target.step == 7 then
+                            if previous.Reached["10"] and target.step == 7 and target.type == "Strength" then
                                 local gate = self:GetPlayerNode():GetAttribute("TutorialGateLevel")
                                 local strength = Workshop.GetLevel(self:GetTableView(Fields.UpgradeWorkshop).strength)
                                 milestone = gate and strength >= gate and "GateReady" or "11"
@@ -71,7 +68,7 @@ function Comp:StartSession()
                     if current.Placements ~= previous.Placements or current.Unlocks ~= previous.Unlocks
                         or current.Collected ~= previous.Collected or current.WeaponUpgrades ~= previous.WeaponUpgrades
                         or current.Crafted ~= previous.Crafted or current.Reached["10"] ~= previous.Reached["10"]
-                        or current.WelcomeDiamonds ~= previous.WelcomeDiamonds or current.PartialStep ~= previous.PartialStep then
+                        or current.WelcomeDiamonds ~= previous.WelcomeDiamonds then
                         self:OnUpdate(os.time())
                     end
                 end
@@ -376,8 +373,6 @@ local function GetFunnelTime(progress, key)
         return hit.FirstStrike or hit["6"]
     elseif key == "7" and progress.PlacedSelfMade then
         return hit[key] or progress.PlacedSelfMadeAt or hit["11"]
-    elseif key == "8" then
-        return progress.CollectedAt or hit[key] or (progress.Collected and hit["11"] or nil)
     elseif key == "9" then
         return progress.UpgradedAt or hit[key] or (progress.LastUpgrade and progress.LastUpgrade.At)
     elseif key == "Unlock" and progress.FirstSlot then
@@ -390,6 +385,7 @@ end
 --- @param progress table 当前可编辑的引导进度。
 --- @param now number 当前服务器 Unix 秒。
 function Comp:SendTutorialFunnels(progress, now)
+    -- 只统计本版首次进入的玩家，旧存档沿用游戏进度，不补报新版漏斗。
     if progress.FunnelVersion ~= Tutorial.Version or now < (self._nextFunnelReport or 0) then
         return
     end
@@ -432,10 +428,10 @@ function Comp:SendTutorialFunnels(progress, now)
     end
     Send(Tutorial.Funnel, "Reported")
     if self._session == progress.FirstSession then
-        Send(Tutorial.Funnel, "SessionReported", "Y2_FirstSession_V2")
+        Send(Tutorial.Funnel, "SessionReported", "Y2_FirstSession_V4")
     end
     if GameEnum.FollowUpTutorialEnabled then
-        Send(Tutorial.FollowUpFunnel, "FollowUpReported", "Y2_TutorialFollowUp_V2")
+        Send(Tutorial.FollowUpFunnel, "FollowUpReported", "Y2_TutorialFollowUp_V4")
     end
     if changed then
         self:SetTableFields(Fields.TutorialProgress, {
@@ -574,7 +570,7 @@ function Comp:SelectTarget(progress, base)
     local placed = hit["7"] or progress.PlacedSelfMade
     local crafted = placed or hit["6"] or progress.Crafted > 0 or progress.OwnedSelfMade
     local step = not crafted and (hit["4"] and 3 or 1) or not placed and 4
-        or not Tutorial.HasCollected(progress) and 5 or not Tutorial.HasUpgraded(progress) and 6
+        or not Tutorial.HasUpgraded(progress) and 6
         or not progress.FirstSlot and 8 or 7
     if progress.Hidden then
         return {type = "Hidden", step = step}
@@ -604,8 +600,8 @@ function Comp:SelectTarget(progress, base)
     local escrow = self:GetTableView(Fields.WeaponSteal).Escrow
     local forge = self:GetTableView(Fields.ForgeData)
     local target = {step = step}
-    local slot, replace, upgrade, upgradePrice, producer, incomeSlot
-    local highestIncome, totalMoney = 0, 0
+    local slot, replace, upgrade, upgradePrice, producer
+    local unclaimed = 0
     local balance = self:GetNumber(Fields.Money)
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
     for key, unlocked in base.UnlockedSlots do
@@ -616,18 +612,13 @@ function Comp:SelectTarget(progress, base)
         if not sword then
             slot = math.min(slot or id, id)
         elseif Sword.IsValid(sword) then
+            unclaimed += sword.StoredMoney
             local preferred = progress.FirstRound ~= nil and sword.ForgeRoundId == progress.FirstRound
             if not sword.Locked and (not replace or id < replace) then
                 replace = id
             end
             if not producer or preferred then
                 producer = id
-            end
-            if sword.StoredMoney > 0 then
-                totalMoney += sword.StoredMoney
-                if sword.StoredMoney > highestIncome or (sword.StoredMoney == highestIncome and id < incomeSlot) then
-                    highestIncome, incomeSlot = sword.StoredMoney, id
-                end
             end
             if Sword.GetUpgradePrice(sword.Level + 1, sword.Quality) < math.huge then
                 local price = free and 0 or Sword.GetUpgradePrice(sword.Level, sword.Quality)
@@ -651,13 +642,13 @@ function Comp:SelectTarget(progress, base)
         target.firstReturn = Tutorial.CanReturnHome(progress)
     elseif progress.MultiplierPending then
         target.type, target.step, target.price = "BuyMultiplier", 14, MoneyMultiplier.GetNextPrice(0)
+    elseif step == 7 and self:GetTableView(Fields.UpgradeWorkshop).forge == 0 then
+        target.type, target.price = "ForgeUpgrade", 0
     elseif step == 7 then
         local available, cost, price = Workshop.GetOffer("strength", 0, balance, free, Tutorial.NeedsStrengthUpgrade(progress), 1)
         if available == 1 or producer then
             target.type, target.price = "Strength", available == 1 and cost or price
         end
-    elseif step == 5 and producer then
-        target.type, target.slot = incomeSlot and "Collect" or "Earning", incomeSlot or producer
     elseif step == 6 and upgrade then
         target.type, target.slot, target.price = "Upgrade", upgrade, upgradePrice
     elseif step == 8 and (producer or balance > 0) then
@@ -671,13 +662,9 @@ function Comp:SelectTarget(progress, base)
     if target.type == "Upgrade" or target.type == "Unlock" or target.type == "Strength" then
         local short = math.max(0, target.price - balance)
         if short > 0 then
-            target.short = short
-            if incomeSlot and (totalMoney >= short or progress.PartialStep ~= step) then
-                target.type, target.slot = "Collect", incomeSlot
-                target.pending = totalMoney
-            else
-                target.type, target.slot = "Earning", producer
-            end
+            -- 待领取收益只影响还需赚取的差额，余额到账前不指向付费按钮。
+            target.short = math.max(0, short - unclaimed)
+            target.type, target.slot = "Earning", producer
         else
             target.firstUnlock = step == 8
         end
@@ -778,7 +765,7 @@ function Comp:OnUpdate(now)
             progress.UpgradedAt, changed = progress.LastUpgrade and progress.LastUpgrade.At or now, true
         end
     end
-    -- 首次单领自制武器收益后引导购买首档。已购买或余额不足时结束，不因后续充值重新打断教学。
+    -- 首次摆放自制武器获赠钻石后引导购买首档。已购买或余额不足时结束，不因后续充值重新打断教学。
     local receivedGift = progress.WelcomeDiamonds and progress.WelcomeDiamonds > 0
     if not hit["11"] and (progress.MultiplierPending or (receivedGift and progress.MultiplierPending == nil)) then
         local price = MoneyMultiplier.GetNextPrice(0)
@@ -788,11 +775,15 @@ function Comp:OnUpdate(now)
             progress.MultiplierPending, changed = pending, true
         end
     end
-    local purchased = self:GetTableView(Fields.UpgradeWorkshop).strength > 0
-    if not hit["11"] and hit["2"] and purchased and (hit["10"] or Tutorial.NeedsStrengthUpgrade(progress)) then
+    local levels = self:GetTableView(Fields.UpgradeWorkshop)
+    local purchased = levels.strength > 0
+    if not hit["11"] and hit["2"] and purchased and levels.forge > 0
+        and (hit["10"] or Tutorial.NeedsStrengthUpgrade(progress)) then
         hit["10"] = hit["10"] or now
         hit["11"], changed = now, true
-        self:Event("FirstRoundComplete", nil, tostring(progress.FirstSlot))
+        if progress.FunnelVersion == Tutorial.Version then
+            self:Event("FirstRoundComplete", nil, tostring(progress.FirstSlot))
+        end
     end
     if GameEnum.FollowUpTutorialEnabled and hit["11"] then
         local count = self:CountPlacedWeapons(base)
@@ -812,11 +803,16 @@ function Comp:OnUpdate(now)
             self:NamedFunnel("Y2_AfterTutorial", progress.FirstSession, 1, "完成新手引导", progress.PostVariant)
         end
     end
+    local target = self:SelectTarget(progress, base)
+    -- 仅在实际进入锻造教学时解锁，之后隐藏引导、切换任务或重登都保留首升资格。
+    if target.type == "ForgeUpgrade" and not hit.ForgeUpgradeGuide then
+        hit.ForgeUpgradeGuide, changed = now, true
+    end
+    target.forgeFree = levels.forge == 0 and hit.ForgeUpgradeGuide ~= nil
     if changed then
         self:SetTable(Fields.TutorialProgress, progress)
     end
     self:SendTutorialFunnels(progress, now)
-    local target = self:SelectTarget(progress, base)
     -- 登录和 GM 重置各检查一次，等待基地与角色就绪。后续重生、返程不再拉回车站。
     local revision = self._guideRevision or 0
     if self._checkedWalkRevision ~= revision and target.type ~= "None" and humanoid and humanoid.RootPart

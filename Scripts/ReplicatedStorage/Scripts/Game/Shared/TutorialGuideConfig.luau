@@ -1,6 +1,6 @@
 -- 引导目标与主漏斗的稳定编号。
 local Tutorial = {
-    Version = "Y2_V2",
+    Version = "Y2_V4",
     InitialSlots = _G.GameConfig.CommonConfig.BaseInitialSlots,
     FollowUpWeaponGoal = 6, -- 第 18 步的六槽统计口径独立于初始开放槽位数。
     Funnel = {
@@ -14,9 +14,9 @@ local Tutorial = {
         {"FirstStrike", "首次敲打或直接出炉"},
         {"6", "获得第一把自制武器"},
         {"7", "摆放第一把自制武器"},
-        {"8", "领取首笔槽位收益"},
         {"9", "首次升级武器"},
         {"Unlock", "获得首个扩展槽位"},
+        {"ForgeUpgrade", "首次升级锻造等级"},
         {"11", "升级矿车动力并完成首轮"},
     },
     FollowUpFunnel = {
@@ -54,7 +54,7 @@ function Tutorial.CanReturnHome(progress)
         and not reached["7"] and not progress.PlacedSelfMade and not progress.OwnedSelfMade and progress.Crafted == 0
 end
 
---- 教学资格独立于旧漏斗的单领、自制升级和点击顺序。
+--- 兼容旧存档的收款记录，仅用于收款统计。
 --- @param progress table 已提交的玩家进度。
 --- @return boolean 已实际收过槽位收益。
 function Tutorial.HasCollected(progress)
@@ -73,7 +73,7 @@ function Tutorial.NeedsStrengthUpgrade(progress)
     local reached = progress.Reached
     return reached["11"] == nil and reached["10"] == nil and progress.FirstSlot ~= nil
         and (progress.PlacedSelfMade or reached["7"] ~= nil)
-        and Tutorial.HasCollected(progress) and Tutorial.HasUpgraded(progress)
+        and Tutorial.HasUpgraded(progress)
 end
 
 return Tutorial

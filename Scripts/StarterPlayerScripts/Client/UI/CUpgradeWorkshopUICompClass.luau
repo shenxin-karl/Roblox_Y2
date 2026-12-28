@@ -130,7 +130,8 @@ function Component:UpdateState()
         local level = levels[upgradeId]
         local maxed = level >= Rules.GetMaxLevel(upgradeId)
         local limit, targetTier = Rules.GetRoundLimit(upgradeId, levels)
-        local maxCount, maxPrice, price = Rules.GetOffer(upgradeId, level, money, free, subsidized, limit - level)
+        local offer = if upgradeId == "forge" then target.forgeFree else subsidized
+        local maxCount, maxPrice, price = Rules.GetOffer(upgradeId, level, money, free, offer, limit - level)
         if self._pending[upgradeId] ~= level then
             self._pending[upgradeId] = nil
         end
@@ -170,13 +171,14 @@ function Component:UpdateState()
     self:RefreshUI()
 end
 
---- 仅允许指向已确认的首级报价，失败后等待真实报价变化或玩家自主重试。
---- @param price number? 服务端引导目标的实付价。
---- @return boolean 是否可以显示动力教学。
-function Component:CanGuideStrength(price)
-    local entry = self.State.entries.strength
-    return entry ~= nil and entry.expectedLevel == 0 and entry.canUpgrade and entry.price == price
-        and not self._pending.strength and self._rejectedPrice ~= price
+--- 等待工坊首级报价同步，避免升级后仍指向下一档付费按钮。
+--- @param target table 服务端下发的锻造或动力教学目标。
+--- @return boolean 当前报价是否可用于教学。
+function Component:CanGuideUpgrade(target)
+    local id = if target.type == "ForgeUpgrade" then "forge" else "strength"
+    local entry = self.State.entries[id]
+    return entry ~= nil and entry.expectedLevel == 0 and entry.canUpgrade and entry.price == target.price
+        and not self._pending[id] and (id ~= "strength" or self._rejectedPrice ~= target.price)
 end
 
 

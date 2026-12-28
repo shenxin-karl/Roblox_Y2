@@ -63,7 +63,8 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Finish = "It's taking shape! Tap Finish Sword.",
     ForgePending = "Your weapon is ready! Make room in your backpack.",
     LeaveEmpty = "Leave the workbench to try again.",
-    CollectForStrength = "Collect your cash for the minecart upgrade.",
+    ForgeEntry = "Tap Upgrade to level up your forge and make higher-quality weapons!",
+    ForgeRow = "Upgrade your forge to Level 2 for free!",
     StrengthShort = "Save ${short} more to upgrade your minecart.",
     EquipOre = "Equip your ore, then put it in the furnace.",
     EquipMold = "Equip your mold, then take it to the workbench.",
@@ -80,16 +81,10 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     Upgrade = "Use your earnings to upgrade a weapon and earn more every second!",
     UpgradeSign = "👆 Tap the green sign to upgrade your weapon!",
     UpgradeShort = "Your weapon is earning cash. Save ${short} more to upgrade!",
-    Collect = "Your first earnings are ready! Step on the green button.",
-    Earning = "All set! Your weapon earns cash every second.",
+    Earning = "You have enough cash including unclaimed earnings.",
     SaveForSlot = "Save ${short} more to display another weapon!",
-    Partial = "Collect ${pending} now. Then you'll need ${short} more.",
-    CollectForSlot = "Collect your cash on the green button to unlock a slot!",
-    CollectForUpgrade = "Step on the green button to afford a weapon upgrade!",
     Unlock = "Unlock this slot for your next weapon.",
     FirstWeapon = "From ore to blade, you forged your first weapon!",
-    FirstIncome = "You collected your first earnings!",
-    FirstMadeIncome = "The weapon you forged just earned its first cash!",
     FirstUpgrade = "This weapon earns more every second now!",
     IncomeChange = "Your weapon went from ${before}/s to ${after}/s!",
     SlotUnlocked = "Your next weapon has a spot waiting for it!",
@@ -105,11 +100,9 @@ local HandBobDistance = 8
 local HandBobPeriod = 0.8
 local HandTipOffset = Vector2.new(-0.15, -0.43) * HandSize
 local MilestoneTexts = {
-    FirstMadeIncome = TranslationTexts.FirstMadeIncome,
     IncomeChange = TranslationTexts.IncomeChange,
     GateReady = TranslationTexts.GateReady,
     ["6"] = TranslationTexts.FirstWeapon,
-    ["8"] = TranslationTexts.FirstIncome,
     ["9"] = TranslationTexts.FirstUpgrade,
     Unlock = TranslationTexts.SlotUnlocked,
     ["11"] = TranslationTexts.KeepForging,
@@ -402,12 +395,18 @@ function Guide:CreateActionFocus(playerGui)
         shownPrompts[prompt] = nil
     end))
     local commonUI = self:RequireComponent("CCommonUICompClass")
-    --- 按缩放后的导航栏下沿定位引导，横向缩进仍按道具说明的实际范围计算。
+    --- 回家引导按手指最远位置预留空间，避免文字跟随动画上下抖动。
     self:TrackConnection(RunService.RenderStepped:Connect(function()
         self:UpdateActionFocus()
         if self._instructionGui.Enabled and self._instruction.Visible then
             local nav = self._toggleNav
-            commonUI:UpdateTipPosition(self._instruction.AbsoluteSize.Y, nav.AbsolutePosition.Y + nav.AbsoluteSize.Y)
+            local bottom = nav.AbsolutePosition.Y + nav.AbsoluteSize.Y
+            local button = self._focusButton
+            if self._actionFocusGui.Enabled and self._actionArrow.Visible and button and button.Parent == nav then
+                local handReach = HandTipOffset.Magnitude + HandBobDistance + HandSize / math.sqrt(2)
+                bottom = math.max(bottom, button.AbsolutePosition.Y + button.AbsoluteSize.Y + handReach)
+            end
+            commonUI:UpdateTipPosition(self._instruction.AbsoluteSize.Y, bottom)
         end
         self:UpdateInstructionPadding()
     end))
@@ -441,12 +440,12 @@ end
 --- @return boolean 是否需要压暗目标四周。
 function Guide:UsesActionMask(target)
     local kind = target.type
-    return kind == "Strength" or target.firstUnlock == true
+    return kind == "Strength" or kind == "ForgeUpgrade" or target.firstUnlock == true
         or (target.step ~= nil and target.step <= 4 and (kind == "Smelt" or kind == "Forge"
             or kind == "Pending" or kind == "Place" or kind == "Replace"))
 end
 
---- 收款引导进入本人基地后展示，按地板局部范围判断以支持旋转基地。
+--- 按地板局部范围判断是否在本人基地，支持旋转基地。
 --- @param root BasePart 存活角色根部。
 --- @return boolean 玩家是否位于本人基地的一层地板上方。
 function Guide:IsInsideBase(root)
@@ -540,7 +539,7 @@ function Guide:IsBlockedByPopup(target)
     if collection and collection.Enabled then
         return true
     end
-    local allowedPopup = if target and (target.type == "Strength" or target.type == "Complete")
+    local allowedPopup = if target and (target.type == "ForgeUpgrade" or target.type == "Strength" or target.type == "Complete")
         then "UpgradeWorkshopUI" else nil
     if target and target.type == "BuyMultiplier" then
         local popup = playerGui:FindFirstChild("ShopPurchaseUI")
@@ -618,32 +617,29 @@ function Guide:UpdateActionFocus()
 
     local center
     local button = self._focusGuideTarget == target and self._focusButton
-    if target.type == "Strength" and not self:RequireComponent("CUpgradeWorkshopUICompClass"):CanGuideStrength(target.price) then
+    local workshop = target.type == "Strength" or target.type == "ForgeUpgrade"
+    if workshop and not self:RequireComponent("CUpgradeWorkshopUICompClass"):CanGuideUpgrade(target) then
         self._instruction.Visible = false
         self._actionFocusGui.Enabled = false
         return
     end
     local kind = target.type
-    local collecting = kind == "Collect" or kind == "Earning"
-    local pointAtWorldTarget = collecting
-    -- 倍率购买和首次矿车动力升级都从主界面入口跟随到弹窗按钮。
-    local maskButton = kind == "BuyMultiplier" or kind == "Strength" or kind == "Upgrade"
-    local useMask = maskButton
-        or (not pointAtWorldTarget and not button and self:UsesActionMask(target))
+    -- 仅首次乘车回家时聚焦按钮，关卡受阻后的返程仍只显示手指。
+    local firstReturn = kind == "Mine" and button and target.firstReturn
+        and not self:GetPlayerNode():GetAttribute("TutorialGateLevel")
+    local maskButton = kind == "BuyMultiplier" or workshop or kind == "Upgrade" or firstReturn == true
+    local useMask = maskButton or (not button and self:UsesActionMask(target))
     local position, size
     if not button and self._focusGuideTarget == target then
         local anchor = self._focusWorldTarget
         if anchor and anchor:IsDescendantOf(workspace) then
-            -- 首轮遮罩跟随原生提示，后续用手指指向槽位。
             if kind == "Upgrade" then
-                if (root.Position - anchor.Position).Magnitude <= self._focusWorldDistance then
-                    position, size = self:GetUpgradeFocus(anchor)
-                end
+                -- 升级按钮在远处仍可交互，聚焦只取决于按钮的屏幕投影。
+                position, size = self:GetUpgradeFocus(anchor)
             elseif not useMask then
                 local camera = workspace.CurrentCamera
                 local position = anchor:GetPivot().Position
-                local inRange = if collecting then self:IsInsideBase(root)
-                    else (root.Position - position).Magnitude <= self._focusWorldDistance
+                local inRange = (root.Position - position).Magnitude <= self._focusWorldDistance
                 if camera and inRange then
                     local point, onScreen = camera:WorldToViewportPoint(position)
                     if onScreen then
@@ -673,9 +669,7 @@ function Guide:UpdateActionFocus()
     if useMask then
         self:ShowActionFocus(position, size)
     end
-    if pointAtWorldTarget and center then
-        self:ShowActionArrow(center, Vector2.zero)
-    elseif showHand then
+    if showHand then
         self:ShowActionArrow(position, size)
     end
     self._actionFocusGui.Enabled = true
@@ -777,14 +771,6 @@ function Guide:FindWorldTarget(target)
         local workshop = Forge.FindPersonalWorkshop(baseId)
         local part = (kind == "Smelt" or kind == "SmeltPending") and Forge.PersonalFurnacePart or Forge.PersonalForgePart
         return workshop and Loader:Find(workshop, part), Forge.PersonalInteractDistance
-    elseif kind == "Earning" then
-        local display = self:FindOwned("SlotSwordDisplay", slot)
-        return display and display:FindFirstChild("IncomeUIAnchor"), 7
-    elseif kind == "Collect" then
-        local display = self:FindOwned("SlotSwordDisplay", slot)
-        local anchor = display and Loader:Find(display, "CollectArea")
-        local visual = anchor and Loader:Find(anchor, "AnimationTarget")
-        return anchor, 5, visual and visual.Value
     elseif kind == "Upgrade" then
         local display = self:FindOwned("SlotSwordDisplay", slot)
         return display and Loader:Find(display, "UpgradeSign"), 7
@@ -822,11 +808,7 @@ end
 function Guide:Format(target)
     local key = target.equip or target.type
     local short = target.short or 0
-    if key == "Collect" and short > 0 then
-        short = math.max(0, short - target.pending)
-        key = if short > 0 then "Partial" elseif target.step == 7 then "CollectForStrength"
-            elseif target.step == 8 then "CollectForSlot" else "CollectForUpgrade"
-    elseif key == "Earning" and short > 0 then
+    if key == "Earning" and short > 0 then
         key = if target.step == 7 then "StrengthShort" elseif target.step == 8 then "SaveForSlot" else "UpgradeShort"
     elseif key == "Smelt" and target.home then
         key = "HomeSmelt"
@@ -840,7 +822,7 @@ function Guide:Format(target)
         key = "RestartIncome"
     end
     return Text.Tr(TranslationTexts[key], {
-        short = Utility.NumberToText(short), pending = Utility.NumberToText(target.pending or 0),
+        short = Utility.NumberToText(short),
     })
 end
 
@@ -922,7 +904,7 @@ function Guide:StartFirstWalk(humanoid, cart)
     end)
 end
 
---- 根据实际车位、所在矿层和掉落物选择操作，行车时优先显示本趟第三轨路线。
+--- 根据车位、矿层和掉落物选择操作，首次带矿返程时避免炸弹预警抢占回家引导。
 --- @param target table 服务端同步的采矿目标。
 --- @param humanoid Humanoid 当前角色。
 --- @param root BasePart 当前角色根部。
@@ -969,6 +951,7 @@ function Guide:ShowMining(target, humanoid, root)
     local onFoot = besideZone and not self:IsInsideBase(root) and localPos.X >= -zone.Size.X * 1.5
         and localPos.X <= zone.Size.X * 1.5 and (not dockDistance or dockDistance > 22)
     local key, anchor, control
+    local firstReturn = carrying and target.firstReturn and not blockedGate and not target.bagFull
     local launches = humanoid:GetAttribute("GuardLaunches") or 0
     if seat and seat:GetAttribute("MineBombHit") or Mining.IsKnockedDown(humanoid) then
         self._instruction.Visible = false
@@ -978,7 +961,7 @@ function Guide:ShowMining(target, humanoid, root)
         self._instruction.Visible = false
         self:HideGuideArrow()
         return
-    elseif riding and seat:GetAttribute("MineBomb") then
+    elseif riding and seat:GetAttribute("MineBomb") and not firstReturn then
         key, control = "Trap", "Switch"
     elseif humanoid:GetAttribute("GuardZone") then
         self._instruction.Visible = false
@@ -993,7 +976,7 @@ function Guide:ShowMining(target, humanoid, root)
         self._lastLaunches = launches
         if carrying then
             if riding then
-                key = if blockedGate or not target.firstReturn then "ReturnAgain" else "Return"
+                key = if firstReturn then "Return" else "ReturnAgain"
                 self._focusButton = Loader:Find(self._gui.Parent, "Main.HUD.TopNav.Home")
             elseif dockDistance and dockDistance <= 28 then
                 key, anchor = "Carry", Loader:FindFromWorkspace("BlockMeshs.ground")
@@ -1067,12 +1050,18 @@ function Guide:ShowMining(target, humanoid, root)
 end
 
 --- 只在客户端报价与服务端教学报价一致时显示操作指示。
---- @param target table 动力教学目标。
-function Guide:ShowStrength(target)
+--- @param target table 工坊首级升级目标。
+function Guide:ShowWorkshopUpgrade(target)
     self:HideGuideArrow()
     local workshop = self:RequireComponent("CUpgradeWorkshopUICompClass")
-    if not workshop:CanGuideStrength(target.price) then
+    if not workshop:CanGuideUpgrade(target) then
         self._instruction.Visible = false
+        return
+    end
+    if target.type == "ForgeUpgrade" then
+        local button, opened = self:FindWorkshopButton("Forge")
+        self._focusButton = button
+        self._instruction.Text = Text.Tr(if opened then TranslationTexts.ForgeRow else TranslationTexts.ForgeEntry)
         return
     end
     local button, opened = self:FindWorkshopButton("Strength")
@@ -1218,8 +1207,8 @@ function Guide:Refresh()
         end
         return
     end
-    if target.type == "Strength" then
-        self:ShowStrength(target)
+    if target.type == "ForgeUpgrade" or target.type == "Strength" then
+        self:ShowWorkshopUpgrade(target)
         return
     end
     self._instruction.Text = self:Format(target)
@@ -1233,9 +1222,7 @@ function Guide:Refresh()
             self._focusWorldTarget, self._focusWorldDistance = worldTarget, distance
         end
         local position = worldTarget:GetPivot().Position
-        local collecting = target.type == "Collect" or target.type == "Earning"
-        local showRoute = if collecting then not self:IsInsideBase(root) else (position - root.Position).Magnitude > distance
-        if showRoute then
+        if (position - root.Position).Magnitude > distance then
             self:ShowGuideArrowToPosition(position)
             return
         end

@@ -46,8 +46,31 @@ function Comp:GetCompName()
     return "SSlotSwordComp"
 end
 
---- 登录时结算离线收益并按存档同步现有槽位。
+--- 补发已摆放自制武器但未获赠钻石的旧档，发钻和去重记录必须一起提交。
+function Comp:RestoreWelcomeDiamonds()
+    local progress = self:GetTableView(Fields.TutorialProgress)
+    if progress.WelcomeDiamonds then
+        return
+    end
+    -- 早期单领发钻只写第 8 步。Collected 与 WelcomeDiamonds 同版引入，
+    -- 两者中只有收款记录的玩家，曾在奖励改为摆放触发后单领过金币。
+    if progress.Reached["8"] and not progress.Collected then
+        return
+    end
+    if not (progress.Reached["7"] or progress.PlacedSelfMade or progress.FirstCollection) then
+        return
+    end
+    local amount = Numerical.initialDiamonds
+    local reward = self:RequireComponent("FSRewardComp")
+    self:GetPlayerObject():RunDiamondTransaction("Onboarding", "FirstPlacement", function()
+        return reward:AddRewards({{Type = "Money", Currency = "Diamonds", Count = amount}})
+            and self:SetTableFields(Fields.TutorialProgress, {WelcomeDiamonds = amount})
+    end)
+end
+
+--- 登录时核对迎新奖励、结算离线收益并按存档同步现有槽位。
 function Comp:OnPlayerLogin()
+    self:RestoreWelcomeDiamonds()
     self._friendBonus = self:ReadFriendBonus()
     self._active = true
     local offline = self:GetTable(Fields.OfflineIncome)
@@ -295,6 +318,26 @@ local function GetLivingRoot(comp)
     return humanoid.RootPart
 end
 
+--- 空槽和替换共用迎新奖励计划，旧档已单领过自制武器收益时不重复赠送。
+--- @param placement table 服务端构造的入槽操作。
+--- @param remove table? 替换时先执行的原武器移除操作。
+--- @return boolean 入槽和相关奖励是否一起提交成功。
+function Comp:CommitPlacement(placement, remove)
+    local reward = self:RequireComponent("FSRewardComp")
+    local rewards = if remove then {remove, placement} else {placement}
+    local progress = self:GetTableView(Fields.TutorialProgress)
+    local item = self:GetTableView(Fields.Inventory)[tostring(placement.Grid)]
+    if progress.WelcomeDiamonds or progress.Reached["8"] or not item
+        or not Tutorial.IsSelfMade(item.extraData, self:GetPlayerId()) then
+        return reward:AddRewards(rewards)
+    end
+    placement.WelcomeDiamonds = Numerical.initialDiamonds
+    table.insert(rewards, {Type = "Money", Currency = "Diamonds", Count = placement.WelcomeDiamonds})
+    return self:GetPlayerObject():RunDiamondTransaction("Onboarding", "FirstPlacement", function()
+        return reward:AddRewards(rewards)
+    end)
+end
+
 --- 本人空槽摆放不复查距离，收回和替换仍须靠近剑台。
 --- @param slotId number 本人基地的目标槽位。
 --- @param hadSword boolean 玩家执行操作时目标槽位是否已有武器。
@@ -318,7 +361,6 @@ function Comp:Transfer(slotId, hadSword, placementId, heldId)
     end
     self._lastTransfer = os.clock()
     self:Accrue()
-    local reward = self:RequireComponent("FSRewardComp")
     sword = self:GetSword(slotId)
     if sword then
         local traits = Rules.GetTraits(sword)
@@ -332,21 +374,21 @@ function Comp:Transfer(slotId, hadSword, placementId, heldId)
             local inventory = self:RequireComponent("FSInventoryComp")
             local grid = inventory:GetEquippedGrid()
             local humanoid = self:GetPlayerNode().Character:FindFirstChildOfClass("Humanoid")
-            local success = grid and Rules.IsValid(sword) and reward:AddRewards({
-                remove,
-                {Type = "SlotSwordPlace", SlotId = slotId, Grid = grid, HeldId = heldId, ReturnSword = traits},
-            })
+            local success = grid and Rules.IsValid(sword) and self:CommitPlacement({
+                Type = "SlotSwordPlace", SlotId = slotId, Grid = grid, HeldId = heldId, ReturnSword = traits,
+            }, remove)
             if success then
                 inventory:EquipReceivedItem(sword.ItemId, humanoid, "WeaponId", sword.WeaponId)
             end
             self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Replaced or TranslationTexts.ReplaceFailed)
             return
         end
+        local reward = self:RequireComponent("FSRewardComp")
         local success = reward:AddRewards({remove, {Type = "Item", ItemId = sword.ItemId, Count = 1, ExtraData = traits}})
         self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Removed or TranslationTexts.BackpackFull)
     else
         local grid = self:RequireComponent("FSInventoryComp"):GetEquippedGrid()
-        local success = grid and reward:AddRewards({{Type = "SlotSwordPlace", SlotId = slotId, Grid = grid}})
+        local success = grid and self:CommitPlacement({Type = "SlotSwordPlace", SlotId = slotId, Grid = grid})
         local target = self:GetTableView(Fields.Guide).target
         if not success or target.type ~= "Place" then
             self:GetPlayerObject():ShowLocalizedTips(success and TranslationTexts.Placed or TranslationTexts.FinishedRequired)
@@ -398,7 +440,7 @@ function Comp:IsNear(part, horizontalMargin, radius)
         and (radius == nil or offset.Magnitude <= radius)
 end
 
---- 首次踩绿键领取自制武器收益时，将迎新钻石与金币、首次领取记录一并提交。
+--- 踩绿键仅结算槽位金币并记录实际领取。
 --- @param slotId number 当前检查的收益槽位。
 function Comp:Collect(slotId)
     local sword = self:GetSword(slotId)
@@ -410,18 +452,7 @@ function Comp:Collect(slotId)
         {Type = "SlotSwordCollect", SlotId = slotId, Amount = sword.StoredMoney, Individual = true},
         {Type = "Money", Currency = "Money", Count = sword.StoredMoney},
     }
-    local reward = self:RequireComponent("FSRewardComp")
-    local success
-    -- SlotSwordCollect 在同一奖励计划中写入 Reached["8"]，重登后仍以该记录去重。
-    if Tutorial.IsSelfMade(sword, self:GetPlayerId()) and not self:GetTableView(Fields.TutorialProgress).Reached["8"] then
-        rewards[1].WelcomeDiamonds = Numerical.initialDiamonds
-        table.insert(rewards, {Type = "Money", Currency = "Diamonds", Count = Numerical.initialDiamonds})
-        success = self:GetPlayerObject():RunDiamondTransaction("Onboarding", "FirstCollection", function()
-            return reward:AddRewards(rewards)
-        end)
-    else
-        success = reward:AddRewards(rewards)
-    end
+    local success = self:RequireComponent("FSRewardComp"):AddRewards(rewards)
     if success then
         view.Model:SetAttribute("CollectSequence", (view.Model:GetAttribute("CollectSequence") or 0) + 1)
     end

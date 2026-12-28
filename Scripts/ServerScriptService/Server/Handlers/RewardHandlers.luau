@@ -69,7 +69,7 @@ return {
         tables.UpgradeWorkshop = levels
         return true
     end,
-    --- 真实槽位收益均推进教学，仍仅为单领自制武器记录原统计事件。
+    --- 保留实际收款统计，收款不再发放迎新钻石。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 服务端读取的 Amount 快照。
     --- @param tables table 本次交易待提交的字段快照。
@@ -89,17 +89,8 @@ return {
             progress.CollectedFirstWeapon = entry.Individual == true and progress.FirstRound ~= nil
                 and progress.FirstRound == sword.ForgeRoundId and Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId())
         end
-        local target = rewardComponent:GetTableView(Fields.Guide).target
-        if target and target.type == "Collect" then
-            local goal = if target.step == 5 then (Tutorial.HasUpgraded(progress) and 8 or 6) else target.step
-            if goal ~= progress.PartialStep then
-                progress = TutorialProgress(rewardComponent, tables)
-                progress.PartialStep = goal
-            end
-        end
         if entry.Individual and Tutorial.IsSelfMade(sword, rewardComponent:GetPlayerId()) and not progress.Reached["8"] then
             progress = TutorialProgress(rewardComponent, tables)
-            progress.WelcomeDiamonds = entry.WelcomeDiamonds
             progress.Reached["8"] = os.time()
             progress.FirstCollection = {Round = sword.ForgeRoundId, Slot = entry.SlotId, Amount = entry.Amount}
         end
@@ -151,7 +142,7 @@ return {
         tables.BaseData = data
         return true
     end,
-    --- 手持成品入槽；替换时同一计划已腾出槽位，原武器直接回填手持格。
+    --- 手持成品入槽时一并记录迎新钻石，替换时原武器直接回填手持格。
     --- @param rewardComponent table 框架奖励组件。
     --- @param entry table 目标槽位、手持格号及替换时的手持标识和返还属性。
     --- @param tables table 本次交易快照，背包与基地由框架共同提交。
@@ -188,8 +179,17 @@ return {
             PlacementId = HttpService:GenerateGUID(false), Locked = item.extraData.Locked == true or nil,
         }
         local selfMade = Tutorial.IsSelfMade(data.SlotData[key], rewardComponent:GetPlayerId())
+        if entry.WelcomeDiamonds and not selfMade then
+            return false
+        end
         if selfMade or traits.AfterTutorial then
             local progress = TutorialProgress(rewardComponent, tables)
+            if entry.WelcomeDiamonds then
+                if progress.WelcomeDiamonds or progress.Reached["8"] then
+                    return false
+                end
+                progress.WelcomeDiamonds = entry.WelcomeDiamonds
+            end
             if selfMade then
                 progress.Reached["7"] = progress.Reached["7"] or os.time()
             end

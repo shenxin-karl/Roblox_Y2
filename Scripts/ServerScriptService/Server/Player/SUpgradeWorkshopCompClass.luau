@@ -56,11 +56,13 @@ function Comp:Upgrade(upgradeId, expectedLevel, count, quotedPrice)
     if upgradeId == "income" then
         self:RequireComponent("SSlotSwordComp"):Accrue()
     end
+    local progress = self:GetTableView(Fields.TutorialProgress)
     local tutorialStrength = upgradeId == "strength" and expectedLevel == 0
-        and Tutorial.NeedsStrengthUpgrade(self:GetTableView(Fields.TutorialProgress))
+        and Tutorial.NeedsStrengthUpgrade(progress)
+    local tutorialForge = upgradeId == "forge" and expectedLevel == 0 and progress.Reached.ForgeUpgradeGuide ~= nil
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
     local available, charge = Rules.GetOffer(upgradeId, expectedLevel, self:GetNumber(Fields.Money),
-        free, tutorialStrength, count)
+        free, tutorialStrength or tutorialForge, count)
     if available ~= count or charge ~= quotedPrice then
         self:RequireComponent("SAnalyticsComp"):OnUpdate(os.time())
         return false, "Stale"
