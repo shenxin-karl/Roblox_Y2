@@ -27,6 +27,8 @@ function Comp:StartSession()
         progress.FirstAt = os.time()
         progress.FirstSession = self._session
         progress.FunnelVersion = Tutorial.Version
+        -- 仅首登初始化，旧档和 GM 重置不补报新手V2。
+        progress.OnboardingV2Reported = 0
         progress.Reached["1"] = progress.FirstAt
         self:SetTable(Fields.TutorialProgress, progress)
         self:Event("FirstJoin")
@@ -363,7 +365,14 @@ end
 --- @return number? 已有记录能够证明达标的时间，未达标返回 nil。
 local function GetFunnelTime(progress, key)
     local hit = progress.Reached
-    if key == "FirstPickup" or key == "3" then
+    -- 新手V2 仅认搬矿和交矿实绩，福利矿和开炉记录不能代替。
+    if key == "MinedPickup" then
+        return hit.FirstPickup
+    elseif key == "MinedDelivery" then
+        return hit["3"]
+    elseif key == "MultiplierResolved" then
+        return hit.MultiplierResolved or hit["11"]
+    elseif key == "FirstPickup" or key == "3" then
         -- 旧档缺少福利领取时间时，首次通过熔炉背包校验可证明已经取得矿石。
         local acquired = math.min(hit[key] or math.huge, progress.FirstGiftOreAt or math.huge,
             hit.FirstSmelt or math.huge)
@@ -381,7 +390,7 @@ local function GetFunnelTime(progress, key)
     return hit[key]
 end
 
---- 首日、首次会话和后续引导各自按连续步骤上报，避免平台自动补齐未完成的步骤。
+--- 各漏斗独立按连续步骤上报，新手V2 跨登录沿用首次会话标识。
 --- @param progress table 当前可编辑的引导进度。
 --- @param now number 当前服务器 Unix 秒。
 function Comp:SendTutorialFunnels(progress, now)
@@ -419,12 +428,15 @@ function Comp:SendTutorialFunnels(progress, now)
                 break
             end
             progress[reportedKey], changed = step, true
-            if step > 1 and reportedKey ~= "FollowUpReported" then
+            if step > 1 and (reportedKey == "Reported" or reportedKey == "SessionReported") then
                 local window = if funnelName then "FirstSession" else "First24Hours"
                 FS.AnalyticsManager:Custom(player, "Y2_OnboardingStepSeconds", latest - previous,
                     {Tutorial.Version .. "/" .. Version, tostring(step), window})
             end
         end
+    end
+    if progress.OnboardingV2Reported ~= nil then
+        Send(Tutorial.OnboardingV2, "OnboardingV2Reported", "新手V2")
     end
     Send(Tutorial.Funnel, "Reported")
     if self._session == progress.FirstSession then
@@ -436,6 +448,7 @@ function Comp:SendTutorialFunnels(progress, now)
     if changed then
         self:SetTableFields(Fields.TutorialProgress, {
             Reported = progress.Reported, SessionReported = progress.SessionReported, FollowUpReported = progress.FollowUpReported,
+            OnboardingV2Reported = progress.OnboardingV2Reported,
         })
     end
 end
@@ -774,6 +787,11 @@ function Comp:OnUpdate(now)
         if progress.MultiplierPending ~= pending then
             progress.MultiplierPending, changed = pending, true
         end
+    end
+    -- 倍率购买是可选分支，未触发或已结束都允许继续，成交仍由购买漏斗统计。
+    if progress.OnboardingV2Reported ~= nil and not hit.MultiplierResolved
+        and (hit["7"] or progress.PlacedSelfMade) and not progress.MultiplierPending then
+        hit.MultiplierResolved, changed = now, true
     end
     local levels = self:GetTableView(Fields.UpgradeWorkshop)
     local purchased = levels.strength > 0
