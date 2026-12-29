@@ -27,8 +27,8 @@ function Comp:StartSession()
         progress.FirstAt = os.time()
         progress.FirstSession = self._session
         progress.FunnelVersion = Tutorial.Version
-        -- 仅首登初始化，旧档和 GM 重置不补报新手V2。
-        progress.OnboardingV2Reported = 0
+        -- 仅首登进入新手V3，旧档沿用原漏斗，GM 重置不补报。
+        progress.OnboardingV3Reported = 0
         progress.Reached["1"] = progress.FirstAt
         self:SetTable(Fields.TutorialProgress, progress)
         self:Event("FirstJoin")
@@ -50,8 +50,6 @@ function Comp:StartSession()
                         if not previous.OwnedSelfMade and not previous.PlacedSelfMade
                             and current.Reached["6"] and not previous.Reached["6"] then
                             FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "6")
-                        elseif target.step == 6 and not Tutorial.HasUpgraded(previous) and Tutorial.HasUpgraded(current) then
-                            FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "9", current.IncomeBefore, current.IncomeAfter)
                         elseif target.step == 8 and current.Reached.Unlock and not previous.Reached.Unlock then
                             FX.Network:SendMsgToClient(playerId, "S2C_TutorialMilestone", "Unlock")
                         end
@@ -365,9 +363,12 @@ end
 --- @return number? 已有记录能够证明达标的时间，未达标返回 nil。
 local function GetFunnelTime(progress, key)
     local hit = progress.Reached
-    -- 新手V2 仅认搬矿和交矿实绩，福利矿和开炉记录不能代替。
+    -- 新手V2、V3 仅认搬矿和交矿实绩，福利矿和开炉记录不能代替。
     if key == "MinedPickup" then
         return hit.FirstPickup
+    elseif key == "ReturnResolved" then
+        -- 直接交矿也能继续，不能据此推断玩家点击过返程。
+        return hit.FirstReturn or hit["3"]
     elseif key == "MinedDelivery" then
         return hit["3"]
     elseif key == "MultiplierResolved" then
@@ -382,15 +383,18 @@ local function GetFunnelTime(progress, key)
         return hit.FirstStrike or hit["6"]
     elseif key == "7" and progress.PlacedSelfMade then
         return hit[key] or progress.PlacedSelfMadeAt or hit["11"]
-    elseif key == "9" then
-        return progress.UpgradedAt or hit[key] or (progress.LastUpgrade and progress.LastUpgrade.At)
+    elseif key == "UpgradeResolved" then
+        -- 保留既有漏斗编号，跳过武器升级不写入实际升级记录。
+        local upgraded = progress.UpgradedAt or hit["9"] or (progress.LastUpgrade and progress.LastUpgrade.At)
+        local unlocked = hit.Unlock or progress.FirstUnlockAt
+        return if upgraded and unlocked then math.min(upgraded, unlocked) else upgraded or unlocked or hit["11"]
     elseif key == "Unlock" and progress.FirstSlot then
         return hit[key] or progress.FirstUnlockAt or hit["11"]
     end
     return hit[key]
 end
 
---- 各漏斗独立按连续步骤上报，新手V2 跨登录沿用首次会话标识。
+--- 各漏斗独立按连续步骤上报，新手漏斗跨登录沿用首次会话标识。
 --- @param progress table 当前可编辑的引导进度。
 --- @param now number 当前服务器 Unix 秒。
 function Comp:SendTutorialFunnels(progress, now)
@@ -435,7 +439,9 @@ function Comp:SendTutorialFunnels(progress, now)
             end
         end
     end
-    if progress.OnboardingV2Reported ~= nil then
+    if progress.OnboardingV3Reported ~= nil then
+        Send(Tutorial.OnboardingV3, "OnboardingV3Reported", "新手V3")
+    elseif progress.OnboardingV2Reported ~= nil then
         Send(Tutorial.OnboardingV2, "OnboardingV2Reported", "新手V2")
     end
     Send(Tutorial.Funnel, "Reported")
@@ -449,6 +455,7 @@ function Comp:SendTutorialFunnels(progress, now)
         self:SetTableFields(Fields.TutorialProgress, {
             Reported = progress.Reported, SessionReported = progress.SessionReported, FollowUpReported = progress.FollowUpReported,
             OnboardingV2Reported = progress.OnboardingV2Reported,
+            OnboardingV3Reported = progress.OnboardingV3Reported,
         })
     end
 end
@@ -583,7 +590,6 @@ function Comp:SelectTarget(progress, base)
     local placed = hit["7"] or progress.PlacedSelfMade
     local crafted = placed or hit["6"] or progress.Crafted > 0 or progress.OwnedSelfMade
     local step = not crafted and (hit["4"] and 3 or 1) or not placed and 4
-        or not Tutorial.HasUpgraded(progress) and 6
         or not progress.FirstSlot and 8 or 7
     if progress.Hidden then
         return {type = "Hidden", step = step}
@@ -613,7 +619,7 @@ function Comp:SelectTarget(progress, base)
     local escrow = self:GetTableView(Fields.WeaponSteal).Escrow
     local forge = self:GetTableView(Fields.ForgeData)
     local target = {step = step}
-    local slot, replace, upgrade, upgradePrice, producer
+    local slot, replace, producer
     local unclaimed = 0
     local balance = self:GetNumber(Fields.Money)
     local free = self:GetPlayerNode():GetAttribute("GMFreeUpgrades") == true
@@ -632,13 +638,6 @@ function Comp:SelectTarget(progress, base)
             end
             if not producer or preferred then
                 producer = id
-            end
-            if Sword.GetUpgradePrice(sword.Level + 1, sword.Quality) < math.huge then
-                local price = free and 0 or Sword.GetUpgradePrice(sword.Level, sword.Quality)
-                if not upgrade or (price <= balance and (preferred or upgradePrice > balance))
-                    or (upgradePrice > balance and price < upgradePrice) then
-                    upgrade, upgradePrice = id, price
-                end
             end
         end
     end
@@ -662,8 +661,6 @@ function Comp:SelectTarget(progress, base)
         if available == 1 or producer then
             target.type, target.price = "Strength", available == 1 and cost or price
         end
-    elseif step == 6 and upgrade then
-        target.type, target.slot, target.price = "Upgrade", upgrade, upgradePrice
     elseif step == 8 and (producer or balance > 0) then
         -- 首轮只指初始四槽后的第一个槽位，不随其他槽位价格变化。
         local slotId = Tutorial.InitialSlots + 1
@@ -672,7 +669,7 @@ function Comp:SelectTarget(progress, base)
             target.type, target.slot, target.price = "Unlock", slotId, price
         end
     end
-    if target.type == "Upgrade" or target.type == "Unlock" or target.type == "Strength" then
+    if target.type == "Unlock" or target.type == "Strength" then
         local short = math.max(0, target.price - balance)
         if short > 0 then
             -- 待领取收益只影响还需赚取的差额，余额到账前不指向付费按钮。
@@ -789,7 +786,7 @@ function Comp:OnUpdate(now)
         end
     end
     -- 倍率购买是可选分支，未触发或已结束都允许继续，成交仍由购买漏斗统计。
-    if progress.OnboardingV2Reported ~= nil and not hit.MultiplierResolved
+    if (progress.OnboardingV2Reported ~= nil or progress.OnboardingV3Reported ~= nil) and not hit.MultiplierResolved
         and (hit["7"] or progress.PlacedSelfMade) and not progress.MultiplierPending then
         hit.MultiplierResolved, changed = now, true
     end

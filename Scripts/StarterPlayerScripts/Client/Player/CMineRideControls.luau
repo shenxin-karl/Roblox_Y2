@@ -63,6 +63,9 @@ local hud
 local steeringRequest = 0
 local requestedLane
 local pendingInput
+local tutorialStop
+local tutorialDriveChecked = false
+local ClearThrottle
 local predictedGates = {}
 local breakSequence = 0
 local breakStrength = 0
@@ -115,6 +118,9 @@ local function BindManualDrive(seat)
         if not retreat and not waitForRelease and bounce and bounce.X == bounds.Y
             and distance >= bounce.X and (seat.Position - start):Dot(forward) >= bounce.X - 0.5 then
             retreat = bounce
+            if tutorialStop then
+                ClearThrottle()
+            end
             retreatAt = os.clock() - dt
             waitForRelease = true
             speed = 0
@@ -148,6 +154,12 @@ local function BindManualDrive(seat)
         speed += math.clamp(target - speed, -change, change)
         local wanted = distance + speed * dt
         local nextDistance = math.clamp(wanted, bounds.X, bounds.Y)
+        -- 沿轨道限位，换轨不会改变首矿区的停车位置。
+        if tutorialStop and nextDistance >= tutorialStop then
+            nextDistance = tutorialStop
+            speed = 0
+            ClearThrottle()
+        end
         -- 高速时约束目标会领先车身数帧，只从实际车头向前预测一个物理帧。
         local nose = bumper.WorldPosition
         local velocity = seat.AssemblyLinearVelocity:Dot(forward)
@@ -201,7 +213,10 @@ end
 local function UpdateThrottle()
     local backwardPressed = next(backwardInputs) ~= nil
     local nextBackwardHeld = backwardPressed or stickThrottle == -1
-    local forwardPressed = next(forwardInputs) ~= nil or stickThrottle == 1
+    if nextBackwardHeld then
+        tutorialStop = nil
+    end
+    local forwardPressed = tutorialStop ~= nil or next(forwardInputs) ~= nil or stickThrottle == 1
     local nextThrottle = if forwardPressed and not nextBackwardHeld then 1 else 0
     if throttle ~= nextThrottle or backwardHeld ~= nextBackwardHeld then
         throttle, backwardHeld = nextThrottle, nextBackwardHeld
@@ -213,7 +228,8 @@ local function UpdateThrottle()
 end
 
 --- 清除已按方向，失焦或下车时通知服务端停车。
-local function ClearThrottle()
+ClearThrottle = function()
+    tutorialStop = nil
     pendingInput = nil
     table.clear(forwardInputs)
     table.clear(backwardInputs)
@@ -221,6 +237,30 @@ local function ClearThrottle()
     stickSteer = 0
     stickNeedsNeutral = true
     UpdateThrottle()
+end
+
+--- 每次入座只检查一次，避免接管后或在矿区重新上车时再次发车。
+--- @param seat Seat 当前引导识别到的矿车座位。
+--- @param point Vector3 首矿区在轨道上的引导点。
+--- @return boolean 是否正在自动驶向首矿区。
+function CMineRideControls.DriveToFirstMine(seat, point)
+    if seat ~= rideSeat then
+        return false
+    end
+    if not tutorialDriveChecked then
+        local start = seat:GetAttribute("RideStart")
+        local forward = seat:GetAttribute("RideDirection")
+        if not start or not forward then
+            return false
+        end
+        tutorialDriveChecked = true
+        if math.abs((seat.Position - start):Dot(forward)) <= MiningSettings.MineGuideStartGap
+            and not backwardHeld and not seat:GetAttribute("AutoReturning") then
+            tutorialStop = (point - start):Dot(forward)
+            UpdateThrottle()
+        end
+    end
+    return tutorialStop ~= nil
 end
 
 --- 发起接送前释放已有油门，防止持续发送的旧输入立即中断返程。
@@ -753,6 +793,7 @@ local function UpdateControls(humanoid, seat)
         return
     end
     rideSeat = nextSeat
+    tutorialDriveChecked = false
     speedLimit = nil
     if exitPrompt then
         exitPrompt:Destroy()

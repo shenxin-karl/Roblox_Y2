@@ -14,7 +14,7 @@ local Tutorial = {
         {"FirstStrike", "首次敲打或直接出炉"},
         {"6", "获得第一把自制武器"},
         {"7", "摆放第一把自制武器"},
-        {"9", "首次升级武器"},
+        {"UpgradeResolved", "首次升级武器或直接扩槽"},
         {"Unlock", "获得首个扩展槽位"},
         {"ForgeUpgrade", "首次升级锻造等级"},
         {"11", "升级矿车动力并完成首轮"},
@@ -35,7 +35,28 @@ local Tutorial = {
         {"6", "获得第一把自制武器"},
         {"7", "摆放第一把自制武器"},
         {"MultiplierResolved", "完成或跳过收益倍率引导"},
-        {"9", "首次升级武器"},
+        {"UpgradeResolved", "首次升级武器或直接扩槽"},
+        {"Unlock", "获得首个扩展槽位"},
+        {"ForgeUpgrade", "首次升级锻造等级"},
+        {"11", "升级矿车动力并完成首轮"},
+    },
+    -- 新手V3 单独编号，区分带矿返程和交矿，摆放后不再要求升级武器。
+    OnboardingV3 = {
+        {"1", "首次进入游戏"},
+        {"2", "角色和基地就绪"},
+        {"FirstSeat", "首次乘坐矿车"},
+        {"FirstBreak", "首次击碎矿石"},
+        {"MinedPickup", "首次搬起矿石"},
+        {"ReturnResolved", "首次带矿启动返程或直接交矿"},
+        {"MinedDelivery", "首次交矿入包"},
+        {"FirstSmelt", "首次开始熔炉判定"},
+        {"FirstJudged", "首次完成熔炉判定"},
+        {"4", "获得第一个模具"},
+        {"5", "首次放入自制模具"},
+        {"FirstStrike", "首次敲打或直接出炉"},
+        {"6", "获得第一把自制武器"},
+        {"7", "摆放第一把自制武器"},
+        {"MultiplierResolved", "完成或跳过收益倍率引导"},
         {"Unlock", "获得首个扩展槽位"},
         {"ForgeUpgrade", "首次升级锻造等级"},
         {"11", "升级矿车动力并完成首轮"},
@@ -94,7 +115,6 @@ function Tutorial.NeedsStrengthUpgrade(progress)
     local reached = progress.Reached
     return reached["11"] == nil and reached["10"] == nil and progress.FirstSlot ~= nil
         and (progress.PlacedSelfMade or reached["7"] ~= nil)
-        and Tutorial.HasUpgraded(progress)
 end
 
 return Tutorial

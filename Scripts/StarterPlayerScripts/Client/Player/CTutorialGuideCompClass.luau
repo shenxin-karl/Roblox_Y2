@@ -38,6 +38,7 @@ local TranslationTexts = Text.Define("Y2Tutorial", {
     StillCarrying = "You still have your ore! Take it back to the cart!",
     ToCart = "One is enough! Take it back to your cart.",
     Reboard = "Hop back in with your ore.",
+    BoardAndReturn = "Tap Home to ride your cart back automatically.",
     Return = "Tap Auto Return. You'll go home when the cart arrives!",
     ReturnAgain = "Ore secured! Tap Auto Return.",
     Carry = "A few more steps! Carry the ore into camp.",
@@ -624,7 +625,7 @@ function Guide:UpdateActionFocus()
         return
     end
     local kind = target.type
-    -- 仅首次乘车回家时聚焦按钮，关卡受阻后的返程仍只显示手指。
+    -- 首次带矿回家时聚焦按钮，关卡受阻后的返程仍只显示手指。
     local firstReturn = kind == "Mine" and button and target.firstReturn
         and not self:GetPlayerNode():GetAttribute("TutorialGateLevel")
     local maskButton = kind == "BuyMultiplier" or workshop or kind == "Upgrade" or firstReturn == true
@@ -904,7 +905,7 @@ function Guide:StartFirstWalk(humanoid, cart)
     end)
 end
 
---- 根据车位、矿层和掉落物选择操作，首次带矿返程时避免炸弹预警抢占回家引导。
+--- 带矿步行出矿区后即可通过基地按钮上车返程，已乘车时引导自动返程。
 --- @param target table 服务端同步的采矿目标。
 --- @param humanoid Humanoid 当前角色。
 --- @param root BasePart 当前角色根部。
@@ -975,17 +976,31 @@ function Guide:ShowMining(target, humanoid, root)
         end
         self._lastLaunches = launches
         if carrying then
-            if riding then
-                key = if firstReturn then "Return" else "ReturnAgain"
-                self._focusButton = Loader:Find(self._gui.Parent, "Main.HUD.TopNav.Home")
-            elseif dockDistance and dockDistance <= 28 then
+            local home = Loader:Find(self._gui.Parent, "Main.HUD.TopNav.Home")
+            if not riding and dockDistance and dockDistance <= 28 then
                 key, anchor = "Carry", Loader:FindFromWorkspace("BlockMeshs.ground")
+            elseif riding or (home and home.Visible and not self:RequireComponent("CBaseOwnerMarkerComp"):IsInMine()) then
+                key = if not riding then "BoardAndReturn" elseif firstReturn then "Return" else "ReturnAgain"
+                self._focusButton = home
             else
                 key = if now < (self._recoveryUntil or 0) then "StillCarrying"
                     elseif cart and cartDistance <= cart.Board.MaxActivationDistance then "Reboard" else "ToCart"
                 anchor = cart
             end
         elseif riding then
+            local firstMine = target.type == "Mine" and target.step == 1 and not blockedGate
+                and lanes and lanes:GetAttribute("GuideZone1")
+            if firstMine and RideControls.DriveToFirstMine(seat, firstMine) then
+                self._instruction.Visible = false
+                -- 自动驾驶和箭头共用停车点，不受动力解锁的最远矿区影响。
+                if (root.Position - firstMine).Magnitude <= Mining.OreHitDistance then
+                    self._mineArrived = true
+                    self:HideGuideArrow()
+                else
+                    self:ShowGuideArrowToPosition(firstMine)
+                end
+                return
+            end
             key = if besideZone then (if blockedGate then "ExitAfterGate" else "ExitCart")
                 elseif blockedGate then "BackToMine" else "Drive"
             anchor = not self._mineArrived and (besideZone or blockedGate) and zone

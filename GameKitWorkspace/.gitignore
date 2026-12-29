@@ -25,3 +25,6 @@ AgentWorkspace/FigmaEggy/*
 /Translation/translation-review.csv
 /Translation/translation-cloud-backup-*.json
 .studiogametoolkit/ai-image/
+!/BlockModels/
+/BlockModels/*
+!/BlockModels/registry.json

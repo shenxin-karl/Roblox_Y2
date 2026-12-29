@@ -738,6 +738,12 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
     local track = ride.lane
     local seatDistance = (position - track.dock.Position):Dot(track.direction)
     local distance = seatDistance + warningDistance
+    -- 仅第三轨记录入口区间，炸弹的命中范围也不能伸进入口。
+    for index, entrance in track.mineEntrances do
+        if distance + radius >= entrance.startDistance and distance - radius <= entrance.endDistance then
+            return
+        end
+    end
     -- 去程从低里程侧接近，返程从高里程侧接近。为完整换轨和一次判定步长留出空间。
     local baseReturnSpeed = FORWARD_SPEED * Numerical.cartReturnSpeedMultiplier
     local returnSpeed = baseReturnSpeed * ride.speedMultiplier
@@ -792,6 +798,7 @@ local function StepBomb(ride, tracks, rides, now, wasRetreating)
     marker.Parent = game:GetService("ReplicatedStorage")
     -- 后续刷弹不得占用已选绕行段，炸弹移除时同步释放。
     table.insert(bombs, {
+        expiresAt = now + Mine.MineBombLifetime,
         track = track, distance = distance, pose = ride.bombPose, marker = marker,
         escapeLane = escapeLane, escapeStart = escapeStart - margin, escapeEnd = escapeEnd + margin,
     })
@@ -961,8 +968,8 @@ local function GetRiddenCart(rides, userId)
     return nil
 end
 
---- 将门体或门框的包围盒投影到轨道上，为炸弹生成保留完整的过门空间。
---- @param part BasePart 要投影的门体或门框。
+--- 将矿门或矿区入口的包围盒投影到轨道上，确定禁刷区间。
+--- @param part BasePart 门体、门框或矿室地面。
 --- @param origin Vector3 轨道距离的起点。
 --- @param direction Vector3 轨道的单位前进方向。
 --- @return number 部件沿轨道的起点。
@@ -976,7 +983,7 @@ local function GetTrackPartBounds(part, origin, direction)
     return center - halfLength, center + halfLength
 end
 
---- 布置矿门、记录第三轨引导点并绑定三轨矿车的乘坐、撞击、返程与回收。
+--- 布置矿门、记录第三轨入口禁刷段和引导点，并绑定矿车行驶与回收。
 function SMineRideService.Init()
     local route = FXLoader:FindFromWorkspace("Decorations.MineRailRide")
     if not route then
@@ -1096,12 +1103,16 @@ function SMineRideService.Init()
             length = displacement.Magnitude,
             direction = direction,
             crossings = crossings,
+            mineEntrances = {},
         }
         tracks[laneIndex] = track
         if lane.Name == "Lane3" then
             -- 远处的刷矿地面可能尚未流送到客户端，提前将各矿区中心投影到靠近矿石的第三轨。
             for levelId, config in GameConfig.MineLevelOreData do
                 local zone = FXLoader:Workspace(config.ZonePath)
+                local floor = FXLoader:Here(zone.Parent, "OreChamberFloor_1")
+                local startDistance, endDistance = GetTrackPartBounds(floor, seat.Position, direction)
+                table.insert(track.mineEntrances, { startDistance = startDistance, endDistance = endDistance })
                 local distance = (zone.Position - seat.Position):Dot(direction)
                 local point = seat.Position + direction * distance
                 laneFolder:SetAttribute("GuideZone" .. levelId, Vector3.new(point.X, track.railTop, point.Z))
@@ -1321,8 +1332,17 @@ function SMineRideService.Init()
         end
     end)
 
+    --- 在矿车判定前释放过期炸弹和绕行段，无车时也继续清理。
+    --- @param deltaTime number 本次模拟步长（秒）。
     RunService.PreSimulation:Connect(function(deltaTime)
         local now = os.clock()
+        for index = #bombs, 1, -1 do
+            local bomb = bombs[index]
+            if now >= bomb.expiresAt then
+                table.remove(bombs, index)
+                bomb.marker:Destroy()
+            end
+        end
         for index = #rides, 1, -1 do
             local ride = rides[index]
             local character = ride.owner.Character

@@ -515,7 +515,7 @@ function Comp:GetNearbyUpgradePrice()
     return price
 end
 
---- 校验单级或十级升级费用并原子提交，达成引导里程碑时使用成功反馈。
+--- 校验单级或十级升级费用并原子提交，升级成功后统一显示等级提示。
 --- @param slotId any 客户端请求的槽位编号。
 --- @param upgradeCount number 服务端协议限定的升级级数，允许1级或最多10级。
 --- @param placementId any 发起升级时的入槽标识，避免替换后旧请求扣费。
@@ -562,8 +562,6 @@ function Comp:Upgrade(slotId, upgradeCount, placementId)
         return
     end
     local costs = if total > 0 then {{Type = "Money", Currency = "Money", Count = total}} else {}
-    local before = self:GetTableView(Fields.TutorialProgress)
-    local firstUpgrade = not Tutorial.HasUpgraded(before)
     local multiplier = self:GetOnlineIncomeMultiplier()
     local incomeBefore = Rules.GetIncome(sword) * multiplier
     local upgraded = table.clone(sword)
@@ -573,12 +571,7 @@ function Comp:Upgrade(slotId, upgradeCount, placementId)
             IncomeBefore = incomeBefore, IncomeAfter = Rules.GetIncome(upgraded) * multiplier}})
     if success then
         self:Publish()
-        local progress = self:GetTableView(Fields.TutorialProgress)
-        local guideFeedback = not progress.Hidden and firstUpgrade and Tutorial.HasUpgraded(progress)
-            and not progress.Reached["11"]
-        if not guideFeedback then
-            player:ShowLocalizedTips(TranslationTexts.UpgradeSuccess, {level = targetLevel})
-        end
+        player:ShowLocalizedTips(TranslationTexts.UpgradeSuccess, {level = targetLevel})
     else
         player:ShowLocalizedTips(TranslationTexts.UpgradeFailed)
     end

@@ -28,6 +28,7 @@ return {
     -- 轨道炸弹
     MineBombRadius = 5, -- 命中半径
     MineBombSpawnInterval = 4, -- 生成间隔（秒）
+    MineBombLifetime = 15, -- 未命中炸弹的存活时间（秒）
     MineBombWarningSpeed = 64, -- 去程与返程共用的原始预警基准速度
     MineBombWarningSeconds = 1.5, -- 预警时间
     MineBombEffectSeconds = 0.35, -- 爆炸后回收延迟
