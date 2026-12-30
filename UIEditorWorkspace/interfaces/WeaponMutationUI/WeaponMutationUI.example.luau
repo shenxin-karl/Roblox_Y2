@@ -32,12 +32,6 @@ function CWeaponMutationPreview:Ctor(owner)
     self.State = {weapons = Weapons, stones = table.clone(Stones)}
 end
 
-function CWeaponMutationPreview:OnReady()
-    CWeaponMutationPreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 function CWeaponMutationPreview:OnUIAction(action, payload)
     local state = self.State
     if action == "ChooseItem" then

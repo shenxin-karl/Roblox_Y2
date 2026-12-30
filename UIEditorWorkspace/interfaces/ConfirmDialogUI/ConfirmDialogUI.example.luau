@@ -13,11 +13,8 @@ local Request = {
 }
 
 --- 展示变异收益下降时的确认文案。
-function Preview:OnReady()
+function Preview:BindUIData()
     self.State = { request = Request }
-    Preview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
 end
 
 --- 记录模拟动作并关闭弹窗。

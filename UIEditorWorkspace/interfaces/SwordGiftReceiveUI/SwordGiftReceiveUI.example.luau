@@ -2,8 +2,7 @@ local FX = _G.FX
 local Preview = FX.Class("CSwordGiftReceivePreview", "CSwordGiftReceiveView")
 
 --- 绑定节点后展示一次模拟赠送。
-function Preview:OnReady()
-    Preview.Super.OnReady(self)
+function Preview:BindUIData()
     self.State = {
         id = "offer-token",
         playerName = "Luna",
@@ -12,8 +11,6 @@ function Preview:OnReady()
         luckLevel = 5,
         icon = "",
     }
-    self:BindUIData()
-    self:Show()
 end
 
 --- 核对动作和身份，再消费当前模拟赠送。

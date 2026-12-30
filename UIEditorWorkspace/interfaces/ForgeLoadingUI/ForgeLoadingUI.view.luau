@@ -19,7 +19,7 @@ local aspect = 3.3422
 CForgeLoadingView.ScreenGuiName = "ForgeLoadingUI"
 
 -- 绑定进度与固定特效节点。
-function CForgeLoadingView:OnReady()
+function CForgeLoadingView:BindControls()
     local root = FXLoader:PlayerGui("ForgeLoadingUI")
     local scene = FXLoader:Here(root, "ForgeSceneBox")
     self._skip = FXLoader:Here(root, "LoadingBox.SkipBtn")
@@ -34,11 +34,6 @@ function CForgeLoadingView:OnReady()
     self:SetForgeTime(0)
     self._fill = FXLoader:Here(root, "LoadingBox.ProgressBarImg.ProgressFillImg")
     self._amount = FXLoader:Here(root, "LoadingBox.ProgressBarImg.ProgressTxt")
-end
-
--- 节点全部就绪后由宿主绑定；跳过只发送展示动作。
-function CForgeLoadingView:BindUIData()
-    CForgeLoadingView.Super.BindUIData(self)
     self:TrackConnection(self._skip.Activated:Connect(function()
         self:EmitUIAction("Skip", {})
     end))
@@ -138,7 +133,7 @@ end
 
 -- 用加载方提供的真实进度刷新。未知进度时只显示加载提示。
 -- @param state table 可提供 Progress（0 到 1 的比例）。更新后调用 RefreshUI。
-function CForgeLoadingView:Render(state)
+function CForgeLoadingView:Render(state, config)
     local progress = state.Progress
     if type(progress) ~= "number" then
         self._fill.Visible = false

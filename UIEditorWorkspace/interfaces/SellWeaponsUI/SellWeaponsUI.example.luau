@@ -39,13 +39,6 @@ function CSellWeaponsPreview:Ctor(owner)
     }, total = "$9,320" }
 end
 
--- 初始化预览。
-function CSellWeaponsPreview:OnReady()
-    CSellWeaponsPreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 -- 按 ID 更新预览，不进行真实交易。
 -- @param action string 单卖或全部出售
 -- @param payload table 武器实例

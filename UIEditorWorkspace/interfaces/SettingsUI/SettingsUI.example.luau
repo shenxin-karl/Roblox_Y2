@@ -13,13 +13,6 @@ function CSettingsPreview:Ctor(owner)
     }
 end
 
--- 先绑定父类节点，再绑定数据并显示界面。
-function CSettingsPreview:OnReady()
-    CSettingsPreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 -- 在 Preview 中更新本地状态，不触发真实游戏设置。
 -- @param action string ChangeSetting、SliderDragEnded 或 Close
 -- @param payload table 设置键与新值，或 Close 的空表

@@ -37,11 +37,4 @@ function Preview:Ctor(owner)
     }
 end
 
--- 完成节点绑定后预览。
-function Preview:OnReady()
-    Preview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 return Preview

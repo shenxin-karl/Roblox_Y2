@@ -33,10 +33,9 @@
 【初始化与刷新】
   游戏接入类继承 CCurrencyShopView。
   接入 Ctor(owner) 先调用自身类的 Super.Ctor(self, owner)，再准备下例数据。
-  接入 OnReady() 先调用自身类的 Super.OnReady(self)，再依次
-  self:BindUIData()、self:Show()；父 OnReady 负责绑定节点，OnShow 会刷新。
+  宿主调用 OnReady，依次执行 BindControls、BindUIData 和首次刷新，再按需 Show。
   GetUIConfig() 默认返回 self.Config；GetUIState() 默认返回 self.State。
-  RefreshUI() 调用 Render(GetUIState())，输入是完整快照，不合并增量，
+  RefreshUI() 调用 Render(GetUIState(), GetUIConfig())，输入是完整快照，不合并增量，
   不自动补齐业务字段。可修改已有表或替换整表，但每次刷新须满足完整契约。
   后续先更新 Config/State，再 self:RefreshUI()；异步未就绪按本页规则处理。
   无需覆写 Render 或手动重复调用 OnReady；业务类覆写生命周期时须保留父调用。
@@ -89,7 +88,7 @@ function CCurrencyShopView:FormatNumber(value)
 end
 
 -- 绑定已有节点与页签事件；每张商品卡只连接一次。
-function CCurrencyShopView:OnReady()
+function CCurrencyShopView:BindControls()
     local root = FXLoader:PlayerGui("CurrencyShopUI")
     self.Root = root
     self.List = FXLoader:Here(root, "PopupPanelImg.ProductListBox")
@@ -116,11 +115,6 @@ function CCurrencyShopView:OnReady()
     self:TrackConnection(close.Activated:Connect(function()
         self:EmitUIAction("Close", {})
     end))
-end
-
--- 打开时刷新完整数据。
-function CCurrencyShopView:OnShow()
-    self:RefreshUI()
 end
 
 -- 创建原型副本并记录当前商品身份。
@@ -159,7 +153,7 @@ end
 
 -- 用完整状态刷新两列商品，复用已有 ID 并清理已移除条目。
 -- @param state table 文件头定义的完整 State
-function CCurrencyShopView:Render(state)
+function CCurrencyShopView:Render(state, config)
     self.Root.Enabled = state.open
     local diamondSelected = state.tab == "Diamond"
     if diamondSelected then

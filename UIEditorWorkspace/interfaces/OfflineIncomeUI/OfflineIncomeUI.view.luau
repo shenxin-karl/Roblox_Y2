@@ -19,8 +19,8 @@ State（完整快照，不合并增量）：
 
 初始化与刷新：
   GetUIConfig读取self.Config；GetUIState读取self.State。
-  OnReady先父绑定，再由游戏准备Config/State、建立一次订阅并RefreshUI。
-  有奖励时游戏调用Show；OnShow只刷新，不重复绑定。
+  在 BindUIData 准备 Config/State 并订阅一次，框架负责首次刷新。
+  有奖励时游戏调用Show；重新打开时刷新，不重复绑定。
   Render不控制整窗显隐。
 
 展示与交互规则：
@@ -39,7 +39,7 @@ State（完整快照，不合并增量）：
 接口实现清单：
   必须实现：
     OnUIAction(action:string,payload:table) -> 无返回值，处理Claim。
-    OnReady() -> 无返回值；先Super.OnReady，再数据、订阅、刷新及按需Show。
+    OnReady() -> 无返回值；框架绑定控件、数据并首次刷新，按需从外部 Show。
   按条件覆写：
     Ctor(owner:table) -> 无返回值，先Super.Ctor，再准备Config/State。
     FormatAmount(amount:number) -> string，默认两位小数；游戏接统一数量缩写。
@@ -51,7 +51,7 @@ State（完整快照，不合并增量）：
 项目接入步骤：
   1. Generated之外继承COfflineIncomeView，在入口加载并仅挂载业务子类。
   2. 提供真实diamondCost、待领金币、钻石余额；未就绪不Show。
-  3. OnReady先父绑定，再准备完整状态、一次订阅，刷新后有奖励才自动Show。
+  3. BindUIData 准备完整状态并订阅一次，有奖励时从外部 Show。
   4. 加倍Claim且本地余额不足时打开钻石购买页面，其余Claim发送请求。
   5. 服务端校验待领额与余额，原子扣钻、发金币并清待领额，保证同一笔收益只领取一次。
   6. 成功采用权威数据并Hide；服务端确认钻石不足时打开钻石购买页面；其他失败保留金额、刷新并允许重试。
@@ -91,7 +91,7 @@ local TranslationTexts = Text.Define("OfflineIncome", {
 COfflineIncomeView.BaseViewTranslationTexts = TranslationTexts
 
 --- 绑定金额、普通领取与钻石加倍领取，不在展示层处理资产。
-function COfflineIncomeView:OnReady()
+function COfflineIncomeView:BindControls()
     local root = FXLoader:PlayerGui("OfflineIncomeUI")
     self._amountTxt = FXLoader:Here(root, "PopupPanelImg.AmountTxt")
     self._statusTxt = FXLoader:Here(root, "PopupPanelImg.StatusTxt")
@@ -125,11 +125,6 @@ function COfflineIncomeView:OnReady()
     end))
 end
 
---- 每次打开刷新最新状态，不重复连接按钮。
-function COfflineIncomeView:OnShow()
-    self:RefreshUI()
-end
-
 --- 游戏可覆写统一的大数显示格式。
 --- @param amount number 非负有限金币数。
 --- @return string 格式化的金额。
@@ -150,7 +145,7 @@ end
 
 --- 以完整业务状态更新两种领取资格与文案。
 --- @param state table? 待领金额、离线时长及领取请求状态，见文件头契约。
-function COfflineIncomeView:Render(state)
+function COfflineIncomeView:Render(state, config)
     local config = self:GetUIConfig()
     self._limitTxt.Text = config and Text.Tr(TranslationTexts.Limit, {
         hours = tostring(config.maxHours),

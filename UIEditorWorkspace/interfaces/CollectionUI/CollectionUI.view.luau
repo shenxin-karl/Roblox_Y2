@@ -19,8 +19,8 @@ State.entries 为按武器 ID 索引的字典，必填，每个配置项均须�
   self.Config = { items = {} }
   self.State = { entries = {} }
 
-游戏子类在 Generated 之外继承 CCollectionView。OnReady 调用父方法并绑定
-  数据或订阅，之后通过 Show / Hide 控制显隐。OnShow 会 RefreshUI。
+游戏子类在 Generated 之外继承 CCollectionView。在 BindUIData 中绑定
+  数据或订阅，之后通过 Show / Hide 控制显隐。重新显示会刷新。
   更新 Config / State 的完整快照后调用 RefreshUI（包括领取结果、收集变化、
   或语言切换）。GetUIConfig / GetUIState 默认读取 self.Config / self.State。
   以下 FormatNumber 可接入游戏的大数字格式，默认直接转为字符串。
@@ -84,7 +84,7 @@ local ViewportHeight = 538
 local CanvasWidth = 752
 
 -- 绑定现有节点及关闭动作。
-function CCollectionView:OnReady()
+function CCollectionView:BindControls()
     local root = FXLoader:PlayerGui("CollectionUI")
     self.List = FXLoader:Here(root, "PopupPanelImg.ItemListBox")
     self.CountTxt = FXLoader:Here(root, "TitleBox.CountTxt")
@@ -123,11 +123,6 @@ function CCollectionView:OnReady()
     self:TrackConnection(closeBtn.Activated:Connect(function()
         self:EmitUIAction("Close", {})
     end))
-end
-
--- 显示窗口时读取最新完整快照。
-function CCollectionView:OnShow()
-    self:RefreshUI()
 end
 
 -- 将奖励金额转换为展示文本，接入类可覆写。
@@ -285,7 +280,7 @@ end
 
 -- 刷新品质卡片、单件领取状态与收集进度。
 -- @param state table 文件头定义的完整状态。
-function CCollectionView:Render(state)
+function CCollectionView:Render(state, config)
     local config = self:GetUIConfig()
     local kept = {}
     local collectedCount = 0

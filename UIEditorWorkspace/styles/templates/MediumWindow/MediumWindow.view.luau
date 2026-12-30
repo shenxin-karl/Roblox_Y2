@@ -1,9 +1,9 @@
 local FX = _G.FX
 local FXLoader = FX.Loader
-local CWindowUIBaseCompClass = FX.Class("CWindowUIBaseCompClass", "FCUICompClass")
+local CWindowUIBaseCompClass = FX.Class("CWindowUIBaseCompClass", "CUIView")
 
 -- 关闭只影响当前模拟窗口，停止或重置恢复设计态。
-function CWindowUIBaseCompClass:OnReady()
+function CWindowUIBaseCompClass:BindControls()
     local root = FXLoader:PlayerGui("MediumWindowUI")
     local titleBox = FXLoader:Here(root, "TitleBox")
     local panel = FXLoader:Here(root, "PopupPanelImg")

@@ -101,13 +101,6 @@ function CCurrencyShopPreview:Ctor(owner)
     self.State = { tab = "Diamond", open = true }
 end
 
--- 父类完成节点绑定后显示商店。
-function CCurrencyShopPreview:OnReady()
-    CCurrencyShopPreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 -- 只切换模拟状态，购买不执行扣款或发奖。
 -- @param action string SelectTab、Purchase 或 Close
 -- @param payload table 符合 View 契约的动作参数

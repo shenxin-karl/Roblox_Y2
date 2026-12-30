@@ -3,7 +3,7 @@
 Config 为 {}。State 需要完整快照：
     {musicVolume = 100, soundEffectsVolume = 100, mineRideTouchMode = "Buttons"}
     音量为 0..100 整数百分比，触屏驾驶方式为 "Buttons" 或 "Joystick"。
-业务类继承 CSettingsView，先调用父 OnReady 绑定节点，再准备 State 并调用 BindUIData。
+业务类继承 CSettingsView，在 BindUIData 中准备 State，框架负责首次刷新。
 需要打开时调用 Show，OnShow 会用完整 State 刷新。后续更新 State 后调用 RefreshUI。
 OnUIAction 接收 ChangeSetting {setting, value}、SliderDragEnded {} 和 Close {}。
 音量拖动时 ChangeSetting 连续触发，业务可在释放或关闭窗口时保存。
@@ -72,7 +72,7 @@ function CSettingsView:OnHide()
 end
 
 -- 绑定音量与开关节点；事件只连接一次。
-function CSettingsView:OnReady()
+function CSettingsView:BindControls()
     local root = self:GetRootNode()
 
     self.Sliders = {
@@ -146,14 +146,9 @@ function CSettingsView:OnReady()
     end))
 end
 
--- 窗口重新显示时读取完整的最新状态。
-function CSettingsView:OnShow()
-    self:RefreshUI()
-end
-
 -- 按完整 State 更新音量和当前触屏驾驶方式。
 -- @param state table 本文件头定义的完整设置快照
-function CSettingsView:Render(state)
+function CSettingsView:Render(state, config)
     for setting, slider in pairs(self.Sliders) do
         local value = state[setting]
         local ratio = math.clamp(value / 100, 0, 1)

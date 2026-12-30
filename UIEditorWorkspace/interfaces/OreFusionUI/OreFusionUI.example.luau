@@ -44,9 +44,9 @@ local function makeOre(level, grade, count)
 end
 
 -- 准备可滚动背包。
-function Preview:OnReady()
+function Preview:Ctor(owner)
+    Preview.Super.Ctor(self, owner)
     self.Config = { cost = 3, output = 1 }
-    Preview.Super.OnReady(self)
     self.State = { ores = {}, slots = {} }
     for group = 0, 2 do
         for level = 8, 1, -1 do
@@ -54,8 +54,6 @@ function Preview:OnReady()
             table.insert(self.State.ores, makeOre(level, grade, 2 + (level + grade) % 7))
         end
     end
-    self:BindUIData()
-    self:Show()
 end
 
 -- 预览固定升一档，实际结果由服务端返回。

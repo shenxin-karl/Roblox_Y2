@@ -8,8 +8,7 @@ Income 为品质曲线值乘两项倍率的每秒金额，不含等级与玩家�
 TotalIncome 为计入武器等级后的秒收益，不含玩家加成。
 incomeText、totalIncomeText、bonusText 由接入层用 GameUtility.NumberToText 格式化，不带单位。
 名称用配置原文，icon 可省略。
-在 Generated 外继承并只挂载子类。Ctor 先调父构造再准备 State，OnReady 先调父方法、
-BindUIData，再由基地入口 Show。数据同步时替换 State 并 RefreshUI。打开默认按槽号显示总收益，两种收益排序均从高到低。切换排序选中首项，同值按槽号升序。
+在 Generated 外继承并只挂载子类。Ctor 先调父构造再准备 State，在 BindUIData 中订阅，再由基地入口 Show。数据同步时替换 State 并 RefreshUI。打开默认按槽号显示总收益，两种收益排序均从高到低。切换排序选中首项，同值按槽号升序。
 点击卡片仅切换详情，收入排序空槽最后。关闭仅 Hide。
 ]]
 local FX = _G.FX
@@ -28,7 +27,7 @@ View.BaseViewTranslationTexts = TranslationTexts
 local orders = {"Slot", "Base", "Total"}
 
 -- 切换排序时同时定位到第一张卡片。
-function View:OnReady()
+function View:BindControls()
     local root = FXLoader:PlayerGui("BaseInfoUI")
     self._panel = FXLoader:Here(root, "PopupPanelImg")
     self._list = FXLoader:Here(self._panel, "ItemListBox")
@@ -49,7 +48,9 @@ end
 
 -- 每次打开恢复基地槽位顺序。
 function View:OnShow()
-    self:ChangeOrder("Slot")
+    self._order = "Slot"
+    self._selected = nil
+    self._list.CanvasPosition = Vector2.new(0, 0)
 end
 
 -- 显式切换时重置滚动，普通数据更新保留位置。
@@ -82,7 +83,7 @@ end
 
 -- 按当前显示口径比较未缩写的收益。并列最低全部标记，空槽不参与。
 -- @param state table 完整槽位数据
-function View:Render(state)
+function View:Render(state, config)
     local slots = table.clone(state.slots)
     local incomeKey = self._order == "Base" and "Income" or "TotalIncome"
     local textKey = self._order == "Base" and "incomeText" or "totalIncomeText"

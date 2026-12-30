@@ -25,13 +25,6 @@ function CForgeResultPreview:Ctor(owner)
     }
 end
 
--- 绑定后显示模拟结果。
-function CForgeResultPreview:OnReady()
-    CForgeResultPreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 -- 模拟恢复后成功升至上限，或将当前品质的武器直接出炉。
 -- @param action string 动作名
 -- @param payload table 包含 resultId 的动作参数

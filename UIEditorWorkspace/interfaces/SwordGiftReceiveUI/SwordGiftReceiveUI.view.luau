@@ -18,7 +18,7 @@ local View = FX.Class("CSwordGiftReceiveView", "CUIView")
 View.BaseViewTranslationTexts = TranslationTexts
 
 --- 缓存设计节点并为每个按钮绑定一次动作。
-function View:OnReady()
+function View:BindControls()
     local root = FXLoader:PlayerGui("SwordGiftReceiveUI")
     local panel = FXLoader:Here(root, "PopupPanelImg")
     self._playerName = FXLoader:Here(panel, "PlayerImg.PlayerNameTxt")
@@ -48,7 +48,7 @@ end
 
 --- 更新当前确认内容。关闭动画期间保留最后一帧并禁用按钮。
 --- @param state table? 当前赠送快照，字段见文件头。
-function View:Render(state)
+function View:Render(state, config)
     self:SetButtonEnabled(self._confirm, state ~= nil)
     self:SetButtonEnabled(self._cancel, state ~= nil)
     self:SetButtonEnabled(self._close, state ~= nil)

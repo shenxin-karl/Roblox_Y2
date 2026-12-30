@@ -41,12 +41,9 @@ function CUpgradeWorkshopPreview:Ctor(owner)
     }
 end
 
--- 父绑定完成后刷新并显示。
-function CUpgradeWorkshopPreview:OnReady()
-    CUpgradeWorkshopPreview.Super.OnReady(self)
+-- 初始化预览报价。
+function CUpgradeWorkshopPreview:BindUIData()
     self:UpdateOffers()
-    self:BindUIData()
-    self:Show()
 end
 
 -- 演示价格每级翻倍，统一刷新可购买级数。

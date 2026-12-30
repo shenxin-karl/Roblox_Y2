@@ -2,8 +2,7 @@ local FX = _G.FX
 local Preview = FX.Class("CTradePreview", "CTradeView")
 
 --- 展示可滚动的模拟玩家列表。
-function Preview:OnReady()
-    Preview.Super.OnReady(self)
+function Preview:BindUIData()
     self.State = {
         listVisible = true,
         players = {
@@ -20,8 +19,6 @@ function Preview:OnReady()
     for _, player in ipairs(self.State.players) do
         player.avatarImage = ""
     end
-    self:BindUIData()
-    self:Show()
 end
 
 --- 核对点击的稳定 ID，并模拟数据更新。

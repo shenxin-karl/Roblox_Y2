@@ -34,8 +34,8 @@ State（完整快照）：
 
 接入接口与顺序：
     1. 在 Generated 外继承此 View。构造函数先调父 Ctor(owner)，再准备 Config/State。
-    2. OnReady() 先调父实现，再调用 BindUIData()。有订阅时覆写 BindUIData，
-       提供首次数据、注册订阅并调用 RefreshUI()。
+    2. OnReady 自动完成首次刷新。有订阅时覆写 BindUIData，
+       提供首次数据并注册订阅。
     3. 必须覆写 OnUIAction(action: string, payload: table) -> nil。
        ChooseItem 更新本地选材，Mutate 发送当前武器和变异石 ID。
        服务端校验材料与变异资格，保证同一笔操作只消耗一次材料。成功同步 result，失败可返回 error。
@@ -107,7 +107,7 @@ local function RenderMutationBadge(badge, item)
 end
 
 --- 绑定界面节点和动作，并缓存成品展示的设计节点。
-function CWeaponMutationView:OnReady()
+function CWeaponMutationView:BindControls()
     local root = self:GetRootNode()
     local bag = Loader:Here(root, "PopupPanelImg.InventoryImg")
     local station = Loader:Here(root, "PopupPanelImg.SelectionBox")
@@ -498,7 +498,7 @@ end
 
 --- 按最新完整快照更新选材和结果展示。
 --- @param state table 当前展示状态。
-function CWeaponMutationView:Render(state)
+function CWeaponMutationView:Render(state, config)
     local showOutcome = state.result ~= nil
     local ready = state.weapon ~= nil and state.stone ~= nil
     self:RenderInventory(state, showOutcome)

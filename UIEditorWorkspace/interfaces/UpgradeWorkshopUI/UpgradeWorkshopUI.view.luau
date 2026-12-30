@@ -21,8 +21,8 @@ State（完整快照，不合并增量）：
       maxed: boolean，可选，省略为 false；满级后隐藏箭头、下级数值和价格。
 
 初始化与刷新：
-  GetUIState() 继承读取 self.State；RefreshUI() 调用 Render(GetUIState())。
-  接入 OnReady 先父 OnReady，再 BindUIData()、Show()。
+  GetUIState() 继承读取 self.State；RefreshUI() 调用 Render(GetUIState(), GetUIConfig())。
+  OnReady 自动绑定并刷新，外部调用 Show。
   异步未就绪时不显示加载提示，可提供 { entries = {} }；后续写入完整快照后 RefreshUI。
   四枚 UpgradeIconImg 为静态图片位，正式资源确认后在设计节点替换；
   不依赖业务状态查询图片，也不把占位图当作业务标识。
@@ -43,15 +43,15 @@ State（完整快照，不合并增量）：
 接口实现清单：
   必须实现：OnUIAction(action: string, payload: table) -> 无返回值。
     点击时由 EmitUIAction 调用；处理上述 Upgrade 和 UpgradeMax，不调用报错的父实现。
-  生命周期：OnReady() -> 无返回值，必须先父方法，再 BindUIData、Show。
+  生命周期：OnReady() -> 无返回值，框架依次绑定控件、数据并刷新。
     Ctor(owner: table) -> 无返回值，准备依赖与 State 时先父 Ctor(self, owner)。
-    BindUIData() -> 无返回值，需要实时数据时覆写，读取首次状态、刷新并订阅一次。
+    BindUIData() -> 无返回值，需要实时数据时覆写，读取首次状态并订阅一次。
       无需调用仅刷新一次的父方法；订阅用 TrackConnection/TrackCleanup 托管。
     Dtor() -> 无返回值，仅有未托管资源时覆写，先释放自身资源，再父 Dtor。
   可选覆写：FormatAmount(amount: number) -> string，默认整数格式，无单位后缀。
     Render 调用；只负责纯数字格式，不改节点或资格。
   继承：GetUIState() -> 上述完整 State，GetUIConfig() -> 无业务配置。
-    OnShow() -> 无返回值，本页面已实现刷新，不重写。
+    Show() -> 无返回值，重新打开时刷新。
   仅调用：RefreshUI()、Show()、Hide() -> 无返回值。
     TrackConnection(connection: RBXScriptConnection) -> 同一连接，用于托管订阅。
   内部不得覆盖：Render、EmitUIAction、SetButtonEnabled 及节点与事件绑定。
@@ -60,7 +60,7 @@ State（完整快照，不合并增量）：
   1. 在 Generated 外编写继承 CUpgradeWorkshopView 的游戏类；玩家组件创建前
      require 并只挂载游戏子类，项目服务与协议使用已有实现。
   2. 父构造后准备真实数据依赖与完整 State；未就绪提供空 entries，不显示加载提示。
-  3. OnReady 先父绑定，再 BindUIData 读取状态、托管一次订阅，最后 Show。
+  3. BindUIData 读取状态并托管一次订阅，外部调用 Show。
   4. 数据订阅写入完整快照并 RefreshUI。
   5. 发送 Upgrade 请求，由服务端校验并结算，结果按上节处理。
   6. Hide 关闭后保留订阅，Show 由继承行为刷新，不重新绑定按钮。
@@ -101,7 +101,7 @@ local RowNames = {
 }
 
 -- 绑定固定四行；每个按钮仅连接一次，动作携带稳定升级 ID。
-function CUpgradeWorkshopView:OnReady()
+function CUpgradeWorkshopView:BindControls()
     local root = FXLoader:PlayerGui("UpgradeWorkshopUI")
     self._rows = {}
     for upgradeId, rowName in pairs(RowNames) do
@@ -140,11 +140,6 @@ function CUpgradeWorkshopView:OnReady()
     end))
 end
 
--- 重开时刷新完整状态，不重新建立连接。
-function CUpgradeWorkshopView:OnShow()
-    self:RefreshUI()
-end
-
 -- 默认显示整数钞票数量，项目可只覆写数字格式。
 -- @param amount number 非负钞票数量
 -- @return string 不含货币符号的数字
@@ -154,7 +149,7 @@ end
 
 -- 将完整状态映射为已有设计节点；缺失数据清空旧内容。
 -- @param state table 文件头定义的完整 State
-function CUpgradeWorkshopView:Render(state)
+function CUpgradeWorkshopView:Render(state, config)
     for upgradeId, row in pairs(self._rows) do
         local entry = state.entries and state.entries[upgradeId]
         local showPrice = entry ~= nil and not entry.maxed and not entry.locked

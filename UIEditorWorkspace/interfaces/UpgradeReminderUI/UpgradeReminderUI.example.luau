@@ -2,10 +2,8 @@ local FX = _G.FX
 local CUpgradeReminderPreview = FX.Class("CUpgradeReminderPreview", "CUpgradeReminderView")
 
 -- 固定半程，便于检查进度条和连续点击。
-function CUpgradeReminderPreview:OnReady()
-    CUpgradeReminderPreview.Super.OnReady(self)
+function CUpgradeReminderPreview:BindUIData()
     self.State = {upgradeId = "strength", level = 5, price = "15K", maxCount = 2, maxPrice = "39K"}
-    self:Show()
     self:SetRemaining(0.57)
 end
 

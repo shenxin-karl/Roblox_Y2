@@ -21,11 +21,6 @@ function CProgressBarUIPreviewCompClass:GetUIState()
     return self.State
 end
 
--- 数据就绪后触发首帧展示。
-function CProgressBarUIPreviewCompClass:BindUIData()
-    self:RefreshUI()
-end
-
 -- 处理展示层动作；只更新模拟数据，再调用 RefreshUI。
 -- @param action string 动作名称
 -- @param payload table 动作必要参数，例如稳定奖励 ID

@@ -3,7 +3,7 @@
 【State】freeUpgrades、guaranteedForge、resetPending、grantPending 为布尔值。luckyForgeMode 为当前分镜名或 Off。
 【动作】GiveBlank {quality, quantity}、GiveOre {id, quantity}、GiveDiamonds {quantity}、
 SetCartPower {level}、SetMoney {amount} 使用各自的输入框；剑胚品质和矿石从选择器读取。SetLuckyForge 循环发送 {mode}，其他开关发送 {enabled}，其他按钮发送 {}。
-接入层准备 Config/State，调用父 OnReady 后刷新，实现 OnUIAction 和输入错误提示。
+接入层准备 Config/State，由 OnReady 首次刷新，实现 OnUIAction 和输入错误提示。
 ]]
 local FX = _G.FX
 local FXLoader = FX.Loader
@@ -72,7 +72,7 @@ end
 local ParameterActions = {GiveOre = true, GiveBlank = true, GiveDiamonds = true, SetCartPower = true}
 
 --- 绑定分页、独立输入框和循环选择器，切页保留输入。
-function View:OnReady()
+function View:BindControls()
     local root = FXLoader:PlayerGui("GMPanelUI")
     local main = FXLoader:Here(root, "PopupPanelImg.MainBox")
     self._buttons = {}
@@ -137,7 +137,7 @@ end
 
 --- 请求处理期间锁定对应按钮。
 --- @param state table 服务端同步的开关和请求状态。
-function View:Render(state)
+function View:Render(state, config)
     for action in pairs(ParameterActions) do
         self:SetButtonEnabled(self._buttons[action], not state.grantPending)
     end

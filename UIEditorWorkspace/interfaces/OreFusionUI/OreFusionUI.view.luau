@@ -6,7 +6,7 @@
           color:Color3 强调色, count:number 总件数含预选, eligible:boolean 可选 }。
   slots 为 1..cost 到矿石 id 的稀疏表，非空项必须相同且库存充足。成功同时传 before 和 result，结构同 Ore。
   Generated 外只挂载子类，玩家创建前加载。Ctor 先调父方法再提供 Config 和 State。
-  OnReady 先父方法，再 BindUIData、Show。订阅一次，状态变化及语言切换时 RefreshUI。
+  OnReady 自动绑定并刷新，外部调用 Show。订阅一次，状态变化及语言切换时 RefreshUI。
   必须覆写 OnUIAction(action, payload)，不调父方法，无返回值。
   Add {id, slot} 预选，Remove {slot} 撤回，Close {} 清空预选并 Hide。
   Fuse {id} 仅满槽时发送。服务端校验同级同变异、数量和上限，防重复并原子扣发。
@@ -28,7 +28,7 @@ View.ScreenGuiName = "OreFusionUI"
 View.BaseViewTranslationTexts = TranslationTexts
 
 -- 绑定固定窗口和槽位。
-function View:OnReady()
+function View:BindControls()
     local root = FXLoader:PlayerGui("OreFusionUI")
     self._root = root
     self._main = FXLoader:Here(root, "FusionBox")
@@ -79,11 +79,6 @@ function View:OnReady()
             self:EmitUIAction("Continue", {})
         end))
     end
-end
-
--- 重开时按最新数据展示。
-function View:OnShow()
-    self:RefreshUI()
 end
 
 -- 每种矿石绑定一次，点击补首个空位，拖动只认落点。
@@ -215,7 +210,7 @@ end
 
 -- 更新预选和列表，保留滚动位置。
 -- @param state table 见文件头
-function View:Render(state)
+function View:Render(state, config)
     self._main.Visible = state.result == nil
     self._result.Visible = state.result ~= nil
     if state.result then

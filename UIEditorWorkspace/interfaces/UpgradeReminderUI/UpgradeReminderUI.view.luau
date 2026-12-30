@@ -22,7 +22,7 @@ local TranslationTexts = Text.Define("UpgradeReminder", {
 })
 
 -- 绑定固定图标和操作，关闭也通知业务终止倒计时。
-function CUpgradeReminderView:OnReady()
+function CUpgradeReminderView:BindControls()
     local root = FXLoader:PlayerGui("UpgradeReminderUI")
     local panel = FXLoader:Here(root, "PopupPanelImg")
     self._panel = panel
@@ -72,12 +72,8 @@ function CUpgradeReminderView:SetRemaining(fraction)
     self._slidePosition = panel.Position
 end
 
-function CUpgradeReminderView:OnShow()
-    self:RefreshUI()
-end
-
 -- @param state table 当前升级报价。
-function CUpgradeReminderView:Render(state)
+function CUpgradeReminderView:Render(state, config)
     if not state or not state.upgradeId then
         return
     end

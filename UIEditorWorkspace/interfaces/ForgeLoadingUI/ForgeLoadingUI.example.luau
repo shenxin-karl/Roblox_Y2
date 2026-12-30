@@ -9,8 +9,7 @@ function CForgeLoadingPreview:Ctor(owner)
 end
 
 -- App 没有帧时钟，移入铁砧依次查看四次命中、成品、重置与下一轮。
-function CForgeLoadingPreview:OnReady()
-    CForgeLoadingPreview.Super.OnReady(self)
+function CForgeLoadingPreview:BindUIData()
     local poses = { 1, 2.7, 4.4, 6.1, 6.7, 7.64, 8 }
     local index = 0
     local anvil = FX.Loader:PlayerGui("ForgeLoadingUI.ForgeSceneBox.AnvilImg")

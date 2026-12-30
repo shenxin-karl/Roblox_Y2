@@ -24,11 +24,8 @@ function Preview:Ctor(owner)
 end
 
 --- 节点绑定后显示面板。
-function Preview:OnReady()
-    Preview.Super.OnReady(self)
+function Preview:BindUIData()
     self._money.Text = "9e15"
-    self:BindUIData()
-    self:Show()
 end
 
 --- 验证动作派发与开关映射，不写真实游戏数据。

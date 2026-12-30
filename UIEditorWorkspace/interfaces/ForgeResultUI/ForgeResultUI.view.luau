@@ -15,7 +15,7 @@
   State.pending: boolean?，可选，请求进行时禁用两个操作。
 
   游戏接入继承本 View 并挂载业务子类。在连接事件前准备 Config/State。
-  子类 OnReady 先调用父方法，再 BindUIData；需要打开时调用 Show。
+  OnReady 自动调用 BindControls 和 BindUIData；需要打开时调用 Show。
   后续替换 State 后调用 RefreshUI，有权威结果后再关闭。
   OnUIAction 接收 ResumeForge、FinishForge、CollectWeapon 或 CloseResult，payload.resultId 为当前结果标识。
   CloseResult 只收起可出炉的破损结果，保留锻造台上的剑。
@@ -42,7 +42,7 @@ CForgeResultView.ScreenGuiName = "ForgeResultUI"
 CForgeResultView.BaseViewTranslationTexts = TranslationTexts
 
 -- 绑定结果动作及独立的破损结果关闭按钮。
-function CForgeResultView:OnReady()
+function CForgeResultView:BindControls()
     local root = FXLoader:PlayerGui(self.ScreenGuiName)
     local panel = FXLoader:Here(root, "PopupPanelImg")
     local showcase = FXLoader:Here(panel, "ShowcaseBox")
@@ -123,11 +123,6 @@ function CForgeResultView:OnReady()
                 {resultId = self:GetUIConfig().resultId})
         end
     end))
-end
-
--- 每次打开时重新读取当前结果。
-function CForgeResultView:OnShow()
-    self:RefreshUI()
 end
 
 -- 按每秒收益格式显示金额，接入方可覆写以使用游戏格式。
@@ -228,7 +223,7 @@ end
 
 -- 将当前结果和可选的下一等级预览更新到已绑定的节点。
 -- @param state table 文件头定义的 State
-function CForgeResultView:Render(state)
+function CForgeResultView:Render(state, config)
     local config = self:GetUIConfig()
     local weaponImage = config.weaponImage or ""
     local isMaxLevel = state.level >= state.furnaceMaxLevel

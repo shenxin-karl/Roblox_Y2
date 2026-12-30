@@ -18,13 +18,6 @@ function CShopPurchasePreview:Ctor(owner)
     }
 end
 
--- 父方法先绑定节点，再初始化数据展示并打开。
-function CShopPurchasePreview:OnReady()
-    CShopPurchasePreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 -- 模拟购买立即成功；关闭只调用公共显隐接口。
 -- @param action string Buy 或 Close
 -- @param payload table Buy 的稳定 itemId；Close 为空表

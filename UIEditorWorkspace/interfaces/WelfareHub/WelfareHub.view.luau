@@ -56,7 +56,7 @@ State 增加 groupClaimed、groupAmount。ClaimGroup 由业务处理。
       signin 按 day-signInDay 显示 Tomorrow / In N days / Locked。
   error/label 的空字符串在 Luau 中仍有效；要恢复默认行为应设 nil。
   空组须同时提供 items={} 与 entries[kind]={}；即使页面未打开也须有完整数据。
-  没有全局 open/loading 字段；异步未就绪时延后 BindUIData/Show。
+  没有全局 open/loading 字段；异步未就绪时延后 OnReady 和 Show。
 
 【四、最小完整数据（接入 Ctor 调用父构造之后）】
   self.Config = {
@@ -83,10 +83,9 @@ State 增加 groupClaimed、groupAmount。ClaimGroup 由业务处理。
 【初始化与刷新】
   游戏接入类继承 CWelfareView。
   接入 Ctor(owner) 先调用自身类的 Super.Ctor(self, owner)，再准备下例数据。
-  接入 OnReady() 先调用自身类的 Super.OnReady(self)，再依次
-  self:BindUIData()、self:Show()；父 OnReady 负责绑定节点，OnShow 会刷新。
+  宿主调用 OnReady，依次执行 BindControls、BindUIData 和首次刷新，再按需 Show。
   GetUIConfig() 默认返回 self.Config；GetUIState() 默认返回 self.State。
-  RefreshUI() 调用 Render(GetUIState())，输入是完整快照，不合并增量，
+  RefreshUI() 调用 Render(GetUIState(), GetUIConfig())，输入是完整快照，不合并增量，
   不自动补齐业务字段。可修改已有表或替换整表，但每次刷新须满足完整契约。
   后续先更新 Config/State，再 self:RefreshUI()；异步未就绪按本页规则处理。
   无需覆写 Render 或手动重复调用 OnReady；业务类覆写生命周期时须保留父调用。
@@ -386,7 +385,7 @@ function RewardRow:Destroy()
 end
 
 -- 绑定设计节点；页签和关闭由展示层维护，不发送业务请求。
-function CWelfareView:OnReady()
+function CWelfareView:BindControls()
     self.Root = Loader:PlayerGui("WelfareUI")
     -- 仅关闭主动翻译的具体动态文本；原型克隆继承设置，静态节点保持自动本地化。
     self.Rows = {}
@@ -448,7 +447,6 @@ function CWelfareView:OnShow()
     end
     Loader:Here(self.Root, "TabsBox.SignInTabBtn").Visible = not allSignInClaimed
     self.ActiveTab = "diamonds"
-    self:RefreshUI()
 end
 
 -- 关闭完成时暂停奖励光芒，克隆及旋转相位留给下次打开复用。
@@ -749,7 +747,7 @@ end
 
 -- 接入提供状态，View 只组织页面和条目展示，不改根节点的显隐。
 -- @param state table 完整 State：diamonds、entries、onlineMinutes、signInDay，见文件头
-function CWelfareView:Render(state)
+function CWelfareView:Render(state, config)
     self:RenderDiamonds(state.diamonds)
     local free = Loader:Here(self.Root, "PopupPanelImg.FreeBox")
     free.Visible = self.ActiveTab == "free"

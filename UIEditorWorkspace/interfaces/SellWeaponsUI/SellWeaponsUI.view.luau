@@ -6,8 +6,8 @@ items 按显示顺序列出可卖成品，每项为
 id 为唯一字符串，level 为整数，color 为品质色，icon 与 mutation 可省略，
 其他字段为必填英文原文或已格式化的金额字符串，total 为同批武器总价。
 游戏端在 Generated 外继承，仅挂载子类。Ctor 先调父类再准备 State。
-OnReady 先调父方法，再 BindUIData，靠近摊位后 Show。继承 GetUIState / OnShow。
-覆写 BindUIData 时订阅一次并 RefreshUI，结果变化替换 State 后刷新。
+OnReady 自动绑定并刷新，靠近摊位后 Show。继承 GetUIState / OnShow。
+覆写 BindUIData 时订阅一次，结果变化替换 State 后刷新。
 必须实现 OnUIAction(action, payload)，无需调用父方法。Sell 传 id，SellAll 传 ids 数组，
 接入层确认并防重，由服务器校验、定价和结算。空列表禁用批量操作。关闭仅 Hide。
 ]]
@@ -22,7 +22,7 @@ CSellWeaponsView.BaseViewTranslationTexts = TranslationTexts
 CSellWeaponsView.ScreenGuiName = "SellWeaponsUI"
 
 -- 绑定固定节点，批量操作只提交当前显示的 ID。
-function CSellWeaponsView:OnReady()
+function CSellWeaponsView:BindControls()
     local root = FXLoader:PlayerGui("SellWeaponsUI")
     self.Panel = FXLoader:Here(root, "PopupPanelImg")
     self.Template = FXLoader:Here(root, "Templates.WeaponImg")
@@ -39,11 +39,6 @@ function CSellWeaponsView:OnReady()
             self:EmitUIAction("SellAll", { ids = ids })
         end
     end))
-end
-
--- 重新打开时同步数据。
-function CSellWeaponsView:OnShow()
-    self:RefreshUI()
 end
 
 -- 一个武器实例只绑定一次，删除行时一并释放。
@@ -65,7 +60,7 @@ end
 
 -- 更新列表并保留滚动位置。
 -- @param state table 完整出售快照
-function CSellWeaponsView:Render(state)
+function CSellWeaponsView:Render(state, config)
     local count = #state.items
     self.Panel.TotalTxt.Text = state.total
     self.Panel.EmptyTxt.Visible = count == 0

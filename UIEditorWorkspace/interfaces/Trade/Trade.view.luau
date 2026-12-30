@@ -1,7 +1,6 @@
 --[[
 接入契约
-  在 Generated 外继承 CTradeView，仅挂载业务子类。OnReady 先调用父方法，
-  再准备 State、调用 BindUIData 并 Show。之后每次替换或更新 State 时调用 RefreshUI。
+  在 Generated 外继承 CTradeView，仅挂载业务子类。在 BindUIData 中准备 State，由外部调用 Show。之后每次替换或更新 State 时调用 RefreshUI。
   无 Config。首次刷新可用 {players = {}, listVisible = false}。
   State.players 是按显示顺序排列的数组（可空），每个条目需要唯一的正整数
   userId 和 displayName 字符串。avatarImage（可选 Roblox 图片 URI）缺省时按
@@ -22,7 +21,7 @@ local RowHeight = 60
 local RowSpacing = 8
 
 --- 绑定设计节点以及固定按钮。
-function View:OnReady()
+function View:BindControls()
     local root = FXLoader:PlayerGui("TradeGui")
     self._list = FXLoader:Here(root, "TradePlayerList")
     self._scroll = FXLoader:Here(self._list, "PopupPanelImg.Players")
@@ -70,7 +69,7 @@ end
 
 --- 同步有序玩家列表，保留现有滚动位置。
 --- @param state table 当前展示数据，字段见文件头。
-function View:Render(state)
+function View:Render(state, config)
     local present = {}
     for index, player in ipairs(state.players) do
         local userId = player.userId

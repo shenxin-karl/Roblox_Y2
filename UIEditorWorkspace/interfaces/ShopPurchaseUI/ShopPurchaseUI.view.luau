@@ -28,10 +28,9 @@
 【初始化与刷新】
   游戏接入类继承 CShopPurchaseView。
   接入 Ctor(owner) 先调用自身类的 Super.Ctor(self, owner)，再准备下例数据。
-  接入 OnReady() 先调用自身类的 Super.OnReady(self)，再依次
-  self:BindUIData()、self:Show()；父 OnReady 负责绑定节点，OnShow 会刷新。
+  宿主调用 OnReady，依次执行 BindControls、BindUIData 和首次刷新，再按需 Show。
   GetUIConfig() 默认返回 self.Config；GetUIState() 默认返回 self.State。
-  RefreshUI() 调用 Render(GetUIState())，输入是完整快照，不合并增量，
+  RefreshUI() 调用 Render(GetUIState(), GetUIConfig())，输入是完整快照，不合并增量，
   不自动补齐业务字段。可修改已有表或替换整表，但每次刷新须满足完整契约。
   后续先更新 Config/State，再 self:RefreshUI()；异步未就绪按本页规则处理。
   无需覆写 Render 或手动重复调用 OnReady；业务类覆写生命周期时须保留父调用。
@@ -49,7 +48,7 @@
 
 【显示与资源边界】
   设计态部分商品内容隐藏；首次 Render 填充完整商品并显示图标/描述/按钮。
-  没有内置加载流程，数据不全时延后 BindUIData/Show。
+  没有内置加载流程，数据不全时延后 OnReady 和 Show。
   切换商品须同步替换完整 Config/State 再 RefreshUI，避免沿用 Purchased/error。
   图标槽 ItemSurfaceImg.ItemIconImg 由 Config.icon 替换；
   贴图异步加载和过期响应由游戏负责，App 不验证下载完成或资源权限。
@@ -77,7 +76,7 @@ function CShopPurchaseView:FormatNumber(value)
 end
 
 -- 绑定设计节点；事件只连接一次，点击时读取当前稳定商品 ID。
-function CShopPurchaseView:OnReady()
+function CShopPurchaseView:BindControls()
     local root = FXLoader:PlayerGui("ShopPurchaseUI")
     self.ItemNameTxt = FXLoader:Here(root, "PopupPanelImg.ItemNameTxt")
     self.CategoryTxt = FXLoader:Here(root, "PopupPanelImg.CategoryTxt")
@@ -100,14 +99,9 @@ function CShopPurchaseView:OnReady()
     end))
 end
 
--- 每次打开读取当前配置和完整状态。
-function CShopPurchaseView:OnShow()
-    self:RefreshUI()
-end
-
 -- 刷新商品信息与购买状态；不修改输入数据。
 -- @param state table 完整 State，字段与枚举见文件头契约
-function CShopPurchaseView:Render(state)
+function CShopPurchaseView:Render(state, config)
     local config = self:GetUIConfig()
     self.ItemNameTxt.Text = config.nameText or Text.TrSource(config.name)
     self.CategoryTxt.Text = Text.TrSource(config.category)

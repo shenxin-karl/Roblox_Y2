@@ -18,13 +18,6 @@ function COfflineIncomePreview:Ctor(owner)
     }
 end
 
---- 绑定已有节点后刷新并显示。
-function COfflineIncomePreview:OnReady()
-    COfflineIncomePreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 --- 模拟普通或钻石双倍领取，真实游戏另行接入服务端。
 --- @param action string Claim。
 --- @param payload table Claim包含boosted:boolean。

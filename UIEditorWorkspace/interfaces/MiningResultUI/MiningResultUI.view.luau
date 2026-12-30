@@ -12,7 +12,7 @@ View.ScreenAdaptation = false
 View.BaseViewTranslationTexts = Copy
 
 --- 绑定详情节点和操作按钮，并按屏幕大小缩放结算窗口。
-function View:OnReady()
+function View:BindControls()
     local root = Loader:PlayerGui(self.ScreenGuiName)
     local detailBox = Loader:Here(root, "DetailBox")
     if Instance then
@@ -62,7 +62,7 @@ end
 
 --- 显示完整矿石详情，并根据当前抓取状态刷新可用操作。
 --- @param state table 当前抓取结果。
-function View:Render(state)
+function View:Render(state, config)
     if not state then
         return
     end

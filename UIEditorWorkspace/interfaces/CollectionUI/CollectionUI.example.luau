@@ -57,13 +57,6 @@ function CCollectionPreview:Ctor(owner)
     self._cashBalance = 0
 end
 
--- 父类绑定节点后，加载示例数据并显示窗口。
-function CCollectionPreview:OnReady()
-    CCollectionPreview.Super.OnReady(self)
-    self:BindUIData()
-    self:Show()
-end
-
 -- 模拟一次性到账并刷新卡片。
 -- @param action string Close 或 Claim。
 -- @param payload table Claim 携带 weaponId。
